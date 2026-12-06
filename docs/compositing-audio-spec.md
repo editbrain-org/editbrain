@@ -19,7 +19,7 @@ Rules every section obeys:
 - No other NLE's name in source, strings, tests or in-repo docs. Name things by behavior.
 - Performance: per-frame analysis (stabilization, segmentation) runs as a pass kind on the Pass primitive (engine/passes.rs: a worker process, python/pass_worker.py in the OpenCV venv or a venv of its own, told its job as JSON, held still with SIGSTOP while a monitor plays, its findings written as a track annotation in one undo step); key pulling and matte rasterization run on the GPU. Nothing runs on the shell's thread. Realtime audio processing runs in the audio callback's budget with fixed, reported latency.
 
-What this spec does not cover: nesting (dropped; a Sub-master, an in-to-out stretch rendered to new media and cut in above V1, is planned instead); speed changes, optical flow, tracking, particles, the camera solve and the generative send-off (docs/speed-spec.md and docs/tracking-particles-spec.md); surround mixing beyond what the bus model here makes room for; and OFX video plugin hosting.
+What this spec does not cover: nesting (dropped; a Sub-master, an in-to-out stretch rendered to new media and cut in above V1, is planned instead); speed changes, optical flow, tracking, particles, the camera solve and the generative send-off (docs/speed-spec.md and docs/tracking-particles-spec.md); surround mixing ([audio-engine.md](audio-engine.md), A surround output); and OFX video plugin hosting ([ofx.md](ofx.md)).
 
 ## Mattes: the shared pipeline
 
@@ -246,7 +246,7 @@ Before this work the audio engine (`crates/audio/src/engine.rs`) mixed `TrackSou
 
 **Commands.** `AddInsert(target, kind, position)`, `RemoveInsert`, `MoveInsert`, `SetInsert(on, params)`, `SetInsertState`, `AddBus`, `RemoveBus`, `SetBus(layout, fader, mute, solo)`, `SetRoute(track or bus → bus)`, `SetFader`, `SetPanner`, the `*Automation` session, `StoreChainSnapshot`, `RecallChainSnapshot`; queries `GetInserts`, `GetBuses`, `GetEffectKinds` (native and scanned plugins with their `ParamSpec`s), `GetLatency`.
 
-**Differences in what is built** (step 1). The whole graph, buses and master included, runs where the sound is read (the reader thread, up to a second ahead of the callback), not in the callback. Latency is made up by reading ahead, so no path is delayed and the picture is not held back; `GetLatency` reports a total held back of 0. A change while playing crossfades over 5 ms in the callback. There are no offline effects and no audio render cache: the reader's headroom covers a slow effect. Inserts are kept as `editbrain.audio_fx`, with keys named by insert id ("insert.<id>.<setting>"). Tracks and the output are stereo. The engine's automation sessions, keyframes on bus faders and bus inserts, and a surround panner are not built; automation of level and pan is written by the shell.
+**Differences in what is built** (step 1). The whole graph, buses and master included, runs where the sound is read (the reader thread, up to a second ahead of the callback), not in the callback. Latency is made up by reading ahead, so no path is delayed and the picture is not held back; `GetLatency` reports a total held back of 0. A change while playing crossfades over 5 ms in the callback. There are no offline effects and no audio render cache: the reader's headroom covers a slow effect. Inserts are kept as `editbrain.audio_fx`, with keys named by insert id ("insert.<id>.<setting>"). Keyframes on bus faders and bus inserts are not built.
 
 ## Native EQ and noise reduction
 
@@ -426,7 +426,7 @@ The sections from here say how each step of the build order is built, what it is
   SetFader, SetPanner; the insert commands take `bus` with the sequence as target ("master"
   or a bus's id); GetBuses; GetLatency lists the buses' too, total still 0.
 - **Not built**: keyframes on a bus's fader and inserts (they belong with engine-side
-  automation), a surround panner, a 5.1 output device.
+  automation).
 
 **Part 3, changes while playing and snapshots:**
 
@@ -1052,7 +1052,7 @@ The scope is lean. Kept: CLAP, LV2, VST3 (in that order); a process a
 plugin; scan with failures listed; settings as keyframeable rows and the plugin's own
 window floating; state kept; latency made up; missing and stopped said. Left out:
 sidechain inputs, instruments (MIDI), the plugin's own presets browsed (its window does
-that), surround plugins (mono and stereo; 5.1 stays in the model), Windows plugins. The
+that), surround plugins (mono and stereo; 5.1 stays in the model). The
 VST3 SDK is MIT since VST 3.8 (October 2025), so VST3 needs no separate GPLv3 binary: one
 host for all three.
 
@@ -1213,8 +1213,6 @@ Sound:
 
 - Automation or keyframes of bus faders, bus inserts and insert settings written while
   playing. A track's level, pan and place are recorded by the engine (`RecordAutomation`).
-- A surround panner, and a 5.1 output device. The layouts (5.1, 7.1) are in the model;
-  tracks and the output are stereo.
 - Offline effects rendered ahead through an audio render cache. Not needed while the
   graph runs in the reader thread.
 - The learned noise floor drawn on the Noise Reduction panel's spectrum.
@@ -1245,4 +1243,3 @@ Picture:
 - Stabilization: the perspective model, rolling shutter correction, dynamic zoom,
   horizon-only mode, BakeStabilize.
 - The generative send-off using an automatic mask in place of the plane's mask.
-- OFX video plugin hosting, and nesting.

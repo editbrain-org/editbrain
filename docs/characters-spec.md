@@ -250,9 +250,9 @@ the panel counts it apart.
 
 ## Not built
 
-- Voices named from the script: a transcript's speaker given its character's name where
-  a lined-up take shows which lines it says, so the Characters panel's Speaking and Off
-  camera searches (which go by voice) know it too, in takes not lined up as well.
+- Voices named from the script in takes not lined up. A lined-up take's speakers are
+  given their characters' names (`NameSpeakersFromScript`); the same voice in a take that
+  is not lined up is not named from it.
 
 Of step 5 and of Where characters show elsewhere:
 
