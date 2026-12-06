@@ -1,0 +1,12 @@
+[package]
+name = "plugins"
+description = "Third-party audio plugins as inserts: the catalog, the wire to editbrain-plughost, and the effect a chain runs"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+
+[dependencies]
+platform = { path = "../platform" }
+anyhow = "1"
+audio-dsp = { path = "../audio-dsp" }
+serde_json = "1.0.154"

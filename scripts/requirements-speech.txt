@@ -1,0 +1,12 @@
+# The speech worker's venv (python/speech.py, docs/dialogue-synth-spec.md), Python 3.12, outside
+# the repo (the data folder's editbrain/speech by default: scripts/folders.sh): scripts/speech_setup.sh makes it.
+# Every license in it, and each model it downloads, is in docs/licenses/dialogue-synth.md;
+# python/speech_licences_check.py fails on one not allowed there.
+chatterbox-tts==0.1.7
+torch==2.10.0
+torchaudio==2.10.0
+faster-whisper==1.2.1
+pyloudnorm==0.2.0
+soxr==1.1.0
+soundfile==0.14.0
+audiotsm==0.1.2

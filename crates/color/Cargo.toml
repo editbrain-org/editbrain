@@ -1,0 +1,12 @@
+[package]
+name = "color"
+description = "Color spaces, transfer functions, log curves, LUTs and tone mapping (from FilmCraft; see NOTICE)"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+proptest = "1"

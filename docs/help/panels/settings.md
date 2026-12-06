@@ -1,0 +1,13 @@
+# Settings
+
+A page of its own beside the one you were on (Edit ▸ Settings…, Ctrl+,), sized with the rest of the layout. Escape takes you back to where you were and keeps the page for next time; close its tab to close it. The areas are down its left: choose one to see its settings, or type in Find a setting to search them all. Every change applies at once, and every setting is also a command for scripts: each one's tooltip says which. Export… and Import… save and load your settings as a file.
+
+Generative AI holds what this machine may make itself (Set up ComfyUI…), the services elsewhere with their keys, and the most to spend on them in a month. A service's key is pasted into its row there: the field hides it, but the line under it says what came in (how many characters, its parts, its first and last few) and whether that looks right; Show shows it, Paste takes it from the clipboard, Keep it keeps it in the system keyring and asks the service whether it takes it, Test asks again, Forget takes it out. The command under it keeps the key from a terminal instead, editbrain never seeing it typed.
+
+**Media and ingest ▸ Transcriber** says whether whisper, which hears the words of what is ingested, is set up, and where: **Set it up** installs it in editbrain's data folder (about 6 GB), **Show the command** gives the command to run yourself, and **Open the folder** opens where it is.
+
+**Plugins** lists the audio plugins (CLAP, LV2, VST3) found, with **Scan for plugins** and **Scan every plugin again**; folders of your own for each format; **Plugins that failed**, each with why, and **Try them again**; and whether to look for new plugins when editbrain starts. See [Audio plugins](help:task/plugins).
+
+System analytics measures where this machine's limits are: **Measure this machine** takes about half a minute on the open project's footage, decoding each kind of picture with every thread busy, timing the GPU compositing layers with and without a blur, and reading from each media location. The results say, in plain words, about how many layers of each kind play live, from a fast drive and from each location, and what the GPU composites. The timeline's render bar then marks yellow and red by them, and they are refined whenever playback drops frames where they said it would not. **Show the results…** opens them, with Stop while it measures. It also decodes the pictures editbrain cuts as they are (DNxHR and ProRes 422, at HD and UHD) whatever the project holds, and says how many layers of each play in real time at 24, 30 and 60 fps, or that a size is cut through proxies. Ingest uses the same figures to say what this machine does with footage before it comes in.
+
+See [Layouts and keys](help:task/layouts-and-keys).

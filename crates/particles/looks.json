@@ -1,0 +1,322 @@
+{
+ "rain": {
+  "rate": 900,
+  "life": [
+   0.7,
+   1.0
+  ],
+  "prewarm": 2,
+  "emitter": {
+   "kind": "above",
+   "width": 1.6
+  },
+  "speed": [
+   1.6,
+   2.0
+  ],
+  "direction": 255,
+  "spread": 4,
+  "gravity": 0.4,
+  "size": [
+   0.0015,
+   0.0025
+  ],
+  "colour": [
+   "#c8d8ff",
+   "#a8b8e0"
+  ],
+  "opacity": 0.55,
+  "fade": [
+   0.05,
+   0.1
+  ],
+  "shape": "streak",
+  "streak": 0.03,
+  "blend": "add",
+  "look": "rain",
+  "react": {
+   "level": 0.0,
+   "bass": 0.0,
+   "beats": 0
+  }
+ },
+ "snow": {
+  "rate": 160,
+  "life": [
+   6.0,
+   9.0
+  ],
+  "prewarm": 8,
+  "emitter": {
+   "kind": "above",
+   "width": 1.4
+  },
+  "speed": [
+   0.08,
+   0.14
+  ],
+  "direction": 270,
+  "spread": 25,
+  "gravity": 0.0,
+  "wind": 0.02,
+  "turbulence": [
+   0.02,
+   0.35
+  ],
+  "size": [
+   0.004,
+   0.009
+  ],
+  "colour": [
+   "#ffffff",
+   "#f0f4ff"
+  ],
+  "opacity": 0.9,
+  "fade": [
+   0.1,
+   0.15
+  ],
+  "blend": "over",
+  "look": "snow",
+  "react": {
+   "level": 0.0,
+   "bass": 0.0,
+   "beats": 0
+  }
+ },
+ "sparks": {
+  "rate": 220,
+  "life": [
+   0.4,
+   0.9
+  ],
+  "emitter": {
+   "kind": "point",
+   "x": 0.5,
+   "y": 0.6
+  },
+  "speed": [
+   0.5,
+   1.2
+  ],
+  "direction": 120,
+  "spread": 70,
+  "gravity": 1.6,
+  "drag": 1.2,
+  "size": [
+   0.002,
+   0.004
+  ],
+  "grow": [
+   1.0,
+   0.4
+  ],
+  "colour": [
+   "#fff2c0",
+   "#ff8a2a"
+  ],
+  "opacity": 1.0,
+  "fade": [
+   0.0,
+   0.4
+  ],
+  "shape": "streak",
+  "streak": 0.025,
+  "blend": "add",
+  "look": "sparks",
+  "react": {
+   "level": 0.0,
+   "bass": 0.0,
+   "beats": 0
+  }
+ },
+ "embers": {
+  "rate": 40,
+  "life": [
+   3.0,
+   5.0
+  ],
+  "prewarm": 4,
+  "emitter": {
+   "kind": "below",
+   "width": 1.2
+  },
+  "speed": [
+   0.06,
+   0.14
+  ],
+  "direction": 90,
+  "spread": 30,
+  "gravity": -0.01,
+  "turbulence": [
+   0.03,
+   0.4
+  ],
+  "size": [
+   0.003,
+   0.007
+  ],
+  "grow": [
+   1.0,
+   0.5
+  ],
+  "colour": [
+   "#ffcc66",
+   "#ff4a1a"
+  ],
+  "opacity": 0.9,
+  "fade": [
+   0.2,
+   0.5
+  ],
+  "blend": "add",
+  "look": "embers",
+  "react": {
+   "level": 0.0,
+   "bass": 0.0,
+   "beats": 0
+  }
+ },
+ "lights": {
+  "rate": 6,
+  "life": [
+   5.0,
+   8.0
+  ],
+  "prewarm": 8,
+  "emitter": {
+   "kind": "frame"
+  },
+  "speed": [
+   0.005,
+   0.02
+  ],
+  "direction": 90,
+  "spread": 360,
+  "size": [
+   0.04,
+   0.11
+  ],
+  "colour": [
+   "#ffd9a0",
+   "#9fc0ff"
+  ],
+  "opacity": 0.35,
+  "fade": [
+   0.3,
+   0.3
+  ],
+  "blend": "add",
+  "look": "lights",
+  "react": {
+   "level": 0.0,
+   "bass": 0.0,
+   "beats": 0
+  }
+ },
+ "dust": {
+  "rate": 30,
+  "life": [
+   6.0,
+   10.0
+  ],
+  "prewarm": 10,
+  "emitter": {
+   "kind": "frame"
+  },
+  "speed": [
+   0.003,
+   0.01
+  ],
+  "direction": 0,
+  "spread": 360,
+  "turbulence": [
+   0.01,
+   0.15
+  ],
+  "size": [
+   0.0015,
+   0.003
+  ],
+  "colour": [
+   "#fff4e0",
+   "#fff4e0"
+  ],
+  "opacity": 0.6,
+  "fade": [
+   0.3,
+   0.3
+  ],
+  "blend": "add",
+  "look": "dust",
+  "react": {
+   "level": 0.0,
+   "bass": 0.0,
+   "beats": 0
+  }
+ },
+ "muzzle_flash": {
+  "rate": 0,
+  "life": [
+   0.05,
+   0.12
+  ],
+  "emitter": {
+   "kind": "point",
+   "x": 0.5,
+   "y": 0.5
+  },
+  "speed": [
+   0.6,
+   1.4
+  ],
+  "direction": 0,
+  "spread": 40,
+  "drag": 6,
+  "size": [
+   0.01,
+   0.03
+  ],
+  "grow": [
+   1.4,
+   0.6
+  ],
+  "colour": [
+   "#fffbe0",
+   "#ff9a30"
+  ],
+  "opacity": 1.0,
+  "fade": [
+   0.0,
+   0.6
+  ],
+  "blend": "add",
+  "bursts": [
+   [
+    0,
+    120
+   ]
+  ],
+  "look": "muzzle_flash"
+ },
+ "burst": {
+  "look": "burst",
+  "music": "burst",
+  "blend": "add"
+ },
+ "ring": {
+  "look": "ring",
+  "music": "ring",
+  "blend": "add"
+ },
+ "flow": {
+  "look": "flow",
+  "music": "flow",
+  "blend": "add"
+ },
+ "drift": {
+  "look": "drift",
+  "music": "drift",
+  "blend": "add"
+ }
+}

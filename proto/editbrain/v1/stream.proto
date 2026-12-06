@@ -1,0 +1,134 @@
+syntax = "proto3";
+
+package editbrain.v1;
+
+import "editbrain/v1/control.proto";
+
+// The state stream: what changed in the engine, pushed to every client that asks,
+// whoever made the change. A client opens a second connection on the engine's socket
+// and sends a ClientMessage carrying Subscribe as its first message; from then on that
+// connection only carries Events from the engine (each a ServerMessage). Commands and
+// queries go on the client's other connection as before.
+//
+// On subscribing, a client is sent the current state (Status, Transport, and a
+// ProjectUpdate with reload set), then every change as it happens, in the order the
+// engine made them. An event is published before the reply to the command that caused
+// it, so a client that has its reply will see the event.
+
+// The first message on a stream connection: from then on it carries Events.
+message Subscribe {
+  // Which kinds of event to send: "status", "transport", "project", "commands", "view",
+  // "preferences", "media".
+  // Empty means all. The first three events (status, transport, project: the state as it
+  // is) are sent whatever the topics; once they have come, no event after is missed.
+  repeated string topics = 1;
+  // While the picture moves, also send the transport this many times a second (up to
+  // 120). 0: only when it starts, stops, seeks or changes speed; the frame between can
+  // be worked out from the motion and at_us.
+  double positions_hz = 2;
+}
+
+// One change, sent on a stream connection inside a ServerMessage.
+message Event {
+  // Counts every event sent on this connection from 1. A gap never happens without a
+  // Resync.
+  uint64 seq = 1;
+  // When the engine made the change, in microseconds of the system's monotonic clock
+  // (CLOCK_MONOTONIC; Windows' performance counter; in Python, editbrain.runtime.monotonic()).
+  int64 at_us = 2;
+  oneof kind {
+    Status status = 10;  // topic "status": the engine's settings and state, whole, when any of it changes
+    Transport transport = 11;  // topic "transport": what plays and where
+    ProjectUpdate project = 12;  // topic "project": the open project changed
+    CommandDone command = 13;  // topic "commands": a command any client sent was carried out
+    Resync resync = 14;  // always sent, whatever the topics: events were dropped
+    ViewUpdate view = 15;  // topic "view": a view value set or removed
+    PreferenceUpdate preference = 16;  // topic "preferences": a preference set or removed
+    MediaReplaced media = 17;  // topic "media": media was ingested again
+  }
+}
+
+// A preference set or removed (SetPreference), by any client.
+message PreferenceUpdate {
+  string key = 1;  // the preference's key ("shell.layout")
+  string value_json = 2;  // its value as JSON; empty when removed
+  bool removed = 3;  // it was removed
+}
+
+// Media ingested again, its file replaced: anything a client keeps that was made from
+// it (a picture of a frame, a waveform) is of the file as it was.
+message MediaReplaced {
+  repeated string media = 1;  // the media's keys ("<library>#<number>")
+}
+
+// A view value set or removed (SetView, or marks set with SetMarks as
+// editbrain.mark_in and editbrain.mark_out), by any client. Never an undo step.
+message ViewUpdate {
+  uint64 target = 1;  // the object it belongs to, or the number an interface chose for its own state
+  string key = 2;  // the value's key
+  string value_json = 3;  // its value as JSON; empty when removed
+  bool removed = 4;  // it was removed
+}
+
+// What plays and where: sent when any of it changes.
+message Transport {
+  // A session is open; false (and everything else empty) when none is.
+  bool session_open = 1;
+  // The sequence playing, or 0 for a session of media.
+  uint64 sequence = 2;
+  int64 rate_num = 3;  // the session's frame rate, frames a second as a fraction: 24000
+  int64 rate_den = 4;  // and 1001 for 23.976
+  // The frame shown (the picture's position). While the picture moves it is sent only
+  // when the motion changes and at positions_hz; between, it is worked out from the
+  // motion and Event.at_us.
+  int64 frame = 5;
+  // The sound's position, in samples at 48 kHz.
+  int64 position = 6;
+  // Speed as a fraction: 0/1 stopped, 1/1 playing, -2/1 twice speed backwards.
+
+  int64 motion_num = 7;  // the speed's numerator, negative backwards; 0 stopped (or stopped at a limit)
+  int64 motion_den = 8;  // the speed's denominator
+  // Playback ran into the start or end and stopped there.
+  TimelineLimit limit = 9;
+  // The frame after the last one anything covers, where playing forwards stops; 0 when
+  // nothing plays.
+  int64 end_frame = 10;
+  // Which monitor this is (the active one), and the clip it plays (0 for a sequence).
+
+  MonitorRole monitor = 11;  // the active monitor, the one this transport is
+  uint64 clip = 12;  // the clip a source monitor plays; 0 for a sequence
+  int64 timecode_start = 13;  // the time of day (flicks) its timecode gives frame 0; 0 for a sequence
+}
+
+// The open project changed (an edit, undo, redo, transaction, or opening or closing).
+message ProjectUpdate {
+  bool open = 1;  // a project is open; false once closed
+  string path = 2;  // the project file's path
+  uint64 version = 3;  // the project's version after these updates
+  // Read the whole project again (GetProject): sent on subscribing, on opening or
+  // closing a project, and when the updates are no longer kept.
+  bool reload = 4;
+  // Otherwise each step since the last ProjectUpdate, oldest first:
+  // [{"version", "label", "changes"}], as GetChanges gives.
+  string updates_json = 5;
+  string undo_label = 6;  // the step Undo would take back now; empty when none
+  string redo_label = 7;  // the step Redo would make again now; empty when none
+  bool in_transaction = 8;  // a transaction is open
+}
+
+// A command the engine carried out, for a client to see what others are doing.
+message CommandDone {
+  // Which connection sent it (Pong.client tells a client its own), 0 for the engine's
+  // own viewer window.
+  uint64 client = 1;
+  uint64 id = 2;  // the id that client gave the command
+  // The command's name, as in commands.proto ("cut", "play", "set_sound_joins").
+  string name = 3;
+  bool ok = 4;  // it was done
+  string error = 5;  // why not, when not ok
+}
+
+// Events were dropped because this client fell too far behind reading them (4,096
+// unread): read the state again (GetStatus, GetProject, and any views and preferences
+// it follows); the events after this one follow on from now.
+message Resync {}

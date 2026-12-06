@@ -1,0 +1,15 @@
+@prefix lv2: <http://lv2plug.in/ns/lv2core#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix ui: <http://lv2plug.in/ns/extensions/ui#> .
+
+<urn:editbrain:test:lv2-gain>
+	a lv2:Plugin ;
+	lv2:binary <editbrain-test.so> ;
+	ui:ui <urn:editbrain:test:lv2-gain#ui> ;
+	rdfs:seeAlso <gain.ttl> .
+
+<urn:editbrain:test:lv2-gain#ui>
+	a ui:X11UI ;
+	ui:binary <editbrain-test.so> ;
+	lv2:optionalFeature ui:parent , ui:resize , ui:touch , ui:idleInterface ;
+	lv2:extensionData ui:idleInterface .

@@ -1,0 +1,17 @@
+# The bug-note relay as a Cloudflare Worker (docs/bug-notes.md, Setting the relay up).
+name = "editbrain-bug-relay"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# editbrain posts to https://editbrain.org/bug-notes.
+routes = [{ pattern = "editbrain.org/bug-notes*", zone_name = "editbrain.org" }]
+
+[vars]
+# The repository the notes are filed in: private, read only by the project.
+REPO = "editbrain-org/bug-notes"
+
+# How often one address may post is counted here. Make the namespace
+# (`wrangler kv namespace create LIMITS`) and put its id in:
+# [[kv_namespaces]]
+# binding = "LIMITS"
+# id = ""

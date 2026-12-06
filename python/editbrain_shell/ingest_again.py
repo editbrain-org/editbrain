@@ -1,0 +1,140 @@
+"""Ingesting a file the library has already (in any part, another machine's too) asks
+first: use the one there, or ingest it again, replacing it (under its media id, so
+clips go on pointing at it; one in another machine's part is ingested afresh here).
+Ingesting while ingest is paused asks whether to resume it. A project with no library yet makes
+it in a media location: asked which when there are several and no storage table says
+(or for a folder to make one when there are none)."""
+
+import os
+
+from PySide6 import QtWidgets
+
+PROJECT_LIBRARY = "editbrain.library"  # the project's own library, in its view (the project is id 1)
+
+
+def own_library(engine):
+    """The open project's own library id, if it has one yet."""
+    try:
+        return (engine.view(1).get(1) or {}).get(PROJECT_LIBRARY)
+    except Exception:  # noqa: BLE001  (no project open)
+        return None
+
+
+def choose_location(ctx, parent):
+    """Where a project with no library yet makes it: "" when there is nothing to ask (it
+    has one, or there is one media location), the media location chosen, or None if
+    the question was turned down."""
+    e = ctx.engine
+    if own_library(e):
+        return ""
+    # Where a library may go: not a location made for media used where it lies (the
+    # folder is someone's own), nor a read-only one.
+    st = e.status()
+    never = set(st.linked_locations) | set(st.read_only_locations)
+    locs = {n: p for n, p in st.media_locations.items() if n not in never}
+    if not locs:
+        from editbrain_shell import choosers
+        d = choosers.folder(ctx, "A folder for media (a media location)")
+        if not d:
+            return None
+        name = "".join(c if c.isalnum() or c in "-_." else "-" for c in os.path.basename(d.rstrip("/")) or "media")
+        e.set_media_location(name, d)
+        return name
+    # The storage table, when set, says where media goes: nothing to ask.
+    if len(locs) > 1 and not e.status().storage:
+        return ctx.pick("Ingest", "Make this project's library in the media location:", sorted(locs))
+    return ""
+
+
+ORIGINALS = "ingest.originals"  # preference: files that can be cut as they are: "ask", "in_place" or "copy"
+
+
+def ingest_plan(ctx, paths):
+    """What the engine says ingesting `paths` would do (PlanIngest), or {} when it can't
+    say (a file not to be found, or gone: ingest says so itself)."""
+    try:
+        return ctx.engine.plan_ingest(paths)
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def copied_first_words(plan):
+    """With cut at once on, what to say of long-GOP files that are copied before they can
+    be cut all the same ("" when there are none): the wait for their copies is then
+    expected, not cut at once failing."""
+    n = plan.get("copied_first") or 0
+    if not n:
+        return ""
+    every = n == plan.get("looked_at")
+    return f"{'They are' if every else 'Some are'} copied before they can be cut, not cut at once, because {plan.get('copied_first_why')}"
+
+
+def ask_originals(ctx, paths, plan=None):
+    """Before an ingest: when files among `paths` can be cut as they are (DNx, ProRes,
+    house-format sound: nothing to encode), whether they are used where they are or copied
+    into the library as they are. As Settings ▸ Media and ingest says, or asked. True to
+    copy, False to use them where they are (or when none can be), None if the question
+    was turned down. Files outside every media location are only ever copied: used where
+    they are, the project would lose them when their drive moves."""
+    e = ctx.engine
+    plan = ingest_plan(ctx, paths) if plan is None else plan
+    if not plan.get("as_is"):
+        return False
+    setting = e.preferences(ORIGINALS).get(ORIGINALS) or "ask"
+    inside = bool(plan.get("in_location"))
+    if setting == "copy" or (setting == "in_place" and inside):
+        return setting == "copy"
+    if setting == "in_place":  # set not to ask, and outside every location: copied, and said
+        ctx.say("Copied into the library as they are: outside every media location, files used where they are would be lost when their drive moves")
+        return True
+    k = (plan.get("kinds") or [{}])[0]
+    what = k.get("what") or "these files"
+    if k.get("width"):
+        what += f", {k['width']} × {k['height']}"
+    every = plan["as_is"] == plan["looked_at"]
+    n = plan["files"]
+    which = (f"{n} file{'s are' if n != 1 else ' is'}" if every else f"Some of the {n} files are") + f" {what}"
+    if len(plan.get("kinds") or []) > 1:
+        which += " and other kinds"
+    text = f"{which} and can be cut as {'they are' if n != 1 or not every else 'it is'}, with nothing encoded."
+    if plan.get("advice"):  # what System analytics measured of this machine
+        text += " " + plan["advice"]
+    if inside:
+        choice = ctx.ask(text, {"in_place": "Use where they are" if n != 1 else "Use where it is", "copy": "Copy as they are" if n != 1 else "Copy as it is"})
+    else:
+        text += (" They are outside every media location: used where they are, the project would lose them when their drive moves or"
+                 " another machine opens it. So they are copied into the library as they are." if n != 1 else
+                 " It is outside every media location: used where it is, the project would lose it when its drive moves or"
+                 " another machine opens it. So it is copied into the library as it is.")
+        choice = ctx.ask(text, {"copy": "Copy as they are" if n != 1 else "Copy as it is"})
+    if choice is None:
+        return None
+    return choice == "copy"
+
+
+def ask_there(ctx, send):
+    """An ingest sent by `send(there=...)` (the engine's Ingest): sent first to ask
+    ("ask"); when the library has some of the files already nothing is ingested, the
+    person is asked, and it is sent again with the answer ("again", or "use": also when
+    the question is put away). The jobs."""
+    got = send(there="ask")
+    if not isinstance(got, dict):
+        return got
+    there = got["there"]
+    names = ", ".join(os.path.basename(f) for f in there[:3]) + (f" and {len(there) - 3} more" if len(there) > 3 else "")
+    one = len(there) == 1
+    choice = ctx.ask(f"{names} {'is' if one else 'are'} in the library already.",
+                     {"use": "Use the one there" if one else "Use the ones there",
+                      "again": "Ingest it again, replacing it" if one else "Ingest them again, replacing them"})
+    return send(there="again" if choice == "again" else "use")
+
+
+def ask_resume(ctx):
+    """Ingest paused: ask whether to resume it. Whether to: the ingest is then sent
+    with resume, and the engine resumes it."""
+    try:
+        if not ctx.engine.status().ingest_paused:
+            return False
+    except Exception:  # noqa: BLE001
+        return False
+    return ctx.ask("Ingest is paused: these files wait until it is resumed.", {"resume": "Resume ingest", "keep": "Keep it paused"}) == "resume"

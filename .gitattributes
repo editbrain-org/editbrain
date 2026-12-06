@@ -1,0 +1,7 @@
+# LF in the repository and in working trees on every system (Windows included), so a
+# change made on Windows is not a rewrite of every line it touches.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+# Third-party texts kept byte for byte as published (the Anton font's license has CRLF).
+crates/titler/fonts/*.txt -text

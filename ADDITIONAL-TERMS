@@ -1,0 +1,32 @@
+editbrain
+Copyright (C) 2026 Alan Edward Bell
+
+editbrain is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version, with the additional terms below. editbrain is distributed in the hope
+that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+General Public License for more details. You should have received a copy of it
+in the file LICENSE; if not, see <https://www.gnu.org/licenses/>.
+
+Additional terms under section 7 of the GNU General Public License, version 3:
+
+1. Attribution (section 7(b)). Every work that contains editbrain, or any part
+   of it, or is based on it, must keep this notice. If such a work displays
+   Appropriate Legal Notices (for example an About page), they must include the
+   words: "Based on editbrain, designed by Alan Edward Bell."
+
+2. Modified versions (section 7(c)). A modified version must be marked as
+   changed from the original, and must not be presented as editbrain or as the
+   original work.
+
+3. The name (section 7(e)). This license grants no right to use the names
+   "editbrain" or "EditBrain", in any capitalisation, for a modified version.
+   A modified version that others receive must carry a different name. The
+   only permitted use of the name is the statement required by term 1 that the
+   work is based on editbrain.
+
+These terms apply to the material in editbrain whose copyright is held by
+Alan Edward Bell. Parts of editbrain that come from others (listed in
+docs/dependencies.md) keep their own licenses.

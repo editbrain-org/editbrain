@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# Start editbrain: the engine if it isn't running, then the shell. File ▸ Quit (or
+# closing the main window) stops both; File ▸ Restart the shell starts the shell again
+# with the engine carrying on, as does a kill or Ctrl+C of the shell and this again.
+# The engine's log is ~/.local/state/editbrain/engine.log.
+#
+#   scripts/editbrain            the shell, starting the engine first if need be
+#   scripts/editbrain --restart  close the running shell and engine, start new ones (after a rebuild, say)
+#   scripts/editbrain --default  the default interface, as first installed (fresh each time),
+#                                whatever has happened to one's own, which is kept as it is
+#   scripts/editbrain --detach   the shell in the background, this command returning at once
+#                                (from an AI tool or a script); --restart --detach restarts everything
+set -u
+# macOS: scripts/launch.py does it (no /proc and no setsid there; it finds the engine by
+# its socket answering). Its log is ~/.local/state/editbrain/engine.log.
+if [ "$(uname)" = Darwin ]; then
+    ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
+    # A release's own Python (runtime/), a checkout's .venv.
+    PY=$ROOT/.venv/bin/python
+    [ -x "$ROOT/runtime/bin/python" ] && PY=$ROOT/runtime/bin/python
+    exec "$PY" "$ROOT/scripts/launch.py" "$@"
+fi
+# When this was run (seconds since 1970): the shell's log says how long each stage of
+# starting took, counted from here (python/editbrain_shell/starting.py).
+export EDITBRAIN_LAUNCHED=$(date +%s.%N)
+ROOT=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+STATE=${XDG_STATE_HOME:-$HOME/.local/state}/editbrain
+SOCK=${XDG_RUNTIME_DIR:-/tmp}/editbrain/engine.sock
+mkdir -p "$STATE"
+cd "$ROOT"
+export PYTHONPATH=python:python/editbrain_api
+
+# On a Wayland desktop the shell runs on XWayland (the engine draws into the monitors by
+# X11 window id; the shell puts Qt on X11 itself), so XWayland has to be there.
+if [ -n "${WAYLAND_DISPLAY:-}" ] && [ -z "${DISPLAY:-}" ]; then
+    echo "editbrain: the shell needs XWayland on a Wayland desktop (no DISPLAY)" >&2
+    exit 1
+fi
+
+. "$ROOT/scripts/where.sh"
+make_api || { echo "editbrain: making the Python API from proto/ failed" >&2; exit 1; }
+
+# This user's engine: not one the checks run (their own config and socket), which
+# would otherwise look like it and keep this one from starting.
+mine() {
+    for p in $(pgrep -x editbrain-engin); do
+        tr '\0' '\n' < /proc/$p/environ 2>/dev/null | grep -q '^EDITBRAIN_SOCKET=' || echo $p
+    done
+}
+
+answers() {
+    "$PY" -c "from editbrain.client import Engine; Engine().status()" 2>/dev/null
+}
+
+# This user's shells, likewise.
+my_shells() {
+    for p in $(pgrep -x python); do
+        grep -q 'editbrain_shell' /proc/$p/cmdline 2>/dev/null || continue
+        tr '\0' '\n' < /proc/$p/environ 2>/dev/null | grep -q '^EDITBRAIN_SOCKET=' || echo $p
+    done
+}
+
+RESTART= DETACH=
+for arg in "$@"; do
+    case "$arg" in
+        --restart) RESTART=1 ;;
+        --detach) DETACH=1 ;;
+        --default) SHELL_ARGS="--default" ;;
+        *) echo "editbrain: unknown option $arg" >&2; exit 2 ;;
+    esac
+done
+
+if [ -n "$RESTART" ]; then
+    # The shell first (it saves and lets the engine go), then the engine.
+    for P in $(my_shells) $(mine); do
+        kill $P 2>/dev/null
+        for _ in $(seq 150); do kill -0 $P 2>/dev/null || break; sleep 0.1; done
+        kill -0 $P 2>/dev/null && { echo "editbrain: $P won't stop" >&2; exit 1; }
+    done
+fi
+
+# An installed release whose engine was replaced while it ran (a package upgraded): with
+# no shell of this user's on it, the old engine is stopped and the new one started below.
+if [ "$BIN" = "$ROOT/bin" ] && [ -z "$(my_shells)" ]; then
+    for P in $(mine); do
+        case "$(readlink /proc/$P/exe 2>/dev/null)" in
+            *" (deleted)")
+                kill $P 2>/dev/null
+                for _ in $(seq 150); do kill -0 $P 2>/dev/null || break; sleep 0.1; done ;;
+        esac
+    done
+fi
+
+if ! answers; then
+    if [ ! -x "$BIN/editbrain-engine" ]; then
+        echo "editbrain: no engine built; run: cargo build --release" >&2
+        exit 1
+    fi
+    setsid nohup "$BIN/editbrain-engine" >> "$STATE/engine.log" 2>&1 < /dev/null &
+    STARTED=1
+    for _ in $(seq 150); do answers && break; sleep 0.1; done
+fi
+if ! answers; then
+    echo "editbrain: the engine isn't answering on ${EDITBRAIN_SOCKET:-$SOCK}; see $STATE/engine.log" >&2
+    exit 1
+fi
+if [ -n "$DETACH" ]; then
+    setsid nohup "$PY" -m editbrain_shell ${SHELL_ARGS:-} >> "$STATE/shell.out" 2>&1 < /dev/null &
+    for _ in $(seq 100); do [ -n "$(my_shells)" ] && break; sleep 0.1; done
+    echo "editbrain: the shell is up (its output goes to $STATE/shell.out)"
+    exit 0
+fi
+# An AppImage (EDITBRAIN_ENGINE_WITH_SHELL): the engine this started is stopped when the
+# shell is gone however it went, since the next start could not reach it (an AppImage is
+# mounted somewhere new each time).
+if [ -n "${EDITBRAIN_ENGINE_WITH_SHELL:-}" ]; then
+    "$PY" -m editbrain_shell ${SHELL_ARGS:-}
+    code=$?
+    if [ -n "${STARTED:-}" ]; then
+        "$PY" -c "from editbrain.client import Engine; Engine().stop_engine()" 2>/dev/null
+        for _ in $(seq 150); do answers || break; sleep 0.1; done
+    fi
+    exit $code
+fi
+exec "$PY" -m editbrain_shell ${SHELL_ARGS:-}

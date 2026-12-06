@@ -1,0 +1,13 @@
+[package]
+name = "scopes"
+description = "Video scopes math: waveform, parade, histogram and vectorscopes (from FilmCraft; see NOTICE)"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+color = { path = "../color" }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1"

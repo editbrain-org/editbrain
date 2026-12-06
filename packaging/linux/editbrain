@@ -1,0 +1,9 @@
+#!/bin/sh
+# The editbrain command of an installed package (docs/releases.md). With no word first it
+# starts editbrain; "media-tool", "library-worker" and "ai" start those programs instead,
+# the rest of the line passed on (editbrain ai --debug).
+HERE=/opt/editbrain
+case "${1:-}" in
+    media-tool|library-worker|ai) tool=$1; shift; exec "$HERE/scripts/editbrain-$tool" "$@" ;;
+esac
+exec "$HERE/scripts/editbrain" "$@"

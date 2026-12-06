@@ -1,0 +1,20 @@
+[package]
+name = "titler"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+
+# The Titler (docs/titler-spec.md): titles as vector documents, drawn by the engine.
+
+[dependencies]
+fontdb = "0.24.0"
+resvg = { version = "0.45", default-features = false }
+rustybuzz = "0.20.1"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tiny-skia = "0.11.4"
+ttf-parser = "0.25.1"
+unicode-bidi = "0.3.18"
+unicode-linebreak = "0.1.5"
+unicode-script = "0.5.9"
+zune-jpeg = "0.4"

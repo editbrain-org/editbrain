@@ -1,0 +1,17 @@
+# The transcriber's own Python environment (python/transcribe.py), installed by editbrain
+# when transcription is first wanted (editbrain_shell/transcribe_setup.py), or by hand with
+# the command it shows. Python 3.10 to 3.13 (torch 2.6 has no wheels for newer). About 6 GB,
+# then whisper's model (about 3 GB) on first use. The checks' tools add piper-tts for their
+# test voice (requirements-tools.txt); the transcriber doesn't need it.
+faster-whisper==1.2.1
+ctranslate2==4.8.3
+torch==2.10.0
+torchaudio==2.10.0
+onnxruntime==1.31.0
+nvidia-cublas-cu12
+nvidia-cudnn-cu12==9.*
+numpy
+# Who speaks (speaker diarization): SpeechBrain's voice embeddings, clustered with SciPy.
+# Its model (about 90 MB) downloads into the models folder on first use.
+speechbrain==1.1.2
+requests

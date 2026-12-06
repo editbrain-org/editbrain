@@ -1,0 +1,123 @@
+syntax = "proto3";
+
+package editbrain.v1;
+
+// The project and its stream of changes. The timeline's own JSON (the timeline crate's
+// serde form) carries the content, so a new kind of object or property needs no
+// change here.
+
+// The whole open project. Answered with ProjectState; with no project open, every
+// field is empty (open false).
+message GetProject {
+  // Only what the project is: open, its path, version and history, and in json its id
+  // and props. No sequences read or sent: what a client asking which project is open, or
+  // its settings, needs (the whole of a big one is seconds to read and send).
+  bool header = 1;
+  // With header: these sequences too, whole (each read if it isn't yet), in json's
+  // "sequences"; ids that aren't sequences are passed over. What a bin showing a few, or a
+  // panel following one, needs without the rest.
+  repeated uint64 sequences = 2;
+  // With header: the annotations on these ids (clips, items, tracks), in json's
+  // "annotations".
+  repeated uint64 annotations_of = 3;
+  // With header: every sequence's id and name, in json's "sequence_names"
+  // ([{"id", "name"}], by id), from the project's index: no sequence is read for it.
+  // What naming a new sequence, or listing them to choose one, needs.
+  bool sequence_names = 4;
+}
+
+// The open project, whole: what a client reads on starting, and again whenever the
+// stream says reload.
+message ProjectState {
+  // A project is open; false (and everything else empty) when none is.
+  bool open = 1;
+  // The project file's path.
+  string path = 2;
+  // Bumped by every edit, undo and redo.
+  uint64 version = 3;
+  // The project as the timeline crate's JSON: {"id", "props", "sequences",
+  // "relationships", "annotations", "objects"}. Times in it are flicks, ids are the
+  // project's own.
+  string json = 4;
+  // The label of the step Undo would take back; empty when there is none.
+  string undo_label = 5;
+  // The label of the step Redo would make again; empty when there is none.
+  string redo_label = 6;
+  // A transaction (Begin) is open: edits join it until Commit or Abort.
+  bool in_transaction = 7;
+  // Named points in the history (MarkVersion), oldest first.
+  repeated NamedVersion versions = 8;
+  // The history step the project is at: entries 1 to head are made (undo goes back
+  // from it). What NewVersion's at takes, to make a version as it is now later.
+  uint64 head = 9;
+}
+
+// A named point in the project's history.
+message NamedVersion {
+  string name = 1;  // the name MarkVersion gave it
+  uint64 entry = 2;  // the history entry it names (a place on the undo line, not a project version)
+}
+
+// Updates after `since`, oldest first. Answered with Changes.
+message GetChanges {
+  uint64 since = 1;  // a project version the client has; it gets every update after it
+}
+
+// A sequence's tracks (with their properties) and the items on them that overlap
+// [from, to); to 0 means to the end, a negative to means no items. What a sync model
+// reads to plan an edit.
+// Also the annotations of the given kinds on its tracks, wherever they are.
+// Items only on the given tracks, if any are given.
+// With preview, as an open preview has it, whichever connection asks (the one that
+// opened it always reads it so): what an interface drawing the preview reads.
+// Answered with TimelineRange.
+message GetTimeline {
+  uint64 sequence = 1;  // the sequence's id
+  int64 from = 2;  // flicks
+  int64 to = 3;  // flicks; 0 for the end, negative for no items at all
+  repeated string annotation_kinds = 4;  // annotation kinds to include; empty for none
+  repeated uint64 tracks = 5;  // only items on these tracks; empty for every track
+  bool preview = 6;  // as the open preview has it, not as committed
+}
+
+// A sequence with only the items asked for (GetTimeline).
+message TimelineRange {
+  // The sequence as in GetProject, with only those items on its tracks. Each item also
+  // has "plays" ({"media", "channel", "offset"} or null), "through" (true after a through
+  // edit), and a sound item "role" (its channel role, own or its clip's: "FL"..., null for
+  // none) and "pan" (-1 left to 1 right, where it plays: its own, its role's or its track's).
+  // An item with a speed change (a speed, a freeze, backwards, a ramp of speed keyframes)
+  // has "retime": {"rate": [num, den] as kept (null at 1/1: a ramp alone), "ramp" (it has
+  // speed keyframes), "percent" (its speed; a ramp's at its start), "label" (what it says
+  // beside its name: "50%", "← 100%", "Freeze", "Ramp 100–25%"), "label_sound" (the same
+  // with how its sound goes: "50% varispeed"), "silent" (as a sound item it is left out),
+  // "span": [low, high) the clip time it uses}. GetItemTimes says which clip time plays
+  // at a moment of it.
+  string json = 1;
+}
+
+// Every item of a sequence whose sound sits off its picture after a fine audio edit.
+// Answered with Slips.
+message GetSlips {
+  uint64 sequence = 1;  // the sequence's id
+}
+
+// The slipped items of a sequence (GetSlips).
+message Slips {
+  // [{"item", "track", "start", "slip"}]: start in flicks, slip in samples.
+  string json = 1;
+}
+
+// The project's updates since a version (GetChanges).
+message Changes {
+  // The project's version now.
+  uint64 version = 1;
+  // Too far behind (or ahead of the project, as after another was opened): the updates
+  // are no longer kept, so read the whole project with GetProject instead.
+  bool reload = 2;
+  // Each update after `since`, oldest first: [{"version", "label", "changes"}], the
+  // version it made, its label (the edit's own, or "undo <label>" and "redo <label>"),
+  // and its changes as the timeline crate's Change JSON (an undo's are the inverse of
+  // what it takes back). "[]" with reload.
+  string updates_json = 3;
+}

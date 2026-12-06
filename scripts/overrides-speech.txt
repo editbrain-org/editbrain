@@ -1,0 +1,5 @@
+# Installed with requirements-speech.txt as uv's --override: chatterbox-tts pins
+# torch==2.6.0 exactly, which has known security problems fixed later. It runs on these
+# (python/speech_check.py), so they replace its pin. Kept equal to the requirements file's.
+torch==2.10.0
+torchaudio==2.10.0

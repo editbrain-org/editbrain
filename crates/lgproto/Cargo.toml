@@ -1,0 +1,15 @@
+[package]
+name = "lgproto"
+description = "The wire to editbrain-lghelper, the program that serves frames of long-GOP files (docs/media-resolution-spec.md), and a client for it"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+
+[dependencies]
+anyhow = "1"
+serde_json = "1.0.154"
+
+[features]
+# A helper that serves made-up frames, for checks of its clients: a frame of `fake:<width>x<height>:<frames>`,
+# yuv422p, every byte the frame's number (mod 251).
+fake = []

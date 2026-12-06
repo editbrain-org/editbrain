@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- What editbrain.app's own program (the shell) is allowed under the hardened runtime:
+     only what it is shown to need (docs/releases.md, The macOS application). -->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.device.audio-input</key><true/>
+</dict>
+</plist>

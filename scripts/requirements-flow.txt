@@ -1,0 +1,5 @@
+# Optical flow for speed changes (python/flow_worker.py): RIFE (our own copy of its
+# network) and FILM (TorchScript) on PyTorch; frames read and written by FFmpeg.
+# Python 3.12 (torch 2.6).
+torch==2.10.0
+numpy>=1.26

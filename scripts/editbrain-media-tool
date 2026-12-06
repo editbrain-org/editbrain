@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# editbrain-media-tool: seeing and moving media without editbrain open, and the library
+# worker's jobs as its Work tab (docs/media-tool.md). It starts an engine of its own, on
+# its own socket, and stops it when it quits.
+set -u
+ROOT=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+cd "$ROOT"
+export PYTHONPATH=python:python/editbrain_api
+. "$ROOT/scripts/where.sh"
+make_api || { echo "media tool: making the Python API from proto/ failed" >&2; exit 1; }
+exec "$PY" -m editbrain_media_tool "$@"

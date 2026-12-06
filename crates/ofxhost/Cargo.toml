@@ -1,0 +1,22 @@
+[package]
+name = "ofxhost"
+description = "editbrain-ofxhost: hosts one OpenFX picture effect in a process of its own for the engine"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+build = "build.rs"
+
+[[bin]]
+name = "editbrain-ofxhost"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+libloading = "0.8"
+serde_json = "1.0.154"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[build-dependencies]
+cc = "1.9.0"

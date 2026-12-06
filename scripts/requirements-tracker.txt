@@ -1,0 +1,8 @@
+# The learned point tracker's worker (python/tapir_worker.py): DeepMind's BootsTAPIR in
+# PyTorch (tapnet, Apache-2.0, installed without its JAX training dependencies by
+# scripts/tracker_setup.sh), OpenCV for reading frames. Python 3.12 (torch 2.6).
+torch==2.10.0
+numpy>=1.26
+opencv-python-headless>=4.10
+dm-tree>=0.1.8
+einshape>=1.0

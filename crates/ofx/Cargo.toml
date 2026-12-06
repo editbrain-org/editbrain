@@ -1,0 +1,11 @@
+[package]
+name = "ofx"
+description = "OpenFX picture effects for the engine: the catalog of those on this machine, and a plugin run in its host process"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+
+[dependencies]
+platform = { path = "../platform" }
+anyhow = "1"
+serde_json = "1.0.154"

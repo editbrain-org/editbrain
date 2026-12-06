@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=editbrain
+GenericName=Video Editor
+Comment=Film and video editing
+Exec=editbrain
+Icon=org.editbrain.editbrain
+Categories=AudioVideo;Video;AudioVideoEditing;
+Terminal=false

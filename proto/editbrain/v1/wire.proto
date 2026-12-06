@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package editbrain.v1;
+
+import "editbrain/v1/commands.proto";
+import "editbrain/v1/control.proto";
+import "editbrain/v1/stream.proto";
+
+// The wire format. Transport: a Unix stream socket. Each message is a 4-byte
+// little-endian length followed by that many bytes of protobuf. Clients send
+// ClientMessage; the engine answers each with exactly one ServerMessage carrying the
+// same id, in order. A connection whose first message is Subscribe carries the state
+// stream instead (stream.proto).
+
+// What a client sends: one of these, framed as above.
+message ClientMessage {
+  oneof kind {
+    Command command = 1;  // from commands.proto; answered with a CommandReply
+    Query query = 2;      // answered with a QueryReply
+    Subscribe subscribe = 3;  // first message only: this connection becomes a stream of Events
+  }
+}
+
+// What the engine sends: a reply to each ClientMessage, with its id, or on a stream
+// connection an Event.
+message ServerMessage {
+  oneof kind {
+    CommandReply reply = 1;  // the answer to a Command
+    QueryReply query_reply = 2;  // the answer to a Query
+    Event event = 3;  // on a stream connection only (stream.proto)
+  }
+}
+

@@ -1,0 +1,122 @@
+# Linux, Windows and macOS builds (docs/shared-display.md: the
+# platform layer). One codebase for every system.
+#
+# "linux": the whole workspace built and its tests run, as editbrain runs on Linux; it
+# must pass, so a change made for another system that breaks Linux shows here, on its
+# own branch, before it is merged: work for another system must not break the Linux
+# version. No GPU on the runner: wgpu has Mesa's software Vulkan (lavapipe).
+# The whole suite (scripts/all_checks.sh, on the Linux machine with its GPU and screen)
+# is still the test before a merge.
+#
+# "portable": the crates that build without FFmpeg, X11 or the plugin host, built and
+# tested; they must pass. "workspace": everything, as far as it gets (allowed to fail):
+# its log is the list of what stands in the way, until stage 3 onwards removes it.
+#
+# What it costs: Windows' minutes count twice and macOS's ten times, so the Windows jobs run only for
+# main, windows/ branches, pull requests and by hand, and macOS not at all for now: its
+# port is for after the code is open (add macos-latest back to the matrices then).
+#
+# Weekly, and by hand, so that pushes to branches don't spend the minutes: Mondays at 06:00 UTC, or Actions ▸ platforms ▸
+# Run workflow before a release or after Windows work. The local suite is the gate
+# before a merge; this finds what a clean machine or Windows breaks within a week.
+# Time limits: the Linux job sat 80 minutes in apt-get on a runner that couldn't look
+# up Ubuntu's mirror, billed for all of it.
+name: platforms
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+# A run started while one is going stops the older one.
+concurrency:
+  group: platforms-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # Crates with no FFmpeg, X11, ALSA or plugin-host code. compositor (wgpu) is built on
+  # both, not tested (its tests need a GPU); its shared display (shared.rs) is Linux's.
+  PORTABLE: -p platform -p shared -p project -p api -p media -p timeline -p audio-dsp -p color -p interchange -p sync -p title -p titler -p particles -p scopes
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: System libraries
+        timeout-minutes: 15
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config clang ffmpeg \
+            libavcodec-dev libavformat-dev libavutil-dev libavfilter-dev libswscale-dev libswresample-dev \
+            libasound2-dev libdbus-1-dev liblilv-dev libxcb1 libegl1 libgl1 \
+            mesa-vulkan-drivers libvulkan1 spirv-tools
+      - name: Build
+        run: cargo build --release --workspace --exclude gpu-share
+      - name: Test
+        # The GPU's tests on lavapipe, but not those timing it ("... is quick"): a software
+        # renderer is far slower than any GPU, and the whole suite times them on one.
+        env:
+          EDITBRAIN_SOFTWARE_GPU: "1"
+        run: cargo test --release --workspace --exclude gpu-share -- --skip quick
+      - name: Python checks that need no engine or screen
+        run: |
+          python3 python/style_check.py
+          python3 python/preview_changes_check.py --dir "$RUNNER_TEMP/preview_changes"
+
+  portable:
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/windows/') || github.event_name != 'push'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        shell: bash
+        run: cargo build --release $PORTABLE -p compositor
+      - name: Test (no GPU)
+        shell: bash
+        run: cargo test --release $PORTABLE
+
+  workspace:
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/windows/') || github.event_name != 'push'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest]
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: FFmpeg (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg pkg-config
+      # FFmpeg's shared build as docs/windows.md sets a machine up (winget's Gyan.FFmpeg.Shared),
+      # at a pinned URL, its SHA-256 checked (the one winget's manifest gives); FFMPEG_DIR
+      # points crates/decode's build at it.
+      - name: FFmpeg (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $url = 'https://github.com/GyanD/codexffmpeg/releases/download/9.0.2/ffmpeg-9.0.2-full_build-shared.zip'
+          $sha = '8d31e162f1616e37aab3fa2db991b97e1b8dbeb1c8465fd81a81be16ff91b328'
+          $zip = Join-Path $env:RUNNER_TEMP 'ffmpeg.zip'
+          Invoke-WebRequest $url -OutFile $zip
+          $got = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          if ($got -ne $sha) { throw "the FFmpeg zip's SHA-256 is $got, not $sha" }
+          Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP
+          "FFMPEG_DIR=$(Join-Path $env:RUNNER_TEMP 'ffmpeg-9.0.2-full_build-shared')" >> $env:GITHUB_ENV
+      - name: Build everything, as far as it gets
+        shell: bash
+        run: cargo build --release --workspace --exclude gpu-share --exclude display-share --exclude display-share-win --keep-going

@@ -1,0 +1,5 @@
+# The 3D camera solve's worker (python/solve_worker.py): COLMAP (pycolmap, BSD-3-Clause;
+# GLOMAP's global mapper is part of COLMAP 4), OpenCV for reading frames and masks.
+pycolmap==4.2.1
+opencv-python-headless>=4.10
+numpy>=1.26

@@ -1,0 +1,10 @@
+#!/bin/sh
+# The AI connector (MCP over stdio) for a running editbrain: Claude Code, the Claude
+# app or another MCP client starts this. --debug adds the logs and playback statistics;
+# --name names it in editbrain's status bar. See docs/ai-connector.md.
+here=$(cd "$(dirname "$0")/.." && pwd)
+cd "$here" || exit 1
+# A release's own Python (docs/releases.md), else a checkout's .venv.
+py=$here/.venv/bin/python
+[ -x "$here/runtime/bin/python" ] && py=$here/runtime/bin/python
+PYTHONPATH="$here/python:$here/python/editbrain_api${PYTHONPATH:+:$PYTHONPATH}" exec "$py" -m editbrain_ai "$@"

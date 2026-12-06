@@ -1,0 +1,15 @@
+# The test-media tools venv (Python 3.12: torch 2.6 has no wheels for newer), outside the
+# repo in the test-media location's tools/ (docs/dependencies.md). Never shipped or linked.
+faster-whisper==1.2.1
+ctranslate2==4.8.3
+torch==2.10.0
+torchaudio==2.10.0
+onnxruntime==1.31.0
+piper-tts==1.8.0
+nvidia-cublas-cu12
+nvidia-cudnn-cu12==9.*
+numpy
+# Who speaks (speaker diarization): SpeechBrain's voice embeddings, clustered with SciPy.
+# Its model (about 90 MB) downloads into the models folder on first use.
+speechbrain==1.1.2
+requests

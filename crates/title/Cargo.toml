@@ -1,0 +1,13 @@
+[package]
+name = "title"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+
+[dependencies]
+ab_glyph_rasterizer = "0.1.10"
+fontdb = "0.24.0"
+titler = { path = "../titler" }  # its built-in faces (titler::fonts::BUILT_IN), one list for both
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+ttf-parser = "0.25.1"

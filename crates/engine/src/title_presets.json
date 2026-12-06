@@ -1,0 +1,2592 @@
+[
+ {
+  "doc": {
+   "layers": [
+    {
+     "fill": "#2e6fd9",
+     "geometry": {
+      "size": [
+       0.62,
+       0.1
+      ]
+     },
+     "id": "bar",
+     "keyframes": {
+      "transform.scale": [
+       {
+        "ease": "ease_out",
+        "t": 0,
+        "v": [
+         0.0,
+         1.0
+        ]
+       },
+       {
+        "ease": "ease_out",
+        "t": 12,
+        "v": [
+         1.0,
+         1.0
+        ]
+       }
+      ]
+     },
+     "shape": "rect",
+     "transform": {
+      "anchor": "left",
+      "position": [
+       -0.79,
+       -0.32
+      ]
+     },
+     "type": "shape"
+    },
+    {
+     "content": "Jane Doe",
+     "fill": "#ffffff",
+     "id": "name",
+     "keyframes": {
+      "transform.opacity": [
+       {
+        "ease": "ease_out",
+        "t": 6,
+        "v": 0.0
+       },
+       {
+        "ease": "ease_out",
+        "t": 16,
+        "v": 1.0
+       }
+      ],
+      "transform.position": [
+       {
+        "ease": "ease_out",
+        "t": 6,
+        "v": [
+         -0.79,
+         -0.32
+        ]
+       },
+       {
+        "ease": "ease_out",
+        "t": 16,
+        "v": [
+         -0.76,
+         -0.32
+        ]
+       }
+      ]
+     },
+     "style": {
+      "font_family": "Inter",
+      "font_weight": 700,
+      "size": 0.05
+     },
+     "transform": {
+      "anchor": "left",
+      "position": [
+       -0.76,
+       -0.32
+      ]
+     },
+     "type": "text"
+    },
+    {
+     "content": "Director",
+     "fill": "#ffffff",
+     "id": "role",
+     "keyframes": {
+      "transform.opacity": [
+       {
+        "ease": "ease_out",
+        "t": 10,
+        "v": 0.0
+       },
+       {
+        "ease": "ease_out",
+        "t": 20,
+        "v": 1.0
+       }
+      ],
+      "transform.position": [
+       {
+        "ease": "ease_out",
+        "t": 10,
+        "v": [
+         -0.79,
+         -0.38
+        ]
+       },
+       {
+        "ease": "ease_out",
+        "t": 20,
+        "v": [
+         -0.79,
+         -0.4
+        ]
+       }
+      ]
+     },
+     "shadow": {
+      "blur": 0.008,
+      "offset": [
+       0.0,
+       -0.002
+      ],
+      "opacity": 0.6,
+      "paint": "#000000"
+     },
+     "style": {
+      "font_family": "Inter",
+      "font_weight": 400,
+      "size": 0.032
+     },
+     "transform": {
+      "anchor": "top_left",
+      "position": [
+       -0.79,
+       -0.4
+      ]
+     },
+     "type": "text"
+    }
+   ],
+   "name": "Name and role on a bar",
+   "params": {
+    "accent": {
+     "bind": "layers.bar.fill",
+     "default": "#2e6fd9",
+     "label": "Bar color",
+     "type": "color",
+     "value": "#2e6fd9"
+    },
+    "name": {
+     "bind": "layers.name.content",
+     "default": "Jane Doe",
+     "label": "Name",
+     "type": "text",
+     "value": "Jane Doe"
+    },
+    "role": {
+     "bind": "layers.role.content",
+     "default": "Director",
+     "label": "Role",
+     "type": "text",
+     "value": "Director"
+    },
+    "speed": {
+     "bind": "timing",
+     "default": 20,
+     "label": "Frames to come in",
+     "type": "speed",
+     "value": 20
+    }
+   },
+   "preset": {
+    "about": "The name in white on a colored bar that grows from the left, the role below it.",
+    "group": "Lower thirds",
+    "name": "lower_third_bar",
+    "title": "Name and role on a bar"
+   },
+   "version": 1
+  },
+  "fields": [
+   "name",
+   "role",
+   "accent",
+   "speed"
+  ]
+ },
+ {
+  "doc": {
+   "layers": [
+    {
+     "content": "Jane Doe",
+     "fill": "#ffffff",
+     "id": "name",
+     "keyframes": {
+      "transform.opacity": [
+       {
+        "ease": "ease_out",
+        "t": 4,
+        "v": 0.0
+       },
+       {
+        "ease": "ease_out",
+        "t": 16,
+        "v": 1.0
+       }
+      ],
+      "transform.position": [
+       {
+        "ease": "ease_out",
+        "t": 4,
+        "v": [
+         -0.78,
+         -0.315
+        ]
+       },
+       {
+        "ease": "ease_out",
+        "t": 16,
+        "v": [
+         -0.78,
+         -0.3
+        ]
+       }
+      ]
+     },
+     "shadow": {
+      "blur": 0.008,
+      "offset": [
+       0.0,
+       -0.002
+      ],
+      "opacity": 0.6,
+      "paint": "#000000"
+     },
+     "style": {
+      "font_family": "Inter",
+      "font_weight": 600,
+      "size": 0.048
+     },
+     "transform": {
+      "anchor": "baseline_left",
+      "position": [
+       -0.78,
+       -0.3
+      ]
+     },
+     "type": "text"
+    },
+    {
+     "fill": "#ffffff",
+     "geometry": {
+      "size": [
+       0.36,
+       0.003
+      ]
+     },
+     "id": "line",
+     "keyframes": {
+      "transform.scale": [
+       {
+        "ease": "ease_in_out",
+        "t": 0,
+        "v": [
+         0.0,
+         1.0
+        ]
+       },
+       {
+        "ease": "ease_in_out",
+        "t": 14,
+        "v": [
+         1.0,
+         1.0
+        ]
+       }
+      ]
+     },
+     "shape": "rect",
+     "transform": {
+      "anchor": "left",
+      "position": [
+       -0.78,
+       -0.325
+      ]
+     },
+     "type": "shape"
+    },
+    {
+     "content": "Producer",
+     "fill": "#ffffff",
+     "id": "role",
+     "keyframes": {
+      "transform.opacity": [
+       {
+        "ease": "ease_out",
+        "t": 10,
+        "v": 0.0
+       },
+       {
+        "ease": "ease_out",
+        "t": 22,
+        "v": 1.0
+       }
+      ]
+     },
+     "shadow": {
+      "blur": 0.008,
+      "offset": [
+       0.0,
+       -0.002
+      ],
+      "opacity": 0.6,
+      "paint": "#000000"
+     },
+     "style": {
+      "font_family": "Inter",
+      "font_weight": 300,
+      "size": 0.03
+     },
+     "transform": {
+      "anchor": "top_left",
+      "position": [
+       -0.78,
+       -0.345
+      ]
+     },
+     "type": "text"
+    }
+   ],
+   "name": "Minimal name and line",
+   "params": {
+    "line": {
+     "bind": "layers.line.fill",
+     "default": "#ffffff",
+     "label": "Line color",
+     "type": "color",
+     "value": "#ffffff"
+    },
+    "name": {
+     "bind": "layers.name.content",
+     "default": "Jane Doe",
+     "label": "Name",
+     "type": "text",
+     "value": "Jane Doe"
+    },
+    "role": {
+     "bind": "layers.role.content",
+     "default": "Producer",
+     "label": "Role",
+     "type": "text",
+     "value": "Producer"
+    },
+    "speed": {
+     "bind": "timing",
+     "default": 22,
+     "label": "Frames to come in",
+     "type": "speed",
+     "value": 22
+    }
+   },
+   "preset": {
+    "about": "A light name over a thin line that draws itself, the role beneath: quiet, for documentaries.",
+    "group": "Lower thirds",
+    "name": "lower_third_minimal",
+    "title": "Minimal name and line"
+   },
+   "version": 1
+  },
+  "fields": [
+   "name",
+   "role",
+   "line",
+   "speed"
+  ]
+ },
+ {
+  "doc": {
+   "layers": [
+    {
+     "fill": "#c8102e",
+     "geometry": {
+      "size": [
+       1.2,
+       0.09
+      ]
+     },
+     "id": "block",
+     "keyframes": {
+      "transform.opacity": [
+       {
+        "ease": "ease_out",
+        "t": 0,
+        "v": 0.0
+       },
+       {
+        "ease": "ease_out",
+        "t": 8,
+        "v": 1.0
+       }
+      ],
+      "transform.position": [
+       {
+        "ease": "ease_out",
+        "t": 0,
+        "v": [
+         -1.1,
+         -0.33
+        ]
+       },
+       {
+        "ease": "ease_out",
+        "t": 8,
+        "v": [
+         -0.8,
+         -0.33
+        ]
+       }
+      ]
+     },
+     "shape": "rect",
+     "transform": {
+      "anchor": "left",
+      "position": [
+       -0.8,
+       -0.33
+      ]
+     },
+     "type": "shape"
+    },
+    {
+     "fill": "#111111",
+     "geometry": {
+      "size": [
+       1.2,
+       0.055
+      ]
+     },
+     "id": "under",
+     "keyframes": {
+      "transform.opacity": [
+       {
+        "ease": "ease_out",
+        "t": 3,
+        "v": 0.0
+       },
+       {
+        "ease": "ease_out",
+        "t": 11,
+        "v": 1.0
+       }
+      ],
+      "transform.position": [
+       {
+        "ease": "ease_out",
+        "t": 3,
+        "v": [
+         -1.1,
+         -0.405
+        ]
+       },
+       {
+        "ease": "ease_out",
+        "t": 11,
+        "v": [
+         -0.8,
+         -0.405
+        ]
+       }
+      ]
+     },
+     "shape": "rect",
+     "transform": {
+      "anchor": "left",
+      "position": [
+       -0.8,
+       -0.405
+      ]
+     },
+     "type": "shape"
+    },
+    {
+     "content": "Breaking news here",
+     "fill": "#ffffff",
+     "id": "headline",
+     "keyframes": {
+      "transform.opacity": [
+       {
+        "ease": "ease_out",
+        "t": 8,
+        "v": 0.0
+       },
+       {
+        "ease": "ease_out",
+        "t": 16,
+        "v": 1.0
+       }
+      ]
+     },
+     "style": {
+      "case": "upper",
+      "font_family": "Barlow Condensed",
+      "font_weight": 700,
+      "size": 0.06
+     },
+     "transform": {
+      "anchor": "left",
+      "position": [
+       -0.77,
+       -0.33
+      ]
+     },
+     "type": "text"
+    },
+    {
+     "content": "More detail on the story",
+     "fill": "#ffffff",
+     "id": "detail",
+     "keyframes": {
+      "transform.opacity": [
+       {
+        "ease": "ease_out",
+        "t": 11,
+        "v": 0.0
+       },
+       {
+        "ease": "ease_out",
+        "t": 19,
+        "v": 1.0
+       }
+      ]
+     },
+     "style": {
+      "font_family": "Barlow Condensed",
+      "font_weight": 400,
+      "size": 0.036
+     },
+     "transform": {
+      "anchor": "left",
+      "position": [
+       -0.77,
+       -0.405
+      ]
+     },
+     "type": "text"
+    }
+   ],
+   "name": "News strap",
+   "params": {
+    "accent": {
+     "bind": "layers.block.fill",
+     "default": "#c8102e",
+     "label": "Strap color",
+     "type": "color",
+     "value": "#c8102e"
+    },
+    "detail": {
+     "bind": "layers.detail.content",
+     "default": "More detail on the story",
+     "label": "Detail",
+     "type": "text",
+     "value": "More detail on the story"
+    },
+    "headline": {
+     "bind": "layers.headline.content",
+     "default": "Breaking news here",
+     "label": "Headline",
+     "type": "text",
+     "value": "Breaking news here"
+    },
+    "speed": {
+     "bind": "timing",
+     "default": 19,
+     "label": "Frames to come in",
+     "type": "speed",
+     "value": 19
+    }
+   },
+   "preset": {
+    "about": "A condensed capitals headline on a colored strap, a line of detail under it, sliding in.",
+    "group": "Lower thirds",
+    "name": "news_strap",
+    "title": "News strap"
+   },
+   "version": 1
+  },
+  "fields": [
+   "headline",
+   "detail",
+   "accent",
+   "speed"
+  ]
+ },
+ {
+  "doc": {
+   "layers": [
+    {
+     "fill": "#f2b134",
+     "geometry": {
+      "size": [
+       0.004,
+       0.09
+      ]
+     },
+     "id": "bar1",
+     "keyframes": {
+      "transform.opacity": [
+       {
+        "ease": "ease_out",
+        "t": 0,
+        "v": 0.0
+       },
+       {
+        "ease": "ease_out",
+        "t": 8,
+        "v": 1.0
+       }
+      ]
+     },
+     "shape": "rect",
+     "transform": {
+      "anchor": "left",
+      "position": [
+       -0.79,
+       -0.34
+      ]
+     },
+     "type": "shape"
+    },
+    {
+     "content": "Sam Rivera",
+     "fill": "#ffffff",
+     "id": "name1",
+     "keyframes": {
+      "transform.opacity": [
+       {
+        "ease": "ease_out",
+        "t": 2,
+        "v": 0.0
+       },
+       {
+        "ease": "ease_out",
+        "t": 12,
+        "v": 1.0
+       }
+      ],
+      "transform.position": [
+       {
+        "ease": "ease_out",
+        "t": 2,
+        "v": [
+         -0.79,
+         -0.32
+        ]
+       },
+       {
+        "ease": "ease_out",
+        "t": 12,
+        "v": [
+         -0.77,
+         -0.32
+        ]
+       }
+      ]
+     },
+     "shadow": {
+      "blur": 0.008,
+      "offset": [
+       0.0,
+       -0.002
+      ],
+      "opacity": 0.6,
+      "paint": "#000000"
+     },
+     "style": {
+      "font_family": "Inter",
+      "font_weight": 700,
+      "size": 0.042
+     },
+     "transform": {
+      "anchor": "left",
+      "position": [
+       -0.77,
+       -0.32
+      ]
+     },
+     "type": "text"
+    },
+    {
+     "content": "Interviewer",
+     "fill": "#ffffff",
+     "id": "role1",
+     "keyframes": {
+      "transform.opacity": [
+       {
+        "ease": "ease_out",
+        "t": 6,
+        "v": 0.0
+       },
+       {
+        "ease": "ease_out",
+        "t": 16,
+        "v": 1.0
+       }
+      ],
+      "transform.position": [
+       {
+        "ease": "ease_out",
+        "t": 6,
+        "v": [
+         -0.79,
+         -0.365
+        ]
+       },
+       {
+        "ease": "ease_out",
+        "t": 16,
+        "v": [
+         -0.77,
+         -0.365
+        ]
+       }
+      ]
+     },
+     "shadow": {
+      "blur": 0.008,
+      "offset": [
+       0.0,
+       -0.002
+      ],
+      "opacity": 0.6,
+      "paint": "#000000"
+     },
+     "style": {
+      "font_family": "Inter",
+      "font_weight": 400,
+      "size": 0.028
+     },
+     "transform": {
+      "anchor": "left",
+      "position": [
+       -0.77,
+       -0.365
+      ]
+     },
+     "type": "text"
+    },
+    {
+     "fill": "#f2b134",
+     "geometry": {
+      "size": [
+       0.004,
+       0.09
+      ]
+     },
+     "id": "bar2",
+     "keyframes": {
+      "transform.opacity": [
+       {
+        "ease": "ease_out",
+        "t": 0,
+        "v": 0.0
+       },
+       {
+        "ease": "ease_out",
+        "t": 8,
+        "v": 1.0
+       }
+      ]
+     },
+     "shape": "rect",
+     "transform": {
+      "anchor": "right",
+      "position": [
+       0.79,
+       -0.34
+      ]
+     },
+     "type": "shape"
+    },
+    {
+     "content": "Alex Chen",
+     "fill": "#ffffff",
+     "id": "name2",
+     "keyframes": {
+      "transform.opacity": [
+       {
+        "ease": "ease_out",
+        "t": 2,
+        "v": 0.0
+       },
+       {
+        "ease": "ease_out",
+        "t": 12,
+        "v": 1.0
+       }
+      ],
+      "transform.position": [
+       {
+        "ease": "ease_out",
+        "t": 2,
+        "v": [
+         0.79,
+         -0.32
+        ]
+       },
+       {
+        "ease": "ease_out",
+        "t": 12,
+        "v": [
+         0.77,
+         -0.32
+        ]
+       }
+      ]
+     },
+     "paragraph": {
+      "align": "right"
+     },
+     "shadow": {
+      "blur": 0.008,
+      "offset": [
+       0.0,
+       -0.002
+      ],
+      "opacity": 0.6,
+      "paint": "#000000"
+     },
+     "style": {
+      "font_family": "Inter",
+      "font_weight": 700,
+      "size": 0.042
+     },
+     "transform": {
+      "anchor": "right",
+      "position": [
+       0.77,
+       -0.32
+      ]
+     },
+     "type": "text"
+    },
+    {
+     "content": "Guest",
+     "fill": "#ffffff",
+     "id": "role2",
+     "keyframes": {
+      "transform.opacity": [
+       {
+        "ease": "ease_out",
+        "t": 6,
+        "v": 0.0
+       },
+       {
+        "ease": "ease_out",
+        "t": 16,
+        "v": 1.0
+       }
+      ],
+      "transform.position": [
+       {
+        "ease": "ease_out",
+        "t": 6,
+        "v": [
+         0.79,
+         -0.365
+        ]
+       },
+       {
+        "ease": "ease_out",
+        "t": 16,
+        "v": [
+         0.77,
+         -0.365
+        ]
+       }
+      ]
+     },
+     "paragraph": {
+      "align": "right"
+     },
+     "shadow": {
+      "blur": 0.008,
+      "offset": [
+       0.0,
+       -0.002
+      ],
+      "opacity": 0.6,
+      "paint": "#000000"
+     },
+     "style": {
+      "font_family": "Inter",
+      "font_weight": 400,
+      "size": 0.028
+     },
+     "transform": {
+      "anchor": "right",
+      "position": [
+       0.77,
+       -0.365
+      ]
+     },
+     "type": "text"
+    }
+   ],
+   "name": "Two people, interview",
+   "params": {
+    "accent": {
+     "bind": [
+      "layers.bar1.fill",
+      "layers.bar2.fill"
+     ],
+     "default": "#f2b134",
+     "label": "Accent",
+     "type": "color",
+     "value": "#f2b134"
+    },
+    "name1": {
+     "bind": "layers.name1.content",
+     "default": "Sam Rivera",
+     "label": "Left name",
+     "type": "text",
+     "value": "Sam Rivera"
+    },
+    "name2": {
+     "bind": "layers.name2.content",
+     "default": "Alex Chen",
+     "label": "Right name",
+     "type": "text",
+     "value": "Alex Chen"
+    },
+    "role1": {
+     "bind": "layers.role1.content",
+     "default": "Interviewer",
+     "label": "Left role",
+     "type": "text",
+     "value": "Interviewer"
+    },
+    "role2": {
+     "bind": "layers.role2.content",
+     "default": "Guest",
+     "label": "Right role",
+     "type": "text",
+     "value": "Guest"
+    },
+    "speed": {
+     "bind": "timing",
+     "default": 16,
+     "label": "Frames to come in",
+     "type": "speed",
+     "value": 16
+    }
+   },
+   "preset": {
+    "about": "Two names and roles, one at each side, for a two-shot.",
+    "group": "Lower thirds",
+    "name": "interview_two",
+    "title": "Two people, interview"
+   },
+   "version": 1
+  },
+  "fields": [
+   "name1",
+   "role1",
+   "name2",
+   "role2",
+   "accent",
+   "speed"
+  ]
+ },
+ {
+  "doc": {
+   "layers": [
+    {
+     "content": "The Long Way Home",
+     "fill": "#ffffff",
+     "id": "title",
+     "keyframes": {
+      "transform.opacity": [
+       {
+        "ease": "ease_out",
+        "t": 0,
+        "v": 0.0
+       },
+       {
+        "ease": "ease_out",
+        "t": 18,
+        "v": 1.0
+       }
+      ],
+      "transform.scale": [
+       {
+        "ease": "ease_out",
+        "t": 0,
+        "v": [
+         1.04,
+         1.04
+        ]
+       },
+       {
+        "ease": "ease_out",
+        "t": 30,
+        "v": [
+         1.0,
+         1.0
+        ]
+       }
+      ]
+     },
+     "style": {
+      "font_family": "Source Serif 4",
+      "font_weight": 500,
+      "size": 0.1
+     },
+     "transform": {
+      "anchor": "center",
+      "position": [
+       0.0,
+       0.0
+      ]
+     },
+     "type": "text"
+    }
+   ],
+   "name": "Centered title",
+   "params": {
+    "colour": {
+     "bind": "layers.title.fill",
+     "default": "#ffffff",
+     "label": "Color",
+     "type": "color",
+     "value": "#ffffff"
+    },
+    "speed": {
+     "bind": "timing",
+     "default": 30,
+     "label": "Frames to come in",
+     "type": "speed",
+     "value": 30
+    },
+    "title": {
+     "bind": "layers.title.content",
+     "default": "The Long Way Home",
+     "label": "Title",
+     "type": "text",
+     "value": "The Long Way Home"
+    }
+   },
+   "preset": {
+    "about": "A serif title in the middle, fading in as it settles.",
+    "group": "Cards",
+    "name": "card_centred",
+    "title": "Centered title"
+   },
+   "version": 1
+  },
+  "fields": [
+   "title",
+   "colour",
+   "speed"
+  ]
+ },
+ {
+  "doc": {
+   "layers": [
+    {
+     "content": "Northern Lights",
+     "fill": "#ffffff",
+     "id": "title",
+     "keyframes": {
+      "transform.opacity": [
+       {
+        "ease": "ease_out",
+        "t": 0,
+        "v": 0.0
+       },
+       {
+        "ease": "ease_out",
+        "t": 16,
+        "v": 1.0
+       }
+      ],
+      "transform.position": [
+       {
+        "ease": "ease_out",
+        "t": 0,
+        "v": [
+         0.0,
+         0.019999999999999997
+        ]
+       },
+       {
+        "ease": "ease_out",
+        "t": 16,
+        "v": [
+         0.0,
+         0.03
+        ]
+       }
+      ]
+     },
+     "style": {
+      "font_family": "Source Serif 4",
+      "font_weight": 500,
+      "size": 0.09
+     },
+     "transform": {
+      "anchor": "bottom",
+      "position": [
+       0.0,
+       0.03
+      ]
+     },
+     "type": "text"
+    },
+    {
+     "content": "A film by Jo Park",
+     "fill": "#ffffff",
+     "id": "subtitle",
+     "keyframes": {
+      "transform.opacity": [
+       {
+        "ease": "ease_out",
+        "t": 10,
+        "v": 0.0
+       },
+       {
+        "ease": "ease_out",
+        "t": 26,
+        "v": 1.0
+       }
+      ]
+     },
+     "style": {
+      "case": "upper",
+      "font_family": "Inter",
+      "font_weight": 300,
+      "size": 0.032,
+      "tracking": 0.2
+     },
+     "transform": {
+      "anchor": "top",
+      "position": [
+       0.0,
+       -0.02
+      ]
+     },
+     "type": "text"
+    }
+   ],
+   "name": "Title with subtitle",
+   "params": {
+    "colour": {
+     "bind": [
+      "layers.title.fill",
+      "layers.subtitle.fill"
+     ],
+     "default": "#ffffff",
+     "label": "Color",
+     "type": "color",
+     "value": "#ffffff"
+    },
+    "speed": {
+     "bind": "timing",
+     "default": 26,
+     "label": "Frames to come in",
+     "type": "speed",
+     "value": 26
+    },
+    "subtitle": {
+     "bind": "layers.subtitle.content",
+     "default": "A film by Jo Park",
+     "label": "Subtitle",
+     "type": "text",
+     "value": "A film by Jo Park"
+    },
+    "title": {
+     "bind": "layers.title.content",
+     "default": "Northern Lights",
+     "label": "Title",
+     "type": "text",
+     "value": "Northern Lights"
+    }
+   },
+   "preset": {
+    "about": "A serif title with widely spaced small capitals beneath.",
+    "group": "Cards",
+    "name": "card_subtitle",
+    "title": "Title with subtitle"
+   },
+   "version": 1
+  },
+  "fields": [
+   "title",
+   "subtitle",
+   "colour",
+   "speed"
+  ]
+ },
+ {
+  "doc": {
+   "layers": [
+    {
+     "content": "Chapter one",
+     "fill": "#ffffff",
+     "id": "number",
+     "keyframes": {
+      "transform.opacity": [
+       {
+        "ease": "ease_out",
+        "t": 0,
+        "v": 0.0
+       },
+       {
+        "ease": "ease_out",
+        "t": 14,
+        "v": 1.0
+       }
+      ]
+     },
+     "style": {
+      "case": "upper",
+      "font_family": "Inter",
+      "font_weight": 500,
+      "size": 0.03,
+      "tracking": 0.3
+     },
+     "transform": {
+      "anchor": "bottom",
+      "position": [
+       0.0,
+       0.07
+      ]
+     },
+     "type": "text"
+    },
+    {
+     "fill": "#ffffff",
+     "geometry": {
+      "size": [
+       0.12,
+       0.003
+      ]
+     },
+     "id": "rule",
+     "keyframes": {
+      "transform.scale": [
+       {
+        "ease": "ease_in_out",
+        "t": 6,
+        "v": [
+         0.0,
+         1.0
+        ]
+       },
+       {
+        "ease": "ease_in_out",
+        "t": 20,
+        "v": [
+         1.0,
+         1.0
+        ]
+       }
+      ]
+     },
+     "shape": "rect",
+     "transform": {
+      "anchor": "center",
+      "position": [
+       0.0,
+       0.035
+      ]
+     },
+     "type": "shape"
+    },
+    {
+     "content": "The Crossing",
+     "fill": "#ffffff",
+     "id": "name",
+     "keyframes": {
+      "transform.opacity": [
+       {
+        "ease": "ease_out",
+        "t": 12,
+        "v": 0.0
+       },
+       {
+        "ease": "ease_out",
+        "t": 30,
+        "v": 1.0
+       }
+      ]
+     },
+     "style": {
+      "font_family": "Source Serif 4",
+      "font_weight": 400,
+      "size": 0.08
+     },
+     "transform": {
+      "anchor": "top",
+      "position": [
+       0.0,
+       0.0
+      ]
+     },
+     "type": "text"
+    }
+   ],
+   "name": "Chapter card",
+   "params": {
+    "colour": {
+     "bind": [
+      "layers.number.fill",
+      "layers.rule.fill",
+      "layers.name.fill"
+     ],
+     "default": "#ffffff",
+     "label": "Color",
+     "type": "color",
+     "value": "#ffffff"
+    },
+    "name": {
+     "bind": "layers.name.content",
+     "default": "The Crossing",
+     "label": "Name",
+     "type": "text",
+     "value": "The Crossing"
+    },
+    "number": {
+     "bind": "layers.number.content",
+     "default": "Chapter one",
+     "label": "Chapter",
+     "type": "text",
+     "value": "Chapter one"
+    },
+    "speed": {
+     "bind": "timing",
+     "default": 30,
+     "label": "Frames to come in",
+     "type": "speed",
+     "value": 30
+    }
+   },
+   "preset": {
+    "about": "\"Chapter one\" in spaced capitals, a rule drawn under it, then the chapter's name.",
+    "group": "Cards",
+    "name": "chapter_card",
+    "title": "Chapter card"
+   },
+   "version": 1
+  },
+  "fields": [
+   "number",
+   "name",
+   "colour",
+   "speed"
+  ]
+ },
+ {
+  "doc": {
+   "layers": [
+    {
+     "animators": [
+      {
+       "keyframes": {
+        "selector.start": [
+         {
+          "t": 0,
+          "v": 0.0
+         },
+         {
+          "t": 30,
+          "v": 1.0
+         }
+        ]
+       },
+       "name": "Typewriter",
+       "properties": {
+        "opacity": 0.0
+       },
+       "selector": {
+        "end": 1.0,
+        "start": 0.0,
+        "unit": "chars"
+       }
+      }
+     ],
+     "content": "Paris, August 1944",
+     "fill": "#ffffff",
+     "id": "place",
+     "shadow": {
+      "blur": 0.008,
+      "offset": [
+       0.0,
+       -0.002
+      ],
+      "opacity": 0.6,
+      "paint": "#000000"
+     },
+     "style": {
+      "font_family": "JetBrains Mono",
+      "font_weight": 500,
+      "size": 0.042
+     },
+     "transform": {
+      "anchor": "baseline_left",
+      "position": [
+       -0.78,
+       -0.38
+      ]
+     },
+     "type": "text"
+    }
+   ],
+   "name": "Date and place, typewriter",
+   "params": {
+    "colour": {
+     "bind": "layers.place.fill",
+     "default": "#ffffff",
+     "label": "Color",
+     "type": "color",
+     "value": "#ffffff"
+    },
+    "place": {
+     "bind": "layers.place.content",
+     "default": "Paris, August 1944",
+     "label": "Date and place",
+     "type": "text",
+     "value": "Paris, August 1944"
+    },
+    "speed": {
+     "bind": "timing",
+     "default": 30,
+     "label": "Frames to type",
+     "type": "speed",
+     "value": 30
+    }
+   },
+   "preset": {
+    "about": "Typed out letter by letter in a typewriter face, bottom left.",
+    "group": "Cards",
+    "name": "date_place",
+    "title": "Date and place, typewriter"
+   },
+   "version": 1
+  },
+  "fields": [
+   "place",
+   "colour",
+   "speed"
+  ]
+ },
+ {
+  "doc": {
+   "layers": [
+    {
+     "children": [
+      {
+       "content": "Cast",
+       "fill": "#ffffff",
+       "id": "c1h",
+       "style": {
+        "font_family": "Source Serif 4",
+        "font_weight": 500,
+        "size": 0.05
+       },
+       "transform": {
+        "anchor": "top",
+        "position": [
+         0.0,
+         -0.03
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Mara",
+       "fill": "#cfcfcf",
+       "id": "c2r",
+       "paragraph": {
+        "align": "right"
+       },
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 400,
+        "size": 0.03
+       },
+       "transform": {
+        "anchor": "top_right",
+        "position": [
+         -0.02,
+         -0.13
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Lena Holt",
+       "fill": "#ffffff",
+       "id": "c2n",
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 600,
+        "size": 0.034
+       },
+       "transform": {
+        "anchor": "top_left",
+        "position": [
+         0.02,
+         -0.13
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Tomas",
+       "fill": "#cfcfcf",
+       "id": "c3r",
+       "paragraph": {
+        "align": "right"
+       },
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 400,
+        "size": 0.03
+       },
+       "transform": {
+        "anchor": "top_right",
+        "position": [
+         -0.02,
+         -0.188
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Ivo Brandt",
+       "fill": "#ffffff",
+       "id": "c3n",
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 600,
+        "size": 0.034
+       },
+       "transform": {
+        "anchor": "top_left",
+        "position": [
+         0.02,
+         -0.188
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "The Ferryman",
+       "fill": "#cfcfcf",
+       "id": "c4r",
+       "paragraph": {
+        "align": "right"
+       },
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 400,
+        "size": 0.03
+       },
+       "transform": {
+        "anchor": "top_right",
+        "position": [
+         -0.02,
+         -0.246
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Old Pete",
+       "fill": "#ffffff",
+       "id": "c4n",
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 600,
+        "size": 0.034
+       },
+       "transform": {
+        "anchor": "top_left",
+        "position": [
+         0.02,
+         -0.246
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Crew",
+       "fill": "#ffffff",
+       "id": "c6h",
+       "style": {
+        "font_family": "Source Serif 4",
+        "font_weight": 500,
+        "size": 0.05
+       },
+       "transform": {
+        "anchor": "top",
+        "position": [
+         0.0,
+         -0.384
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Directed by",
+       "fill": "#cfcfcf",
+       "id": "c7r",
+       "paragraph": {
+        "align": "right"
+       },
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 400,
+        "size": 0.03
+       },
+       "transform": {
+        "anchor": "top_right",
+        "position": [
+         -0.02,
+         -0.484
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Jo Park",
+       "fill": "#ffffff",
+       "id": "c7n",
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 600,
+        "size": 0.034
+       },
+       "transform": {
+        "anchor": "top_left",
+        "position": [
+         0.02,
+         -0.484
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Written by",
+       "fill": "#cfcfcf",
+       "id": "c8r",
+       "paragraph": {
+        "align": "right"
+       },
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 400,
+        "size": 0.03
+       },
+       "transform": {
+        "anchor": "top_right",
+        "position": [
+         -0.02,
+         -0.542
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Sam Rivera",
+       "fill": "#ffffff",
+       "id": "c8n",
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 600,
+        "size": 0.034
+       },
+       "transform": {
+        "anchor": "top_left",
+        "position": [
+         0.02,
+         -0.542
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Director of Photography",
+       "fill": "#cfcfcf",
+       "id": "c9r",
+       "paragraph": {
+        "align": "right"
+       },
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 400,
+        "size": 0.03
+       },
+       "transform": {
+        "anchor": "top_right",
+        "position": [
+         -0.02,
+         -0.6000000000000001
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Alex Chen",
+       "fill": "#ffffff",
+       "id": "c9n",
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 600,
+        "size": 0.034
+       },
+       "transform": {
+        "anchor": "top_left",
+        "position": [
+         0.02,
+         -0.6000000000000001
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Editor",
+       "fill": "#cfcfcf",
+       "id": "c10r",
+       "paragraph": {
+        "align": "right"
+       },
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 400,
+        "size": 0.03
+       },
+       "transform": {
+        "anchor": "top_right",
+        "position": [
+         -0.02,
+         -0.6580000000000001
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Robin Kay",
+       "fill": "#ffffff",
+       "id": "c10n",
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 600,
+        "size": 0.034
+       },
+       "transform": {
+        "anchor": "top_left",
+        "position": [
+         0.02,
+         -0.6580000000000001
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Music",
+       "fill": "#cfcfcf",
+       "id": "c11r",
+       "paragraph": {
+        "align": "right"
+       },
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 400,
+        "size": 0.03
+       },
+       "transform": {
+        "anchor": "top_right",
+        "position": [
+         -0.02,
+         -0.7160000000000002
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "The Night Choir",
+       "fill": "#ffffff",
+       "id": "c11n",
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 600,
+        "size": 0.034
+       },
+       "transform": {
+        "anchor": "top_left",
+        "position": [
+         0.02,
+         -0.7160000000000002
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Thanks for watching",
+       "fill": "#ffffff",
+       "id": "c13n",
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 600,
+        "size": 0.04
+       },
+       "transform": {
+        "anchor": "top",
+        "position": [
+         0.0,
+         -0.8240000000000003
+        ]
+       },
+       "type": "text"
+      }
+     ],
+     "direction": "up",
+     "id": "roll",
+     "speed": {
+      "mode": "rate",
+      "px_per_frame": 2
+     },
+     "type": "scroll"
+    }
+   ],
+   "name": "End credits, two columns",
+   "params": {
+    "credits": {
+     "bind": "layers.roll",
+     "default": "# Cast\nMara | Lena Holt\nTomas | Ivo Brandt\nThe Ferryman | Old Pete\n\n# Crew\nDirected by | Jo Park\nWritten by | Sam Rivera\nDirector of Photography | Alex Chen\nEditor | Robin Kay\nMusic | The Night Choir\n\nThanks for watching",
+     "label": "Credits",
+     "type": "credits",
+     "value": "# Cast\nMara | Lena Holt\nTomas | Ivo Brandt\nThe Ferryman | Old Pete\n\n# Crew\nDirected by | Jo Park\nWritten by | Sam Rivera\nDirector of Photography | Alex Chen\nEditor | Robin Kay\nMusic | The Night Choir\n\nThanks for watching"
+    }
+   },
+   "preset": {
+    "about": "A credit roll: each role to the left of the middle and its name to the right, headings centered.",
+    "group": "Rolls and crawls",
+    "name": "end_credits",
+    "title": "End credits, two columns"
+   },
+   "version": 1
+  },
+  "fields": [
+   "credits"
+  ]
+ },
+ {
+  "doc": {
+   "layers": [
+    {
+     "children": [
+      {
+       "content": "Cast",
+       "fill": "#ffffff",
+       "id": "c1h",
+       "style": {
+        "font_family": "Source Serif 4",
+        "font_weight": 500,
+        "size": 0.05
+       },
+       "transform": {
+        "anchor": "top",
+        "position": [
+         0.0,
+         -0.03
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Mara",
+       "fill": "#cfcfcf",
+       "id": "c2r",
+       "style": {
+        "case": "upper",
+        "font_family": "Inter",
+        "font_weight": 400,
+        "size": 0.026,
+        "tracking": 0.12
+       },
+       "transform": {
+        "anchor": "top",
+        "position": [
+         0.0,
+         -0.13
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Lena Holt",
+       "fill": "#ffffff",
+       "id": "c2n",
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 600,
+        "size": 0.04
+       },
+       "transform": {
+        "anchor": "top",
+        "position": [
+         0.0,
+         -0.165
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Tomas",
+       "fill": "#cfcfcf",
+       "id": "c3r",
+       "style": {
+        "case": "upper",
+        "font_family": "Inter",
+        "font_weight": 400,
+        "size": 0.026,
+        "tracking": 0.12
+       },
+       "transform": {
+        "anchor": "top",
+        "position": [
+         0.0,
+         -0.24
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Ivo Brandt",
+       "fill": "#ffffff",
+       "id": "c3n",
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 600,
+        "size": 0.04
+       },
+       "transform": {
+        "anchor": "top",
+        "position": [
+         0.0,
+         -0.275
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "The Ferryman",
+       "fill": "#cfcfcf",
+       "id": "c4r",
+       "style": {
+        "case": "upper",
+        "font_family": "Inter",
+        "font_weight": 400,
+        "size": 0.026,
+        "tracking": 0.12
+       },
+       "transform": {
+        "anchor": "top",
+        "position": [
+         0.0,
+         -0.35
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Old Pete",
+       "fill": "#ffffff",
+       "id": "c4n",
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 600,
+        "size": 0.04
+       },
+       "transform": {
+        "anchor": "top",
+        "position": [
+         0.0,
+         -0.385
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Crew",
+       "fill": "#ffffff",
+       "id": "c6h",
+       "style": {
+        "font_family": "Source Serif 4",
+        "font_weight": 500,
+        "size": 0.05
+       },
+       "transform": {
+        "anchor": "top",
+        "position": [
+         0.0,
+         -0.54
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Directed by",
+       "fill": "#cfcfcf",
+       "id": "c7r",
+       "style": {
+        "case": "upper",
+        "font_family": "Inter",
+        "font_weight": 400,
+        "size": 0.026,
+        "tracking": 0.12
+       },
+       "transform": {
+        "anchor": "top",
+        "position": [
+         0.0,
+         -0.64
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Jo Park",
+       "fill": "#ffffff",
+       "id": "c7n",
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 600,
+        "size": 0.04
+       },
+       "transform": {
+        "anchor": "top",
+        "position": [
+         0.0,
+         -0.675
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Written by",
+       "fill": "#cfcfcf",
+       "id": "c8r",
+       "style": {
+        "case": "upper",
+        "font_family": "Inter",
+        "font_weight": 400,
+        "size": 0.026,
+        "tracking": 0.12
+       },
+       "transform": {
+        "anchor": "top",
+        "position": [
+         0.0,
+         -0.75
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Sam Rivera",
+       "fill": "#ffffff",
+       "id": "c8n",
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 600,
+        "size": 0.04
+       },
+       "transform": {
+        "anchor": "top",
+        "position": [
+         0.0,
+         -0.785
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Director of Photography",
+       "fill": "#cfcfcf",
+       "id": "c9r",
+       "style": {
+        "case": "upper",
+        "font_family": "Inter",
+        "font_weight": 400,
+        "size": 0.026,
+        "tracking": 0.12
+       },
+       "transform": {
+        "anchor": "top",
+        "position": [
+         0.0,
+         -0.86
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Alex Chen",
+       "fill": "#ffffff",
+       "id": "c9n",
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 600,
+        "size": 0.04
+       },
+       "transform": {
+        "anchor": "top",
+        "position": [
+         0.0,
+         -0.895
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Editor",
+       "fill": "#cfcfcf",
+       "id": "c10r",
+       "style": {
+        "case": "upper",
+        "font_family": "Inter",
+        "font_weight": 400,
+        "size": 0.026,
+        "tracking": 0.12
+       },
+       "transform": {
+        "anchor": "top",
+        "position": [
+         0.0,
+         -0.97
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Robin Kay",
+       "fill": "#ffffff",
+       "id": "c10n",
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 600,
+        "size": 0.04
+       },
+       "transform": {
+        "anchor": "top",
+        "position": [
+         0.0,
+         -1.005
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Music",
+       "fill": "#cfcfcf",
+       "id": "c11r",
+       "style": {
+        "case": "upper",
+        "font_family": "Inter",
+        "font_weight": 400,
+        "size": 0.026,
+        "tracking": 0.12
+       },
+       "transform": {
+        "anchor": "top",
+        "position": [
+         0.0,
+         -1.08
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "The Night Choir",
+       "fill": "#ffffff",
+       "id": "c11n",
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 600,
+        "size": 0.04
+       },
+       "transform": {
+        "anchor": "top",
+        "position": [
+         0.0,
+         -1.115
+        ]
+       },
+       "type": "text"
+      },
+      {
+       "content": "Thanks for watching",
+       "fill": "#ffffff",
+       "id": "c13n",
+       "style": {
+        "font_family": "Inter",
+        "font_weight": 600,
+        "size": 0.04
+       },
+       "transform": {
+        "anchor": "top",
+        "position": [
+         0.0,
+         -1.2400000000000002
+        ]
+       },
+       "type": "text"
+      }
+     ],
+     "direction": "up",
+     "id": "roll",
+     "speed": {
+      "mode": "rate",
+      "px_per_frame": 2
+     },
+     "type": "scroll"
+    }
+   ],
+   "name": "Single-column roll",
+   "params": {
+    "credits": {
+     "bind": "layers.roll",
+     "default": "# Cast\nMara | Lena Holt\nTomas | Ivo Brandt\nThe Ferryman | Old Pete\n\n# Crew\nDirected by | Jo Park\nWritten by | Sam Rivera\nDirector of Photography | Alex Chen\nEditor | Robin Kay\nMusic | The Night Choir\n\nThanks for watching",
+     "label": "Credits",
+     "type": "credits",
+     "value": "# Cast\nMara | Lena Holt\nTomas | Ivo Brandt\nThe Ferryman | Old Pete\n\n# Crew\nDirected by | Jo Park\nWritten by | Sam Rivera\nDirector of Photography | Alex Chen\nEditor | Robin Kay\nMusic | The Night Choir\n\nThanks for watching"
+    }
+   },
+   "preset": {
+    "about": "A credit roll in one centered column: each role small above its name.",
+    "group": "Rolls and crawls",
+    "name": "single_roll",
+    "title": "Single-column roll"
+   },
+   "version": 1
+  },
+  "fields": [
+   "credits"
+  ]
+ },
+ {
+  "doc": {
+   "layers": [
+    {
+     "fill": "#111111",
+     "geometry": {
+      "size": [
+       1.8,
+       0.07
+      ]
+     },
+     "id": "band",
+     "shape": "rect",
+     "transform": {
+      "anchor": "center",
+      "position": [
+       0.0,
+       -0.43
+      ]
+     },
+     "type": "shape"
+    },
+    {
+     "children": [
+      {
+       "content": "Markets close higher  •  Storm warning for the coast tonight  •  Final score: 3–1",
+       "fill": "#ffffff",
+       "id": "ticker",
+       "style": {
+        "font_family": "Barlow Condensed",
+        "font_weight": 500,
+        "size": 0.04
+       },
+       "transform": {
+        "anchor": "left",
+        "position": [
+         0.0,
+         -0.43
+        ]
+       },
+       "type": "text"
+      }
+     ],
+     "direction": "left",
+     "id": "crawl",
+     "speed": {
+      "mode": "rate",
+      "px_per_frame": 4
+     },
+     "type": "scroll"
+    },
+    {
+     "fill": "#c8102e",
+     "geometry": {
+      "size": [
+       0.26,
+       0.07
+      ]
+     },
+     "id": "label",
+     "shape": "rect",
+     "transform": {
+      "anchor": "left",
+      "position": [
+       -0.889,
+       -0.43
+      ]
+     },
+     "type": "shape"
+    },
+    {
+     "content": "Latest",
+     "fill": "#ffffff",
+     "id": "label_text",
+     "style": {
+      "case": "upper",
+      "font_family": "Barlow Condensed",
+      "font_weight": 700,
+      "size": 0.042
+     },
+     "transform": {
+      "anchor": "center",
+      "position": [
+       -0.76,
+       -0.43
+      ]
+     },
+     "type": "text"
+    }
+   ],
+   "name": "News ticker",
+   "params": {
+    "accent": {
+     "bind": "layers.label.fill",
+     "default": "#c8102e",
+     "label": "Label color",
+     "type": "color",
+     "value": "#c8102e"
+    },
+    "label": {
+     "bind": "layers.label_text.content",
+     "default": "Latest",
+     "label": "Label",
+     "type": "text",
+     "value": "Latest"
+    },
+    "ticker": {
+     "bind": "layers.ticker.content",
+     "default": "Markets close higher  •  Storm warning for the coast tonight  •  Final score: 3–1",
+     "label": "Ticker",
+     "type": "text",
+     "value": "Markets close higher  •  Storm warning for the coast tonight  •  Final score: 3–1"
+    }
+   },
+   "preset": {
+    "about": "A dark band along the bottom with a crawl running right to left behind a colored label.",
+    "group": "Rolls and crawls",
+    "name": "news_ticker",
+    "title": "News ticker"
+   },
+   "version": 1
+  },
+  "fields": [
+   "ticker",
+   "label",
+   "accent"
+  ]
+ },
+ {
+  "doc": {
+   "layers": [
+    {
+     "animators": [
+      {
+       "keyframes": {
+        "selector.start": [
+         {
+          "ease": "ease_in_out",
+          "t": 0,
+          "v": 0.0
+         },
+         {
+          "t": 40,
+          "v": 1.0
+         }
+        ]
+       },
+       "name": "Written on",
+       "properties": {
+        "opacity": 0.0
+       },
+       "selector": {
+        "end": 1.0,
+        "start": 0.0,
+        "unit": "chars"
+       }
+      }
+     ],
+     "content": "Day one. Still raining.",
+     "fill": "#fff6dc",
+     "id": "note",
+     "shadow": {
+      "blur": 0.008,
+      "offset": [
+       0.0,
+       -0.002
+      ],
+      "opacity": 0.6,
+      "paint": "#000000"
+     },
+     "style": {
+      "font_family": "Caveat",
+      "font_weight": 500,
+      "size": 0.075
+     },
+     "transform": {
+      "anchor": "center",
+      "position": [
+       0.1,
+       0.25
+      ],
+      "rotation": 3.0
+     },
+     "type": "text"
+    }
+   ],
+   "name": "Handwritten note",
+   "params": {
+    "colour": {
+     "bind": "layers.note.fill",
+     "default": "#fff6dc",
+     "label": "Ink",
+     "type": "color",
+     "value": "#fff6dc"
+    },
+    "note": {
+     "bind": "layers.note.content",
+     "default": "Day one. Still raining.",
+     "label": "Note",
+     "type": "text",
+     "value": "Day one. Still raining."
+    },
+    "speed": {
+     "bind": "timing",
+     "default": 40,
+     "label": "Frames to write",
+     "type": "speed",
+     "value": 40
+    }
+   },
+   "preset": {
+    "about": "A handwritten line, slightly tilted, appearing as if written.",
+    "group": "Fun",
+    "name": "handwritten_note",
+    "title": "Handwritten note"
+   },
+   "version": 1
+  },
+  "fields": [
+   "note",
+   "colour",
+   "speed"
+  ]
+ },
+ {
+  "doc": {
+   "layers": [
+    {
+     "content": "This summer",
+     "fill": "#ffffff",
+     "id": "words",
+     "keyframes": {
+      "style.tracking": [
+       {
+        "ease": "linear",
+        "t": 0,
+        "v": 0.0
+       },
+       {
+        "ease": "linear",
+        "t": 72,
+        "v": 0.08
+       }
+      ],
+      "transform.opacity": [
+       {
+        "ease": "ease_out",
+        "t": 0,
+        "v": 0.0
+       },
+       {
+        "ease": "ease_out",
+        "t": 4,
+        "v": 1.0
+       }
+      ],
+      "transform.scale": [
+       {
+        "ease": "ease_out",
+        "t": 0,
+        "v": [
+         1.35,
+         1.35
+        ]
+       },
+       {
+        "ease": "ease_out",
+        "t": 8,
+        "v": [
+         1.0,
+         1.0
+        ]
+       }
+      ]
+     },
+     "style": {
+      "case": "upper",
+      "font_family": "Anton",
+      "font_weight": 400,
+      "size": 0.16
+     },
+     "transform": {
+      "anchor": "center",
+      "position": [
+       0.0,
+       0.0
+      ]
+     },
+     "type": "text"
+    }
+   ],
+   "name": "Trailer card",
+   "params": {
+    "colour": {
+     "bind": "layers.words.fill",
+     "default": "#ffffff",
+     "label": "Color",
+     "type": "color",
+     "value": "#ffffff"
+    },
+    "speed": {
+     "bind": "timing",
+     "default": 8,
+     "label": "Frames to punch in",
+     "type": "speed",
+     "value": 8
+    },
+    "words": {
+     "bind": "layers.words.content",
+     "default": "This summer",
+     "label": "Words",
+     "type": "text",
+     "value": "This summer"
+    }
+   },
+   "preset": {
+    "about": "Huge bold capitals that punch in and then slowly spread apart.",
+    "group": "Fun",
+    "name": "trailer_card",
+    "title": "Trailer card"
+   },
+   "version": 1
+  },
+  "fields": [
+   "words",
+   "colour",
+   "speed"
+  ]
+ }
+]

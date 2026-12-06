@@ -1,0 +1,19 @@
+[package]
+name = "lghelper"
+description = "editbrain-lghelper: serves frames of long-GOP files (H.264, HEVC and the like) uncompressed, in a process of its own (docs/media-resolution-spec.md, The long-GOP helper)"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+
+[[bin]]
+name = "editbrain-lghelper"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+lgproto = { path = "../lgproto" }
+serde_json = "1.0.154"
+
+[build-dependencies]
+cc = "1.9.0"
+pkg-config = "0.3.34"

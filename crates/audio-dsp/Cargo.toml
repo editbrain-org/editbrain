@@ -1,0 +1,9 @@
+[package]
+name = "audio-dsp"
+description = "Audio DSP: BS.1770 / EBU R128 loudness metering and audio effects (from FilmCraft; see NOTICE)"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+
+# Dependency-free: planar `&mut [f32]` slices in, planar slices out.
+[dependencies]

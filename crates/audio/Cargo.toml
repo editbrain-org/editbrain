@@ -1,0 +1,23 @@
+[package]
+name = "audio"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+
+[dependencies]
+platform = { path = "../platform" }
+anyhow = "1.0.104"
+audio-dsp = { path = "../audio-dsp" }
+audio_thread_priority = { version = "0.35", default-features = false, features = ["with_dbus"], optional = true }
+clap = { version = "4.6.7", features = ["derive"] }
+cpal = { version = "0.18.2", features = ["realtime"] }
+ingest = { version = "0.1.0", path = "../ingest" }
+media = { version = "0.1.0", path = "../media" }
+plugins = { path = "../plugins" }
+rtrb = "0.4.0"
+signalsmith-stretch = "0.1.3"
+
+[features]
+default = ["rtkit"]
+# Ask RtKit for real-time priority on the audio thread; needs libdbus-1-dev to build.
+rtkit = ["dep:audio_thread_priority"]

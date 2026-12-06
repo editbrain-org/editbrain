@@ -1,0 +1,13 @@
+[package]
+name = "api"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+
+[dependencies]
+media = { version = "0.1.0", path = "../media" }
+prost = "0.14.4"
+
+[build-dependencies]
+prost-build = "0.14.4"
+protox = "0.10.0"

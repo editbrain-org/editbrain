@@ -1,0 +1,12 @@
+Qt and Qt for Python (PySide6, shiboken6), carried unchanged in runtime/ as the shell's
+interface, are used under the GNU Lesser General Public License, version 3 (LGPL-3.0.txt
+beside this file, which adds to the GNU General Public License, version 3: editbrain's
+LICENSE).
+
+They are dynamically linked libraries in their own folder: anyone may replace them with
+their own build of the same version or a compatible one. Their source is at
+https://download.qt.io/official_releases/ (Qt) and
+https://download.qt.io/official_releases/QtForPython/ (PySide6, shiboken6).
+
+Qt includes third-party code under its own licenses, listed at
+https://doc.qt.io/qt-6/licenses-used-in-qt.html.

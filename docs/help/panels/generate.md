@@ -1,0 +1,22 @@
+# The Generate panel
+
+Making a shot or a still from words, docked down the window's right (or a tab beside the Assistant): AI ▸ Generate a shot… (Ctrl+Alt+G), Generate a still…, or Generate a shot from this frame… bring it forward. It stays open while you work, so you can change what you asked for and make it again.
+
+- **What to make:** describe the shot. **A shot** or **A still** beside it chooses which.
+- **Shot title:** the made shot's name. Left empty, a shot made from another shot (a frame or video from a clip, or from your cut) is called after it, `<shot>_Gen_v001`, versioned up past any made before (`DESERT DRIVING - 6_Gen_v003`); a shot from words alone gets a unique shot id (`Gen_7F3A9C`). A title already taken is versioned up (`Explosion_v002`), and a made clip made again (another seed, or its prompt edited) is the next version of its own name. The prompt is never the name: it is kept in the shot's recipe. The box under the form says what it will be called.
+- **Made with:** this machine's models (where ComfyUI is set up and the card is big enough), then the services elsewhere you keep a key for (Settings ▸ Generative AI): every Higgsfield model (Seedance, Kling, Wan, MiniMax, PixVerse, Hailuo, Happy Horse) and fal.ai's, each with its own lengths and sizes, and its price asked when chosen.
+- **Sound**, for a model that makes it: **Sound, no music** (the default: natural sound, dialogue and effects, no score or song), **Sound and music**, or **Silent**.
+- **Starting from a frame:** choose a model "from a frame" (Seedance, Kling, Wan... from a frame), or AI ▸ Generate a shot from this frame…, and the shot starts from the record monitor's frame as it stands. For a service, that frame is sent to it, outside this machine, so editbrain asks first each time (**Send it**, **Send, and don't ask again**, or cancel, sending nothing); some productions don't allow footage to leave their machines. Settings ▸ Generative AI ▸ Ask before footage goes to a service turns the question back on. Your words always go to the service: the box under the form says what leaves this machine.
+- **Working from a video** (a service's video models): what is marked in and out on the active monitor goes, a piece of your cut on the record monitor or a clip on the source monitor; **Video from** shows which and changes it (the other monitor is used when the active one has no marks). It goes as picture only, no sound, at most 30 seconds, and each model says how long it must be (Kling's video tools 3 to 10 seconds): the box under the form says how many seconds of what, and Make is grayed for a piece too short. Four kinds:
+  - **Video extend** (Seedance 2.5) continues the video past its end: a shot that runs out before the cut needs it.
+  - **Video edit** (Seedance 2.5, Kling O3, Kling Omni) and **Object swap** (Genjutsu) change the video as your words say, as long as it is (no Length).
+  - **Motion control** (Kling 2.6 and 3.0, Standard and Pro) and **Motion transfer** (Genjutsu) give the subject of the record monitor's frame (a person, a character) the movement of the person in the video: a stand-in's performance put onto your character, a still brought to life. No words needed; as long as the video.
+  - **From a video reference** (Seedance, Wan, MiniMax, Kling O3 and Omni, Cinema Studio) makes a new shot guided by the video's look, subject or movement.
+  The footage goes to the service, so editbrain asks first, saying how many seconds of which clip. The shot remembers which clip and range it came from, and Make again uses them.
+- **Length** and **Seed** (empty: a new throw each time), **Start from the record monitor's frame**, and **Cut it in at the record playhead when it's in** (on V2).
+- The box under them says what it is made for (the sequence's size and rate), what the model makes and what it is delivered as, how long or what it costs, and where it comes in: the project's library, its Generated bin.
+- **Make** makes it. Made on this machine, editing waits until it's in (the card is the model's meanwhile); made by a service, editing goes on, and the button says the price first ("Make for $0.60").
+
+**This session** under the form lists what was made: Ready, Making (with Stop for a service's still queued), or Failed with why and Try again, and what each cost. A made clip's right-click in a bin makes it again, puts its prompt back in this panel, or shows what made it.
+
+See [Layouts and keys](help:task/layouts-and-keys).

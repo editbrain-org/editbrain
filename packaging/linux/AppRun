@@ -1,0 +1,11 @@
+#!/bin/sh
+# What an editbrain AppImage runs (docs/releases.md). With no word first it starts
+# editbrain; "media-tool", "library-worker" and "ai" start those programs instead, the rest
+# of the line passed on (editbrain.AppImage ai --debug).
+HERE=$(dirname "$(readlink -f "$0")")
+# The engine goes when the shell does: the next start is mounted somewhere else.
+export EDITBRAIN_ENGINE_WITH_SHELL=1
+case "${1:-}" in
+    media-tool|library-worker|ai) tool=$1; shift; exec "$HERE/scripts/editbrain-$tool" "$@" ;;
+esac
+exec "$HERE/scripts/editbrain" "$@"

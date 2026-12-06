@@ -1,0 +1,8 @@
+# The Avid project converter (python/editbrain_avid, docs/avid-conversion.md): pyavb reads
+# Avid bins (MIT), pyaaf2 reads MXF headers (MIT), mypy holds the converter to strict
+# types (MIT). The engine's Python API (for the convert step) needs grpcio and protobuf.
+pyavb==1.4.0
+pyaaf2==1.7.1
+mypy==2.4.1
+grpcio>=1.60
+protobuf>=4.25

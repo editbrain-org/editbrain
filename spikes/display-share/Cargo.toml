@@ -1,0 +1,20 @@
+[package]
+name = "display-share"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# The Linux spike for docs/shared-display.md: the engine's frames handed to
+# the shell through shared GPU memory, the shell drawing them with GL (EGL).
+[dependencies]
+anyhow = "1"
+glow = "0.17.0"
+khronos-egl = { version = "6.0.0", features = ["dynamic"] }
+libloading = "0.8"
+x11rb = { version = "0.13.2", default-features = false, features = ["allow-unsafe-code", "dl-libxcb"] }
+ash = "0.38.0"
+compositor = { path = "../../crates/compositor" }
+nix = { version = "0.31.3", features = ["socket", "uio"] }
+pollster = "1.0.1"
+wgpu = "30.0.1"

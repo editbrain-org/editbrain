@@ -1,0 +1,47 @@
+# Every commit in a pull request signed off: the Developer Certificate of Origin
+# (CONTRIBUTING.md, Signing off). It reads the pull request's commit messages through
+# GitHub's API and nothing else: no checkout, so nothing from the pull request runs, and a
+# read-only token. A merge commit needs no sign-off. A first-time contributor's run waits
+# for the maintainer's approval, as every workflow does.
+name: sign-off
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  sign-off:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every commit signed off
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          COMMITS: ${{ github.event.pull_request.commits }}
+        run: |
+          # GitHub lists at most 250 of a pull request's commits.
+          if [ "$COMMITS" -gt 250 ]; then
+            echo "This pull request has $COMMITS commits; at most 250 can be checked. Squash some of them."
+            exit 1
+          fi
+          # Only the commits' ids are printed: a message is the contributor's text, and a
+          # line of it could read as a command to the runner.
+          missing=$(gh api --paginate "repos/$REPO/pulls/$PR/commits" --jq '.[]
+            | select((.parents | length) < 2)
+            | select([.commit.message | split("\n")[] | test("^Signed-off-by: .+ <[^<>]+>\\s*$")] | any | not)
+            | .sha[0:12]')
+          if [ -n "$missing" ]; then
+            echo "These commits have no Signed-off-by line:"
+            echo "$missing"
+            echo
+            echo "Add it with: git rebase --signoff <the branch you started from>, then force-push."
+            echo "From now on, git commit -s adds it. See CONTRIBUTING.md, Signing off."
+            exit 1
+          fi
+          echo "Every commit is signed off."

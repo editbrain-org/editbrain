@@ -1,0 +1,1838 @@
+"""The Settings window (Ctrl+,): every setting in one place, by area, searchable.
+
+Each setting is a row here (settings()): what it is called, what it does, and a control
+that changes it at once. Behind each is a preference (SetPreference, kept on this
+machine) or an engine command, so every one is also a command for scripts; a row's
+tooltip says which. The window follows changes made anywhere else (a script, a key, a
+menu) as they come on the state stream.
+
+A new setting gets a row here in the same commit: settings_check fails on a preference
+the shell reads or writes, or a field of the engine's settings, that no row reaches
+(NOT_SETTINGS lists those that are not settings, and why).
+"""
+
+import os
+import sys
+from dataclasses import dataclass, field
+
+from PySide6 import QtCore, QtGui, QtWidgets
+
+from editbrain import runtime
+
+from . import actions as A
+from . import colours as CO
+from . import words as W
+from .actions import action
+from editbrain_shell.overflow import FlowLayout
+
+# Every area a Setting names is listed here (Render cache and System analytics were missing,
+# showing only through Find).
+AREAS = ["General", "Project", "Editing", "Timeline", "Media and ingest", "Playback", "Render cache", "Sound", "Plugins", "Color", "Output", "System analytics",
+         "Generative AI", "Keyboard", "Appearance and scale", "Interface colors"]
+SAMPLES_PER_MS = 48
+
+
+@dataclass
+class Setting:
+    area: str
+    title: str
+    help: str
+    control: str  # "toggle", "choice", "number", "text", "folder", "folders", "paths", "guides", "buttons", "colours", "storage", "location_proxies", "speakers"
+    keys: tuple = ()  # the preferences it reaches
+    engine: tuple = ()  # the engine settings it reaches (crates/engine/src/settings.rs)
+    script: str = ""  # how a script sets it
+    default: object = None
+    choices: object = ()  # [(value, label)], or a function of ctx giving them
+    on_text: str = "On"
+    lo: float = 0
+    hi: float = 100
+    step: float = 1
+    unit: str = ""
+    get: object = None  # ctx -> value; else the preference keys[0], or default
+    put: object = None  # (ctx, value); else SetPreference keys[0]
+    buttons: tuple = ()  # (label, action name or function of ctx)
+    summary: object = None  # ctx -> text shown beside buttons; on another row, a dim line under its help
+    subtitle: str = ""  # what it covers, in a few words, under its name
+    enabled: object = None  # ctx -> whether it can be changed here (what it turns on is there)
+    words: str = field(default="", repr=False)  # extra words search finds it by
+    vendor: str = ""  # a "key" row's service (editbrain_gen/services.py)
+
+    def value(self, ctx):
+        if self.get is not None:
+            return self.get(ctx)
+        if not self.keys:  # buttons alone: nothing to show
+            return None
+        k = self.keys[0]
+        v = ctx.engine.preferences(k).get(k)
+        return self.default if v is None else v
+
+    def set(self, ctx, v):
+        if self.put is not None:
+            self.put(ctx, v)
+        else:
+            ctx.engine.set_preference(self.keys[0], v)
+
+    def options(self, ctx):
+        return self.choices(ctx) if callable(self.choices) else self.choices
+
+    def text(self):
+        return " ".join([self.area, self.title, self.help, self.script, self.words, *self.keys, *self.engine]).lower()
+
+
+# The languages the transcriber can be told (whisper's codes), English first; "auto" for
+# whisper to guess (Settings ▸ Media and ingest ▸ Transcription language).
+TRANSCRIBE_LANGUAGES = [("en", "English"), ("auto", "Guess from each clip"), ("ar", "Arabic"), ("zh", "Chinese"), ("cs", "Czech"),
+                        ("da", "Danish"), ("nl", "Dutch"), ("fi", "Finnish"), ("fr", "French"), ("de", "German"), ("el", "Greek"),
+                        ("he", "Hebrew"), ("hi", "Hindi"), ("it", "Italian"), ("ja", "Japanese"), ("ko", "Korean"), ("no", "Norwegian"),
+                        ("pl", "Polish"), ("pt", "Portuguese"), ("ru", "Russian"), ("es", "Spanish"), ("sv", "Swedish"), ("tr", "Turkish"),
+                        ("uk", "Ukrainian")]
+
+
+def _modern():
+    from .shells import modern
+    return modern
+
+
+def _faces_workers(ctx):
+    """Faces: files at once, as set; unset, the engine's own count for this machine."""
+    v = ctx.engine.preferences("faces.workers").get("faces.workers")
+    return v if v is not None else ctx.engine.status().faces.workers
+
+
+def _segment_home():
+    import os
+    return os.environ.get("EDITBRAIN_SEGMENT") or os.path.join(runtime.data_home(), "editbrain", "segment")
+
+
+def _segment_summary(ctx):
+    """Which automatic mask models are set up here."""
+    import os
+    home = _segment_home()
+    if not os.path.exists(runtime.venv_python(os.path.join(home, "venv"))):
+        return "Not set up"
+    have = [name for name, f in (("Small", "sam2.1_hiera_small.pt"), ("Base plus", "sam2.1_hiera_base_plus.pt")) if os.path.exists(os.path.join(home, "models", f))]
+    return ", ".join(have) if have else "Set up, no models"
+
+
+def _segment_install(ctx):
+    """How to set automatic masks up (a download of about 3.5 GB, so it is asked for in a terminal)."""
+    from PySide6 import QtGui
+    text = ("Automatic masks need PyTorch and SAM 2.1's two models, about 3.5 GB, downloaded once into " + _segment_home() + ".\n\n"
+            "In a terminal, in editbrain's folder, run scripts/segment_setup.sh, then open Settings again.")
+    if ctx.ask(text, {"copy": "Copy the command"}) == "copy":
+        QtGui.QGuiApplication.clipboard().setText("scripts/segment_setup.sh")
+        ctx.say("Copied: scripts/segment_setup.sh")
+
+
+def _idle(f, default):
+    """A part of the open project's idle release, from status: `default` with none open."""
+    return lambda s: f(s.idle_release) if s.HasField("idle_release") else default
+
+
+def _not_mine(ctx):
+    """Whether bins someone else made are hidden from this user (off with no project)."""
+    try:
+        return bool(ctx.engine.bin_view().get("not_mine"))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _put_location_proxies(ctx, v):
+    """One location's change from the row: (name, mode, None), (name, None, ingest) or
+    (name, "measure", None). (A settings file's table is the engine's to bring in:
+    ImportSettings.)"""
+    e = ctx.engine
+    name, mode, ingest = v[:3]
+    return e.measure_location(name) if mode == "measure" else e.set_location_proxy(name, mode, ingest)
+
+
+def _character_rule(ctx):
+    """The open project's rule for who is a character ({} with no project open)."""
+    try:
+        return ctx.engine.characters().get("rule") or {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _character_rule_said(ctx):
+    """What the rule comes to in the open project now, and how many it keeps."""
+    try:
+        got = ctx.engine.characters()
+    except Exception:  # noqa: BLE001
+        return "No project is open."
+    from .characters import rule_words
+    n, few = len(got["characters"]), got.get("occasional", 0)
+    return (rule_words(got.get("rule")) + f" {n} character{'' if n == 1 else 's'}, {few} occasional face{'' if few == 1 else 's'}."
+            if (got.get("rule") or {}).get("most") else "No faces found in this project yet (the Characters panel: Find faces).")
+
+
+def _owner(ctx):
+    """The open project's owner's name ("" with none, or no project open)."""
+    try:
+        return (ctx.engine.people().get("owner") or {}).get("name") or ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def _color_management(ctx):
+    """The open project's color management ("off" with no project open)."""
+    try:
+        return ctx.engine.color_management()["mode"]
+    except Exception:  # noqa: BLE001
+        return "off"
+
+
+def _put_color_management(ctx, mode):
+    """Turn ACES on (asked first: it changes how the whole project looks) or off."""
+    if mode == _color_management(ctx):
+        return
+    if mode == "aces":
+        text = ("Work in ACES in this project, for everyone in it?\n\n"
+                "Every sequence is composited in ACEScct and shown through the ACES output transform. "
+                "Corrections already made will look different, since the same controls now act on different numbers. "
+                "Dissolves and blends are worked out as scene light. Timeline renders are made again, and sub-masters show out of date. "
+                "Clips set to a camera LUT stay so, with the highlights their LUT clips gone: Clip ▸ Input color ▸ Camera LUTs back to Automatic… lists them.\n\n"
+                "Nothing in a sequence is rewritten: turning it off, or Undo, gives back what was there.")
+        if ctx.ask(text, {"aces": "Work in ACES"}) != "aces":
+            return
+    ctx.engine.set_color_management(mode)
+
+
+def _put_media_location(ctx, kv):
+    """A location set or removed; one that is read-only stays so when its folder moves.
+    A new one the engine made read-only (a network share with no library in it) is said."""
+    name, path = kv
+    st = ctx.engine.status()
+    if path and name not in st.media_locations:
+        ctx.engine.set_media_location(name, path, read_only=None)
+        if name in set(ctx.engine.status().read_only_locations):
+            ctx.say(f"{name} is on a network share: added read-only. Untick Read-only to keep libraries there.")
+        return
+    ctx.engine.set_media_location(name, path, read_only=bool(path) and name in set(st.read_only_locations))
+
+
+LUT_FILE = "\0file"  # the Viewing LUT list's "Choose a LUT file…"
+
+
+def _viewing(ctx):
+    """What the open project says of its viewing LUT ({} with no project open)."""
+    try:
+        return ctx.engine.color_management().get("viewing_lut") or {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _viewing_choices(ctx):
+    v = _viewing(ctx)
+    names = list(v.get("luts") or [])
+    if v.get("name") and v["name"] not in names:
+        names.append(v["name"])
+    return [("", "None")] + [(n, n) for n in names] + [(LUT_FILE, "Choose a LUT file…")]
+
+
+def _put_viewing_lut(ctx, name):
+    """The project's viewing LUT: one in its library, none, or a file copied in (asked
+    what picture it was made for)."""
+    if name == LUT_FILE:
+        from . import choosers as CH
+        from . import correction as COR
+        path = CH.file(ctx, "A viewing LUT", None, "LUTs (*.cube *.3dl)", over=QtWidgets.QApplication.activeWindow())
+        if not path:
+            return
+        made_for = COR.ask_made_for(ctx, os.path.basename(path), what="viewing LUT")
+        if made_for is None:
+            return
+        ctx.engine.import_lut(path, takes=made_for, gives="rec709", viewing=True)
+        return
+    ctx.engine.set_viewing_lut(name or "")
+
+
+def _bug_notes_stay(ctx):
+    """Whether the open project keeps its bug notes on the machine (False with none open)."""
+    from . import bug_send
+    return bug_send.stays(ctx.shell)
+
+
+def _put_bug_notes_stay(ctx, on):
+    from . import bug_send
+    p = ctx.engine.project(header=True)
+    if not p.get("open"):
+        raise RuntimeError("open the project first: this is the project's own setting")
+    if on:
+        ctx.engine.set_property(p["id"], bug_send.STAY, True)
+    else:
+        ctx.engine.set_property(p["id"], bug_send.STAY, remove=True)
+
+
+def _version_up(ctx):
+    """Whether the open project versions up its sequences (False with none open)."""
+    try:
+        return bool((ctx.engine.version_up().get("version_up") or {}).get("on"))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _put_version_up(ctx, on):
+    ctx.engine.set_version_up(bool(on))
+
+
+def _put_owner(ctx, name):
+    """The open project handed to `name`: by its owner (asked first: it can't be taken
+    back without the password), by anyone while it has none, or with the production's
+    password."""
+    name = (name or "").strip()
+    if not name:
+        raise ValueError("an owner is a person's name")
+    d = ctx.engine.people()
+    owner, you = (d.get("owner") or {}).get("name"), d.get("you")
+    if name == owner:
+        return
+    password = ""
+    if owner and owner != you:
+        password = ctx.shell.type_in("Owner", f"{owner} owns this project. To hand it to {name} without them, type the production's password:", password=True)
+        if password is None:
+            return
+    elif owner and ctx.shell.ask(f"Make {name} this project's owner? Only {name}, or someone with the production's password, can then delete its media or hand it on.",
+                                 {"yes": "Make owner"}) != "yes":
+        return
+    ctx.engine.set_project_owner(name, password=password)
+    ctx.shell.say(f"{name} owns the project now")
+
+
+def _set_idle(ctx, on=None, minutes=None):
+    st = ctx.engine.status()
+    if not st.HasField("idle_release"):
+        raise RuntimeError("open a project first: idle release is kept in it")
+    ir = st.idle_release
+    ctx.engine.set_idle_release(ir.on if on is None else bool(on), ir.minutes if minutes is None else minutes)
+
+
+class PreferencesRead:
+    """The engine, its preferences read once: `preferences(prefix)` answered from that
+    read, everything else passed through (Settings shows every row's value from it)."""
+
+    def __init__(self, engine):
+        self._engine = engine
+        self._all = engine.preferences()  # all of them
+
+    def preferences(self, prefix=""):
+        return {k: v for k, v in self._all.items() if k.startswith(prefix)}
+
+    def __getattr__(self, name):
+        return getattr(self._engine, name)
+
+
+def pref(key, sub, default):
+    """A row for one part of a preference holding an object."""
+    def get(ctx):
+        return (ctx.engine.preferences(key).get(key) or {}).get(sub, default)
+
+    def put(ctx, v):
+        kept = dict(ctx.engine.preferences(key).get(key) or {})
+        kept[sub] = v
+        ctx.engine.set_preference(key, kept)
+    return get, put
+
+
+def text_size(kind):
+    def get(ctx):
+        return (ctx.engine.preferences("shell.text_size").get("shell.text_size") or {}).get(kind, 100)
+
+    def put(ctx, v):
+        kept = dict(ctx.engine.preferences("shell.text_size").get("shell.text_size") or {})
+        kept.pop(kind, None)
+        if v != 100:
+            kept[kind] = v
+        ctx.engine.set_preference("shell.text_size", kept)
+    return get, put
+
+
+def interface_size(ctx):
+    """The "shell.scale" preference, else the size the shell starts at without one: 100,
+    or the desktop's own on XWayland (shell.desktop_scale)."""
+    from .shell import desktop_scale
+    v = ctx.engine.preferences("shell.scale").get("shell.scale")
+    return desktop_scale() if v is None else v
+
+
+def themes(ctx):
+    from . import theme as T
+    names = sorted(f[:-5] for f in os.listdir(T.themes_dir()) if f.endswith(".json")) if os.path.isdir(T.themes_dir()) else []
+    return [("dark", "Dark (built in)")] + [(n, n) for n in names if n != "dark"]
+
+
+def libraries(ctx):
+    rows = [("", "The project's own")]
+    for lib in ctx.engine.libraries():
+        name = (lib.get("project") or {}).get("name") or os.path.basename(lib["path"].rstrip("/")) or lib["path"]
+        rows.append((lib["id"], f"{name} ({lib['path']})"))
+    return rows
+
+
+def caps_text(ctx):
+    return ", ".join(f"{c.min_height}:{c.pictures_per_second}" for c in ctx.status().shuttle_caps)
+
+
+def put_caps(ctx, text):
+    caps = {}
+    for part in filter(None, (p.strip() for p in text.replace(";", ",").split(","))):
+        h, _, n = part.partition(":")
+        if not (h.strip().isdigit() and n.strip().isdigit()):
+            raise ValueError(f"{part!r}: a cap is height:pictures a second, as 2160:12")
+        caps[int(h)] = int(n)
+    ctx.engine.set_shuttle(caps=caps, save_as_default=True)
+
+
+def guides(role):
+    from . import titles as TI
+
+    def get(ctx):
+        return TI.guides_of(ctx, role)
+
+    def put(ctx, g):
+        A.run(ctx, {"action": "monitor.guides", "args": dict(monitor=role, **g)})
+    return get, put
+
+
+def waveform():
+    """The source monitor's waveform: (its parts, set some)."""
+    from . import waves as WV
+
+    def put(ctx, **parts):
+        A.run(ctx, {"action": "monitor.waveform", "args": parts})
+    return WV.waveform_of, put
+
+
+def _waves():
+    from . import waves as WV
+    return WV
+
+
+def zoom_summary(ctx):
+    p = ctx.engine.preferences("timeline.zoom_presets").get("timeline.zoom_presets") or {}
+    f = 705_600_000
+    return "medium {:g} s, close {:g} s".format(p.get("medium", 30 * f) / f, p.get("close", 2 * f) / f)
+
+
+def _sett():
+    from . import transitions as TR
+    from .actions import MATCH_CHOICES, UNMARKED_CHOICES, UNPATCHED_CHOICES
+    from .shell import SCALES
+    from .panels import TEXT_SIZES
+
+    bmap_get, bmap_put = {}, {}
+    for sub, default in (("on", False), ("corner", "br"), ("width", 200)):
+        bmap_get[sub], bmap_put[sub] = pref("bin.map", sub, default)
+    tget, tput = {}, {}
+    for sub in TR.PARTS:
+        # Shown as the engine has it: the preference over its own defaults.
+        tget[sub], tput[sub] = (lambda ctx, sub=sub: ctx.engine.transition_defaults()[sub]), pref(TR.DEFAULTS, sub, None)[1]
+    cget, cput = {}, {}
+    for sub in ("source", "record"):
+        cget[sub], cput[sub] = pref(A.TIMELINE_COLUMNS, sub, A.USUAL_COLUMNS[sub])
+    lengths = lambda rows: [(v, label) for label, v in rows]  # noqa: E731
+    sizes = [(s, f"{s}%") for s in TEXT_SIZES]
+    def st(f):  # a value from the engine's status: shown again as status changes
+        g = lambda ctx: f(ctx.status())  # noqa: E731
+        g.from_status = True
+        return g
+    return [
+        # General
+        Setting("General", "Open the last project at start", "On: editbrain starts in the project you had open last. Off: before the editor comes up, a window lists your projects (the recent ones first) to choose the one to open. That window also shows whenever the last project is gone or won't open.",
+                "toggle", keys=("shell.startup",), default=True, script="shell.startup last|projects",
+                get=lambda ctx: (ctx.engine.preferences("shell.startup").get("shell.startup") or "last") == "last",
+                put=lambda ctx, v: ctx.engine.set_preference("shell.startup", "last" if v else "projects"), words="startup start open last project list choose"),
+        Setting("General", "Your name", "Who you are, as a project's People list and its lock say it to others (\"open on edit1 (Sam)\"). First your full name as this computer has it.",
+                "text", script="SetUserName name", get=st(lambda s: s.user), put=lambda ctx, v: ctx.engine.set_user_name(v), words="user person people lock"),
+        Setting("General", "Project folders", "Named folders projects are kept in on this machine. The Projects and libraries window lists the projects in them.",
+                "folders", engine=("project_folders", "recent_projects"), script="SetProjectFolder name path",
+                get=lambda ctx: ctx.engine.projects()["folders"], put=lambda ctx, kv: ctx.engine.set_project_folder(*kv)),
+        Setting("General", "Panel folders", "Folders of panel files of your own, beside ~/.config/editbrain/panels. A file saved there is used at once.",
+                "paths", keys=("shell.panel_paths",), default=[]),
+        # Project: kept in the open project, the same for everyone working in it.
+        Setting("Project", "Give up locks when idle", "Sharing: when nobody has touched editbrain on a machine for the time below, it lets go of the bins and sequences it holds, "
+                "so others can have them. They stay open there, and the next change takes each back if it's still free. A project setting, the same for everyone "
+                "working in it (anyone may change it for now, and everyone is told who did).",
+                "toggle", script="SetIdleRelease on minutes", get=st(_idle(lambda ir: ir.on, True)), put=lambda ctx, v: _set_idle(ctx, on=v),
+                words="sharing lock locks idle release project"),
+        Setting("Project", "Give up locks after", "Sharing: how long a machine is left untouched before it lets go of what it holds.",
+                "number", script="SetIdleRelease on minutes", lo=1, hi=1440, unit="minutes", get=st(_idle(lambda ir: ir.minutes, 30)),
+                put=lambda ctx, v: _set_idle(ctx, minutes=int(v)), words="sharing lock locks idle release project"),
+        Setting("Project", "Version up a sequence when it is first changed", "For the open project: a sequence that is there when this is turned on, changed for the "
+                "first time after, is given its next version's name in that same step (Reel 5 v12 becomes Reel 5 v13; a name with no number gets v2), so what "
+                "was there before is never written over when the project is brought back. A sequence made after, and one versioned up already, is left "
+                "alone. A travel copy (Copy project and media…) has it on.",
+                "toggle", script="SetVersionUp on", get=_version_up, put=_put_version_up, words="version up travel copy sequence original rename bring back"),
+        Setting("Project", "Keep bug notes on this machine", "For the open project, on every machine that opens it: a bug note made in it (Help ▸ Note a bug…) "
+                "can be saved as a file but not sent from editbrain, to editbrain.org or as a GitHub issue. A cleaned note names no clip, bin or folder, "
+                "but what is typed in it, and the picture if it is sent, are the production's to keep.",
+                "toggle", script="SetProperty editbrain.bug_notes_stay", get=_bug_notes_stay, put=_put_bug_notes_stay, on_text="Not sent from editbrain",
+                words="bug note send report relay github issue private confidential production"),
+        Setting("Project", "Owner", "Who owns the open project: whoever made it, until they hand it on. Only its owner, or someone with the production's password "
+                "(AI on your terms), deletes its media. Type a name to hand it on: its owner is asked first, anyone else needs the password, "
+                "and a project with no owner takes the first name given.",
+                "text", script="SetProjectOwner owner path password", get=_owner, put=_put_owner, words="owner owns delete media hand password project sharing"),
+        Setting("Project", "Color management", "Off: each sequence is composited in its own color (Rec. 709, or Rec. 2100 for HDR). ACES: every sequence of the project "
+                "is composited in ACEScct, each picture taken there from what it was recorded as, and shown, saved as pictures and rendered through the ACES output transform. "
+                "A project setting, the same for everyone working in it. Nothing in a sequence is rewritten, so turning it off gives back what was there.",
+                "choice", script="SetColorManagement mode", choices=[("off", "Off"), ("aces", "ACES")], get=_color_management, put=_put_color_management,
+                words="aces acescct color colour management working space odt rrt output transform project"),
+        Setting("Project", "Viewing LUT", "A LUT the monitors show every sequence through, and nothing else does: not renders, sub-masters, exported frames "
+                "or the scopes. Kept in the project's own library, the same for everyone working in it. One made for Rec. 709 comes after an ACES project's "
+                "output transform; one made for ACEScct takes its place.",
+                "choice", script="SetViewingLut name", choices=_viewing_choices, get=lambda ctx: _viewing(ctx).get("name") or "", put=_put_viewing_lut,
+                words="viewing lut show look monitor display color colour management aces"),
+        Setting("Project", "Show through the viewing LUT", "Off: this machine's monitors show the picture without the project's viewing LUT, which stays set.",
+                "toggle", keys=("color.viewing_lut_off",), script="SetPreference color.viewing_lut_off",
+                get=lambda ctx: not ctx.engine.preferences("color.viewing_lut_off").get("color.viewing_lut_off"),
+                put=lambda ctx, v: ctx.engine.set_preference("color.viewing_lut_off", remove=True) if v else ctx.engine.set_preference("color.viewing_lut_off", True),
+                words="viewing lut show look monitor display on off"),
+        Setting("Project", "A character is seen at least", "Who is a character, and who an occasional face (a bit player, an extra, crew caught in a shot). "
+                "A character's face is found at least this often, as a percentage of how often the most seen person's is: at 5%, with the lead seen 3,000 times, "
+                "someone seen fewer than 150 times is an occasional face. They must also be in enough takes (the next setting). "
+                "An occasional face is left out of the Characters panel, of how many are in a shot (a two-shot stays a two-shot when crew walk through), "
+                "of on and off camera and of every search; none is deleted, and Show occasional faces in the Characters panel lists them. "
+                "Whatever the rule says, someone you name is a character, and so is anyone you mark one; someone marked Not a character is not. "
+                "A project setting, the same for everyone working in it.",
+                "number", script="SetCharacter rule_share", lo=0, hi=100, step=1, unit="%", get=lambda ctx: _character_rule(ctx).get("share", 5),
+                put=lambda ctx, v: ctx.engine.set_character_rule(share=float(v)), summary=_character_rule_said,
+                words="characters cast bit player extra crew occasional face threshold rule people faces"),
+        Setting("Project", "A character is in at least", "The other half of the rule above: a character's face is found in at least this many takes. "
+                "The takes are counted once twice this many have been read for faces: in a project just begun, how often someone is seen decides alone. A project setting, the same for everyone working in it.",
+                "number", script="SetCharacter rule_takes", lo=1, hi=1000, step=1, unit="takes", get=lambda ctx: _character_rule(ctx).get("takes", 5),
+                put=lambda ctx, v: ctx.engine.set_character_rule(takes=int(v)), summary=_character_rule_said,
+                words="characters cast bit player extra crew occasional face threshold rule people faces takes"),
+        Setting("Project", "Hide bins I didn't make", "Your view of the project's bins: bins someone else made are left out (Bin ▸ View ▸ Show all bins shows them). "
+                "Kept in the project under your name, so it follows you to every machine. Bins from before bins recorded who made them are everyone's.",
+                "toggle", script="SetBinView not_mine", get=_not_mine,
+                put=lambda ctx, v: ctx.engine.set_bin_view(not_mine=bool(v)), words="bins hide hidden filter view mine others sharing"),
+        # Editing
+        Setting("Editing", "Sync rules", "Edits keep picture and sound in sync by the engine's rules (sync locks, sync points).",
+                "toggle", engine=("sync_rules",), script="SetSyncRules enabled save_as_default",
+                get=st(lambda s: s.sync_rules), put=lambda ctx, v: ctx.engine.set_sync_rules(v, save_as_default=True)),
+        Setting("Editing", "First clip of another format", "The first clip cut into an empty sequence whose size or rate differs.",
+                "choice", keys=("shell.match_first_clip",), default="ask", choices=list(MATCH_CHOICES.items())),
+        Setting("Editing", "Edits with no out", "A Splice-in or Overwrite with no out marked, on the source or on the record with an in: "
+                "refused, or the source cut in from its in (else its playhead) to its end.",
+                "choice", keys=("shell.unmarked_edit",), default="refuse", choices=list(UNMARKED_CHOICES.items()),
+                words="splice insert overwrite marks mark in out playhead three point unmarked"),
+        Setting("Editing", "A super track's trim, at a cut only some of its tracks have", "A collapsed super track's cut trimmed shorter, past a cut that only some of its tracks have: "
+                "the clip beyond that cut is trimmed too, on every track of the lane, or the trim stops at it.",
+                "choice", keys=("timeline.super_partial_cut",), default="trim", choices=[("trim", "Trim that clip too"), ("stop", "Stop at it")],
+                script="SetPreference timeline.super_partial_cut", words="super track lane trim partial cut stop collapse"),
+        Setting("Editing", "Still length", "How long a picture (a still) is when it comes into a bin. Cut in, it runs as long as you trim it.",
+                "number", keys=("editing.still_seconds",), default=5.0, lo=0.5, hi=600.0, step=0.5, unit=" s",
+                script="SetPreference editing.still_seconds", words="still picture photo image length duration import"),
+        Setting("Editing", "Transition", "What \\ puts at a cut.", "choice", keys=(TR.DEFAULTS,), choices=list(TR.KINDS.items()),
+                get=tget["kind"], put=tput["kind"], script=f"SetPreference {TR.DEFAULTS} {{\"kind\"}}"),
+        Setting("Editing", "Transition alignment", "Where a new transition sits at its cut.", "choice", keys=(TR.DEFAULTS,),
+                choices=list(TR.ALIGNS.items()), get=tget["align"], put=tput["align"], script=f"SetPreference {TR.DEFAULTS} {{\"align\"}}"),
+        Setting("Editing", "Picture transition length", "A new picture transition's length.", "choice", keys=(TR.DEFAULTS,),
+                choices=lengths(TR.PICTURE_LENGTHS), get=tget["picture"], put=tput["picture"], script=f"SetPreference {TR.DEFAULTS} {{\"picture\"}}"),
+        Setting("Editing", "Sound dissolve length", "A new sound dissolve's length.", "choice", keys=(TR.DEFAULTS,),
+                choices=lengths(TR.SOUND_LENGTHS), get=tget["sound"], put=tput["sound"], script=f"SetPreference {TR.DEFAULTS} {{\"sound\"}}"),
+        Setting("Editing", "Sound dissolve curve", "How a sound dissolve fades.", "choice", keys=(TR.DEFAULTS,),
+                choices=list(TR.CURVES.items()), get=tget["curve"], put=tput["curve"], script=f"SetPreference {TR.DEFAULTS} {{\"curve\"}}"),
+        Setting("Editing", "Bin frames' gap", "The gap frames snap to when dragged in a bin's frame view.", "number",
+                keys=("bin.snap_gap",), default=8, lo=0, hi=60, unit=" px"),
+        Setting("Editing", "Clips' color to start with", "The color round every clip's frame in a bin (on the map and in the Color column too) until it is given one of its own: right-click a clip, Color.",
+                "choice", keys=("bin.clip_colour",), default="#6a6a6a", choices=[(h, n) for n, h in CO.SWATCHES], script="SetPreference bin.clip_colour \"#rrggbb\""),
+        Setting("Editing", "Bin map", "In a bin's frame view, the whole of its frames in small in a corner, the part in view marked: click or drag in it to look elsewhere. For every bin (Alt+M, or the Map button).",
+                "toggle", keys=("bin.map",), get=bmap_get["on"], put=bmap_put["on"], on_text="Shown", script="SetPreference bin.map {\"on\"}"),
+        Setting("Editing", "Bin map corner", "The corner the bin map sticks to (or drag its edge to another).", "choice", keys=("bin.map",),
+                choices=[("br", "Bottom right"), ("bl", "Bottom left"), ("tr", "Top right"), ("tl", "Top left")],
+                get=bmap_get["corner"], put=bmap_put["corner"], script="SetPreference bin.map {\"corner\"}"),
+        Setting("Editing", "Bin map width", "How wide the bin map is (or drag its free corner).", "number", keys=("bin.map",),
+                lo=100, hi=600, step=10, unit=" px", get=bmap_get["width"], put=bmap_put["width"], script="SetPreference bin.map {\"width\"}"),
+        Setting("Editing", "Compare: A and B handles", "On the Compare page, how long before and after a change its loop plays in the source monitor, A's or B's.",
+                "number", keys=("compare.handles",), default=2.0, lo=0.0, hi=30.0, step=0.5, unit=" s", words="compare merge versions loop handles"),
+        Setting("Editing", "Compare: result pre-roll", "On the Compare page, how long before a taken change the record monitor's loop of the result starts.",
+                "number", keys=("compare.result_preroll",), default=2.0, lo=0.0, hi=30.0, step=0.5, unit=" s", words="compare merge result pre-roll preroll"),
+        Setting("Editing", "Compare: result post-roll", "And how long after the taken change it plays on before going round again.",
+                "number", keys=("compare.result_postroll",), default=2.0, lo=0.0, hi=30.0, step=0.5, unit=" s", words="compare merge result post-roll postroll"),
+        Setting("Editing", "Multicam: tiles a page", "How many angles the multicam grid shows at once on the source monitor (also on the grid's bar).",
+                "choice", keys=("multicam.layout",), default=9, choices=[(1, "1"), (4, "4"), (9, "9"), (16, "16")], words="multicam grid tiles angles layout page"),
+        Setting("Editing", "Multicam: letting go of the step keys", "Stepping through angles with Up and Down previews each; letting go of the key either keeps the angle previewed or goes back.",
+                "toggle", keys=("multicam.release_keeps",), default=False, on_text="Keeps the preview", words="multicam step preview arrow up down release"),
+        Setting("Editing", "Multicam: switching latency", "Frames a live pass's switches are moved back by, for the time between seeing and pressing (the grid's Latency… dialog measures it).",
+                "number", keys=("multicam.latency_frames",), default=0, lo=0, hi=30, unit=" frames", words="multicam live pass latency delay reaction"),
+        # Timeline
+        Setting("Timeline", "Snapping", "Moves, trims, drops and the playhead stop on cuts, marks and the playhead when near them.",
+                "toggle", keys=("timeline.snap",), default=True, on_text="On (N turns it the other way while held)"),
+        Setting("Timeline", "Tools strip", "The timeline's tools (Arrow, Track select, Ripple, Roll, Overwrite trim, Slip, Slide, Blade, Hand, Zoom) in a strip at its left, beside the track selectors. Hidden, they are still in the Timeline menu's Tools.",
+                "toggle", keys=("timeline.tools",), default=True, on_text="Shown", words="tool toolbar arrow blade razor ripple roll slip slide hand zoom"),
+        Setting("Timeline", "Linked selection", "Choosing a clip in the timeline chooses the sound or picture placed with it too, and trimming one side trims theirs. Off: just the piece clicked (Alt-click takes a piece alone either way).",
+                "toggle", keys=("timeline.linked",), default=True, on_text="On", words="link linked sync"),
+        Setting("Timeline", "Dragging", "What dragging pieces, clips from a bin or the source's picture does. Overwrite: what is under is replaced, "
+                "nothing moves, a moved piece leaves a gap. Insert: room opens where it lands, on its tracks and every sync-locked one, and a moved "
+                "piece's gap closes. Ctrl held while dragging does the other; the button beside Snap under the timeline shows which.", "choice",
+                keys=("timeline.edit_mode",), default="overwrite", choices=[("overwrite", "Overwrite"), ("insert", "Insert")],
+                words="drag drop move overwrite insert splice ripple mode"),
+        Setting("Timeline", "Trim shows", "What the monitors show while edit points are chosen. Both sides: the source monitor the last frame "
+                "before the watched cut, the record monitor the first after it (Avid's way); the source monitor's clip comes back when you let go. "
+                "This side: the record monitor the frame being trimmed, the source monitor left as it is. Off: neither changes. Also in each "
+                "monitor's header while edit points are chosen.", "choice", keys=("timeline.trim_shows",), default="both",
+                choices=[("both", "Both sides"), ("this", "This side"), ("off", "Off")], words="trim monitors two up both sides outgoing incoming A B"),
+        Setting("Timeline", "Trim plays both pictures", "Trimming a roll by playing (J, K, L with both sides of a cut taken): both monitors "
+                "play in step, the end before the cut on the left and the start after it on the right, and the watched side is heard. Off, only "
+                "the watched side plays. The watched side is the picture the pointer was over last.", "toggle", keys=("timeline.trim_dual",),
+                default=False, words="trim dual image play both pictures roll J K L outgoing incoming A B"),
+        Setting("Timeline", "Trim loop: before the cut", "How long before the watched cut the trim loop starts (Space with edit points chosen, "
+                "and the loop a trim from the keys plays).", "number", keys=("timeline.trim_preroll",), default=2.0, lo=0.0, hi=60.0, step=0.5, unit=" s",
+                words="trim loop pre-roll preroll before cut"),
+        Setting("Timeline", "Trim loop: after the cut", "And how long after it the loop plays on before going round again.", "number",
+                keys=("timeline.trim_postroll",), default=2.0, lo=0.0, hi=60.0, step=0.5, unit=" s", words="trim loop post-roll postroll after cut"),
+        Setting("Timeline", "Snap distance", "How near something must be before it snaps.", "number",
+                keys=("timeline.snap_px",), default=8, lo=2, hi=40, unit=" px"),
+        Setting("Timeline", "While playing", "Scroll keeps the playhead in the middle; page jumps a screen at a time.", "choice",
+                keys=("timeline.follow",), default="page", choices=[("scroll", "Scroll under the playhead"), ("page", "Turn the page")]),
+        Setting("Timeline", "Source tracks with nowhere to go", "When a cut has picture or sound for which no record track is patched.",
+                "choice", keys=("shell.unpatched",), default="leave_out", choices=[(k, UNPATCHED_CHOICES[k]) for k in ("ask", "add", "leave_out")]),
+        Setting("Timeline", "Auto-patching", "The source's tracks follow the record tracks chosen: patched to those whose selectors are on and "
+                "that aren't locked, picture and sound each in order from the lowest, again as soon as a selector, a lock, a source track "
+                "or the source's clip changes. A source track with nowhere left to go isn't cut in. A patch dragged by hand stands until then.",
+                "toggle", keys=("timeline.auto_patch",), default=False, on_text="On", words="patch patching auto source record track selector lock"),
+        Setting("Timeline", "Track numbers", "When a track is deleted, the others keep their numbers, or those above it move down to close the gap.",
+                "choice", keys=(A.TRACK_NUMBERS,), default="keep", choices=list(A.TRACK_NUMBER_CHOICES.items()), words="renumber gaps"),
+        Setting("Timeline", "Video thumbnails",
+                "Pictures in the clips on picture tracks tall enough to show them: one at each clip's head, at its head and tail, or side by side along it.",
+                "choice", keys=("timeline.thumbnails",), default="off",
+                choices=[("off", "Off"), ("head", "Head"), ("head_tail", "Head and tail"), ("continuous", "Continuous")],
+                words="thumbnails pictures frames filmstrip clips video track"),
+        Setting("Timeline", "Keyframe values", "In the sound tracks' keyframe drawers, each level and pan keyframe's value is written beside it; click it to type "
+                "a new one (-6 dB, L30). Picture keyframes are typed in the Inspector.",
+                "toggle", keys=("timeline.key_values",), default=True, on_text="Shown", words="keyframe value level pan drawer type audio sound number"),
+        Setting("Timeline", "Go to edit on every track",
+                "Off: Go to previous edit and Go to next edit stop at the edits of the tracks whose selectors are on. On: "
+                "at every track's edits, whatever the selectors say.",
+                "toggle", keys=("timeline.edits_every_track",), default=False, words="previous next edit cut track selector ignore every all go to"),
+        Setting("Timeline", "Playhead past the end",
+                "Off: the playhead stops at the sequence's end, and the room after the last clip is shaded. On: it can be "
+                "parked in that room, to mark and cut into it; the sequence grows when something lands there.",
+                "toggle", keys=("timeline.past_end",), default=False, words="playhead end sequence past beyond empty space park"),
+        Setting("Timeline", "Medium and close zoom", "The medium and close zoom keys go to these.", "buttons",
+                keys=("timeline.zoom_presets",), summary=zoom_summary,
+                buttons=(("Medium from now", "timeline.keep_medium"), ("Close from now", "timeline.keep_close"),
+                         ("Reset", lambda ctx: ctx.engine.set_preference("timeline.zoom_presets", remove=True)))),
+        Setting("Timeline", "Time bar height", "How tall the time bar is, the timecodes over the tracks (or drag its bottom edge; double-click puts it back).",
+                "number", keys=(A.RULER_HEIGHT,), default=A.USUAL_RULER, lo=A.RULER_LEAST, hi=A.RULER_MOST, unit=" px", words="ruler timecode height tall short"),
+        Setting("Timeline", "Lock the time bar's height", "The time bar's bottom edge can't be dragged, so a click near it only moves the playhead. "
+                "Also in Timeline ▸ Show and on the ruler's right-click.", "toggle", keys=(A.RULER_LOCKED,), default=False, on_text="Locked",
+                words="ruler timecode height lock fixed size drag"),
+        Setting("Timeline", "Source track column", "How wide the source tracks' column is, at the timeline's left (or drag its edge; double-click puts it back).",
+                "number", keys=(A.TIMELINE_COLUMNS,), get=cget["source"], put=cput["source"], lo=18, hi=400, unit=" px", words="width selectors"),
+        Setting("Timeline", "Record track column", "How wide the record tracks' column is, their boxes and names (or drag its edge; double-click puts it back).",
+                "number", keys=(A.TIMELINE_COLUMNS,), get=cget["record"], put=cput["record"], lo=30, hi=400, unit=" px", words="width selectors header names"),
+        Setting("Timeline", "Timecode along the foot", "A second timecode bar along the timeline's foot, under the last tracks in view. A click in it moves the playhead. "
+                "Also in Timeline ▸ Show and on the ruler's right-click.", "toggle", keys=("timeline.bottom_ruler",), default=False, on_text="Shown",
+                words="ruler timecode bottom foot second bar tracks"),
+        Setting("Timeline", "Waveforms", "Sound items show their waveforms, on tracks tall enough.", "toggle",
+                keys=("timeline.waveforms",), default=True),
+        Setting("Timeline", "Word tips", "Hovering a clip that has a transcript shows what is said there: the sentence, the word under the mouse marked, and its timecode. The tip follows the mouse from word to word.",
+                "toggle", keys=("timeline.word_tips",), default=True, on_text="Shown", words="transcript words sentence dialogue hover tip"),
+        Setting("Editing", "Show the cadence", "In the Transcript panel and the Edit list, the space between words grows with the pause between them, "
+                "and a pause of 0.4 s or more shows its length. Off: plain, evenly spaced text (the Transcript panel's Cadence button).",
+                "toggle", keys=(W.CADENCE,), default=True, on_text="Shown", words="transcript cadence pauses spacing rhythm readability"),
+        Setting("Editing", "Auto mark in the Transcript panel", "Choosing words in the Transcript panel marks in and out round them at once, in the clip or "
+                "sequence they are in, so its Insert, Overwrite, Lift and Delete are a click away (its Auto mark tick box).",
+                "toggle", keys=(W.AUTO_MARK,), default=False, on_text="On", words="transcript auto mark in out words choose edit"),
+        Setting("Editing", "Search every clip", "The Transcript panel's search box finds its words in every clip of the project too, from this machine's index of "
+                "transcripts, listed above the words: choosing one loads its clip marked round them. The Transcript panel's Every clip button.",
+                "toggle", keys=(W.EVERY_CLIP,), default=False, on_text="On", words="transcript search find every all clips takes line index"),
+        Setting("Editing", "Name speakers from the script", "As a take is lined up with its scene, the words of each line it says are named as spoken by "
+                "that line's character, and a voice not named yet takes the character most of its lines belong to. What you say by hand is "
+                "never changed. Off, only the Transcript panel's Name speakers from the script does it.",
+                "toggle", keys=("transcript.speakers_from_script",), default=True, on_text="On", words="transcript speaker voice name character script lines diarize who speaks automatic"),
+        Setting("Editing", "Nearly as written", "On the Page, a speech a take says with at least this share of its words as written (words it "
+                "added counting against it) shows as nearly as written, striped blue, rather than said differently. The Page's Nearly field.",
+                "number", keys=("page.nearly",), default=80, lo=50, hi=100, step=5, unit="%", words="page script takes lined up grade nearly match tight loose"),
+        Setting("Editing", "Thumbnails over the Page's takes", "In the Page's grid, a picture over each setup's columns, to tell the angles apart: the take "
+                "under the pointer, else the setup's first. A setup narrower than a picture is widened to it. The Page's Thumbnails switch.",
+                "toggle", keys=("page.take_thumbnails",), default=False, on_text="Shown", words="page script takes grid columns picture thumbnail angle setup"),
+        Setting("Editing", "The Page's mini map", "A narrow strip at the right of the Page's grid with the whole scene at a glance: the setups across, "
+                "its lines down across all its pages, a mark wherever a setup says a line and a frame round what is in view. Click or drag in it to go there. The Page's Mini map switch.",
+                "toggle", keys=("page.mini_map",), default=True, on_text="Shown", words="page script takes grid columns setup overview map coverage navigate"),
+        Setting("Editing", "The Page's setups in order", "How every scene's setups run across the Page's grid: by name (1A, 1B … 2A), or by the first line each "
+                "says, the earliest at the left or at the right. A scene whose setups were moved by hand keeps that order. The Page's Order setups menu.",
+                "choice", keys=("page.order_setups",), default="name",
+                choices=[("name", "By setup name"), ("start_left", "By where they start, earliest on the left"), ("start_right", "By where they start, earliest on the right")],
+                words="page script takes grid columns setup order sort start earliest first line arrange"),
+        Setting("Editing", "Hide the Page's setups with no dialogue", "In the Page's grid, a setup none of whose takes says a speech on the page being read is not shown, "
+                "and the setups shown follow the page as it scrolls. The button over the grid counts those hidden and shows one again. The Page's Hide without dialogue switch.",
+                "toggle", keys=("page.hide_without_dialogue",), default=False, on_text="Hidden", words="page script takes grid columns setup hide dialogue gray empty auto"),
+        Setting("Editing", "Follow on", "A clip loaded in the source monitor is searched for the words that come right after the Edit list's last row, "
+                "and the first one found is chosen (the playhead stays), so the next line is ready to add. The Transcript panel's Follow on button.",
+                "toggle", keys=(W.FOLLOW_ON,), default=True, on_text="On", words="transcript edit list continuation next line take search"),
+        Setting("Editing", "Padding before words", "Frames kept before the first word when Mark in/out or Add to edit list marks round words "
+                "(and where words are cut out of an edit list row). It stops at the word before if that is nearer, so no other word comes in.",
+                "number", keys=(W.PAD_IN,), default=W.PADS[0], lo=0, hi=120, unit=" frames", words="transcript pad padding pause in point handle edit list"),
+        Setting("Generative AI", "Local generation needs a card of at least",
+                "Shots and stills are made on this machine (ComfyUI) only with this much card memory; below it, only services elsewhere are offered. "
+                "16 GB leaves room for editbrain's own playback beside Wan 2.2 and SDXL; 12 GB is a tighter fit some cards manage. LTX-2.3 needs 24 GB "
+                "whichever. While a shot is made here, editing waits: playback is held until it's in the Generated bin and ComfyUI has stopped.",
+                "choice", keys=("gen.local_min_gb",), default=16, choices=[(16, "16 GB (the default)"), (12, "12 GB: a tighter fit")],
+                words="generate generation comfyui local gpu card vram memory minimum wan ltx sdxl shot still"),
+        Setting("Generative AI", "This machine",
+                "What this machine may make itself, from its card and memory: nothing under the floor above; Wan 2.2 and SDXL from it with 32 GB of memory; "
+                "LTX-2.3 from 24 GB with 64 GB. Set up ComfyUI looks first and downloads only what you agree to.",
+                "buttons", buttons=(("Set up ComfyUI…", "gen.setup"),), summary=lambda ctx: _gen_summary(ctx),
+                words="generate generation comfyui local gpu card memory set up install models"),
+        Setting("Generative AI", "ComfyUI",
+                "The ComfyUI editbrain starts to make shots here: started when a shot is asked for and stopped as soon as it is in, so a model never sits "
+                "holding the card while you cut. AI ▸ Show jobs lists what was made this session and why one failed.",
+                "buttons", buttons=(("Show jobs", "gen.jobs"),), summary=lambda ctx: _comfy_summary(ctx),
+                words="comfyui install pytorch running jobs"),
+        Setting("Generative AI", "Services elsewhere",
+                "Shots made by a service instead of this machine, on your own paid account: every Higgsfield model (Seedance, Kling, Wan, MiniMax, "
+                "PixVerse, Hailuo, Happy Horse: read from Higgsfield's own documentation) and fal.ai (Veo 3.1, Kling 3.0 Pro). Keep a key and its models are "
+                "in the Generate panel; the price is asked of the service and said before each one. Editing goes on while a service makes one. Keys are "
+                "kept only in the system keyring. Update the model list reads Higgsfield's documentation again for models added since.",
+                "buttons", buttons=(("Update the model list", lambda ctx: _update_models(ctx)),), summary=lambda ctx: _services_summary(ctx),
+                words="higgsfield fal runway kling veo seedance cloud service key cost api"),
+        Setting("Generative AI", "Higgsfield key",
+                "Higgsfield's API key: a key id and its secret, entered as KEY_ID:KEY_SECRET (console.higgsfield.ai). Its account balance pays for the shots.",
+                "key", vendor="higgsfield", words="higgsfield api key secret console"),
+        Setting("Generative AI", "fal.ai key",
+                "fal.ai's API key (fal.ai/dashboard/keys). Its account balance pays for the shots.",
+                "key", vendor="fal", words="fal api key"),
+        Setting("Generative AI", "ElevenLabs key",
+                "ElevenLabs's API key (elevenlabs.io: Developers ▸ API keys), for Dialogue's Made by: a voice cloned and lines spoken there. "
+                "Its plan's credits pay, by the character. Offered only for a voice whose speaker agreed.",
+                "key", vendor="elevenlabs", words="elevenlabs eleven labs voice api key dialogue speech clone"),
+        Setting("Generative AI", "Ask before footage goes to a service",
+                "A shot made from a frame sends that frame, a picture from your footage, to the service (Higgsfield, say), outside this machine. "
+                "On, editbrain asks each time first; some productions don't allow footage to leave their machines. Words always go to the service.",
+                "toggle", keys=("gen.ask_offsite",), default=True, words="privacy upload frame footage off site offsite cloud send"),
+        Setting("Generative AI", "Spend on services, a month, at most",
+                "A shot that would take this month's spending past it isn't sent (the price is known before). Shots that fail or are refused aren't charged.",
+                "choice", keys=("gen.spend_limit_usd",), default=20,
+                choices=[(5, "$5"), (20, "$20 (the default)"), (50, "$50"), (100, "$100"), (250, "$250"), (0, "No limit")],
+                words="money cost budget limit spending dollars month services"),
+        Setting("Generative AI", "Automatic masks: model",
+                "The model that makes an automatic mask (SAM 2.1, on this machine): Small is faster (about 11 frames a second here); Base plus is slower and "
+                "closer at the edges. A mask keeps the model each run was made with.",
+                "choice", keys=("segment.model",), default="small", choices=[("small", "Small (faster, about 2 GB)"), ("base_plus", "Base plus (closer edges, about 3 GB)")],
+                words="automatic mask auto masking segment segmentation sam sam2 roto rotoscope model"),
+        Setting("Generative AI", "Automatic masks: graphics memory",
+                "How much of the card an automatic mask may use while it propagates. Under 6 GB the model's memory of the frames is kept in the machine's "
+                "memory instead (a little slower); playback keeps the rest.",
+                "choice", keys=("segment.memory_gb",), default=4, choices=[(2, "Up to 2 GB"), (4, "Up to 4 GB (the default)"), (8, "Up to 8 GB")],
+                words="automatic mask segment sam vram gpu card memory"),
+        Setting("Generative AI", "Automatic masks: installed",
+                "Automatic masks run Meta's SAM 2.1 (its code and weights Apache-2.0) in an environment of its own on this machine, as the learned tracker "
+                "does: PyTorch and the two models, about 3.5 GB, set up once.",
+                "buttons", buttons=(("Install…", lambda ctx: _segment_install(ctx)),), summary=lambda ctx: _segment_summary(ctx),
+                words="automatic mask segment sam sam2 install set up models pytorch"),
+        Setting("Editing", "Keep AI edits at once", "An AI connected to editbrain (docs/ai-connector.md) shows each change it makes as a preview, "
+                "with Keep and Drop across the timeline. On, its changes are kept at once instead, each still one undo step.",
+                "toggle", keys=("ai.keep_previews",), default=False, words="ai assistant connector claude preview keep drop ask"),
+        Setting("Editing", "Padding after words", "Frames kept after the last word when Mark in/out or Add to edit list marks round words "
+                "(and where words are cut out of an edit list row). It stops at the next word if that is nearer, so no other word comes in.",
+                "number", keys=(W.PAD_OUT,), default=W.PADS[1], lo=0, hi=120, unit=" frames", words="transcript pad padding pause out point handle edit list"),
+        Setting("Editing", "Show the Inspector when an effect is added", "On: adding a blur, sharpening, a vignette or a mosaic brings the "
+                "Inspector's tab forward, its Effects open, to set it. Off: the tabs stay as they are.", "toggle",
+                keys=("inspector.show_on_effect",), default=True, words="inspector effect blur sharpen vignette mosaic open show automatically"),
+        Setting("Timeline", "Waveforms' magnify", "Every waveform drawn taller, the timeline's and the source monitor's, to see quiet sound; how it looks only, "
+                "never how it sounds. Alt+= taller, Alt+- shorter, Alt+0 as loud as they are.", "number", keys=("audio.wave_zoom",),
+                lo=1, hi=16, step=0.5, unit="×", script="SetPreference audio.wave_zoom",
+                get=lambda ctx: _waves().zoom_of(ctx), put=lambda ctx, v: _waves().set_wave_zoom(ctx, float(v)), words="audio sound wave height zoom magnify quiet"),
+        Setting("Timeline", "Trimming past a clip marker", "A trim, slip or slide that takes a clip marker out of an item: it is only out of sight (trimmed back, it shows again), or it is removed from that use of the clip. The clip and its other uses keep it either way.",
+                "choice", keys=("timeline.trim_hides_markers",), default=False, choices=[(False, "Only out of sight"), (True, "Removed from that use")], words="markers trim remove"),
+        Setting("Timeline", "Item colors", "Items take their track's color, or their clip's.", "choice", keys=("timeline.color_by",),
+                default="track", choices=[("track", "The track's"), ("clip", "The clip's")]),
+        # Media and ingest
+        Setting("Media and ingest", "Media locations", "Named folders media lives in on this machine. Moving media to another drive is setting its new folder here. "
+                "Read-only: only read from (a camera card, another program's media drive), never written inside. editbrain makes a location itself for media used where it lies, read-only when it is on a network share.",
+                "folders", engine=("media_locations",), script="SetMediaLocation name path",
+                get=st(lambda s: dict(s.media_locations)), put=_put_media_location),
+        Setting("Media and ingest", "Proxies by media location", "For each media location: what plays from it (this machine's choice, or one of its own, "
+                "say Always quarter for a NAS or cloud folder while local drives stay on Auto), and a proxy size made of everything ingested into it, "
+                "so the machines that share it read only the small files. Each shows how fast it reads here: Auto measures a location the first time its clips play, "
+                "and puts on proxies the originals it can't read fast enough.",
+                "location_proxies", engine=("location_proxy", "location_ingest_proxy", "location_read_mb_s"), script="SetLocationProxy location mode ingest",
+                get=st(lambda s: [(n, s.location_proxy.get(n, ""), s.location_ingest_proxy.get(n, ""), s.location_read_mb_s.get(n, 0.0), n in s.location_measuring)
+                                  for n in sorted(s.media_locations)]),
+                put=_put_location_proxies,
+                words="proxy proxies nas network shared cloud slow quarter read speed measure"),
+        Setting("Media and ingest", "Files dropped on a bin go into", "The library new media is ingested into.", "choice",
+                keys=("shell.ingest_library",), default="", choices=libraries),
+        Setting("Media and ingest", "Files that can be cut as they are", "Some files need nothing encoded: DNxHD and DNxHR, ProRes 422 and 4444 in "
+                "QuickTime, and sound already in the house format. Ask: each ingest of such files asks. Use where they are: the library points "
+                "at the originals and nothing is copied. Copy as they are: each is copied into the library unchanged, for footage on a card or "
+                "a drive that will go away. Files outside every media location are always copied.", "choice",
+                keys=("ingest.originals",), default="ask", choices=[("ask", "Ask"), ("in_place", "Use where they are"), ("copy", "Copy as they are")],
+                words="ingest original in place copy transcode ProRes DNx encode card drive"),
+        Setting("Media and ingest", "Cut long-GOP files while they are copied",
+                "Long-GOP files (H.264, HEVC and the like) keep most frames as changes from others, so they cost more to play and scrub than "
+                "the library's copies. On: each goes into its bin at once, its pictures read from the original by the long-GOP helper while "
+                "its copy is made, and plays from the copy once it is in. Off: each is copied before it can be cut. Files that are turned, "
+                "interlaced or resized as they come in are always copied first.",
+                "toggle", keys=(LONG_GOP,), default=False, subtitle="Phones, action cameras, mirrorless cameras",
+                summary=lambda ctx: _long_gop_summary(ctx), enabled=lambda ctx: _long_gop_state(ctx).get("available", False),
+                script=f"SetPreference {LONG_GOP}", words="long-gop gop h264 h.264 hevc h265 phone action camera mirrorless helper cut at once"),
+        Setting("Media and ingest", "Transcribe when ingesting", "Each file's speech is transcribed once it is in, for word tips, the Transcript panel and cutting by text. "
+                "Off: transcribe chosen files on the Project media tab when you want them.", "toggle", keys=("ingest.transcribe",), default=True,
+                script="SetPreference ingest.transcribe", words="transcript speech whisper words dialogue"),
+        Setting("Media and ingest", "Transcription language", "The language the transcriber hears speech in. Guess: whisper works it out from each clip, "
+                "which on a clip of a few seconds can be wrong and hear no words. English words are placed most exactly; other languages keep whisper's times.",
+                "choice", keys=("transcribe.language",), default="en", choices=TRANSCRIBE_LANGUAGES,
+                script="SetPreference transcribe.language", words="transcript transcription language whisper english speech words"),
+        Setting("Media and ingest", "Find faces when ingesting", "Each file is read for who is in it once it is in, on this machine (two frames a second, "
+                "about an eighth as long as the footage), so readings can be told on camera or off and people named once (the People panel). "
+                "Off: find them for chosen files on the Project media tab, or every take from the People panel.", "toggle", keys=("faces.on_ingest",), default=True,
+                words="faces people recognition who on camera off camera ingest"),
+        Setting("Media and ingest", "Faces: files at once", "How many files are read for faces at the same time. Each keeps about 12 of the "
+                "processor's cores busy and reads from where the media is; none is started while playing. The default comes from this "
+                "machine's cores (6 at most: more were no faster on a NAS).", "number", keys=("faces.workers",),
+                get=_faces_workers, lo=1, hi=16, unit="files", words="faces people workers threads parallel at once speed"),
+        Setting("Media and ingest", "Where ingest puts media", "The storage table: media locations in the order ingest fills them, each keeping this much free on its drive. When one has no room, the project's library gets a new part on the next.",
+                "storage", engine=("storage",), script="SetStorage destinations",
+                get=lambda ctx: [(d["location"], d["keep_free_gb"], d["free_bytes"]) for d in ctx.engine.storage()],
+                put=lambda ctx, rows: ctx.engine.set_storage([(n, gb) for n, gb, *_ in rows])),
+        Setting("Media and ingest", "Local cache size", "Waveforms, thumbnails and transcripts read from shared storage (a NAS, a network share, LucidLink) are copied "
+                "to this machine and read from the copy until the file changes. Past this size, the copies used least lately go first.",
+                "number", keys=("media.cache_gb",), default=20, lo=1, hi=4096, unit="GB", script="SetPreference media.cache_gb",
+                words="cache local nas network shared storage space waveform thumbnail transcript"),
+        Setting("Media and ingest", "This machine's name", "Library parts this machine makes are named by it: <project>_<id>_<name>. Parts made before keep theirs.",
+                "text", script="SetMachineName name", get=st(lambda s: s.machine), put=lambda ctx, v: ctx.engine.set_machine_name(v)),
+        Setting("Media and ingest", "Transcriber",
+                "Whisper, which hears the words of what is ingested, in its own Python environment: editbrain installs it in its data folder "
+                "(" + os.path.join(runtime.data_home(), "editbrain").replace(os.path.expanduser("~"), "~", 1) + ", about 6 GB, and whisper's model on first use), "
+                "or gives you the command to run yourself.",
+                "buttons", buttons=(("Set it up", lambda ctx: _transcriber_setup(ctx)), ("Show the command", lambda ctx: _transcriber_command(ctx)),
+                                    ("Open the folder", lambda ctx: _transcriber_open(ctx))),
+                summary=lambda ctx: _transcriber_summary(ctx), words="transcribe transcription whisper install setup words speech"),
+        Setting("Media and ingest", "Transcription tools", "The tools folder the transcriber runs from (whisper in its venv). Empty: $EDITBRAIN_TOOLS, else tools in the test-media location.",
+                "folder", keys=("transcribe.tools",), default="", script="SetPreference transcribe.tools", words="transcript whisper venv python"),
+        # Playback
+        Setting("Playback", "Full-screen playback on", "The screen full-screen playback (Ctrl+`) plays on, so the picture can play on one screen "
+                "while you edit on the other. A screen chosen that isn't plugged in: the one editbrain's window is on. Also on its right-click.",
+                "choice", keys=("shell.screening_screen",), default="", script="shell.screening_screen name",
+                choices=lambda ctx: __import__("editbrain_shell.screening", fromlist=["screen_choices"]).screen_choices(),
+                words="second screen monitor display external fullscreen client screening"),
+        Setting("Playback", "Timecode in full-screen playback", "The timecode under the picture in full-screen playback (Ctrl+`); right-click there turns it too.",
+                "toggle", keys=("shell.screening_timecode",), default=True, script="shell.screening_timecode shown"),
+        Setting("Playback", "Play state in full-screen playback", "How the picture plays (▶ 1×, ◀ 2×, ❚❚ still) beside the timecode in full-screen playback.",
+                "toggle", keys=("shell.screening_play_state",), default=True, script="shell.screening_play_state shown"),
+        Setting("Playback", "Proxies", "Auto plays proxies where originals would take more than this machine has; originals once parked. "
+                "Always half, quarter or eighth plays that size, parked too, and where it isn't made the original shows and the monitor says \"No Proxy\". Play ▸ Proxies ▸ Make missing proxies makes them.",
+                "choice", engine=("proxy_mode",), script="SetProxy mode save_as_default",
+                choices=[("auto", "Auto"), ("proxies", "Proxies where made"), ("half", "Always half size"), ("quarter", "Always quarter size"),
+                         ("eighth", "Always eighth size"), ("originals", "Originals")],
+                get=st(lambda s: "originals" if s.proxy in ("off", "originals") else s.proxy.removesuffix("-lb")),
+                put=lambda ctx, v: ctx.engine.set_proxy(mode=v, save_as_default=True)),
+        Setting("Playback", "Background rendering", "Stretches of the record sequence that may or will drop frames (yellow and red on the render bar, or "
+                "where frames dropped when it played) rendered by themselves once you stop, nearest the playhead first, behind any render you ask for. "
+                "Playing holds it; an edit takes back what it made stale. Also on the ruler's right-click, Render.",
+                "toggle", keys=("renders.background",), default=True, script="renders.background on",
+                words="render renders bar yellow red preview cache precompute background"),
+        Setting("Playback", "Render bar", "The bar along the timeline ruler's foot: green rendered, yellow may drop frames, red will. Renders still play with it hidden. "
+                "Also on the ruler's right-click, Render.", "toggle", keys=("timeline.render_bar",), default=True, script="timeline.render_bar shown",
+                words="render bar green yellow red timeline ruler"),
+        Setting("Playback", "Background rendering starts after", "How long the picture must be still, and the cut unchanged, before background rendering starts.",
+                "number", keys=("renders.background_delay",), default=3.0, lo=0, hi=60, step=0.5, unit=" s", script="renders.background_delay seconds",
+                words="render renders background delay wait"),
+        # Render cache
+        Setting("Render cache", "Render cache", "Timeline renders kept in the project's library. Each sequence claims the renders its cut uses; those no cut "
+                "claims go at the next clean-up (while you are stopped, when a project opens, or by hand).", "buttons",
+                buttons=(("Show the cache…", "renders.cache"), ("Delete unused renders", "renders.delete_unused")),
+                summary=lambda ctx: __import__("editbrain_shell.renders_cache", fromlist=["summary"]).summary(ctx),
+                words="render renders cache delete unused disk space claim"),
+        Setting("Render cache", "Cache size cap", "The most of its drive the render cache keeps: over it, recent renders go oldest first (claimed ones never).",
+                "number", keys=("renders.cap_pct",), default=10.0, lo=1, hi=90, step=1, unit=" % of the drive", script="renders.cap_pct percent"),
+        Setting("Render cache", "Keep recent renders", "Renders only undo history or a just-changed cut needs, kept this long.",
+                "number", keys=("renders.recent_days",), default=14.0, lo=0, hi=365, step=1, unit=" days", script="renders.recent_days days"),
+        Setting("Render cache", "A sequence not opened lets go after", "Its renders are no longer claimed after this long, unless it keeps them "
+                "(the ruler's right-click, Render ▸ Keep this sequence's renders).", "number", keys=("renders.lapse_days",), default=30.0, lo=1, hi=3650, step=1,
+                unit=" days", script="renders.lapse_days days"),
+        Setting("Render cache", "Stop rendering below", "Rendering stops, with a warning on the render bar, while the cache's drive has less free than this.",
+                "number", keys=("renders.stop_pct",), default=10.0, lo=0, hi=90, step=1, unit=" % free", script="renders.stop_pct percent"),
+        Setting("Render cache", "Ask before deleting more than", "A clean-up bigger than this asks first.", "number", keys=("renders.ask_gb",), default=50.0,
+                lo=0, hi=100000, step=10, unit=" GB", script="renders.ask_gb gigabytes"),
+        # System analytics
+        Setting("System analytics", "System analytics", "Where this machine's limits are: how many layers of each kind of picture in the "
+                "open project play live, from each media location, and what the GPU composites. Measuring takes about half a minute; the render "
+                "bar's yellow and red then follow what was measured, refined whenever playback drops frames.", "buttons",
+                buttons=(("Measure this machine", "analytics.measure"), ("Show the results…", "analytics.show")),
+                summary=lambda ctx: __import__("editbrain_shell.system_analytics", fromlist=["summary"]).summary(ctx),
+                words="system analytics measure machine limits layers performance benchmark stress test realtime render bar decode gpu"),
+        Setting("Playback", "Originals once parked after", "Auto: parked this long, originals show in place of proxies (until the engine restarts).",
+                "number", script="SetProxy rest_ms", lo=0, hi=10000, step=50, unit=" ms",
+                get=st(lambda s: max(s.proxy_rest_ms, 0)), put=lambda ctx, v: ctx.engine.set_proxy(rest_ms=int(v))),
+        Setting("Playback", "Proxy making pauses while playing", "Proxies are made in the background, held still while the picture moves (until the engine restarts).",
+                "toggle", script="SetProxyMaking pause_while_playing", get=st(lambda s: s.proxy_maker.pause_while_playing),
+                put=lambda ctx, v: ctx.engine.set_proxy_making(pause_while_playing=v)),
+        Setting("Playback", "Proxy making threads", "FFmpeg threads making proxies (until the engine restarts).", "number",
+                script="SetProxyMaking threads", lo=1, hi=32, get=st(lambda s: s.proxy_maker.threads),
+                put=lambda ctx, v: ctx.engine.set_proxy_making(threads=int(v))),
+        Setting("Playback", "Fast shuttle shows proxies", "Shuttling faster than 1x in auto, the biggest proxy made shows even where it does not cover the screen.",
+                "toggle", engine=("shuttle_proxies",), script="SetShuttle proxies save_as_default",
+                get=st(lambda s: s.shuttle_proxies), put=lambda ctx, v: ctx.engine.set_shuttle(proxies=v, save_as_default=True)),
+        Setting("Playback", "Fast shuttle caps", "At most so many pictures a second when a layer is so tall, as 2160:12, 1080:24. Empty: no caps.",
+                "text", engine=("shuttle_caps",), script="SetShuttle caps save_as_default", get=caps_text, put=put_caps),
+        Setting("Playback", "Display latency", "How long the screen takes to show a picture, so sound and picture meet.", "number",
+                engine=("display_latency",), script="SetDisplayLatency samples save_as_default", lo=-500, hi=500, step=0.5, unit=" ms",
+                get=st(lambda s: s.display_latency / SAMPLES_PER_MS),
+                put=lambda ctx, v: ctx.engine.set_display_latency(round(v * SAMPLES_PER_MS), save_as_default=True)),
+        Setting("Playback", "Sync offset", "For gear downstream: positive holds the sound back, negative the picture.", "number",
+                engine=("sync_offset",), script="SetSyncOffset samples save_as_default", lo=-10000, hi=10000, step=1, unit=" ms",
+                get=st(lambda s: s.sync_offset / SAMPLES_PER_MS),
+                put=lambda ctx, v: ctx.engine.set_sync_offset(samples=round(v * SAMPLES_PER_MS), save_as_default=True)),
+        # Sound
+        Setting("Sound", "Fade at sound joins", "A crossfade this long at every join, so a cut never ticks; 0 cuts straight.", "number",
+                engine=("join_fade_ms",), script="SetSoundJoins fade_ms save_as_default", lo=0, hi=100, step=0.5, unit=" ms",
+                get=st(lambda s: s.join_fade_ms), put=lambda ctx, v: ctx.engine.set_sound_joins(fade_ms=v, save_as_default=True)),
+        Setting("Sound", "Sound output", "What this machine's sound device is: stereo, or 5.1 or 7.1 for a receiver over HDMI or a surround interface. A sequence's own "
+                "mix is its master bus's (the Audio Mixer): a 5.1 mix on a stereo output is folded down, a stereo mix on a 5.1 output plays from the front left "
+                "and right. If the device takes fewer channels, stereo is used and the engine page says why.", "choice", keys=("audio.output",), default="stereo",
+                choices=[("stereo", "Stereo"), ("5.1", "5.1"), ("7.1", "7.1")],
+                get=lambda ctx: ctx.engine.preferences("audio.output").get("audio.output") or "stereo",
+                put=lambda ctx, v: ctx.engine.set_preference("audio.output", v),
+                script="audio.output stereo|5.1|7.1", words="surround 5.1 7.1 hdmi receiver speakers output channels stereo"),
+        Setting("Sound", "Speaker test", "Click a speaker: noise comes from that one alone, so you can tell which is which and that none are swapped. "
+                "Click it again to stop. It plays over whatever is loaded in the active monitor, playing or parked, so load a clip or a sequence first.",
+                "speakers", script="audio.speaker_test channel", get=lambda ctx: __import__("editbrain_shell.surround", fromlist=["output"]).output(ctx),
+                words="surround 5.1 7.1 speakers test noise channel left right center lfe subwoofer swapped hdmi receiver"),
+        Setting("Sound", "Automation keyframes", "How hard a mix pass from the Audio Mixer is reduced as it records: the hand's wobble smoothed and only "
+                "the keyframes the move's shape needs kept, more error allowed the quieter the level. Reduce keyframes in a drawer does the same later.",
+                "choice", keys=("audio.automation_reduce",), default="medium", choices=[("light", "Light (closest to the move)"), ("medium", "Medium"), ("heavy", "Heavy (fewest keys)")],
+                words="automation mixer keyframes reduce thin fewer simplify fader write latch touch"),
+        # Plugins (docs/compositing-audio-spec.md, step 10; plugins_ui.py)
+        Setting("Plugins", "Plugins", "Audio plugins (CLAP, LV2 and VST3) found in the folders below, each run in a process of its own: one that "
+                "crashes stops only itself. A scan looks only at plugins new or changed since the last; Scan every plugin again looks at all of them.",
+                "buttons", buttons=(("Scan for plugins", "plugins.scan"), ("Scan every plugin again", "plugins.scan_all")),
+                summary=lambda ctx: __import__("editbrain_shell.plugins_ui", fromlist=["summary"]).summary(ctx),
+                script="ScanPlugins all", words="plugins plugin clap lv2 vst3 vst scan effects third party"),
+        *[Setting("Plugins", f"{name} folders", f"Folders of your own with {name} plugins, looked through as well as the standard ones "
+                  f"({std}, and {var} when set).", "paths", script=f"SetPluginFolders {fmt} folders",
+                  get=lambda ctx, fmt=fmt: __import__("editbrain_shell.plugins_ui", fromlist=["user_folders"]).user_folders(ctx, fmt),
+                  put=lambda ctx, v, fmt=fmt: (ctx.engine.set_plugin_folders(fmt, list(v)), __import__("editbrain_shell.plugins_ui", fromlist=["_read"])._read.update(v=None)),
+                  words=f"plugins {fmt} folder path")
+          for fmt, name, std, var in (("clap", "CLAP", "~/.clap, /usr/lib/clap", "CLAP_PATH"), ("lv2", "LV2", "~/.lv2, /usr/lib/lv2", "LV2_PATH"),
+                                      ("vst3", "VST3", "~/.vst3, /usr/lib/vst3", "VST3_PATH"))],
+        Setting("Plugins", "Plugins that failed", "Plugin files that crashed or wouldn't load when scanned, each with why. They aren't offered in "
+                "Add insert until they scan cleanly.", "buttons", buttons=(("Try them again", "plugins.retry_failed"),),
+                summary=lambda ctx: __import__("editbrain_shell.plugins_ui", fromlist=["failed_summary"]).failed_summary(ctx),
+                words="plugins failed broken crashed scan"),
+        Setting("Plugins", "Look for new plugins when editbrain starts", "At start, plugin files new or changed since the last scan are looked at, "
+                "in the background.", "toggle", keys=("plugins.no_scan_at_start",),
+                get=lambda ctx: not bool(ctx.engine.preferences("plugins.no_scan_at_start").get("plugins.no_scan_at_start")),
+                put=lambda ctx, v: ctx.engine.set_preference("plugins.no_scan_at_start", not v),
+                script="plugins.no_scan_at_start true|false", words="plugins scan start startup"),
+        Setting("Plugins", "Look for new OpenFX plugins when editbrain starts", "At start, OpenFX picture effect plugins new or changed since the last scan are "
+                "looked at, in the background (the Inspector's OpenFX section scans by hand).", "toggle", keys=("ofx.no_scan_at_start",),
+                get=lambda ctx: not bool(ctx.engine.preferences("ofx.no_scan_at_start").get("ofx.no_scan_at_start")),
+                put=lambda ctx, v: ctx.engine.set_preference("ofx.no_scan_at_start", not v),
+                script="ofx.no_scan_at_start true|false", words="openfx ofx plugins picture effects scan start startup"),
+        # Color
+        Setting("Color", "Working space", "The compositor's float format: half is exact up to 10-bit sources, full for 12-bit.", "choice",
+                engine=("working_space",), script="SetWorkingSpace space save_as_default",
+                choices=[("full", "Full (32-bit float)"), ("half", "Half (16-bit float)")],
+                get=st(lambda s: "half" if s.working_space == 1 else "full"),
+                put=lambda ctx, v: ctx.engine.set_working_space(v, save_as_default=True)),
+        # Output
+        Setting("Output", "Renders go to", "Where renders go when not given a file. Empty: " + ("~/Movies." if sys.platform == "darwin" else "~/Videos."), "folder",
+                engine=("output_folder",), script="SetOutput folder", get=st(lambda s: s.output_folder),
+                put=lambda ctx, v: ctx.engine.set_output(folder=v)),
+        Setting("Output", "Renders take over", "A render runs at full speed, never held while playing, rather than in the background.",
+                "toggle", engine=("render_takeover",), script="SetOutput takeover", get=st(lambda s: s.render_takeover),
+                put=lambda ctx, v: ctx.engine.set_output(takeover=v)),
+        Setting("Output", "Send shots as", "How a shot's picture goes out to Nuke or as the plate alone, and how its result is expected back. A movie is the media's own frames, copied at once. "
+                "An OpenEXR sequence is a file a frame, holding the picture's own coded values: slower to write. A shot for Fusion always goes as an OpenEXR sequence: Fusion reads no movies.",
+                "choice", keys=("shots.plate",), default="movie", choices=[("movie", "Movie"), ("exr", "OpenEXR sequence")],
+                script="SetPreference shots.plate", words="shot plate exr openexr image sequence frames nuke fusion compositing vfx"),
+        Setting("Output", "Open a shot's app after sending", "Send to Nuke and Send to Fusion open the shot's script in the app once the shot is written, "
+                "where the app is on this machine. Off: the shot is written and nothing is opened.",
+                "toggle", keys=("shots.open_after",), default=True, script="SetPreference shots.open_after",
+                words="shot send nuke fusion open launch start app script automatically after compositing"),
+        Setting("Output", "Nuke", "Where Nuke's program is, whole, to open a shot version's script in it. Empty: found where its installer puts it.",
+                "text", keys=("shots.nuke",), default="", script="SetPreference shots.nuke", words="nuke program path shot script open compositing"),
+        Setting("Output", "Fusion", "Where Fusion Studio's program is, whole, to open a shot version's composition in it. Empty: found where its installer puts it.",
+                "text", keys=("shots.fusion",), default="", script="SetPreference shots.fusion", words="fusion studio program path shot composition comp open compositing"),
+        Setting("Output", "Render presets", "Presets of your own are made and removed in the Output panel.", "buttons",
+                script="SetRenderPreset", buttons=(("Output panel…", "output.window"),)),
+        # Keyboard
+        Setting("Keyboard", "Keymap", "Which key does what: change keys on the Keyboard panel; keep keymaps by name.", "buttons",
+                keys=("shell.keymap", "shell.keymaps"), script="SetPreference shell.keymap",
+                buttons=(("Keymap editor…", "shell.keyboard"), ("Save keymap as…", "shell.save_keymap_as"), ("Default keymap", "shell.default_keymap"))),
+        # Appearance and scale
+        Setting("Appearance and scale", "Interface size", "The whole interface bigger: text, controls, track heights, icons and the pointer. The shell starts again at the new size; the monitors' pictures stay at the screen's own pixels.",
+                "choice", keys=("shell.scale",), default=100, get=interface_size, choices=[(s, f"{s}%") for s in SCALES], words="scale dpi zoom 4k"),
+        Setting("Appearance and scale", "Warn about a scaled desktop", "At start, if the desktop is scaled to a fractional size (150%), say so: it slows the monitors. Keep the desktop at 100% and use Interface size instead.",
+                "toggle", keys=(A.WARN_SCALED,), default=True, on_text="Warn", words="fractional scaling 150% hidpi"),
+        Setting("Interface colors", "Colors", "Every color of the interface: click a swatch to pick it (the interface follows as you pick; Cancel puts it back). Your changes are kept in a theme of your own; the picker's custom colors are kept too.",
+                "colours", keys=(CO.CUSTOM_COLOURS,), script="SetPreference shell.theme (a theme's name, or a theme object of colors)",
+                words="colour colours theme level pan waveform rubber band swatch"),
+        Setting("Appearance and scale", "Bins' text", "The bins' text size, beside the rest.", "choice", keys=("shell.text_size",),
+                choices=sizes, get=text_size("bins")[0], put=text_size("bins")[1], script="SetPreference shell.text_size {\"bins\"}", words="font"),
+        Setting("Appearance and scale", "Timeline's text", "The timeline's text size: its headers, ruler and usual track heights grow with it.", "choice",
+                keys=("shell.text_size",), choices=sizes, get=text_size("timeline")[0], put=text_size("timeline")[1],
+                script="SetPreference shell.text_size {\"timeline\"}", words="font"),
+        Setting("Appearance and scale", "Timeline's pointer", "How big the mouse pointer is over the timeline, each tool's and trim's included: "
+                "small is the desktop's size, medium half as big again, large twice it.",
+                "choice", keys=("timeline.pointer_size",), default="small", choices=[("small", "Small"), ("medium", "Medium"), ("large", "Large")],
+                words="pointer cursor mouse arrow size big bigger small medium large see find"),
+        Setting("Appearance and scale", "Help's text", "Help's text size.", "choice", keys=("shell.text_size",), choices=sizes,
+                get=text_size("help")[0], put=text_size("help")[1], script="SetPreference shell.text_size {\"help\"}", words="font"),
+        Setting("Appearance and scale", "Theme", "The interface's colors, fonts and sizes: a file in ~/.config/editbrain/themes, used again as it is saved.",
+                "choice", keys=("shell.theme",), default="dark", choices=themes, words="colours dark"),
+        Setting("Appearance and scale", "Layout", "Where the panels are: keep the one showing by name, or go back to the default.", "buttons",
+                keys=("shell.layout", "shell.layouts"), script="SetPreference shell.layout",
+                buttons=(("Save layout as…", "shell.save_layout_as"), ("Default layout", "shell.default_layout"))),
+        Setting("Appearance and scale", "Default layout", "The layout Default layout goes back to: yours, made from the one showing, "
+                "or the factory one (Bins, the two monitors, their buttons and the timeline).", "buttons",
+                keys=("shell.default_layout",), script="SetPreference shell.default_layout",
+                buttons=(("Make this my default", "shell.make_default_layout"), ("Factory layout", "shell.factory_layout"),
+                         ("Forget mine", "shell.forget_default_layout")), words="workspace reset"),
+        Setting("Editing", "Scene grouping: shots taken in", "How many shots of another scene in a row, between two parts of one "
+                "scene, become part of it (the timeline's Scene grouping and Flow's scenes); 0, never. They keep a mark, and a block's "
+                "right-click, Keep the shots taken in as their own scene, undoes it there.", "number", keys=("scenes.absorb",), default=3.0,
+                lo=0.0, hi=9.0, step=1.0, unit=" shots", words="scene grouping intercut cutaway borrowed"),
+        Setting("Editing", "Scene grouping: suggest joins", "Scenes side by side named alike (A20, B20) are offered for joining in a "
+                "notice under the timeline. They are never joined unless you join them.", "toggle", keys=("scenes.suggest",), default=True,
+                words="scene grouping join bind"),
+        Setting("Editing", "Flow: after moving a scene", "When a scene moved in the Flow shell cuts sound that ran over its "
+                "edges (a split edit): ask, with a notice naming each and offering to let them run over again; only point them out; "
+                "or let them run over again at once, each extended back over the cut by as much as it ran before, where its track "
+                "has room.", "choice", keys=("flow.scene_sounds",), default="ask",
+                choices=[("ask", "Ask"), ("point", "Only point them out"), ("extend", "Let them run over again")], words="split edit sound scene"),
+        Setting("Editing", "Flow: room for a card between cards", "Tidying the Flow canvas leaves room between one card and the "
+                "next for another card to be put there; off, a lane's width. Also Arrange ▸ Leave room for a card between cards "
+                "there, which tidies the cut so at once.", "toggle", keys=("flow.roomy",), default=False, words="spacing gap scene cards tidy"),
+        Setting("Appearance and scale", "Modern's rail", "Which side of the window the Modern shell's rail is on; its tabs "
+                "(Inspector, Color, Audio) go down the other side. On the side next to a second screen, the rail's drawers come out "
+                "onto that screen.", "choice", keys=("modern.rail_side",), default="left", choices=[("left", "Left"), ("right", "Right")],
+                put=lambda ctx, v: _modern().set_rail_side(ctx, v), words="drawer tools second screen"),
+        Setting("Appearance and scale", "Modern's drawers on a second screen", "How wide a drawer of the Modern shell is when it "
+                "comes out onto a second screen: its own width, the whole screen, or as wide as you left it there.", "choice",
+                keys=("modern.far_size",), default="own", choices=lambda ctx: _modern().FAR_CHOICES, words="drawer width monitor"),
+        Setting("Appearance and scale", "Toolbars and buttons", "Which buttons are on the top and side toolbars and under the monitors, "
+                "kept in each layout: customize them in the Buttons panel, or right-click a bar for its slots, size and labels.", "buttons",
+                keys=("shell.layout",), script="SetPreference shell.layout",
+                buttons=(("Customize buttons…", "shell.buttons"), ("Top toolbar", "shell.toolbar_top"), ("Side toolbar", "shell.toolbar_side"),
+                         ("Monitor buttons", "window.monitor_buttons"), ("Tool strip", "shell.tool_strip")), words="toolbar icons button bar"),
+        Setting("Appearance and scale", "Icons", "Your own icons: a file in ~/.config/editbrain/icons named as an icon is (mark_in.svg or "
+                "mark_in.png) is drawn instead of it. Delete it, or have one that can't be read, and the built-in icon is drawn again.", "buttons",
+                buttons=(("Icons…", "shell.icons"), ("Open the icons folder", "shell.icons_folder"), ("Save the built-in icons to copy", "shell.icons_save_builtin")),
+                words="icon svg png replace own button picture"),
+        Setting("Appearance and scale", "Source monitor guides", "Safe areas, a center cross, an aspect's frame and a mask outside it, over the source monitor (never in a render).",
+                "guides", engine=("guides",), keys=("shell.guides",), script="SetMonitorGuides", get=guides("source")[0], put=guides("source")[1]),
+        Setting("Appearance and scale", "Record monitor guides", "As the source's, over the record monitor.",
+                "guides", engine=("guides",), keys=("shell.guides",), script="SetMonitorGuides", get=guides("record")[0], put=guides("record")[1]),
+        Setting("Appearance and scale", "Source monitor waveform", "The source clip's sound, a lane per track, over the bottom of the source monitor's picture, "
+                "scrolling past a playhead at its middle (never in a render). Ctrl+Shift+W shows or hides it.", "toggle", engine=("waveforms",),
+                script="SetMonitorWaveform on", get=lambda ctx: waveform()[0](ctx)["on"], put=lambda ctx, v: waveform()[1](ctx, on=bool(v)), words="audio sound wave"),
+        Setting("Appearance and scale", "Waveform's time across", "The time across the source monitor's waveform: Alt+] closer, Alt+[ wider.", "number",
+                engine=("waveforms",), lo=0.5, hi=600, step=0.5, unit=" s", script="SetMonitorWaveform seconds",
+                get=lambda ctx: waveform()[0](ctx)["seconds"], put=lambda ctx, v: waveform()[1](ctx, seconds=float(v)), words="audio sound wave zoom"),
+        Setting("Appearance and scale", "Waveform's height", "The share of the source monitor's picture the waveform's lanes take, from its bottom.", "number",
+                engine=("waveforms",), lo=10, hi=60, unit=" %", script="SetMonitorWaveform height",
+                get=lambda ctx: round(waveform()[0](ctx)["height"] * 100), put=lambda ctx, v: waveform()[1](ctx, height=float(v) / 100), words="audio sound wave"),
+    ]
+
+
+_SETTINGS = None
+
+
+def settings():
+    global _SETTINGS
+    if _SETTINGS is None:
+        _SETTINGS = _sett()
+    return _SETTINGS
+
+
+# Preferences and engine settings that are not settings: kept state, things published
+# for others to read, things measured.
+# Preferences only the engine reads (the file that reads each): rows of the window too.
+ENGINE_PREFERENCES = {W.PAD_IN: "crates/engine/src/edit_list.rs", W.PAD_OUT: "crates/engine/src/edit_list.rs", "media.cache_gb": "crates/engine/src/controller.rs",
+                      "transcript.speakers_from_script": "crates/engine/src/script_glue.rs",
+                      "gen.spend_limit_usd": "crates/engine/src/generate.rs", "gen.spent": "crates/engine/src/generate.rs", "gen.ask_offsite": "crates/engine/src/generate.rs",
+                      "gen.took": "crates/engine/src/generate.rs",
+                      "editing.still_seconds": "crates/engine/src/controller.rs", "media.long_gop_helper": "crates/engine/src/lghelper.rs",
+                      "renders.background": "crates/engine/src/renders_glue.rs", "renders.background_delay": "crates/engine/src/renders_glue.rs",
+                      "renders.cap_pct": "crates/engine/src/renders_glue.rs", "renders.recent_days": "crates/engine/src/renders_glue.rs",
+                      "renders.lapse_days": "crates/engine/src/renders_glue.rs", "renders.stop_pct": "crates/engine/src/renders_glue.rs",
+                      "renders.ask_gb": "crates/engine/src/renders_glue.rs", "transcribe.language": "crates/engine/src/controller.rs",
+                      "shots.plate": "crates/engine/src/shots_glue.rs",
+                      "faces.on_ingest": "crates/engine/src/faces.rs", "faces.workers": "crates/engine/src/faces.rs", "faces.waiting": "crates/engine/src/faces.rs",
+                      "shell.unmarked_edit": "crates/engine/src/marks_edit.rs", "shell.unpatched": "crates/engine/src/marks_edit.rs",
+                      "shell.match_first_clip": "crates/engine/src/marks_edit.rs", "transitions.defaults": "crates/engine/src/marks_edit.rs",
+                      "speed.freeze_hold": "crates/engine/src/marks_edit.rs", "speed.freeze_how": "crates/engine/src/marks_edit.rs",
+                      "audio.automation_reduce": "crates/engine/src/automation.rs",
+                      "scenes.absorb": "crates/engine/src/scenes.rs", "flow.scene_sounds": "crates/engine/src/scenes_glue.rs",
+                      "timeline.super_partial_cut": "crates/engine/src/super_tracks.rs"}
+NOT_SETTINGS = {
+    "flow.map": "Flow's canvas map: shown or not (its Map, Alt+M), its corner and width as dragged (shells/flow/map.py)",
+    "shell.face_layouts": "kept: each face of the shell's layout as last left, brought back when switched to (shells/)",
+    "modern.drawer_sizes": "kept: each Modern drawer's width as last dragged, opened at it again (shells/modern/)",
+    "modern.far_sizes": "kept: each Modern drawer's width on a second screen as last left there, for As wide as it was last there (shells/modern/)",
+    "paper.cut_view": "kept: Paper's cut page as last shown, As said or Against the script (shells/paper/cut_page.py)",
+    "paper.source_view": "kept: Paper's source page's view as last shown (shells/paper/source_page.py)",
+    "timeline.scene_grouping": "kept: whether the timeline's Scene grouping is on, its header's switch as last left (timeline_scenes.py)",
+    "timeline.scene_size": "kept: Scene grouping's blocks by length or the same size, its header's choice as last left (timeline_scenes.py)",
+    "modern.menu_bar": "kept: whether Modern's menu bar is pinned showing, the first entry of its Menus button (shells/modern/)",
+    "avid.convert": "kept: the Convert window's project, media folders, folder and choices as last used, offered again (avid_convert.py)",
+    "paint.brush": "kept: the paint brush as last set (size, hardness, opacity, spacing, color), offered again (painting.py)",
+    "speed.freeze_hold": "kept: the length the Freeze frame box last held for, offered again",
+    "speed.freeze_how": "kept: whether the Freeze frame box last cut in over what follows or spliced in, offered again",
+    "faces.waiting": "kept by the engine: the files still to read for faces, carried on after a restart",
+    "inspector.sections": "kept: which of the Inspector's sections are open, as last left (kinds/inspector.py)",
+    "performances.head": "the Performances panel's Handles (head), kept as it was left",
+    "performances.tail": "the Performances panel's Handles (tail), kept as it was left",
+    "performances.pre_roll": "the Performances panel's Hear (before): seconds of pre-roll when a reading is heard, kept as it was left",
+    "performances.post_roll": "the Performances panel's Hear (after): seconds of post-roll, kept as it was left",
+    "spelling.words": "the words added to the spelling list from a script box's right-click, kept",
+    "shell.keys": "published: the keys in use, for anyone reading",
+    "shell.actions": "published: every action, for the keymap editor and scripts",
+    "shell.theme_values": "published: every theme value, for theme editors",
+    "shell.help": "kept: Help has been opened",
+    "ingest.recent_folders": "kept: folders ingested from lately, down the ingest chooser's side",
+    "ingest.bookmarks": "kept: folders the user dragged onto the ingest chooser's side",
+    "ai.connected": "published: the AI connections, for the status bar",
+    "ai.preview": "handed over: the AI's preview showing, for the Keep/Drop bar",
+    "ai.consent": "handed over: an AI's question to the person, for the Allow/Refuse banner (ai_consent.py)",
+    "gen.making": "handed over: a shot being made on this machine, set by the engine's Generate, for the bar and editing's waiting (generating.py)",
+    "gen.spent": "kept: what services elsewhere cost this month, against the limit (the engine's Generate and FixLine)",
+    "gen.took": "kept: how long each model took here lately, for \"about how long\" (the engine's Generate)",
+    "ai.interface_change": "handed over: the AI's interface change waiting to be kept or put back, for the Assistant's card",
+    "shell.colour_layout": "kept: the layout to go back to from the Color layout",
+    "shell.compare_layout": "kept: the layout to go back to from the Compare page",
+    "shell.output": "kept: what was last rendered with, offered again",
+    "shell.export_frames": "kept: the format, folder and size frames were last exported with, offered again",
+    "shell.new_sequence": "kept: the format a sequence was last made in, offered again",
+    "found.view": "kept: a search's results shown as a list or as frames (the results panel's header)",
+    "characters.search": "kept: the Characters panel's search as last asked (scene, shots, seen or speaking, together or any, reframes)",
+    "timeline.views": "kept: the saved timeline views, each track's height and color by its kind and number (Timeline ▸ Show)",
+    "characters.everyone": "kept: whether the Characters panel lists those marked Not a character (its ⋯ menu)",
+    "characters.fewer_takes": "kept: the number of takes last typed for the Characters panel's Mark those in fewer than so many takes",
+    "performances.scope": "kept: where the Performances panel looked last (this setup, this scene, the whole project)",
+    "performances.close": "kept: whether the Performances panel finds close readings too, as last left",
+    "performances.what": "kept: picture and sound, picture or sound, as the Performances panel last cut in",
+    "performances.shots": "kept: the kinds of shot the Performances panel last showed readings in",
+    "performances.who": "kept: the character the Performances panel last showed readings with",
+    "performances.camera": "kept: on camera, off camera or both, as the Performances panel last showed",
+    "shell.captions": "kept: the standard, speaker, language and format the captions Make and Export boxes last used, offered again",
+}
+NOT_ENGINE_SETTINGS = {
+    "keys": "the engine's own window's keys; the shell's are the keymap",
+    "decode_us": "measured on this machine",
+    "copy_mb_s": "measured on this machine",
+    "other_machine": "what System analytics says when the figures came from another machine",
+    "never_save": "the library worker's own engine: set when it starts, never written or shown",
+}
+
+
+def covered():
+    """The preferences and engine settings the rows reach."""
+    keys = {k for s in settings() for k in s.keys}
+    engine = {k for s in settings() for k in s.engine}
+    return keys, engine
+
+
+# The window.
+
+def dim(label, win):
+    """A label in the theme's dim text."""
+    pal = label.palette()
+    pal.setColor(QtGui.QPalette.ColorRole.WindowText, win.shell.theme.color("text_dim"))
+    label.setPalette(pal)
+
+
+class Row(QtWidgets.QWidget):
+    """One setting: its title and help on the left, its control on the right."""
+
+    def __init__(self, win, s):
+        super().__init__()
+        self.win, self.s = win, s
+        self.error = None  # why its value could not be read, if it could not
+        self.setting = False  # a change being made from here, not to be echoed back
+        # The colors take the whole width, under their title.
+        lay = QtWidgets.QVBoxLayout(self) if s.control in ("colours", "key") else QtWidgets.QHBoxLayout(self)
+        self.lay = lay
+        self.side_by_side = s.control not in ("colours", "key")  # else always one under the other
+        lay.setContentsMargins(0, 6, 0, 6)
+        left = QtWidgets.QVBoxLayout()
+        title = QtWidgets.QLabel(s.title)
+        f = title.font()
+        f.setBold(True)
+        title.setFont(f)
+        help_ = QtWidgets.QLabel(s.help)
+        help_.setWordWrap(True)
+        dim(help_, win)
+        left.addWidget(title)
+        if s.subtitle:
+            sub = QtWidgets.QLabel(s.subtitle)
+            sub.setWordWrap(True)
+            left.addWidget(sub)
+        left.addWidget(help_)
+        # The state of what it turns on, under its help (a buttons row has it beside them).
+        self.state_line = None
+        if s.summary and s.control != "buttons":
+            self.state_line = QtWidgets.QLabel()
+            self.state_line.setWordWrap(True)
+            dim(self.state_line, win)
+            left.addWidget(self.state_line)
+        lay.addLayout(left, 3)
+        self.box = QtWidgets.QWidget()
+        self.box_lay = QtWidgets.QHBoxLayout(self.box)
+        self.box_lay.setContentsMargins(0, 0, 0, 0)
+        lay.addWidget(self.box, 2)
+        script = s.script or " ".join(f"SetPreference {k}" for k in s.keys[:1])
+        self.setToolTip(f"Scripts: {script}" if script else "")
+        self.make()
+        for cb in self.findChildren(QtWidgets.QComboBox):  # as wide as there is room, not as their longest choice
+            cb.setSizeAdjustPolicy(QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+            cb.setMinimumContentsLength(10)
+
+    def ctx(self):
+        return self.win.ctx()
+
+    NARROW = 560  # under this width, a row's control goes under its title and help
+
+    def resizeEvent(self, e):
+        if self.side_by_side:
+            want = QtWidgets.QBoxLayout.Direction.LeftToRight if e.size().width() >= self.NARROW else QtWidgets.QBoxLayout.Direction.TopToBottom
+            if self.lay.direction() != want:
+                self.lay.setDirection(want)
+        super().resizeEvent(e)
+
+    def test_speaker(self, role):
+        """The speaker test from the speaker clicked (again: stopped)."""
+        from . import actions as A
+        A.run(self.ctx(), {"action": "audio.speaker_test", "args": {"channel": role}})
+        self.w.show_place(self.s.value(self.ctx()), testing=getattr(self.win.shell, "speaker_testing", ""))
+
+    def apply(self, v):
+        """Change the setting; a problem is said, and the control shows what holds."""
+        self.setting = True
+        try:
+            self.s.set(self.ctx(), v)
+        except Exception as e:  # noqa: BLE001
+            self.win.shell.say(f"{self.s.title}: {e}")
+        finally:
+            self.setting = False
+        self.refresh()
+
+    def make(self):
+        s, lay = self.s, self.box_lay
+        c = s.control
+        if c == "toggle":
+            self.w = QtWidgets.QCheckBox(s.on_text)
+            self.w.toggled.connect(lambda on: self.setting or self.apply(on))
+        elif c == "choice":
+            self.w = QtWidgets.QComboBox()
+            self.w.activated.connect(lambda i: self.apply(self.w.itemData(i)))
+        elif c == "number":
+            self.w = QtWidgets.QDoubleSpinBox() if s.step != int(s.step) else QtWidgets.QSpinBox()
+            self.w.setRange(s.lo, s.hi)
+            self.w.setSingleStep(s.step)
+            self.w.setSuffix(s.unit)
+            self.w.setKeyboardTracking(False)  # typed: once Enter or focus leaves
+            self.w.valueChanged.connect(lambda v: self.setting or self.apply(v))
+        elif c in ("text", "folder"):
+            self.w = QtWidgets.QLineEdit()
+            self.w.editingFinished.connect(lambda: self.w.isModified() and self.apply(self.w.text().strip()))
+            if c == "folder":
+                b = QtWidgets.QPushButton("Choose…")
+                b.clicked.connect(self.choose_folder)
+                lay.addWidget(self.w, 1)
+                self.w2 = b
+        elif c in ("folders", "paths", "storage", "location_proxies"):
+            self.w = QtWidgets.QWidget()
+            QtWidgets.QVBoxLayout(self.w).setContentsMargins(0, 0, 0, 0)
+        elif c == "speakers":
+            from . import surround as SR
+            self.w = SR.Speakers(self.ctx(), on_click=self.test_speaker)
+            self.w.setMaximumWidth(int(self.win.shell.theme.size("control_h")) * 13)
+        elif c == "guides":
+            from . import titles as TI  # noqa: F401
+            self.w = QtWidgets.QWidget()
+            g = QtWidgets.QHBoxLayout(self.w)
+            g.setContentsMargins(0, 0, 0, 0)
+            self.parts = {}
+            for part, opts in (("safe", [("", "No safe areas"), ("93/90", "93/90"), ("90/80", "90/80")]),
+                               ("aspect", [("", "No frame")] + [(a, a) for a in ("2.39", "1.85", "4:3", "9:16", "4:5", "1:1")]),
+                               ("mask", [("", "No mask"), ("dim", "Dim outside"), ("solid", "Solid outside")])):
+                cb = QtWidgets.QComboBox()
+                for v, label in opts:
+                    cb.addItem(label, v)
+                cb.activated.connect(lambda i, part=part, cb=cb: self.apply({**self.s.value(self.ctx()), part: cb.itemData(i)}))
+                g.addWidget(cb)
+                self.parts[part] = cb
+            centre = QtWidgets.QCheckBox("Center")
+            centre.toggled.connect(lambda on: self.setting or self.apply({**self.s.value(self.ctx()), "centre": on}))
+            g.addWidget(centre)
+            self.parts["centre"] = centre
+        elif c == "colours":
+            self.w = CO.Editor(self.win.shell)
+        elif c == "key":
+            from .gen_setup import KeyRow
+            self.w = KeyRow(self.win.shell, s.vendor)
+        elif c == "buttons":
+            self.w = QtWidgets.QWidget()
+            g = QtWidgets.QHBoxLayout(self.w)
+            g.setContentsMargins(0, 0, 0, 0)
+            self.summary = QtWidgets.QLabel()
+            self.summary.setWordWrap(True)
+            dim(self.summary, self.win)
+            if s.summary:
+                g.addWidget(self.summary)
+            for label, what in s.buttons:
+                b = QtWidgets.QPushButton(label)
+                b.clicked.connect(lambda _=False, what=what: self.press(what))
+                g.addWidget(b)
+        if c != "folder":
+            lay.addWidget(self.w, 1)
+        else:
+            lay.addWidget(self.w2)
+
+    def press(self, what):
+        if callable(what):
+            try:
+                what(self.ctx())
+            except Exception as e:  # noqa: BLE001
+                self.win.shell.say(f"{self.s.title}: {e}")
+        else:
+            A.run(A.Context(self.win.shell, self.win.shell.focused_panel()), {"action": what, "args": {}})
+        self.refresh()
+
+    def choose_folder(self):
+        from . import choosers as CH
+        d = CH.folder(self.win.shell, self.s.title, self.w.text() or os.path.expanduser("~"), over=self)
+        if d:
+            self.apply(d)
+
+    def refresh(self, ctx=None, only_changed=False):
+        """Show the setting's value as it is now (with `only_changed`, only if it is not
+        what is shown)."""
+        s, c = self.s, self.s.control
+        ctx = ctx or self.ctx()
+        try:
+            v = s.value(ctx)
+        except Exception as e:  # noqa: BLE001
+            self.error = f"{s.title}: {e}"
+            self.setToolTip(self.error)
+            return
+        self.error = None
+        if self.state_line is not None:
+            self.state_line.setText(s.summary(ctx))
+        if s.enabled is not None:
+            self.w.setEnabled(bool(s.enabled(ctx)))
+        if only_changed and v == getattr(self, "shown", object()):
+            return
+        self.shown = v
+        self.setting = True
+        try:
+            if c == "key":
+                self.w.show_state()
+            elif c == "toggle":
+                self.w.setChecked(bool(v))
+            elif c == "choice":
+                opts = s.options(ctx)
+                if [self.w.itemData(i) for i in range(self.w.count())] != [o[0] for o in opts]:
+                    self.w.clear()
+                    for value, label in opts:
+                        self.w.addItem(label, value)
+                i = next((i for i, o in enumerate(opts) if o[0] == v), -1)
+                if i < 0 and v not in (None, ""):
+                    self.w.addItem(str(v), v)
+                    i = self.w.count() - 1
+                self.w.setCurrentIndex(i)
+            elif c == "number":
+                if not self.w.hasFocus():
+                    self.w.setValue(v if isinstance(self.w, QtWidgets.QDoubleSpinBox) else int(round(v)))
+            elif c in ("text", "folder"):
+                if not self.w.hasFocus():
+                    self.w.setText(str(v or ""))
+                    self.w.setModified(False)
+            elif c in ("folders", "paths"):
+                self.fill_list(v)
+            elif c == "speakers":
+                self.w.show_place(v, testing=getattr(self.win.shell, "speaker_testing", ""))
+            elif c == "storage":
+                self.fill_storage(v)
+            elif c == "location_proxies":
+                self.fill_location_proxies(v)
+            elif c == "guides":
+                for part in ("safe", "aspect", "mask"):
+                    cb = self.parts[part]
+                    cb.setCurrentIndex(max(0, cb.findData(v.get(part, ""))))
+                self.parts["centre"].setChecked(bool(v.get("centre")))
+            elif c == "colours":
+                self.w.refresh()
+            elif c == "buttons" and s.summary:
+                self.summary.setText(s.summary(ctx))
+        finally:
+            self.setting = False
+
+    def fill_list(self, v):
+        """Named folders (name -> path) or plain ones: a line each, to change or remove,
+        and Add."""
+        lay = self.w.layout()
+        shown = getattr(self, "shown_list", None)
+        if shown == v:
+            return
+        self.shown_list = v
+        while lay.count():
+            it = lay.takeAt(0)
+            if it.widget():
+                it.widget().deleteLater()
+        named = self.s.control == "folders"
+        items = sorted(v.items()) if named else [(None, p) for p in v]
+        for name, path in items:
+            line = QtWidgets.QWidget()
+            h = QtWidgets.QHBoxLayout(line)
+            h.setContentsMargins(0, 0, 0, 0)
+            h.addWidget(QtWidgets.QLabel(f"{name}: {path}" if named else path), 1)
+            if self.s.title == "Media locations":
+                # Only read from: media something else keeps, never written beside.
+                ro = QtWidgets.QCheckBox("Read-only")
+                ro.setToolTip("Only read from: ingest never fills it, and no library, project, render or export is written inside it")
+                ro.setChecked(name in self.read_only_locations())
+                ro.clicked.connect(lambda on, name=name, path=path: self.set_read_only(name, path, on))
+                h.addWidget(ro)
+            rm = QtWidgets.QPushButton("Remove")
+            rm.clicked.connect(lambda _=False, name=name, path=path: self.remove(name, path))
+            h.addWidget(rm)
+            lay.addWidget(line)
+        add = QtWidgets.QPushButton("Add…")
+        add.clicked.connect(lambda _=False: self.add())  # clicked gives checked: never a name
+        lay.addWidget(add, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
+
+    def fill_storage(self, rows):
+        """The storage table: a line each in the order they fill (its drive's free space,
+        the gigabytes kept free, up, down, remove), and a location to add."""
+        lay = self.w.layout()
+        if getattr(self, "shown_list", None) == rows:
+            return
+        self.shown_list = rows
+        while lay.count():
+            it = lay.takeAt(0)
+            if it.widget():
+                it.widget().deleteLater()
+        table = [(n, gb) for n, gb, _free in rows]
+        for i, (name, gb, free) in enumerate(rows):
+            line = QtWidgets.QWidget()
+            h = QtWidgets.QHBoxLayout(line)
+            h.setContentsMargins(0, 0, 0, 0)
+            h.addWidget(QtWidgets.QLabel(f"{i + 1}. {name} ({free / 1e9:.0f} GB free)"), 1)
+            keep = QtWidgets.QDoubleSpinBox()
+            keep.setRange(0, 100000)
+            keep.setDecimals(0)
+            keep.setSuffix(" GB kept")
+            keep.setKeyboardTracking(False)
+            keep.setValue(gb)
+            keep.valueChanged.connect(lambda v, i=i: self.apply([(n, v if j == i else g) for j, (n, g) in enumerate(table)]))
+            h.addWidget(keep)
+            for label, step in (("Up", -1), ("Down", 1)):
+                b = QtWidgets.QPushButton(label)
+                b.setEnabled(0 <= i + step < len(table))
+                b.clicked.connect(lambda _=False, i=i, step=step: self.apply(self.moved(table, i, step)))
+                h.addWidget(b)
+            rm = QtWidgets.QPushButton("Remove")
+            rm.setEnabled(len(table) > 1)
+            rm.clicked.connect(lambda _=False, i=i: self.apply([r for j, r in enumerate(table) if j != i]))
+            h.addWidget(rm)
+            lay.addWidget(line)
+        others = sorted(set(self.ctx().status().media_locations) - {n for n, _ in table})
+        if others:
+            add = QtWidgets.QComboBox()
+            add.addItem("Add a media location…", None)
+            for n in others:
+                add.addItem(n, n)
+            add.activated.connect(lambda i: add.itemData(i) and self.apply([*table, (add.itemData(i), 20.0)]))
+            lay.addWidget(add, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
+
+    PLAYS = [("", "This machine's choice"), ("auto", "Auto"), ("proxies", "Proxies where made"), ("half", "Always half size"),
+             ("quarter", "Always quarter size"), ("eighth", "Always eighth size"), ("originals", "Originals")]
+    MADE = [("", "No proxies at ingest"), ("half", "Half made at ingest"), ("quarter", "Quarter made at ingest"), ("eighth", "Eighth made at ingest")]
+
+    def fill_location_proxies(self, rows):
+        """A line for each media location: what plays from it, and what ingest makes."""
+        lay = self.w.layout()
+        if getattr(self, "shown_list", None) == rows:
+            return
+        self.shown_list = rows
+        while lay.count():
+            it = lay.takeAt(0)
+            if it.widget():
+                it.widget().deleteLater()
+        for name, mode, made, mb_s, measuring in rows:
+            line = QtWidgets.QWidget()
+            h = QtWidgets.QHBoxLayout(line)
+            h.setContentsMargins(0, 0, 0, 0)
+            speed = "measuring…" if measuring else f"reads {mb_s:,.0f} MB/s" if mb_s else "not measured"
+            h.addWidget(QtWidgets.QLabel(f"{name} ({speed})"), 1)
+            m = QtWidgets.QPushButton("Measure")
+            m.setEnabled(not measuring)
+            m.clicked.connect(lambda _=False, name=name: self.apply((name, "measure", None)))
+            h.addWidget(m)
+            for opts, now, field_ in ((self.PLAYS, mode.removesuffix("-lb"), "mode"), (self.MADE, made.removesuffix("-lb"), "ingest")):
+                cb = QtWidgets.QComboBox()
+                for v, label in opts:
+                    cb.addItem(label, v)
+                cb.setCurrentIndex(max(0, cb.findData(now)))
+                cb.activated.connect(lambda i, cb=cb, name=name, field_=field_: self.apply((name, cb.itemData(i), None) if field_ == "mode" else (name, None, cb.itemData(i))))
+                h.addWidget(cb)
+            lay.addWidget(line)
+        if not rows:
+            lay.addWidget(QtWidgets.QLabel("No media locations yet (Media locations, above)."))
+
+    @staticmethod
+    def moved(table, i, step):
+        t = list(table)
+        t[i], t[i + step] = t[i + step], t[i]
+        return t
+
+    def read_only_locations(self):
+        try:
+            return set(self.ctx().engine.status().read_only_locations)
+        except Exception:  # noqa: BLE001
+            return set()
+
+    def set_read_only(self, name, path, on):
+        try:
+            self.ctx().engine.set_media_location(name, path, read_only=bool(on))
+        except Exception as ex:  # noqa: BLE001  (refused: said, the tick put back)
+            self.win.shell.say(str(ex))
+        self.shown_list = None
+        self.refresh()
+
+    def remove(self, name, path):
+        if self.s.control == "folders":
+            self.apply((name, ""))
+        else:
+            self.apply([p for p in self.s.value(self.ctx()) if p != path])
+
+    def add(self, name=None, path=None):
+        """Add a folder: asked for, or given (checks and scripts)."""
+        if path is None:
+            from . import choosers as CH
+            path = CH.folder(self.win.shell, self.s.title, os.path.expanduser("~"), over=self)
+            if not path:
+                return
+        if self.s.control == "folders":
+            if name is None:
+                name, ok = QtWidgets.QInputDialog.getText(self, self.s.title, "Its name:", text=os.path.basename(path.rstrip("/")))
+                if not ok or not name:
+                    return
+            self.apply((name, path))
+        else:
+            self.apply([*self.s.value(self.ctx()), path])
+
+
+class SettingsWindow(QtWidgets.QWidget):
+    """Every setting: areas down the left, the area's settings on the right; Find
+    searches them all."""
+
+    def __init__(self, shell, embedded=False):
+        # embedded: in the Settings panel (kinds/settings_panel.py), as it is shown now;
+        # else a window of its own.
+        super().__init__() if embedded else super().__init__(None, QtCore.Qt.WindowType.Window)
+        self.shell = shell
+        self.setWindowTitle("Settings")
+        if not embedded:
+            self.resize(980, 640)
+        outer = QtWidgets.QVBoxLayout(self)
+        top = FlowLayout()  # wraps when the window is narrow
+        heading = QtWidgets.QLabel("Settings")
+        f = heading.font()
+        f.setPointSizeF(f.pointSizeF() * 1.4)
+        f.setBold(True)
+        heading.setFont(f)
+        top.addWidget(heading)
+        top.addStretch(1)
+        self.find = QtWidgets.QLineEdit()
+        self.find.setPlaceholderText("Find a setting")
+        self.find.setClearButtonEnabled(True)
+        self.find.setMinimumWidth(160)
+        self.find.setMaximumWidth(320)
+        self.find.textChanged.connect(self.show_matches)
+        top.addWidget(self.find)
+        for label, name in (("Export…", "settings.export"), ("Import…", "settings.import")):
+            b = QtWidgets.QPushButton(label)
+            b.setToolTip(A.ACTIONS[name].title if name in A.ACTIONS else label)
+            b.clicked.connect(lambda _=False, name=name: A.run(self.ctx(), {"action": name, "args": {}}))
+            top.addWidget(b)
+        outer.addLayout(top)
+        body = QtWidgets.QHBoxLayout()
+        self.areas = QtWidgets.QListWidget()
+        self.areas.addItems(AREAS)
+        self.areas.setMinimumWidth(120)
+        self.areas.setMaximumWidth(200)
+        self.areas.currentRowChanged.connect(lambda _: self.find.text() or self.show_area())
+        body.addWidget(self.areas)
+        self.scroll = QtWidgets.QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        # Never sideways: the rows wrap to the width there is (a panel can be narrow).
+        self.scroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        page = QtWidgets.QWidget()
+        self.page = QtWidgets.QVBoxLayout(page)
+        self.heads, self.rows = {}, []
+        for area in AREAS:
+            h = QtWidgets.QLabel(area)
+            hf = h.font()
+            hf.setPointSizeF(hf.pointSizeF() * 1.2)
+            hf.setBold(True)
+            h.setFont(hf)
+            self.heads[area] = h
+            self.page.addWidget(h)
+            for s in settings():
+                if s.area == area:
+                    r = Row(self, s)
+                    self.rows.append(r)
+                    self.page.addWidget(r)
+        self.empty = QtWidgets.QLabel("No setting matches.")
+        self.page.addWidget(self.empty)
+        self.page.addStretch(1)
+        self.scroll.setWidget(page)
+        body.addWidget(self.scroll, 1)
+        outer.addLayout(body, 1)
+        foot = QtWidgets.QLabel("Changes apply at once. Every setting is also a command for scripts: each one's tooltip says which.")
+        foot.setWordWrap(True)
+        dim(foot, self)
+        outer.addWidget(foot)
+        QtGui.QShortcut(QtGui.QKeySequence("Ctrl+F"), self, activated=self.find.setFocus)
+        if not embedded:
+            QtGui.QShortcut(QtGui.QKeySequence("Escape"), self, activated=self.close)
+        self.areas.setCurrentRow(0)
+
+    def ctx(self):
+        return A.Context(self.shell, None)
+
+    def open(self, area=None, find=None):
+        # Every row's value from one read of the preferences, not a call to the engine
+        # each (119 rows took about 280 ms that way).
+        ctx = self.ctx()
+        try:
+            ctx.engine = PreferencesRead(ctx.engine)
+        except Exception:  # noqa: BLE001  (the engine gone: each row says so)
+            pass
+        for r in self.rows:
+            r.refresh(ctx)
+        if find is not None:
+            self.find.setText(find)
+        if area in AREAS:
+            self.find.clear()
+            self.areas.setCurrentRow(AREAS.index(area))
+        if self.isWindow():
+            self.show()
+            self.raise_()
+            self.activateWindow()
+            from editbrain_shell import hyprland
+            hyprland.bring(self)  # on the workspace being worked on, not where it was first shown
+        else:
+            self.show()  # in its panel: shown again if it was hidden
+        self.find.setFocus()
+
+    def show_area(self):
+        area = AREAS[max(self.areas.currentRow(), 0)]
+        for i in range(self.areas.count()):
+            self.areas.item(i).setForeground(self.palette().color(QtGui.QPalette.ColorRole.Text))
+        for a, h in self.heads.items():
+            h.setVisible(a == area)
+        for r in self.rows:
+            r.setVisible(r.s.area == area)
+        self.empty.hide()
+        self.scroll.verticalScrollBar().setValue(0)
+
+    def show_matches(self, text):
+        words = text.lower().split()
+        if not words:
+            return self.show_area()
+        hit = set()
+        for r in self.rows:
+            on = all(w in r.s.text() for w in words)
+            r.setVisible(on)
+            if on:
+                hit.add(r.s.area)
+        for a, h in self.heads.items():
+            h.setVisible(a in hit)
+        for i, a in enumerate(AREAS):
+            self.areas.item(i).setForeground(self.palette().color(QtGui.QPalette.ColorRole.Text if a in hit else QtGui.QPalette.ColorRole.PlaceholderText))
+        self.empty.setVisible(not hit)
+
+    def on_event(self, ev):
+        """Follow changes made elsewhere: a preference's rows, or the engine's on status."""
+        if not self.isVisible():
+            return
+        if ev.HasField("preference"):
+            for r in self.rows:
+                if ev.preference.key in r.s.keys and not r.setting:
+                    r.refresh()
+        elif ev.HasField("status"):
+            ctx = self.ctx()
+            ctx._status = ev.status  # one status for every row, not a query each
+            for r in self.rows:
+                if getattr(r.s.get, "from_status", False) and not r.setting:
+                    r.refresh(ctx, only_changed=True)
+
+    def closeEvent(self, e):
+        self.hide()
+        e.ignore()
+
+
+
+@action("shell.settings", "Settings…")
+def open_settings(ctx, area=None, find=None):
+    """The Settings window: every setting in one place, by area (General, Editing,
+    Timeline, Media and ingest, Playback, Sound, Color, Output, Keyboard, Appearance and
+    scale), with Find, and Export… and Import… of them all in a settings file. Changes
+    apply at once; each is also a command for scripts.
+    area: the area to show; find: words to search for."""
+    ctx.shell.show_settings(area=area, find=find)
+
+
+def _gen_summary(ctx):
+    """What this machine may make itself, in a line (the engine's GetGenerators)."""
+    try:
+        f = ctx.engine.generators()["local"]
+    except Exception as e:  # noqa: BLE001
+        return f"couldn't tell: {e}"
+    card = f.get("card")
+    has = f"{card['name']}, {card['gb']} GB" if card else "no NVIDIA card"
+    if not f["ok"]:
+        return f"{has}: makes nothing itself ({f['why']})"
+    return f"{has}: makes " + ", ".join(m["title"].split(":")[0] for m in f["models"])
+
+
+def _comfy_summary(ctx):
+    """The ComfyUI install found, its PyTorch, whether it runs now."""
+    try:
+        from editbrain_gen import local as L
+        from editbrain_gen.comfy import Comfy
+        found = L.find()
+    except Exception as e:  # noqa: BLE001
+        return f"couldn't tell: {e}"
+    if not found:
+        return "not installed: AI ▸ Set up ComfyUI…"
+    running = Comfy("http://127.0.0.1:8188").alive(timeout=0.3) is not None
+    try:
+        torch = L.torch_version(found[0])
+    except Exception:  # noqa: BLE001
+        torch = None
+    return f"{found[0]}" + (f" · PyTorch {'.'.join(map(str, torch))}" if torch else "") + (" · running now" if running else " · stopped")
+
+
+def _services_summary(ctx):
+    """Which services have a key kept, and this month's spending (the engine's GetGenerators)."""
+    try:
+        from editbrain_gen import services as SV
+        g = ctx.engine.generators()
+        keyed = [v["title"] for v in g["vendors"] if v["key_kept"]]
+        lim, sp = g["limit"], g["spent"]
+    except Exception as e:  # noqa: BLE001
+        return f"couldn't tell: {e}"
+    counts = {}
+    for m in SV.MODELS.values():
+        counts[m["vendor"]] = counts.get(m["vendor"], 0) + 1
+    models = ", ".join(f"{SV.VENDORS[v].title} {n} models" for v, n in counts.items())
+    return ((("Keys kept: " + ", ".join(keyed)) if keyed else "No key kept yet") + f" · {models} · this month ${sp:.2f}"
+            + (f" of ${lim:.0f}" if lim is not None else ""))
+
+
+def _update_models(ctx):
+    """Higgsfield's models read again from its documentation, in the background; the list
+    taken up next time editbrain starts (or now, for the Generate panel's next look)."""
+    import threading
+    from editbrain.client import Engine
+    sh = ctx.shell
+    sh.say("Reading Higgsfield's model list…")
+    path = sh.engine.path
+
+    def work():
+        try:
+            e = Engine(path)
+            try:
+                n = e.refresh_generate_models()["workflows"]
+            finally:
+                e.close()
+            msg = f"Higgsfield's model list read: {n} workflows (the text-to-video ones are in the Generate panel)"
+        except Exception as e:  # noqa: BLE001
+            msg = f"Higgsfield's model list couldn't be read: {e}"
+        _said.append(msg)
+    _said = []
+    t = threading.Thread(target=work, daemon=True, name="higgsfield models")
+    t.start()
+
+    def check():
+        if t.is_alive():
+            QtCore.QTimer.singleShot(500, check)
+        elif _said:
+            sh.say(_said[0])
+    QtCore.QTimer.singleShot(500, check)
+
+
+_tools_size = {}  # a tools folder's size, added up once (some 27,000 files): {folder: bytes}
+
+
+LONG_GOP = "media.long_gop_helper"
+
+
+def _long_gop_state(ctx):
+    """The long-GOP helper as the engine says (GetLongGopHelper), once a refresh."""
+    try:
+        return ctx.engine.long_gop_helper()
+    except Exception as e:  # noqa: BLE001
+        return {"available": False, "why": str(e)}
+
+
+def _long_gop_summary(ctx):
+    """Whether the long-GOP helper runs, could, or can't, and why."""
+    h = _long_gop_state(ctx)
+    if not h.get("available", False):
+        return f"Not installed: {h.get('why') or 'editbrain-lghelper is not beside the engine'}."
+    if h.get("running"):
+        return f"Running: editbrain-lghelper {h.get('version') or ''}, decoding on the processor."
+    if h.get("on"):
+        return f"Can't start: {h.get('why')}"
+    return "Ready: turned on, it starts when a long-GOP file is ingested."
+
+
+def _transcriber_summary(ctx):
+    """Where the transcriber is, its size, and whether it is set up (or being)."""
+    import os
+    from . import transcribe_setup as TSU
+    from . import words as W
+    if TSU.STATE["state"] == "running":
+        _tools_size.clear()
+        return f"Being set up: {TSU.STATE['step']}"
+    folder, why = W.transcription_tools(ctx.engine)
+    if not folder:
+        return f"Not set up: {why}"
+    size = _tools_size.get(folder)
+    if size is None:
+        size = 0
+        for root, _, files in os.walk(folder):
+            for f in files:
+                try:
+                    size += os.path.getsize(os.path.join(root, f))
+                except OSError:
+                    pass
+        _tools_size[folder] = size
+    return f"Ready: {folder.replace(os.path.expanduser('~'), '~')} · {size / 1e9:.1f} GB"
+
+
+def _transcriber_setup(ctx):
+    from . import transcribe_setup as TSU
+    from . import words as W
+    stops = TSU.blockers()
+    if stops:
+        ctx.shell.say("Transcription can't be set up here: " + "; ".join(stops))
+        return
+    TSU.start(ctx.shell, then=lambda: W.transcribe_ingested(ctx.engine))
+
+
+def _transcriber_command(ctx):
+    from . import transcribe_setup as TSU
+    TSU.show_command(ctx.shell)
+
+
+def _transcriber_open(ctx):
+    import os
+    from PySide6 import QtCore, QtGui
+    from . import transcribe_setup as TSU
+    from . import words as W
+    folder = W.transcription_tools(ctx.engine)[0] or TSU.FOLDER
+    os.makedirs(folder, exist_ok=True)
+    QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(folder))

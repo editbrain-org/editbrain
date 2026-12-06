@@ -1,0 +1,31 @@
+[package]
+name = "display-share-win"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# The Windows spike for docs/shared-display.md: route B (D3D11 shared textures made by the
+# engine, imported into its Vulkan, shown by a D3D11 viewer in another process) end to end.
+# A spike, not product code; Windows only, elsewhere it builds empty.
+[target.'cfg(windows)'.dependencies]
+anyhow = "1"
+ash = "0.38.0"
+pollster = "1.0.1"
+wgpu = "30.0.1"
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Performance",
+    "Win32_System_Pipes",
+    "Win32_System_Threading",
+    "Win32_UI_WindowsAndMessaging",
+] }

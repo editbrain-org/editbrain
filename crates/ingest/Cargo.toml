@@ -1,0 +1,25 @@
+[package]
+name = "ingest"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+lgproto = { path = "../lgproto" }
+platform = { path = "../platform" }
+shared = { path = "../shared" }
+anyhow = "1.0.104"
+blake3 = "1.8.7"
+clap = { version = "4.6.7", features = ["derive", "env"] }
+color = { version = "0.1.0", path = "../color" }
+memmap2 = "0.9.11"
+media = { version = "0.1.0", path = "../media" }
+decode = { version = "0.1.0", path = "../decode" }
+rusqlite = { version = "0.40.2", features = ["bundled"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+
+[[bin]]
+name = "editbrain-ingest"
+path = "src/main.rs"

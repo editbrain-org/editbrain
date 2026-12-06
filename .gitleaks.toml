@@ -1,0 +1,14 @@
+# gitleaks: its own rules, less three strings that are not secrets.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "not secrets"
+regexes = [
+  # the checks' stand-in key for generation services (scripts/all_checks.sh, python/gen_stand_ins.py)
+  '''^0123456789abcdef$''',
+  # a wrong key, to see it refused (python/voice_engines_check.py)
+  '''wrong-key-0123456789''',
+  # FFmpeg's public release signing key, to check the download (packaging/macos/ffmpeg.sh)
+  '''FCF986EA15E6E293A5644F10B4322F04D67658D8''',
+]

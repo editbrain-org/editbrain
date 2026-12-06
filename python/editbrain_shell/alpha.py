@@ -1,0 +1,61 @@
+"""How a shot's own transparency (its alpha element, kept beside its picture at ingest)
+is read: Clip ▸ Alpha, and the clip's right-click menu in the bin and the timeline."""
+
+from .actions import action
+from .colour import clips_here
+
+READS = {"straight": "Straight", "premultiplied": "Premultiplied", "ignore": "Ignored"}
+
+
+def with_alpha(ctx, clips):
+    """Those of `clips` that have an alpha element; none: an error saying so."""
+    have = [r["id"] for r in ctx.engine.clips(clips) if r.get("alpha")]
+    if not have:
+        raise RuntimeError("no alpha element: the chosen clips' pictures are solid")
+    return have
+
+
+def say(ctx, clips, info):
+    n = len(clips)
+    ctx.shell.say(f"{n} clip{'s' if n != 1 else ''}: alpha {READS[info['alpha_read']].lower()}{', inverted' if info['alpha_invert'] else ''}")
+    return info
+
+
+def _read(read):
+    def run(ctx, clips=None):
+        clips = with_alpha(ctx, [int(c) for c in clips] if clips else clips_here(ctx))
+        return say(ctx, clips, ctx.engine.set_clip_alpha(clips, read=read))
+    run.__doc__ = f"""Read the chosen clips' alpha elements as {read} (`clips`, else the bin's chosen
+    clips, the timeline's chosen items' clips or the source monitor's clip). One undo step."""
+    return run
+
+
+action("clip.alpha_straight", "Straight alpha")(_read("straight"))
+action("clip.alpha_premultiplied", "Premultiplied alpha")(_read("premultiplied"))
+action("clip.alpha_ignore", "Ignore alpha")(_read("ignore"))
+
+
+@action("clip.alpha_invert", "Invert alpha")
+def invert(ctx, clips=None):
+    """Invert the chosen clips' alpha elements, or put them back (`clips` as for Straight
+    alpha): the first clip's way decides. One undo step."""
+    e = ctx.engine
+    clips = with_alpha(ctx, [int(c) for c in clips] if clips else clips_here(ctx))
+    now = e.clips(clips[:1])[0]["alpha_invert"]
+    return say(ctx, clips, e.set_clip_alpha(clips, invert=not now))
+
+
+def add_menu(m, rows):
+    """An Alpha submenu on menu `m` for clip `rows` (GetClips rows); none with an alpha
+    element: no submenu."""
+    have = [r for r in rows if r.get("alpha")]
+    if not have:
+        return
+    clips = [r["id"] for r in have]
+    read = have[0].get("alpha_read")
+    a = m.sub("Alpha", help="task/alpha")
+    a.command("clip.alpha_straight", checked=read == "straight", clips=clips)
+    a.command("clip.alpha_premultiplied", checked=read == "premultiplied", clips=clips)
+    a.command("clip.alpha_ignore", checked=read == "ignore", clips=clips)
+    a.sep()
+    a.command("clip.alpha_invert", checked=bool(have[0].get("alpha_invert")), clips=clips)

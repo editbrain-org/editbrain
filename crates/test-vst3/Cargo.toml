@@ -1,0 +1,13 @@
+[package]
+name = "test-vst3"
+description = "A VST3 plugin for the plugin checks only (never shipped): the vst3 crate's example gain, given a state"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[lib]
+name = "editbrain_test_vst3"
+crate-type = ["cdylib"]
+
+[dependencies]
+vst3 = "0.3"

@@ -1,0 +1,16 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "spikes/*"]
+
+[workspace.package]
+edition = "2024"
+license = "GPL-3.0-or-later"  # with the section 7 terms in ADDITIONAL-TERMS
+homepage = "https://editbrain.org"
+repository = "https://github.com/editbrain-org/editbrain"
+publish = false
+
+# gpu-allocator as published, but one choice changed: without a resizable BAR, buffers
+# the host writes go in host memory rather than the GPU's 256 MiB BAR1 aperture, which
+# every process on the machine shares (vendor/gpu-allocator/README-editbrain.md).
+[patch.crates-io]
+gpu-allocator = { path = "vendor/gpu-allocator" }

@@ -1,0 +1,118 @@
+{
+ "editbrain_shell/buttons.py": {
+  "fixed": 0,
+  "hex": 1
+ },
+ "editbrain_shell/check.py": {
+  "fixed": 0,
+  "hex": 2
+ },
+ "editbrain_shell/colours.py": {
+  "fixed": 0,
+  "hex": 9
+ },
+ "editbrain_shell/generate_ui.py": {
+  "fixed": 1,
+  "hex": 0
+ },
+ "editbrain_shell/generated.py": {
+  "fixed": 1,
+  "hex": 11
+ },
+ "editbrain_shell/generating.py": {
+  "fixed": 1,
+  "hex": 0
+ },
+ "editbrain_shell/key_button.py": {
+  "fixed": 1,
+  "hex": 0
+ },
+ "editbrain_shell/key_drawer.py": {
+  "fixed": 0,
+  "hex": 4
+ },
+ "editbrain_shell/keyframes.py": {
+  "fixed": 0,
+  "hex": 20
+ },
+ "editbrain_shell/kinds/bins.py": {
+  "fixed": 3,
+  "hex": 1
+ },
+ "editbrain_shell/kinds/buttons.py": {
+  "fixed": 2,
+  "hex": 0
+ },
+ "editbrain_shell/kinds/dialogue.py": {
+  "fixed": 0,
+  "hex": 5
+ },
+ "editbrain_shell/kinds/help.py": {
+  "fixed": 1,
+  "hex": 0
+ },
+ "editbrain_shell/kinds/inspector.py": {
+  "fixed": 5,
+  "hex": 0
+ },
+ "editbrain_shell/kinds/mixer.py": {
+  "fixed": 5,
+  "hex": 0
+ },
+ "editbrain_shell/kinds/scopes.py": {
+  "fixed": 1,
+  "hex": 0
+ },
+ "editbrain_shell/kinds/sync.py": {
+  "fixed": 0,
+  "hex": 8
+ },
+ "editbrain_shell/kinds/timeline.py": {
+  "fixed": 2,
+  "hex": 17
+ },
+ "editbrain_shell/kinds/title.py": {
+  "fixed": 2,
+  "hex": 1
+ },
+ "editbrain_shell/kinds/titler.py": {
+  "fixed": 1,
+  "hex": 16
+ },
+ "editbrain_shell/markers.py": {
+  "fixed": 0,
+  "hex": 12
+ },
+ "editbrain_shell/multicam.py": {
+  "fixed": 0,
+  "hex": 11
+ },
+ "editbrain_shell/page_grid.py": {
+  "fixed": 0,
+  "hex": 40
+ },
+ "editbrain_shell/pages.py": {
+  "fixed": 0,
+  "hex": 18
+ },
+ "editbrain_shell/settings.py": {
+  "fixed": 0,
+  "hex": 1
+ },
+ "editbrain_shell/shell.py": {
+  "fixed": 0,
+  "hex": 4
+ },
+ "editbrain_shell/title_library.py": {
+  "fixed": 0,
+  "hex": 2
+ },
+ "editbrain_shell/titler.py": {
+  "fixed": 0,
+  "hex": 2
+ },
+ "editbrain_shell/transcribe_setup.py": {
+  "fixed": 1,
+  "hex": 0
+ }
+}

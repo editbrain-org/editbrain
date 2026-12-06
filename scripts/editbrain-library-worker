@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# The library worker: a library's faces, transcripts, waveforms and proxies done without
+# editbrain open (docs/media-tool.md, The Work tab). Now editbrain-media-tool's Work tab
+# (docs/media-tool.md): this name opens the tool on that tab, kept a while. It starts an engine of its own, on its own
+# socket, and stops it when it quits. Its log: ~/.local/state/editbrain/library-worker.log.
+set -u
+ROOT=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+cd "$ROOT"
+export PYTHONPATH=python:python/editbrain_api
+. "$ROOT/scripts/where.sh"
+make_api || { echo "library worker: making the Python API from proto/ failed" >&2; exit 1; }
+exec "$PY" -m editbrain_media_tool --work "$@"

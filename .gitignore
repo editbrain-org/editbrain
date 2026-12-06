@@ -1,0 +1,16 @@
+/target
+**/*.rs.bk
+.DS_Store
+.env
+*.mov
+*.mxf
+/media/
+.venv
+__pycache__/
+/python/editbrain_api/editbrain/v1/
+# Screenshots taken in the project folder
+/screenshot-*.png
+/tutorials/
+# Claude Code settings and hooks of one's own
+/.claude/
+/dist/

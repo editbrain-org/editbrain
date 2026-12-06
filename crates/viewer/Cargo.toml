@@ -1,0 +1,40 @@
+[package]
+name = "viewer"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# The shell's side of the shared-texture display: loaded into the shell (ctypes), one
+# thread per monitor drawing the engine's shared frames into the monitor's window with
+# GL (docs/shared-display.md).
+[lib]
+name = "editbrain_viewer"
+crate-type = ["cdylib", "rlib"]
+
+# Linux's backend (EGL on X11, descriptors); Windows' D3D11 on the window, handles by value
+# over the viewer pipe (d3d.rs); macOS's IOSurfaces by Mach port, shown as a layer's
+# contents in the shell's NSView (mac.rs; docs/shared-display.md).
+[target.'cfg(unix)'.dependencies]
+anyhow = "1.0.104"
+frameshare = { path = "../frameshare" }
+nix = { version = "0.31.3", features = ["poll", "socket"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+glow = "0.17.0"
+khronos-egl = { version = "6.0.0", features = ["dynamic"] }
+libloading = "0.8"
+x11rb = { version = "0.13.2", default-features = false, features = ["allow-unsafe-code", "dl-libxcb"] }
+
+# The versions wgpu-hal itself uses.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6.5"
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFCGTypes", "objc2"] }
+objc2-io-surface = { version = "0.3.2", default-features = false, features = ["std", "IOSurfaceRef", "IOSurfaceTypes", "libc", "objc2-core-foundation"] }
+platform = { path = "../platform" }
+
+[target.'cfg(windows)'.dependencies]
+anyhow = "1.0.104"
+frameshare = { path = "../frameshare" }
+platform = { path = "../platform" }
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D_Fxc", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Security", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }

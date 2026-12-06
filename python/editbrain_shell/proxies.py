@@ -1,0 +1,86 @@
+"""Which proxies play, on this machine: Auto, proxies where made, a size forced (half,
+quarter or eighth: where one isn't made the original shows and the monitor says "No
+Proxy"), or originals. Play ▸ Proxies, a monitor's right-click, Settings ▸
+Playback; keys can be given to each. Make missing proxies makes what a forced size lacks."""
+
+from .actions import action
+
+# (action, mode, title)
+MODES = [
+    ("playback.proxies_auto", "auto", "Auto"),
+    ("playback.proxies_where_made", "proxies", "Proxies where made"),
+    ("playback.proxies_half", "half", "Always half size"),
+    ("playback.proxies_quarter", "quarter", "Always quarter size"),
+    ("playback.proxies_eighth", "eighth", "Always eighth size"),
+    ("playback.originals", "originals", "Originals"),
+]
+SAID = {"auto": "Auto", "proxies": "proxies where made", "half": "half-size proxies", "quarter": "quarter-size proxies",
+        "eighth": "eighth-size proxies", "originals": "originals"}
+
+
+def mode_of(status):
+    """The mode as MODES names it ("half-lb" is "half")."""
+    m = status.proxy
+    if m in ("off", "originals"):
+        return "originals"
+    return m.removesuffix("-lb")
+
+
+def _set(mode, title):
+    def run(ctx):
+        ctx.engine.set_proxy(mode=mode, save_as_default=True)
+        ctx.shell.say(f"Playing {SAID[mode]}" + (" (where one isn't made, the original shows and the monitor says No Proxy; Make missing proxies makes them)" if mode in ("half", "quarter", "eighth") else ""))
+        return mode
+    run.__doc__ = {
+        "auto": """Auto: the smallest proxy covering each layer on screen, originals once parked,
+        and proxies where originals would take more than this machine has. This machine's
+        choice, kept.""",
+        "proxies": """Proxies wherever they're made (the smallest covering the layer, else the
+        biggest), parked too; the original where none is. This machine's choice, kept.""",
+        "originals": """Originals always (an offline original still plays from its proxies). This
+        machine's choice, kept.""",
+    }.get(mode, f"""Always the {mode}-size proxy (LB), parked too. Where one isn't made the original
+        shows and the monitor says "No Proxy"; Make missing proxies makes them. This machine's choice, kept.""")
+    return run
+
+
+for name, mode, title in MODES:
+    action(name, title)(_set(mode, title))
+
+
+@action("playback.make_missing_proxies", "Make missing proxies")
+def make_missing(ctx, sequence=None, bin=None):
+    """Make every proxy the record monitor's sequence (or `sequence`, or `bin`'s clips)
+    is missing, at the size forced (else half), in the background, the frames under the
+    playhead first; it pauses while the picture moves."""
+    e = ctx.engine
+    if sequence is None and bin is None:
+        sequence = e.status().sequence or None
+    if not sequence and not bin:
+        raise RuntimeError("no sequence on the record monitor: load one, or right-click a bin")
+    e.make_proxies(sequence=int(sequence or 0), bin=int(bin or 0), missing=True)
+    ctx.shell.say("Making the missing proxies (the jobs at the right of the status bar show them coming)")
+
+
+def menu(ctx, m):
+    """The Proxies submenu (a monitor's right-click, Play ▸ Proxies)."""
+    try:
+        now = mode_of(ctx.engine.status())
+    except Exception:  # noqa: BLE001
+        now = None
+    sub = m.sub("Proxies")
+    for name, mode, title in MODES:
+        sub.command(name, title, checked=now == mode)
+    sub.sep()
+    sub.command("playback.make_missing_proxies")
+    return sub
+
+
+def not_made_note(status):
+    """What the monitor's layers lack, said once as it changes: "" when nothing."""
+    missing = sorted({(l.not_made_file, l.proxy_not_made) for l in status.layers if l.proxy_not_made})
+    if not missing:
+        return ""
+    f, spec = missing[0]
+    more = f" and {len(missing) - 1} more" if len(missing) > 1 else ""
+    return f"No proxy: {f}{more} ({spec.split('-')[0]}), showing the original. Right-click the monitor ▸ Proxies ▸ Make missing proxies"

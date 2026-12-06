@@ -1,0 +1,4 @@
+# The face worker (python/faces_worker.py): finding faces and telling whose they are,
+# on this machine (OpenCV's YuNet and SFace models, CPU).
+opencv-python-headless>=4.10
+numpy>=1.26

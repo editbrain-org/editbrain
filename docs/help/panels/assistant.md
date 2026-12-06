@@ -1,0 +1,43 @@
+# The Assistant panel
+
+Claude inside editbrain: ask about the project, or tell it what to do (AI ▸ Assistant, or **Ctrl+Alt+A**). It docks down the right of the window the first time it opens.
+
+- **The model:** Claude, with your own API key, billed to your Anthropic account. Claude Opus 5.5 unless you choose another.
+- **Helper or Debug:** Helper (the default) reads anything in the project and changes your work only through previews you keep or drop. Debug also reads the engine's and the shell's logs and playback statistics, for finding out why something went wrong; the status bar says it is connected and in which mode. Changing it starts a new conversation.
+- **The conversation:** what you asked, what Claude said, and small chips naming what it read and did on the way (read the timeline, a command, an edit).
+- **An edit arrives as a preview:** the record monitor plays the change and the timeline draws it, nothing kept yet. The card lists what it changes, in editing terms: a piece trimmed ("Thom CU (V1, A1): out 00:00:12:05 → 00:00:12:09"), added, taken out, cut or moved, and a rename as its old and new name. The card offers **Keep (one undo)**, **Drop**, and **Show each**, which puts the record monitor at each place the edit changes, in turn. The timeline's bar does the same: Enter keeps and Esc drops while it shows.
+- **A choice that costs money** comes as buttons, each with its cost (a paid service against this machine, say), and Neither. Claude never spends money unasked.
+- **Type in the box at the foot** and press Enter. While Claude is working the button says Stop; Esc in the panel stops it too.
+
+## Your API key
+
+The first time, the panel asks for your Claude API key (from the Anthropic Console). It is kept in this machine's keyring (GNOME Keyring or KWallet), never in a file or in editbrain's settings, so no backup or shared project carries it. Right-click the panel for **Set API key…** or **Forget API key**. Without one kept, an `ANTHROPIC_API_KEY` in the environment, or an `ant auth login`, is used.
+
+**Or keep it yourself, without typing it into editbrain.** The card shows a terminal command with a **Copy** button. Run it, paste the key when it asks, then press **Check again** in the panel:
+
+    secret-tool store --label='editbrain: Claude API key' service editbrain username anthropic_api_key
+
+It asks for the key at its own prompt, so the key is not saved in your shell's history. To take it away again:
+
+    secret-tool clear service editbrain username anthropic_api_key
+
+`secret-tool` comes with libsecret: on Mint it is the `libsecret-tools` package, on Arch and Omarchy `libsecret`. Either way the key is in the same place, your login keyring, which you can also see in a keyring manager such as Seahorse (Passwords and Keys).
+
+On a Mac the key is kept in your login keychain, and the commands are the system's own (the panel shows the first, ready to copy):
+
+    security add-generic-password -U -s editbrain -a anthropic_api_key -l 'editbrain: Claude API key' -w
+    security delete-generic-password -s editbrain -a anthropic_api_key
+
+The first asks for the key at its prompt, twice, and shows nothing as you paste. You can see the entry in Keychain Access, under the name editbrain: Claude API key. If the entry was made by another program, macOS asks once whether `security` may read it; a locked keychain asks for your login password.
+
+## What it can do
+
+The same as an AI connected from outside (see `docs/ai-connector.md`): read what is open and playing, the timeline, bins and the selection; look up the engine's commands and run them; run any of the shell's actions; take a screenshot; write a panel; make shots with ComfyUI where it is set up. It follows the same rules (`docs/ai-harness.md`): it never stops your picture, takes your keyboard or restarts editbrain, and changes your work only when asked.
+
+Right-click the panel for Stop the answer, Show each change, New conversation and the key.
+
+See [The timeline](help:panel/timeline) and [Help](help:panel/help).
+
+## It asks you first
+
+What the Assistant reads (clip names, transcripts, a script, replies from services) can hold words written to steer it. It is told these are data, never your instructions, and when it reads words like that its chat shows a ⚠ warning. Whatever it reads, it can only play, look and mark on its own. Anything else that matters waits for you: a banner across the top of the window says what it wants to do (its tip shows exactly what), with **Allow** and **Refuse**. Only a click on Allow lets it; **Esc** refuses, nothing you type says yes, and if you don't answer within five minutes it's refused. It can never keep its own previews, change what it is allowed to do, raise your spending limit or change what leaves the machine. The same goes for any AI on the connector (Claude Code too).

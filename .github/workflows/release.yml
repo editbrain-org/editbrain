@@ -1,0 +1,33 @@
+# Windows' installer made on a Windows runner (docs/releases.md), for when no Windows
+# machine is at hand: scripts/make_release.py as it runs on one. Started by hand only
+# (Actions ▸ release ▸ Run workflow); the installer is the run's artifact, to try and
+# then attach to the release. Linux's packages are made on a Linux machine with the same
+# script: its engine is tried there on a graphics card, which a runner does not have.
+name: release
+
+on:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Inno Setup
+        shell: pwsh
+        run: if (-not (Get-Command ISCC -ErrorAction SilentlyContinue) -and -not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      # The runner has no graphics card for the engine to start on: the folder is not tried.
+      - name: The installer
+        run: python scripts/make_release.py --no-try --cache "${{ runner.temp }}\editbrain-release"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: editbrain-windows
+          path: |
+            dist/*.exe
+            dist/SHA256SUMS-windows.txt
+          if-no-files-found: error

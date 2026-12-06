@@ -1,0 +1,30 @@
+{
+ "text": [
+  [
+   "Wave",
+   "import math\n\ndef animate(unit, t):\n    # Each character bobs on a wave running along the line.\n    return {\"position\": [0, 0.02 * math.sin(t / 4 - unit.index * 0.6)]}\n"
+  ],
+  [
+   "Drop in",
+   "def animate(unit, t):\n    # Characters drop in one after another, each over 10 frames.\n    start = unit.index * 2\n    k = min(max((t - start) / 10, 0), 1)\n    ease = 1 - (1 - k) ** 3\n    return {\"opacity\": k, \"position\": [0, 0.15 * (1 - ease)]}\n"
+  ],
+  [
+   "Random flicker on",
+   "def animate(unit, t):\n    # Each character flickers before it settles, in its own random time.\n    settle = random.Random(unit.index).randint(4, 30)\n    if t >= settle:\n        return None\n    return {\"opacity\": random.Random(unit.index * 1000 + t).choice([0, 0.3, 1])}\n"
+  ],
+  [
+   "Color sweep",
+   "def animate(unit, t):\n    # A gold band sweeps across the words.\n    at = (t / 2) % (unit.count + 4) - 2\n    near = max(0, 1 - abs(unit.index - at))\n    return {\"fill\": \"#ffcc33\"} if near > 0.5 else None\n"
+  ]
+ ],
+ "title": [
+  [
+   "Slide in each layer",
+   "def frame(t, title):\n    # Each layer slides in from the left in turn, 12 frames apart.\n    out = {}\n    for i, layer in enumerate(title.layers):\n        k = min(max((t - i * 12) / 18, 0), 1)\n        ease = 1 - (1 - k) ** 3\n        out[layer] = {\"transform.opacity\": k, \"transform.position\": [-0.3 * (1 - ease) + title.position(layer)[0], title.position(layer)[1]]}\n    return out\n"
+  ],
+  [
+   "Gentle drift",
+   "import math\n\ndef frame(t, title):\n    # The whole title drifts slowly, as if on water.\n    return {layer: {\"transform.rotation\": 1.5 * math.sin(t / 30 + i)} for i, layer in enumerate(title.layers)}\n"
+  ]
+ ]
+}

@@ -1,0 +1,12 @@
+Package: editbrain
+Version: @VERSION@
+Architecture: amd64
+Maintainer: The editbrain project <packages@editbrain.org>
+Installed-Size: @SIZE@
+Section: video
+Priority: optional
+Homepage: https://editbrain.org
+Depends: libc6 (>= 2.35), libstdc++6, libvulkan1, libgl1, libegl1, libfontconfig1, libfreetype6, libglib2.0-0, libasound2t64 | libasound2, libpulse0, libdbus-1-3, libgssapi-krb5-2, libxkbcommon0, libxkbcommon-x11-0, libx11-6, libx11-xcb1, libxcb1, libxcb-glx0, libxcb-randr0, libxcb-render0, libxcb-shape0, libxcb-shm0, libxcb-sync1, libxcb-xfixes0, libxcb-xkb1, procps
+Description: Film and video editing
+ editbrain with what it runs on carried in /opt/editbrain: its own FFmpeg,
+ Python and Qt. It needs a graphics card with Vulkan and its driver.

@@ -1,0 +1,38 @@
+[package]
+name = "compositor"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+
+[dependencies]
+anyhow = "1.0.104"
+platform = { path = "../platform" }
+bytemuck = { version = "1.25.2", features = ["derive"] }
+media = { version = "0.1.0", path = "../media" }
+color = { version = "0.1.0", path = "../color" }
+pollster = "1.0.1"
+wgpu = "30.0.1"
+
+# Vulkan's own calls, through wgpu-hal: images shared with a viewer (shared.rs, shared_win.rs)
+# and the GPU's memory (gpu.rs). Not on macOS, where wgpu runs on Metal.
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+ash = "0.38.0"  # wgpu-hal's own
+
+# The shared display on Windows (shared_win.rs): a D3D11 device on the Vulkan GPU makes the
+# shared textures and fence.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Security", "Win32_System_Threading"] }
+
+# The shared display on macOS (shared_mac.rs): IOSurfaces with Metal textures on wgpu's own
+# device, and Mach ports of them for the viewer. The versions wgpu-hal itself uses.
+[target.'cfg(target_os = "macos")'.dependencies]
+mach2 = "0.6.0"
+objc2 = "0.6.5"
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFDictionary", "CFNumber", "CFString"] }
+objc2-io-surface = { version = "0.3.2", default-features = false, features = ["std", "IOSurfaceRef", "IOSurfaceTypes", "libc", "objc2-core-foundation"] }
+objc2-metal = { version = "0.3.2", default-features = false, features = ["std", "MTLDevice", "MTLPixelFormat", "MTLResource", "MTLTexture", "MTLTypes", "objc2-io-surface"] }
+
+[dev-dependencies]
+# wgpu's own shader translator, the same version, for checking every shader's SPIR-V as
+# wgpu writes it (lib.rs, every_shader_is_valid_spirv).
+naga = { version = "30.0.1", features = ["wgsl-in", "spv-out"] }
