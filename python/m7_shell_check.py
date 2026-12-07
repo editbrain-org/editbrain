@@ -38,7 +38,8 @@ layout says, keeps it in the engine, and comes back as it was left.
   theme set as a preference recolors the interface and reaches the panel, a wrong one
   is refused saying why and the one in use kept, a theme file is used and an edit to
   it shows at once. The checker passes the panel's file and fails a bad one, saying
-  what is wrong.
+  what is wrong. Window ▸ Other panels ▸ Plugin panels lists the file's panel and no
+  built-in one, the palette has it, and choosing it opens it again once closed.
 - resize: nothing the user does resizes a monitor while it plays, as each resize of a
   window the engine presents into holds up the interface. Stopped, a divider drag
   blanks the monitors (the engine let go of them at once) and is smooth, and on the
@@ -1072,6 +1073,21 @@ def panels_part(c, e, dirpath):
             f.write(REACH_PANEL)
         reach = subprocess.run([sys.executable, "-m", "editbrain_shell", "check", reach_path], env=env, capture_output=True, text=True, timeout=60)
         c.expect(reach.returncode == 0, f"and passes one using its font, keys, a bar of buttons and a shell action{'' if reach.returncode == 0 else ': ' + reach.stdout[-800:]}")
+
+        # A plugin's panel is listed in the Window menu and the palette, and opened from there.
+        from editbrain_shell import palette as P
+        menu = next(q for q in sh.windows[0].findChildren(QtWidgets.QMenu) if q.title() == "Plugin panels")
+        menu.aboutToShow.emit()
+        listed = [a.text() for a in menu.actions()]
+        in_palette = [t for t, _b, _k in P.entries(sh) if t.startswith("Panel: ")]
+        sh.close_in_place(["counter"])
+        settle(0.3)
+        gone = not any(h.panel["kind"] == "m7check.counter" for h in sh.widgets.values())
+        next(a for a in menu.actions() if a.text() == "Counter").trigger()
+        ms = until(lambda: any(h.panel["kind"] == "m7check.counter" and h.instance is not None for h in sh.widgets.values()))
+        c.expect("Counter" in listed and "Find" not in listed and "Panel: Counter" in in_palette and gone and ms is not None,
+                 f"Window ▸ Other panels ▸ Plugin panels lists the file's panel and no built-in one ({listed}), the palette has it, "
+                 f"and choosing it opens it again once closed ({ms if ms is None else round(ms)} ms)")
     finally:
         for s in {sh, sh2} - {None}:
             if s.windows:

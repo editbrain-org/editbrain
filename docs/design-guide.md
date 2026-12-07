@@ -213,7 +213,8 @@ The bar keeps its shape:
   command may be there a second time; a command given a choice, such as a sort order, is
   there once a choice);
 - at most 16 entries at a menu's top and 12 in a submenu, and no submenu inside a submenu
-  but a list of the user's own (saved layouts, saved keymaps, interface packages);
+  but a list of the user's own (saved layouts, saved keymaps, interface packages, plugin
+  panels);
 - an entry is 45 letters at most, short where its menu already says what it acts on, its
   full title on hover;
 - AI holds what the production's AI policy governs (the Assistant, generation, dialogue)

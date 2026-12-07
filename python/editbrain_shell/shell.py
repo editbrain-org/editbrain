@@ -3407,6 +3407,7 @@ class Shell:
                               ("window.eq", "EQ"), ("window.noise_reduction", "Noise Reduction"), ("window.insert", "Insert settings"), None,
                               ("window.interchange", "Interchange"), ("window.generate", "Generate"), ("window.dialogue", "Dialogue"),
                               ("window.assistant", "Assistant"), ("bin.project_media", "Project media"), None,
+                              ("Plugin panels", []), None,
                               ("shell.settings", "Settings"), ("shell.keyboard", "Keymap editor"), ("shell.buttons", "Buttons"), ("help.contents", "Help")]),
             None,
             ("Layouts", [("shell.save_layout_as", "Save layout as…"), ("Saved layouts", []), None,
@@ -3439,6 +3440,8 @@ class Shell:
             sub.aboutToShow.connect(lambda sub=sub, key=key, action=action: self._fill(sub, key, action))
         sub = next(q for q in bar.findChildren(QtWidgets.QMenu) if q.title() == "Layouts")
         sub.aboutToShow.connect(lambda sub=sub: _shells.fill_menu(self, sub))  # the faces at its top
+        sub = next(q for q in m.findChildren(QtWidgets.QMenu) if q.title() == "Plugin panels")
+        sub.aboutToShow.connect(lambda sub=sub: self._fill_plugin_panels(sub))
         self.menu_list(bar.addMenu("&Help"), [
             ("shell.palette", "Find a command…"), None,
             "help.context", "help.contents", None,
@@ -3492,6 +3495,20 @@ class Shell:
             q.setChecked(bool(on))
         except (RuntimeError, Exception):  # noqa: BLE001  (gone, or the engine not answering: left as it was)
             pass
+
+    def _fill_plugin_panels(self, menu):
+        """The panels of one's own panel files, each by its title, as the menu opens: a
+        file added, changed or taken away while the shell runs is listed as it is now."""
+        menu.clear()
+        for kind, title in A.plugin_panels():
+            q = menu.addAction(title, lambda kind=kind: A.run(A.Context(self, self.focused_panel()),
+                                                              {"action": "window.plugin_panel", "args": {"kind": kind}}))
+            q.setData("window.plugin_panel")  # F1 on it: its help
+            q.setProperty("editbrain_args", True)  # the one command, there once a panel
+            q.setToolTip(kind)
+        menu.setToolTipsVisible(True)
+        if menu.isEmpty():
+            menu.addAction("None loaded yet").setEnabled(False)
 
     def _fill(self, menu, key, action):
         menu.clear()

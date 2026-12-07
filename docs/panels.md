@@ -116,6 +116,8 @@ The shell loads every `.py` file not starting with `_` in:
 - `~/.config/editbrain/panels`;
 - each folder listed in the `shell.panel_paths` preference (a list of paths).
 
+A kind registered by a file outside `kinds/` is a plugin's: Window ▸ Other panels ▸ Plugin panels lists each by its title as the menu opens, and the command palette as "Panel: <title>" (`actions.plugin_panels()`). Both run the shell action `window.plugin_panel` (arg `kind`), which brings that kind's panel forward, or opens one beside the bins if the layout has none, as the Window menu's own panels open; a script asks for it the same way (`requests.ask(engine, "window.plugin_panel", kind=...)`).
+
 A file saved while the shell runs is loaded again. Every panel of its kinds is then rebuilt in place, its `state()` carried across, in about 100 ms. The engine is not touched: a monitor plays on through it.
 
 While a monitor plays, nothing the user does resizes one. Each resize of a window the engine presents into holds up the interface, so a drag would stutter, and a screening would be interrupted by a border moved by accident. So while playing:

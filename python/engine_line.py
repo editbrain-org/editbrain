@@ -971,6 +971,7 @@ ACTIONS = {
     "window.editlist": ("interface", "layout", "Show the Edit list panel, opening it if the layout has none"),
     "window.eq": ("interface", "layout", "Show the EQ panel"),
     "window.find": ("interface", "layout", "Show the Find panel, opening it if the layout has none"),
+    "window.plugin_panel": ("interface", "layout", "Show a plugin's panel by its kind, opening it if the layout has none"),
     "window.generate": ("interface", "layout", "Show the Generate panel, opening it if the layout has none"),
     "window.history": ("interface", "layout", "Show the Undo history panel, opening it if the layout has none"),
     "window.insert": ("interface", "layout", "Show the Insert settings panel"),
