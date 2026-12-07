@@ -456,7 +456,7 @@ NOT_BUTTONS = {
     "shell.quit": "kept to the menu", "shell.quit_and_stop": "kept to the menu", "shell.save_keymap_as": "kept to the menu", "shell.set_keymap": "takes a keymap",
     "shell.text_normal": "kept to the menu (Larger and Smaller are the buttons)", "shell.use_keymap": "takes a name",
     "shell.use_layout": "takes a name", "transition.default_length": "a setting: Settings ▸ Editing",
-    "window.record": "a panel always there", "window.source": "a panel always there", "window.timeline": "a panel always there",
+    "window.plugin_panel": "takes a panel kind", "window.record": "a panel always there", "window.source": "a panel always there", "window.timeline": "a panel always there",
     "window.monitor_buttons": "kept to the menu", "shell.toolbar_top": "kept to the menu", "shell.toolbar_side": "kept to the menu", "shell.tool_strip": "kept to the menu, and the strip's own right-click", "shell.toolbar_area": "a choice of places, in the Window menu and the toolbar's own",
     "media.new_bars_cut_in": "Bin ▸ New, cut in", "media.new_leader_cut_in": "Bin ▸ New, cut in",
     "media.new_silence_cut_in": "Bin ▸ New, cut in", "media.new_adjustment_cut_in": "Bin ▸ New, cut in",

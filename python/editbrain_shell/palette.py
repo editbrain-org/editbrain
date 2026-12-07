@@ -1,6 +1,6 @@
 """The command palette (Ctrl+K): type a few letters of anything the interface can do and
-run it. Every action is listed with its key, and each named layout and keymap as one
-of its own; what was run last comes first. F1 shows the chosen one's help."""
+run it. Every action is listed with its key, and each named layout and keymap, and each
+plugin's panel, as one of its own; what was run last comes first. F1 shows the chosen one's help."""
 
 import inspect
 
@@ -20,6 +20,8 @@ def entries(shell):
         out.append((f"Layout: {n}", {"action": "shell.use_layout", "args": {"name": n}}, ""))
     for n in sorted(shell.named(shell.KEYMAPS)):
         out.append((f"Keymap: {n}", {"action": "shell.use_keymap", "args": {"name": n}}, ""))
+    for kind, title in A.plugin_panels():
+        out.append((f"Panel: {title}", {"action": "window.plugin_panel", "args": {"kind": kind}}, ""))
     return out
 
 

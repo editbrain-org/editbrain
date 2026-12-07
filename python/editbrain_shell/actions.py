@@ -21,6 +21,7 @@ go, so they play exactly as its own window's keys do: hold K and tap J or L for 
 frame, keep it down for slow play.
 """
 
+import os
 import sys
 from dataclasses import dataclass, field
 from fractions import Fraction
@@ -1453,6 +1454,7 @@ NOT_IN_BAR = {
     "shell.icons_use_builtin": ("args", "", "acts on the icons chosen in the Icons window, its button"),
     "shell.set_keymap": ("args", "", "the Keyboard panel and scripts set keymap changes"),
     "shell.use_layout": ("args", "", "takes a name; Window ▸ Layouts ▸ Saved layouts lists each"),
+    "window.plugin_panel": ("args", "", "takes a panel kind; Window ▸ Other panels ▸ Plugin panels lists each"),
     "shell.use_keymap": ("args", "", "takes a name; Edit ▸ Keymap ▸ Saved keymaps lists each"),
     "settings.export": ("settings", "", "Export… and Import… in the Settings window"),
     "settings.import": ("settings", "", "Export… and Import… in the Settings window"),
@@ -1554,6 +1556,30 @@ def _window_action(name, panel_id, kind, title, args, beside):
 
 for _p in PANELS:
     _window_action(*_p)
+
+
+def plugin_panels():
+    """The panel kinds that panel files outside the shell's own kinds/ registered (those in
+    ~/.config/editbrain/panels and the folders "shell.panel_paths" lists), as [(kind,
+    title)] by title. Kinds the shell registers itself (its kinds/ folder, the faces' own)
+    are not among them."""
+    from editbrain import registry
+    from .panels import BUILT_IN
+    own = os.path.join(os.path.abspath(BUILT_IN), "")
+    found = [(k, p.title) for k, p in registry.panels.items() if p.file and not os.path.abspath(p.file).startswith(own)]
+    return sorted(found, key=lambda kt: (kt[1].lower(), kt[0]))
+
+
+@action("window.plugin_panel", "Show a plugin's panel")
+def show_plugin_panel(ctx, kind):
+    """Show the panel of kind `kind` that a panel file of one's own registered (a file in
+    ~/.config/editbrain/panels or in a folder Settings ▸ General ▸ Panel folders lists),
+    opening it beside the bins if the layout has none. Window ▸ Other panels ▸ Plugin
+    panels lists each one loaded."""
+    kinds = dict(plugin_panels())
+    if kind not in kinds:
+        raise ValueError(f"no panel of kind {kind!r} from a panel file is loaded")
+    reveal(ctx.shell, kind, kind, kinds[kind], {}, ("bins",))
 
 
 @action("performances.find_marked", "Find performances of the marked words")

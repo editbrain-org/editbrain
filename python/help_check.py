@@ -197,7 +197,7 @@ def main():
         # (a command given a choice may be there once plain too: Sort's Tidy in the present order)
         twice = sorted(n for n, places in in_bar.items() if len(places) > 1 and n not in shows_panel and sum(1 for _p, q in places if not q.property("editbrain_args")) > 1)
         c.expect(not twice, f"each command is in the bar once (but a panel, which Window lists too, and one given a choice each time): {twice[:8]}")
-        FILLED = ("Saved layouts", "Saved keymaps", "Load an interface package")  # lists of the user's own, a level further down
+        FILLED = ("Saved layouts", "Saved keymaps", "Load an interface package", "Plugin panels")  # lists of the user's own, a level further down
         long_top = {m.title().replace("&", ""): n for m in bar_menus for n in [sum(1 for q in m.actions() if not q.isSeparator())] if n > 16}
         long_sub, deep = {}, []
 
