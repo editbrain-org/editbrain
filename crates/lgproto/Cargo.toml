@@ -1,7 +1,7 @@
 [package]
 name = "lgproto"
 description = "The wire to editbrain-lghelper, the program that serves frames of long-GOP files (docs/media-resolution-spec.md), and a client for it"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license.workspace = true
 

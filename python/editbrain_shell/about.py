@@ -17,7 +17,7 @@ DESIGNER = "Alan Edward Bell"
 COPYRIGHT = f"Copyright © 2026 {DESIGNER}"
 ATTRIBUTION = f"Based on editbrain, designed by {DESIGNER}."
 GPL_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
-VERSION = "0.1.0"  # the workspace's crates' version (Cargo.toml)
+VERSION = "0.1.1"  # the workspace's crates' version (Cargo.toml)
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 NOTICE = ("editbrain is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License "

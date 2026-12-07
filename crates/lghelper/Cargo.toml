@@ -1,7 +1,7 @@
 [package]
 name = "lghelper"
 description = "editbrain-lghelper: serves frames of long-GOP files (H.264, HEVC and the like) uncompressed, in a process of its own (docs/media-resolution-spec.md, The long-GOP helper)"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license.workspace = true
 
