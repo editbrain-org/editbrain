@@ -94,6 +94,7 @@ Help ▸ Check for updates… asks `https://editbrain.org/latest.json` for the n
 2. `scripts/make_release.py` on Linux, on Windows and on macOS.
 3. Each package tried on a machine that has never had editbrain.
 4. The files and the `SHA256SUMS` attached to the release on the public repository; `latest.json` put on the website.
+5. The version moved on to the next (0.1.1 after 0.1.0) in the crates and the About window, in the commit after the tag. A development build is named for the version it leads to, and Debian sorts `0.1.1~dev…` before 0.1.1 and after 0.1.0: left at the released version, every build made after the release would sort before it, and installing one over the release would be taken for a downgrade.
 
 ## Not built
 

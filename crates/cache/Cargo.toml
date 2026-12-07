@@ -1,6 +1,6 @@
 [package]
 name = "cache"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license.workspace = true
 
@@ -8,10 +8,10 @@ license.workspace = true
 platform = { path = "../platform" }
 anyhow = "1.0.104"
 clap = { version = "4.6.7", features = ["derive"] }
-decode = { version = "0.1.0", path = "../decode" }
-ingest = { version = "0.1.0", path = "../ingest" }
+decode = { version = "0.1.1", path = "../decode" }
+ingest = { version = "0.1.1", path = "../ingest" }
 lgproto = { path = "../lgproto" }
-media = { version = "0.1.0", path = "../media" }
+media = { version = "0.1.1", path = "../media" }
 
 [dev-dependencies]
 lgproto = { path = "../lgproto", features = ["fake"] }
