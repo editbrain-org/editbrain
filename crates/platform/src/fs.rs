@@ -569,7 +569,13 @@ mod soon {
         known: HashMap<PathBuf, Option<SystemTime>>,
         /// Each folder with asks not answered yet: how many, and when the oldest was made.
         asked: HashMap<PathBuf, (usize, Instant)>,
+        /// When each path asked by `answering` last answered in time.
+        answered: HashMap<PathBuf, Instant>,
     }
+
+    /// How long a path that answered is taken as answering without asking again: a
+    /// library's folder is asked for each frame and piece of sound played.
+    const BELIEVED: std::time::Duration = std::time::Duration::from_secs(1);
 
     /// The threads that ask, started with the first ask.
     const THREADS: usize = 4;
@@ -608,10 +614,14 @@ mod soon {
     /// itself, not its folder, so one drive that has stopped answering (a USB drive
     /// unplugged, not yet given up on by the system: minutes) holds up no other path
     /// beside it. While an ask of it is still unanswered after SOON, false at once.
+    /// One that answered less than BELIEVED ago is taken as answering, not asked again.
     pub fn answering(path: &Path, ask: Ask) -> bool {
         let key = path.to_path_buf();
         let rx = {
             let mut st = STATE.lock().unwrap();
+            if st.answered.get(&key).is_some_and(|t| t.elapsed() < BELIEVED) {
+                return true;
+            }
             if st.asked.get(&key).is_some_and(|a| a.1.elapsed() >= super::SOON) {
                 return false;
             }
@@ -623,7 +633,14 @@ mod soon {
             st.asked.entry(key).and_modify(|a| a.0 += 1).or_insert((1, now));
             rx
         };
-        rx.recv_timeout(super::SOON).is_ok()
+        let ok = rx.recv_timeout(super::SOON).is_ok();
+        let mut st = STATE.lock().unwrap();
+        if ok {
+            st.answered.insert(path.to_path_buf(), Instant::now());
+        } else {
+            st.answered.remove(path);
+        }
+        ok
     }
 
     /// The storage's answer for `path` (its change time, or None for no such file), or
@@ -770,6 +787,11 @@ mod answering_tests {
             assert!(t0.elapsed() < SOON * 20, "answers again once its ask is answered");
             std::thread::sleep(SOON / 5);
         }
+        let t0 = Instant::now();
+        for _ in 0..10_000 {
+            assert!(answers_soon(&dir));
+        }
+        assert!(t0.elapsed() < SOON, "a path that answered is believed, not asked each time ({:?})", t0.elapsed());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
