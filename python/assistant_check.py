@@ -383,6 +383,14 @@ def main():
         turn("Why did that frame drop?", [text("Let me look.")])
         names = [t["name"] for t in fake.requests[-1]["tools"]] if fake.requests else []
         c.expect(p.mode() == "debug" and "log" in names and len(fake.requests[-1]["messages"]) == 1, f"Debug: a new conversation, its tools with the logs ({'log' in names})")
+        # New conversation, a button in the panel's header: the conversation forgotten,
+        # only its note left, and the next question starts afresh.
+        p.new_button.click()
+        settle(0.2)
+        rows = p.list.count() - 1  # (the stretch at the foot)
+        turn("Hello again", [text("Hello.")])
+        c.expect(rows == 1 and p.convo is not None and len(fake.requests[-1]["messages"]) == 1,
+                 f"New conversation clears the panel ({rows} rows) and starts afresh")
     finally:
         if sh is not None:
             sh.quit()
