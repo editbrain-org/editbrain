@@ -1,7 +1,7 @@
 [package]
 name = "color"
 description = "Color spaces, transfer functions, log curves, LUTs and tone mapping (from FilmCraft; see NOTICE)"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 

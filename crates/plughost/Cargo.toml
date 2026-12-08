@@ -1,7 +1,7 @@
 [package]
 name = "plughost"
 description = "editbrain-plughost: hosts one audio plugin (CLAP, LV2, VST3) in a process of its own for the engine"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 license.workspace = true
 
