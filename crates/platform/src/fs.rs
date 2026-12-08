@@ -569,7 +569,13 @@ mod soon {
         known: HashMap<PathBuf, Option<SystemTime>>,
         /// Each folder with asks not answered yet: how many, and when the oldest was made.
         asked: HashMap<PathBuf, (usize, Instant)>,
+        /// When each path asked by `answering` last answered in time.
+        answered: HashMap<PathBuf, Instant>,
     }
+
+    /// How long a path that answered is taken as answering without asking again: a
+    /// library's folder is asked for each frame and piece of sound played.
+    const BELIEVED: std::time::Duration = std::time::Duration::from_secs(1);
 
     /// The threads that ask, started with the first ask.
     const THREADS: usize = 4;
@@ -602,6 +608,39 @@ mod soon {
 
     pub fn modified(path: &Path, ask: Ask) -> Option<SystemTime> {
         answered(path, ask).flatten()
+    }
+
+    /// Whether the storage holding `path` answers about it within SOON. Asked of `path`
+    /// itself, not its folder, so one drive that has stopped answering (a USB drive
+    /// unplugged, not yet given up on by the system: minutes) holds up no other path
+    /// beside it. While an ask of it is still unanswered after SOON, false at once.
+    /// One that answered less than BELIEVED ago is taken as answering, not asked again.
+    pub fn answering(path: &Path, ask: Ask) -> bool {
+        let key = path.to_path_buf();
+        let rx = {
+            let mut st = STATE.lock().unwrap();
+            if st.answered.get(&key).is_some_and(|t| t.elapsed() < BELIEVED) {
+                return true;
+            }
+            if st.asked.get(&key).is_some_and(|a| a.1.elapsed() >= super::SOON) {
+                return false;
+            }
+            let (tx, rx) = channel();
+            if JOBS.lock().unwrap().send((key.clone(), key.clone(), ask, tx)).is_err() {
+                return false;
+            }
+            let now = Instant::now();
+            st.asked.entry(key).and_modify(|a| a.0 += 1).or_insert((1, now));
+            rx
+        };
+        let ok = rx.recv_timeout(super::SOON).is_ok();
+        let mut st = STATE.lock().unwrap();
+        if ok {
+            st.answered.insert(path.to_path_buf(), Instant::now());
+        } else {
+            st.answered.remove(path);
+        }
+        ok
     }
 
     /// The storage's answer for `path` (its change time, or None for no such file), or
@@ -656,6 +695,15 @@ pub fn there_soon(path: &Path) -> Option<bool> {
     soon::answered(path, Box::new(ask)).map(|t| t.is_some())
 }
 
+/// Whether the drive or share holding `path` answers within SOON (whether or not there
+/// is anything at `path`): for a thread that must go on answering, before it looks
+/// through a folder (a media location, a library) on storage that may have gone away.
+/// false at once while an earlier ask of `path` is still unanswered.
+pub fn answers_soon(path: &Path) -> bool {
+    let p = path.to_path_buf();
+    soon::answering(path, Box::new(move || std::fs::symlink_metadata(&p).ok().and_then(|m| m.modified().ok())))
+}
+
 #[cfg(test)]
 mod soon_tests {
     use super::*;
@@ -702,6 +750,48 @@ mod soon_tests {
             assert!(t0.elapsed() < Duration::from_secs(5), "answered again");
             std::thread::sleep(Duration::from_millis(10));
         }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod answering_tests {
+    use super::*;
+    use std::sync::mpsc::channel;
+    use std::time::Instant;
+
+    /// A drive that stops answering: false after SOON, then false at once while its ask
+    /// is unanswered; a path beside it (same folder) is asked as ever; once it answers,
+    /// true again.
+    #[test]
+    fn a_path_whose_storage_does_not_answer_is_said_so_soon() {
+        let dir = std::env::temp_dir().join(format!("editbrain-answering-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        assert!(answers_soon(&dir), "a folder here answers");
+        assert!(answers_soon(&dir.join("none")), "so does a path with nothing at it");
+        let (away, beside) = (dir.join("away"), dir.join("beside"));
+        let (release, held) = channel::<()>();
+        let t0 = Instant::now();
+        assert!(!soon::answering(&away, Box::new(move || {
+            let _ = held.recv();
+            None
+        })));
+        assert!(t0.elapsed() >= SOON && t0.elapsed() < SOON * 4, "waited SOON ({:?})", t0.elapsed());
+        let t0 = Instant::now();
+        assert!(!soon::answering(&away, Box::new(|| panic!("not asked again while unanswered"))));
+        assert!(t0.elapsed() < SOON / 2, "and at once ({:?})", t0.elapsed());
+        assert!(answers_soon(&beside), "another path in the same folder is not held up");
+        release.send(()).unwrap();
+        let t0 = Instant::now();
+        while !answers_soon(&away) {
+            assert!(t0.elapsed() < SOON * 20, "answers again once its ask is answered");
+            std::thread::sleep(SOON / 5);
+        }
+        let t0 = Instant::now();
+        for _ in 0..10_000 {
+            assert!(answers_soon(&dir));
+        }
+        assert!(t0.elapsed() < SOON, "a path that answered is believed, not asked each time ({:?})", t0.elapsed());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

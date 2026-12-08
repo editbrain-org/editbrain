@@ -525,14 +525,18 @@ impl Project {
         Ok(())
     }
 
+    /// A time on a track's grid: a picture's on a whole frame of its sequence; sound's on
+    /// a whole sample or a whole frame. At 29.97 a frame is 1,601.6 samples (59.94: 800.8),
+    /// so sound cut to the picture's frames falls between samples; playback takes each
+    /// item to the sample its start and end fall in (playback.rs, audio_piece).
     fn check_grid(&self, track: Id, t: Flicks) -> Result<()> {
         let s = &self.sequences[&self.track_sequence(track)?];
         let tr = self.track(track)?;
-        let step = match tr.kind {
-            TrackKind::Video | TrackKind::Caption => s.frame(),
-            TrackKind::Audio => time::FLICKS_PER_SAMPLE,
+        let on = match tr.kind {
+            TrackKind::Video | TrackKind::Caption => t % s.frame() == 0,
+            TrackKind::Audio => t % time::FLICKS_PER_SAMPLE == 0 || t % s.frame() == 0,
         };
-        if t % step != 0 {
+        if !on {
             return invalid(format!(
                 "{t} is not on the {} grid of track {track}",
                 if tr.kind != TrackKind::Audio {

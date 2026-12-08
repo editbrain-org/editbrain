@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use anyhow::{Result, anyhow};
+use anyhow::{Result, anyhow, bail};
 use serde_json::{Value, json};
 
 struct Known {
@@ -161,6 +161,11 @@ pub fn id(lib: &str) -> Result<String> {
 /// The folder library `lib` (an id or a folder) is in on this machine.
 pub fn dir(lib: &str) -> Result<PathBuf> {
     let known = FOUND.lock().unwrap().get_or_insert_with(HashMap::new).get(lib).cloned();
+    if let Some((at, _)) = &known
+        && !platform::fs::answers_soon(at)
+    {
+        bail!("the drive holding library {lib} ({}) is not answering: unplugged, or busy", at.display());
+    }
     if let Some((at, file)) = known
         && catalog_file(&at) == Some(file)
     {
@@ -205,6 +210,8 @@ fn find_dir(lib: &str) -> Result<PathBuf> {
     let id = id(lib)?;
     let remembered = with(|k| k.at.get(&id).cloned())
         .filter(|at| !shared::in_passed_over(at)) // never a snapshot's copy, though once remembered
+        // (a drive that has stopped answering is not read: away, as if unplugged)
+        .filter(|at| platform::fs::answers_soon(at))
         .filter(|at| ingest::catalog::read_id(at).as_deref() == Some(id.as_str()));
     if let Some(at) = &remembered
         && !is_copy(at)
@@ -687,6 +694,11 @@ pub fn all() -> Vec<(String, PathBuf, Option<Glance>)> {
     // mounted), or its catalog is there and couldn't be read just now.
     let mut gone = std::collections::HashSet::new();
     for (id, (dir, g)) in out.iter_mut() {
+        // On a drive that has stopped answering (unplugged, not yet given up on by the
+        // system, which can take minutes): away, not looked at, nor taken for gone.
+        if !platform::fs::answers_soon(dir) {
+            continue;
+        }
         let there = glance(dir);
         let another = there.as_ref().is_some_and(|g| &g.id != id);
         *g = there.filter(|g| &g.id == id);
@@ -715,6 +727,10 @@ pub fn all() -> Vec<(String, PathBuf, Option<Glance>)> {
     let remembered: std::collections::HashSet<String> = out.keys().cloned().collect();
     let mut walked_in = Vec::new();
     for (name, root) in locations.at.iter().filter(|(name, _)| !locations.read_only.contains(*name)) {
+        if !platform::fs::answers_soon(root) {
+            eprintln!("media location {name} ({}) is not answering: passed over until it does", root.display());
+            continue;
+        }
         let t0 = std::time::Instant::now();
         find_libraries(root, 0, &mut |g, dir| {
             // Listed where it is used from (`dir`): where it was last found, while it is

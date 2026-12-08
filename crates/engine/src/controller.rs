@@ -3773,6 +3773,12 @@ impl Controller {
                 // Where the time goes, said when it is long: each step looks at folders and
                 // catalogs that may be on a shared drive.
                 let asked = Instant::now();
+                // Files on a drive that has stopped answering (unplugged, not yet given up
+                // on by the system: that took seven minutes once) are refused at once,
+                // never looked at on this thread.
+                if let Some(p) = i.paths.iter().find(|p| !platform::fs::answers_soon(Path::new(p))) {
+                    bail!("{p}: its drive is not answering (unplugged, or busy): try again when it is back");
+                }
                 // A library named by id is where it was found; a folder is made if missing.
                 let dir = if i.library.is_empty() {
                     self.project_library(&i.location, 0)?

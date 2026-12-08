@@ -242,6 +242,11 @@ class Assistant(registry.Panel):
         title.setFont(f)
         top.addWidget(title)
         top.addStretch(1)
+        # Clearing the conversation in sight, not only on the ⋯ menu (bug note, Dec 8).
+        self.new_button = QtWidgets.QPushButton("New conversation")
+        self.new_button.setToolTip("Forget this conversation and start a new one (also on the ⋯ menu)")
+        self.new_button.clicked.connect(self.new_clicked)
+        top.addWidget(self.new_button)
         self.key_hint = QtWidgets.QLabel(self.shell.key_text("window.assistant"))
         CT.dim(self.key_hint)
         top.addWidget(self.key_hint)
@@ -796,6 +801,12 @@ class Assistant(registry.Panel):
         m.command("assistant.set_key", "Set API key…")
         m.command("assistant.forget_key", "Forget API key", why=None if self.AI.api_key() else "none kept")
         m.exec(at)
+
+    def new_clicked(self):
+        if self.busy():
+            self.ctx.say("The Assistant is answering: stop it first")
+            return
+        self.new()
 
     @registry.panel_action("assistant.new", "Start a new conversation with the Assistant")
     def new(self):
