@@ -1,6 +1,6 @@
 [package]
 name = "compositor"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 license.workspace = true
 
@@ -8,8 +8,8 @@ license.workspace = true
 anyhow = "1.0.104"
 platform = { path = "../platform" }
 bytemuck = { version = "1.25.2", features = ["derive"] }
-media = { version = "0.1.1", path = "../media" }
-color = { version = "0.1.1", path = "../color" }
+media = { version = "0.1.2", path = "../media" }
+color = { version = "0.1.2", path = "../color" }
 pollster = "1.0.1"
 wgpu = "30.0.1"
 

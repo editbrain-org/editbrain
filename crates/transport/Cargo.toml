@@ -1,13 +1,13 @@
 [package]
 name = "transport"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 license.workspace = true
 
 [dependencies]
 anyhow = "1"
-audio = { version = "0.1.1", path = "../audio" }
-cache = { version = "0.1.1", path = "../cache" }
+audio = { version = "0.1.2", path = "../audio" }
+cache = { version = "0.1.2", path = "../cache" }
 clap = { version = "4", features = ["derive"] }
-ingest = { version = "0.1.1", path = "../ingest" }
-media = { version = "0.1.1", path = "../media" }
+ingest = { version = "0.1.2", path = "../ingest" }
+media = { version = "0.1.2", path = "../media" }

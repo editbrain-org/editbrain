@@ -1,7 +1,7 @@
 [package]
 name = "test-vst3"
 description = "A VST3 plugin for the plugin checks only (never shipped): the vst3 crate's example gain, given a state"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 

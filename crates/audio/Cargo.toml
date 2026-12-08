@@ -1,6 +1,6 @@
 [package]
 name = "audio"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 license.workspace = true
 
@@ -11,8 +11,8 @@ audio-dsp = { path = "../audio-dsp" }
 audio_thread_priority = { version = "0.35", default-features = false, features = ["with_dbus"], optional = true }
 clap = { version = "4.6.7", features = ["derive"] }
 cpal = { version = "0.18.2", features = ["realtime"] }
-ingest = { version = "0.1.1", path = "../ingest" }
-media = { version = "0.1.1", path = "../media" }
+ingest = { version = "0.1.2", path = "../ingest" }
+media = { version = "0.1.2", path = "../media" }
 plugins = { path = "../plugins" }
 rtrb = "0.4.0"
 signalsmith-stretch = "0.1.3"
