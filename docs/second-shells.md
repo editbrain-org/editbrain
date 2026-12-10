@@ -199,10 +199,20 @@ round the panels changes (`shells/workspace/`, its look `theme.FACE_LOOKS["works
   the page showing filled with the focus color, on the ground with no line under them:
   each page reads as a workspace, switched with one click.
 
+- **Drop buttons while a panel is dragged** (`drop_guides` 1): a cross of five buttons
+  in the middle of the panel under the pointer (its left, right, top or bottom half, or
+  among its tabs) and one along each edge of the page (beside the whole page), each a
+  small picture of where the panel goes; the one it would land by is lit, and the place
+  shows as a rounded card of the drop color (here the focus blue). Dropping anywhere
+  else lands as it does in Classic. The buttons are a window of their own over the page
+  (`shell.Guides`), as the drop tint is, so they show over the monitors' pictures.
+
 Its `install` and `remove` do nothing: the switch is the theme laid over and taken off
 again, with the layout as it is. `workspace_face_check.py` holds it: the switch keeps
 the monitors and every panel, the look is laid over, drawn (the ground between two
-panels, the page showing filled), and taken off again on the way back to Classic.
+panels, the page showing filled), the drop buttons shown while dragging and landing
+where they show, and taken off again on the way back to Classic, where a drag shows no
+buttons and lands as it always has.
 
 ## Paper
 

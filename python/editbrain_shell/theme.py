@@ -164,6 +164,7 @@ SIZES = {
     "tab_corners": (1, "a panel's tab's round corners: 1 its top right (a folder's tab), 2 both at its top"),
     "tab_outline": (1, "a line round a panel's tab and under those not showing: 1 drawn, 0 none (the tab joined to its panel by its fill)"),
     "page_pill": (0, "a page's tab: 0 a tab over the window's panels, 1 a button on its own, round at both ends"),
+    "drop_guides": (0, "while a panel is dragged: 0 where it lands is tinted; 1 also buttons to drop it on, in the middle of the panel under it and along the page's edges"),
     "bar_height": (32, "a monitor's position bar, where the playhead is dragged and the marks show"),
     "readout_height": (20, "the timecode under it"),
     # The redesign's tokens (docs/design-guide.md): every size a panel uses comes from here.
@@ -186,13 +187,13 @@ SIZES = {
 # each a theme's changes, by face.
 FACE_LOOKS = {
     "workspace": {  # panels as tiles on a dark ground, round-topped tabs with no outlines, pages as buttons
-        "sizes": {"divider": 8, "tab_radius": 8, "page_radius": 13, "tab_corners": 2, "tab_outline": 0, "page_pill": 1,
+        "sizes": {"divider": 8, "tab_radius": 8, "page_radius": 13, "tab_corners": 2, "tab_outline": 0, "page_pill": 1, "drop_guides": 1,
                   "radius_m": 6, "radius_l": 10},
         "colors": {"window": "#1c1d23", "base": "#1c1d23", "base_alt": "#202128", "button": "#22242b", "button_edge": "#30323b",
                    "bar": "#0d0e11", "menu_bar": "#0d0e11", "edge": "#0d0e11", "tab": "#0d0e11", "tab_hover": "#15161b",
                    "tab_selected": "#1c1d23", "tab_text": "#8a8fa3", "focus": "#4f8cff", "divider": "#0d0e11",
                    "divider_hover": "#2c2f39", "page": "#0d0e11", "page_hover": "#1c1e25", "page_selected": "#4f8cff",
-                   "page_text": "#8a8fa3", "page_selected_text": "#ffffff", "header": "#22242b", "lane": "#191a20", "lane_edge": "#141519"},
+                   "page_text": "#8a8fa3", "page_selected_text": "#ffffff", "drop": "#4f8cff", "header": "#22242b", "lane": "#191a20", "lane_edge": "#141519"},
     },
     "modern": {  # rounder corners everywhere, round ends on clips, panels as tiles on a darker ground
         "sizes": {"radius_s": 5, "radius_m": 8, "radius_l": 12, "tab_radius": 10, "page_radius": 12, "clip_radius": 7, "divider": 6},

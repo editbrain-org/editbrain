@@ -8,6 +8,10 @@ layout in a lighter frame.
 - Its look is laid over the theme: panel tabs round at both top corners with no
   outline, pages as buttons of their own, room between the tiles; drawn, the tile
   ground shows between two panels and the page showing is filled with the focus color.
+- While a panel is dragged: a cross of drop buttons in the middle of the panel under
+  the pointer and one along each edge of its page, the one it would land by lit; a drop
+  on a button lands where it shows (its side of that panel, beside the whole page).
+  Classic shows none, and a drag there lands as it always has.
 - Switching back: Classic's look and layout as they were, the monitors kept again.
 """
 
@@ -109,6 +113,42 @@ def main():
         got = img.pixelColor(pt.x() - r.width() // 3, pt.y())
         c.expect(got == focus, f"the page showing is a button filled with the focus color ({got.name()} against {focus.name()})")
 
+        print("== dragging")
+        from PySide6 import QtGui
+        from editbrain_shell import shell as SH
+
+        def group_of(pid):
+            g = sh.widgets[pid].parentWidget()
+            while g is not None and not isinstance(g, SH.Group):
+                g = g.parentWidget()
+            return g
+
+        def drag_over(g, pos):
+            m = QtCore.QMimeData()
+            m.setData(SH.MIME, b"bins")
+            ev = QtGui.QDragMoveEvent(pos, QtCore.Qt.DropAction.MoveAction, m, QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.KeyboardModifier.NoModifier)
+            g.dragMoveEvent(ev)
+            app.processEvents()
+
+        g = group_of("source")
+        cross = SH.compass(g.rect().center())
+        drag_over(g, cross["left"].center())
+        c.expect(sh.guides.isVisible() and sh.guides.lit == "left" and set(sh.guides.cross) == {"left", "right", "top", "bottom", "center"},
+                 f"the cross shows over the panel under the pointer, its left lit ({sh.guides.lit})")
+        c.expect(g.target(cross["left"].center())[0] == "left" and g.target(cross["bottom"].center())[0] == "bottom"
+                 and g.target(cross["center"].center())[0] == "center", "a drop on a cross button lands on that side (or among its tabs)")
+        page = g.page_widget()
+        marks = SH.edge_marks(page.rect())
+        at = g.mapFrom(page, marks["bottom"].center())
+        drag_over(g, at) if g.rect().contains(at) else None
+        tl = group_of("timeline")
+        at_tl = tl.mapFrom(page, marks["bottom"].center())
+        drag_over(tl, at_tl)
+        c.expect(tl.page_edge(at_tl) == "bottom" and sh.guides.lit == ("edge", "bottom"),
+                 f"the button along the page's bottom edge: beside the whole page ({sh.guides.lit})")
+        sh.hide_marks()
+        c.expect(not sh.guides.isVisible(), "the buttons go once the drag ends")
+
         print("== back to Classic")
         use("classic")
         settle(0.6)
@@ -116,6 +156,12 @@ def main():
         c.expect(sh.face == "classic" and back == classic_look, f"Classic's look as it was ({back})")
         c.expect(all(sh.widgets.get(k) is w for k, w in monitors.items()) and sorted(sh.widgets) == classic_panels,
                  "the monitors kept, and Classic's panels as they were")
+        g = group_of("source")
+        middle_left = QtCore.QPoint(g.width() // 2 - SH.GUIDE - SH.GUIDE_GAP, g.height() // 2)
+        drag_over(g, middle_left)
+        c.expect(not sh.guides.isVisible() and g.target(middle_left)[0] == "center",
+                 "Classic: no drop buttons, and the middle of a panel is among its tabs as always")
+        sh.hide_marks()
     finally:
         if sh is not None:
             sh.close()

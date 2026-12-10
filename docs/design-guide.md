@@ -73,6 +73,7 @@ Everything comes from the theme (`editbrain_shell/theme.py`); a panel reads it t
 | `tab_corners` | 1 | a panel's tab's round corners: 1 its top right (a folder's tab), 2 both at its top |
 | `tab_outline` | 1 | a line round a panel's tab and under those not showing; 0 none, the tab joined to its panel by its fill |
 | `page_pill` | 0 | a page's tab: 0 a tab over the window's panels, 1 a button of its own, round at both ends |
+| `drop_guides` | 0 | while a panel is dragged: 0 where it lands is tinted; 1 also buttons to drop it on, in the middle of the panel under it and along the page's edges |
 
 A face of the shell (docs/second-shells.md) may lay its own values over these and the
 colors below, on top of the theme chosen in Settings: Modern's and Workspace's are in
