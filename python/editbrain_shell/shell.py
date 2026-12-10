@@ -40,6 +40,7 @@ from . import starting as _starting
 from . import trail as _trail
 from . import bug_notes as _bug_notes
 from . import bug_send as _bug_send  # noqa: F401  (its commands)
+from . import waits as _waits  # noqa: F401  (its action)
 from . import about as _about  # noqa: F401  (its action)
 from . import updates as _updates  # noqa: F401  (its action)
 from . import ai_policy_ui as _ai_policy_ui
@@ -3583,7 +3584,7 @@ class Shell:
         self.menu_list(bar.addMenu("&Help"), [
             ("shell.palette", "Find a command…"), None,
             "help.context", "help.contents", None,
-            "help.note_bug", "help.send_bug_note", "help.bug_notes", "help.shell_log", "shell.screenshot", "shell.restart", None,
+            "help.note_bug", "help.send_bug_note", "help.bug_notes", "help.shell_log", "help.slow_waits", "shell.screenshot", "shell.restart", None,
             "help.check_updates", "help.about"])
         self.show_keys()
 

@@ -7,6 +7,12 @@ Offscreen, no engine, with its times made short:
 - A redraw-like loop keeping the main thread busy: a "busy" line in shell.log, and
   shell-profile.txt naming the loop's function.
 - The event loop held 800 ms: a "didn't answer" line saying so.
+- Waits written down (waits.py): an engine request the shell's own thread waits on for
+  WAIT_MS or more is a "wait" line in waits.log naming it; a quick one, or one from
+  another thread, is not. Held 800 ms on a request: a "stall" line naming the request it
+  was waiting on, and the "didn't answer" line names it too.
+- The ranking puts the kind that took longest in all first, the stalls before the
+  requests, those long enough for the busy notice counted.
 """
 
 import argparse
@@ -82,6 +88,56 @@ def main():
     QtCore.QTimer.singleShot(0, lambda: time.sleep(0.8))
     spin(1.5)
     c.expect("didn't answer for" in text(), "held 800 ms, a line saying so")
+    print("== waits")
+    from editbrain.client import Engine, ctl, wire
+    from editbrain_shell import waits as WT
+
+    class Slow(Engine):
+        """An engine whose answers take `secs`: no socket."""
+        def __init__(self):
+            self.next_id, self.secs = 1, 0.0
+
+        def _exchange(self, msg):
+            time.sleep(self.secs)
+            out = wire.ServerMessage()
+            out.query_reply.status.CopyFrom(ctl.Status())
+            return out
+
+    e = Slow()
+    WT.watch(e)
+    wlog = WT.path()
+
+    def waits(kind="wait"):
+        lines = open(wlog, encoding="utf-8").read().splitlines() if os.path.exists(wlog) else []
+        return [ln for ln in lines if f"\t{kind}\t" in ln]
+    e.secs = 0.01
+    e.status()
+    c.expect(waits() == [], f"a quick request: nothing written ({waits()})")
+    e.secs = 0.15
+    import threading
+    th = threading.Thread(target=e.status)
+    th.start()
+    th.join()
+    c.expect(waits() == [], f"a slow one from another thread: not the shell's wait, nothing written ({waits()})")
+    e.status()
+    got = waits()
+    parts = got[-1].split("\t") if got else []
+    c.expect(len(got) == 1 and parts[1] == "wait" and int(parts[2]) >= 150 and parts[3] == "query status",
+             f"a slow one on the shell's thread: a wait line naming it ({got})")
+    W.STUCK_MS = 300
+    e.secs = 0.8
+    QtCore.QTimer.singleShot(0, e.status)
+    spin(1.5)
+    stall = [ln.split("\t") for ln in waits("stall")][-1:]
+    c.expect(len(stall) == 1 and int(stall[0][2]) >= 700 and stall[0][3] == "query status",
+             f"held 800 ms on a request: a stall line naming it ({stall})")
+    c.expect("waiting on the engine's query status" in text(), "and the didn't-answer line names it")
+    rows = WT.read([f"t\tstall\t1500\tquery a\tx.py:1 f", "t\twait\t200\tquery b\ty.py:2 g", "t\twait\t150\tquery b\ty.py:2 g",
+                    "t\twait\t300\tquery c\tz.py:3 h", "not a line"])
+    ranked = WT.ranked(rows, 1000).splitlines()
+    order = [ln.split("  /  ")[0].split()[-1] for ln in ranked if "  /  " in ln and "waiting on" not in ln]
+    c.expect(order == ["a", "b", "c"], f"ranked: the stalls first, then the requests by their time in all ({order})")
+    c.expect(any(ln.split()[4] == "1" for ln in ranked if "query a" in ln), "a stall long enough for the busy notice counted as one")
     shutil.rmtree(d, ignore_errors=True)
     print(f"Shell watchdog check: {'PASS' if not c.failures else 'FAIL'}")
     sys.exit(1 if c.failures else 0)

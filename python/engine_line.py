@@ -365,6 +365,7 @@ ACTIONS = {
     "help.note_bug": ("interface", "tool", "Write down something that went wrong, as it happens, and carry on"),
     "help.send_bug_note": ("interface", "tool", "Send a bug note that was saved (the newest not sent yet, or note, its folder)"),
     "help.shell_log": ("interface", "tool", "The shell's log (shell.log, beside the engine's) in the desktop's text editor"),
+    "help.slow_waits": ("interface", "tool", "Where the shell kept you waiting, worst first (waits.log, beside the shell's log), in the desktop's text editor"),
     "help.show": ("engine", "SetPreference", "The Help panel on page"),
     "history.go": ("engine", "GoToStep", "Undo or redo until the project is as it was after the chosen step"),
     "inspector.add_blur": ("engine", "SetCompositing", "Add a Gaussian blur to the end of the Inspector's items' effects (SetCompositing's add_effect: one undo step)"),
