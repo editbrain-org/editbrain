@@ -26,7 +26,8 @@
   kept over it; undone on the canvas; removed one by one and all together.
 - Cards cut from one clip are joined by faint links. A card says "N layers" with pictures
   over it on tracks above, and "sound" with its sound cut with it. A chosen card's source
-  opens under it: its clip's uses in this cut and in another sequence.
+  opens under it: its clip's uses in this cut at once, and in another sequence when they
+  are read (asked aside, a dim row meanwhile).
 - Layers as threads: a picture on V2 is a card above the piece it lies on, tied to it,
   following it; stacked again, only the badge.
 - A card's sound badge opens its sound under it (a row a track, with its waveform), and
@@ -232,8 +233,23 @@ def main():
         c.expect(len(cv.links) == len(items_) - 1, f"cards of one clip joined by links ({len(cv.links)} for {len(items_)} cards of one clip)")
         c.expect(all(x.entry["sound"] for x in items_) and cv.cards[1].entry["layers"] == 1 and cv.cards[0].entry["layers"] == 0,
                  f"badges: sound on each, 1 layer over the second ({[x.entry['layers'] for x in items_]})")
-        cv.cards[1].setSelected(True)
-        settle(0.4)
+        real_use = Engine.media_use
+
+        def slow_use(self, *args, **kw):  # a busy engine: the other sequences' uses take a second
+            time.sleep(1.0)
+            return real_use(self, *args, **kw)
+        Engine.media_use = slow_use
+        try:
+            t0 = time.perf_counter()
+            cv.cards[1].setSelected(True)
+            until(lambda: cv.uses is not None, 3)
+            ms = (time.perf_counter() - t0) * 1000
+            looking = cv.uses is not None and cv.uses.looking and len(cv.uses.rows) == 1
+            c.expect(ms < 500 and looking, f"chosen while the other sequences' uses take a second: open at once ({ms:.0f} ms), this cut's row, a dim row looking for the rest")
+            until(lambda: cv.uses is not None and not cv.uses.looking, 5)
+        finally:
+            Engine.media_use = real_use
+        settle(0.2)
         rows = cv.uses.rows if cv.uses is not None else []
         c.expect(len(rows) == 2 and rows[0]["here"] and len(rows[0]["ranges"]) == len(items_) and rows[1]["name"] == "other cut",
                  f"its source opens: this cut's uses and another sequence's ({[(r['name'], len(r['ranges'])) for r in rows]})")

@@ -546,6 +546,7 @@ run flow python/flow_check.py --dir $S/flow
 run alpha_shell python/alpha_shell_check.py --dir $S/alpha
 run waveform python/waveform_check.py --dir $S/wave
 run shell_watchdog python/shell_watchdog_check.py --dir $S/watchdog
+run asked_aside python/asked_aside_check.py --dir $S/asked_aside
 run choosers python/choosers_check.py --dir $S/choosers
 run shell_requests python/shell_requests_check.py --dir $S/requests
 run ai_connector python/ai_connector_check.py --dir $S/connector

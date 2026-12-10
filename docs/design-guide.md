@@ -278,6 +278,14 @@ active application, and its notice is in every Space, over the shell full screen
 Its windows are put in front without the process being made active, and don't hide
 for its not being so.
 
+The notice is a fault to fix, not a way to show progress. What only fills in a panel (a
+band on the timeline, the render bar, rows under a card) is asked aside
+(`aside.Aside`: a thread and a connection of its own, the answer handed back to the
+shell's thread, only the newest asked for each thing), the panel drawn without it
+meanwhile; at most a dim line in the panel says it is coming ("Looking in the other
+sequences…"). Each wait of the shell's own thread is written to `waits.log` (`waits.py`)
+and Help ▸ Show the slowest waits ranks them: the worst there is the next to move aside.
+
 **Starting.** While it starts editbrain shows a splash, drawn by the same process: up
 before any window (`busy_notice.begin`, from `__main__`), in the middle of where the main
 window will be. It has the mark, the name and version, a line saying the stage ("Starting

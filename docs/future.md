@@ -24,6 +24,13 @@ Two lists. **Open now** is the one list of what is still to do: a finished item 
   - Asking for an ingest, and the other commands that need a library's parts, look at every library's folder on the engine's thread.
   - A feature reel's first opening on a machine holds the engine's thread for 2 to 4 seconds.
   - A clip's sound read for the first time from shared storage is slow: matching two long clips by their sound (Clip ▸ Multicam ▸ By waveform, Clip ▸ Sync ▸ By waveform) took up to a minute, a second or so once read. The sound is in the picture's file, between its frames, and is read as thousands of small pieces, each a trip to the storage. It is done in the background, so nothing waits on it; left: reading it in few large pieces, or from sound kept apart when the file is ingested.
+- [ ] The busy notice, where the shell still waits on the engine on its own thread. The band, the render bar and Flow's lengths and other uses are asked aside now (docs/design-guide.md, Busy); waits.log ranks the rest. The worst measured over a week of editing a feature on shared storage, each a second or more at its worst:
+  - The timeline read again at each edit (`kinds/timeline.py` `load`: GetTimeline, GetMarkers, GetView, the captions, the multicam grid): seconds at a time while the engine is busy, a reel's first opening among it. The big one, as the drag, trim and AI previews read on the shell's own connection too, which alone sees a preview: the reads asked aside together and the timeline drawn as it was until they come.
+  - A speed change's item times (`speed.py`, GetItemTimes): up to 16 seconds.
+  - A clip or sequence loaded from a bin (`kinds/bins.py` `load_row`, OpenSession): up to 7 seconds while the engine was busy.
+  - Asking for an ingest (PlanIngest, Ingest), which looks at every library's folder (the shared storage item above).
+  - Flow's read of the cut: its cards' names (GetObjects) and the cut itself.
+  - Smaller and at each edit: every open bin reads its view again (GetBinView, about 40 ms for a bin of 200 clips, so several open bins add up).
 - [ ] The Dialogue panel can't be made short. Its pages don't scroll, so the panel is never shorter than everything on its tallest page, and in the default layout that stops the timeline being dragged taller: a track below A2 (a voice-over's) is out of sight until the panel is docked elsewhere. To build: its pages in a scroll area.
 - [ ] Change the words… (a voice-over sentence's marker, right-click) opens its box belonging to no window, so it can come up on another screen or behind the main window.
 - [ ] Opening the Page beside the bins builds the layout again, and for a few frames panels are drawn over one another before they settle.
