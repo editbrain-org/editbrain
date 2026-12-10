@@ -600,6 +600,7 @@ run buttons python/buttons_check.py --dir $S/buttons
 run default_layout python/default_layout_check.py --dir $S/default_layout
 run shells python/shells_check.py --dir $S/shells
 run modern python/modern_check.py --dir $S/modern
+run workspace_face python/workspace_face_check.py --dir $S/workspace_face
 run flow_face python/flow_face_check.py --dir $S/flow_face
 run timeline_scenes python/timeline_scenes_check.py --dir $S/timeline_scenes
 run paper_face python/paper_face_check.py --dir $S/paper_face

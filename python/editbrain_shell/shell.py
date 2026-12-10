@@ -656,7 +656,8 @@ class PageBar(QtWidgets.QTabBar):
         p = QtGui.QPainter(self)
         th = self.window_.shell.theme
         p.fillRect(self.rect(), th.color("bar"))
-        p.fillRect(QtCore.QRect(0, self.height() - 2, self.width(), 2), th.color("edge"))
+        if not th.size("page_pill"):  # pages as buttons of their own stand on the bar with no line under them
+            p.fillRect(QtCore.QRect(0, self.height() - 2, self.width(), 2), th.color("edge"))
         p.end()
         super().paintEvent(e)
 

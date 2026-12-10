@@ -278,6 +278,7 @@ I.NOT_BUTTONS["shell.use_face"] = "takes a name; switched from the menu only"
 
 from . import modern  # noqa: E402,F401  (registers Modern)
 from . import flow  # noqa: E402,F401  (registers Flow)
+from . import workspace  # noqa: E402,F401  (registers Workspace)
 
 # Faces not shown yet: in the code and held by their checks, left out of the program
 # until they are ready (Paper: until the rest has been tested). EDITBRAIN_SHOW_FACES,

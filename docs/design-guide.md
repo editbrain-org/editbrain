@@ -70,9 +70,12 @@ Everything comes from the theme (`editbrain_shell/theme.py`); a panel reads it t
 | `row_h` | 24 | a row in a list or a section |
 | `radius_s` / `radius_m` / `radius_l` | 3 / 5 / 8 | fields and chips / buttons / cards and dialogs |
 | `clip_radius` | 0 | the ends of a clip in the timeline (0 square; more rounds them so each cut shows) |
+| `tab_corners` | 1 | a panel's tab's round corners: 1 its top right (a folder's tab), 2 both at its top |
+| `tab_outline` | 1 | a line round a panel's tab and under those not showing; 0 none, the tab joined to its panel by its fill |
+| `page_pill` | 0 | a page's tab: 0 a tab over the window's panels, 1 a button of its own, round at both ends |
 
 A face of the shell (docs/second-shells.md) may lay its own values over these and the
-colors below, on top of the theme chosen in Settings: Modern's are in
+colors below, on top of the theme chosen in Settings: Modern's and Workspace's are in
 `theme.FACE_LOOKS`. A panel reads the tokens as always and follows.
 
 **Fonts** — `theme.font(name)`: `ui` (Inter, shipped), `mono` (JetBrains Mono: timecode
