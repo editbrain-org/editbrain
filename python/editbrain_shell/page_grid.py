@@ -846,22 +846,22 @@ class Grid(P.PageColumn):
 
     def place_at(self, y):
         """Where viewport y is down the scene's lines, as ShowTakePlace takes it: a line's
-        number plus how far down that line (12.5: half way down line 12); between two
-        lines, the end of the one above; over the first, its top. None with no lines.
-        Notes in the margin sit beside other lines and are not counted."""
+        number plus how far down that line (12.5: half way down line 12). The space above
+        a line, down from the one before, counts as that line's, so a place goes on down
+        between the lines as well as over them; over the first, its top; under the last,
+        its end. None with no lines. Notes in the margin sit beside other lines and are
+        not counted."""
         dy = -self.verticalScrollBar().value()
-        above = first = None
+        above = last = None  # the bottom of the line before, and its number
         for ry, h, ln, line in self.line_rows():
             if line.get("kind") == "note":
                 continue
-            first = ln if first is None else first
-            top = ry + dy
-            if y < top:
-                break
-            if y < top + h:
-                return ln + (y - top) / h
-            above = ln
-        return float(above + 1) if above is not None else None if first is None else float(first)
+            top, bottom = ry + dy, ry + dy + h
+            if y < bottom:
+                start = top if above is None else min(above, top)
+                return ln + max(0.0, y - start) / max(1.0, bottom - start)
+            above, last = bottom, ln
+        return float(last + 1) if last is not None else None
 
     def row_at(self, y):
         dy = -self.verticalScrollBar().value()
