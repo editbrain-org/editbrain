@@ -195,6 +195,9 @@ make_config() {
       grep -E "^(working_space|measured_on|copy_mb_s|decode_us) " "${XDG_CONFIG_HOME:-$HOME/.config}/editbrain/engine.conf" 2>/dev/null
       echo "location test-media = $TEST_MEDIA"; } > "$EDITBRAIN_CONFIG/engine.conf"
   fi
+  # The test media's location as it is now (a settings folder made before it moved, or
+  # before it was named by its real path, still names the old one).
+  sed -i "s|^location test-media = .*|location test-media = $TEST_MEDIA|" "$EDITBRAIN_CONFIG/engine.conf"
   # Media locations the engine made for a check's own folders (media used where it lay)
   # go when the folder has, or when it is not in this run's folder: a run starts with
   # none left over from the last. (Each is gone through at every listing of the
