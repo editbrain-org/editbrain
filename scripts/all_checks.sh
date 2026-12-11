@@ -61,7 +61,10 @@ export EDITBRAIN_SHOW_FACES=paper
 # generation's services and ComfyUI): scripts/checks_setup.py has them, for this runner and
 # windows_checks.py alike. Each lane has generation addresses of its own (below).
 eval "$("$(pwd -P)/.venv/bin/python" scripts/checks_setup.py --sh)"
-TEST_MEDIA=${EDITBRAIN_TEST_MEDIA:-$HOME/editbrain-test}
+# The test media by its real path: the engine names a path it is given by the real one, so a
+# check that compares the library it asked for with the one the engine reports finds
+# nothing when ~/editbrain-test is a link to another drive.
+TEST_MEDIA=$(realpath -m "${EDITBRAIN_TEST_MEDIA:-$HOME/editbrain-test}")
 # On a Wayland desktop the checks' windows go on XWayland, like the shell's: the engine
 # draws its monitors by X11 window id. The desktop's own choice for Qt (Omarchy sets
 # "wayland;xcb" for every program) is set aside; a check that asks for "offscreen" itself

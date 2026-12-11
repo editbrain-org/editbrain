@@ -84,14 +84,14 @@ step "system packages"
 if command -v pacman >/dev/null; then
   PM=pacman
   PKGS=(base-devel clang pkgconf git curl ffmpeg alsa-lib dbus rtkit sqlite vulkan-icd-loader xcb-util-cursor
-        xorg-xset xorg-xwd xorg-xrandr cifs-utils uv ttf-dejavu ttf-liberation libsecret lilv)
+        xorg-xset xorg-xwd xorg-xrandr cifs-utils uv ttf-dejavu ttf-liberation libsecret lilv tk)
   have() { pacman -Q "$1" >/dev/null 2>&1; }
   install() { sudo pacman -S --needed --noconfirm "$@"; }
 elif command -v apt-get >/dev/null; then
   PM=apt
   PKGS=(build-essential clang pkg-config git curl ffmpeg libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libasound2-dev libdbus-1-dev
         rtkit sqlite3 libvulkan1 libxcb-cursor0 x11-xserver-utils x11-apps cifs-utils python3-venv fonts-dejavu-core libsecret-tools
-        liblilv-dev libclang-dev)
+        liblilv-dev libclang-dev python3-tk)
   have() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q "ok installed"; }
   install() { sudo apt-get update && sudo apt-get install -y "$@"; }
 else
