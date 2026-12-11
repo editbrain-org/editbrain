@@ -97,7 +97,7 @@ A run refuses to start while a source file is unknown to git (`git add` it first
 
 ### Lanes
 
-The checks that measure timing, or need a window truly on the screen, run one after another with the machine to themselves. The rest, named in `scripts/parallel_checks.txt`, then run side by side in six lanes, each on an engine and settings of its own with its windows off screen. A check joins that list only after passing in lanes at a heavier load than the suite uses, and never if it measures playback pacing. `LANES_ALL=1` tries every check in a lane, to find which can go there. `scripts/check_times.txt` holds each check's last time, to share the lanes out evenly.
+The checks that measure timing, or need a window truly on the screen, run one after another with the machine to themselves. The rest, named in `scripts/parallel_checks.txt`, then run side by side in six lanes, each on an engine and settings of its own with its windows off screen. A check joins that list only after passing in lanes at a heavier load than the suite uses, and never if it measures playback pacing. One that fails in a lane on any machine comes off it: flow and tracking each load a model onto the GPU, and two at once do not fit an 11 GB card; ingest_again's worker, at the lowest priority, is too slow to stop on an 8-thread machine with the other lanes running. `LANES_ALL=1` tries every check in a lane, to find which can go there. `scripts/check_times.txt` holds each check's last time, to share the lanes out evenly.
 
 ## Reading a run
 

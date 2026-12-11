@@ -36,7 +36,6 @@ eq
 faces
 fast_track
 file_names
-flow
 gain
 gang
 gather
@@ -45,7 +44,6 @@ gen_interface
 hand_moved
 help
 hyprland_place
-ingest_again
 ingest_bin
 interchange
 interface_packages
@@ -97,7 +95,6 @@ sync
 three_point
 timecode
 titler_monitor
-tracking
 transcribe
 trim_sets
 ui_scale
