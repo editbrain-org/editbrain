@@ -665,7 +665,7 @@ class PictureMouse(QtCore.QObject):
                 return True
             ed = getattr(self.owner.ctx._shell, "title_edit", None)
             if (ed is None or ed.role != self.owner.role) and self.owner.role == "source":
-                return self.drag(obj, e)
+                return self.wave(obj, e) or self.drag(obj, e)
             if ed is not None and ed.role == self.owner.role:
                 try:
                     return ed.mouse(obj, e)
@@ -710,6 +710,54 @@ class PictureMouse(QtCore.QObject):
 
 
     pressed = None
+
+    def wave(self, obj, e):
+        """The source's waveform pressed: dragged, it slides under the playhead at its
+        middle as tape does under a head (left: on through the clip), heard as it goes; a
+        click alone brings that moment to the playhead. True when the waveform took it."""
+        from editbrain_shell import waves as WV
+        Ty, left = QtCore.QEvent.Type, QtCore.Qt.MouseButton.LeftButton
+        o, t, g = self.owner, e.type(), getattr(self, "wave_grab", None)
+        if t == Ty.MouseButtonPress and e.button() == left:
+            self.wave_grab = None
+            st = o.state_()
+            if not st.end or st.sequence:
+                return False
+            try:
+                m = next(m for m in o.ctx.engine.status().monitors if m.monitor == 2)
+            except Exception:  # noqa: BLE001  (no engine: the picture's own press)
+                return False
+            w = {"on": False, "seconds": 8.0, "height": 0.3, **(json.loads(m.waveform_json) if m.waveform_json else {})}
+            r = WV.band((obj.width(), obj.height()), (m.canvas_width, m.canvas_height), w["height"]) if w["on"] else None
+            if r is None or not QtCore.QRectF(*r).contains(e.position()):
+                return False
+            obj.setFocus()
+            if B.STATES.active != "source":  # the press is on its picture: its playhead is what moves
+                self.wave_go(o.ctx.engine.set_monitor, "source")
+            self.wave_grab = {"x": e.position().x(), "frame": st.frame, "middle": r[0] + r[2] / 2, "width": r[2], "seconds": w["seconds"], "moved": False, "at": st.frame}
+            return True
+        if g is None:
+            return False
+        st = o.state_()
+        if t == Ty.MouseMove and e.buttons() & left:
+            dx = e.position().x() - g["x"]
+            if g["moved"] or abs(dx) >= QtWidgets.QApplication.startDragDistance():
+                g["moved"] = True
+                frame = WV.frame_at(g["frame"], -dx, g["width"], g["seconds"], st.rate, st.end)
+                if frame != g["at"]:
+                    g["at"] = frame
+                    self.wave_go(o.ctx.engine.scrub_to, frame)
+        elif t == Ty.MouseButtonRelease:
+            self.wave_grab = None
+            if not g["moved"]:
+                self.wave_go(o.ctx.engine.seek_frame, WV.frame_at(g["frame"], g["x"] - g["middle"], g["width"], g["seconds"], st.rate, st.end))
+        return True
+
+    def wave_go(self, go, frame):
+        try:
+            go(frame)
+        except Exception as ex:  # noqa: BLE001  (refused: said)
+            self.owner.ctx.say(str(ex))
 
     def drag(self, obj, e):
         """The source's picture pressed and moved far enough: a drag of its clip."""

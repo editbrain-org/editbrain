@@ -10,6 +10,9 @@
   with edits that have no out set to run to the source's end.
 - In the shell, that case through B (overwrite): the source's last frame in is the
   frame before its out, landing on the record in to out.
+- The source monitor's waveform, when shown, takes a press on it: dragged it slides under
+  the playhead (left goes on), a click brings that moment to the playhead; hidden, the
+  picture there drags the clip.
 - Dragging the source monitor's picture starts a drag of its clip. Over the timeline's
   V2 at 800 the engine's drag shows its marked piece as a ghost as long as it is, by
   overwrite (the default; V1 unchanged), by insert with Ctrl (V1 makes room); dragged
@@ -316,6 +319,46 @@ def main():
             QtWidgets.QApplication.sendEvent(pic, QtGui.QMouseEvent(kind, pos, QtCore.QPointF(pic.mapToGlobal(pos.toPoint())), B.LeftButton, B.LeftButton, Mo.NoModifier))
         settle(0.1)
         c.expect(started == [clip], f"dragging the source's picture drags its clip ({started})")
+
+        print("== the source's waveform, dragged and clicked")
+        from editbrain_shell import waves as WV
+        e.set_monitor("source")
+        e.set_monitor_waveform("source", on=True, seconds=4, height=0.3)
+        e.seek_frame(200)
+        settle(0.3)
+        st = sh.monitor_states["source"]
+        m = next(m for m in e.status().monitors if m.monitor == 2)
+        left, top, wide, high = WV.band((pic.width(), pic.height()), (m.canvas_width, m.canvas_height), 0.3)
+        y, mid = top + high / 2, left + wide / 2
+
+        def wave_mouse(kind, x, held=B.LeftButton):
+            pos = QtCore.QPointF(x, y)
+            QtWidgets.QApplication.sendEvent(pic, QtGui.QMouseEvent(kind, pos, QtCore.QPointF(pic.mapToGlobal(pos.toPoint())), B.LeftButton, held, Mo.NoModifier))
+
+        fps = st.rate[0] / st.rate[1]
+        wave_mouse(Ty.MouseButtonPress, mid)
+        wave_mouse(Ty.MouseMove, mid - wide / 4)
+        settle(0.3)
+        want = 200 + round(0.25 * 4 * fps)
+        c.expect(st.frame == want and started == [clip], f"dragged a quarter of its width left, it goes a quarter of its 4 s on, and the clip is not dragged ({st.frame}, want {want}; {started})")
+        wave_mouse(Ty.MouseMove, mid + wide / 8)
+        settle(0.3)
+        want = 200 - round(0.125 * 4 * fps)
+        c.expect(st.frame == want, f"dragged right past where it was pressed, it goes back ({st.frame}, want {want})")
+        wave_mouse(Ty.MouseButtonRelease, mid + wide / 8, held=B.NoButton)
+        at = st.frame
+        wave_mouse(Ty.MouseButtonPress, mid + wide / 4)
+        wave_mouse(Ty.MouseButtonRelease, mid + wide / 4, held=B.NoButton)
+        settle(0.3)
+        want = at + round(0.25 * 4 * fps)
+        c.expect(st.frame == want, f"a click a quarter right of the playhead brings that moment to it ({st.frame}, want {want})")
+        e.set_monitor_waveform("source", on=False)
+        at = st.frame
+        wave_mouse(Ty.MouseButtonPress, mid)
+        wave_mouse(Ty.MouseMove, mid - 60)
+        wave_mouse(Ty.MouseButtonRelease, mid - 60, held=B.NoButton)
+        settle(0.2)
+        c.expect(st.frame == at and started == [clip, clip], f"with the waveform hidden the same drag drags the clip ({st.frame}, {started})")
         e.set_marks(clip, mark_in=300 * F, mark_out=324 * F)
         v2 = e.add_track(seq, "video", "V2")
         settle(0.5)
