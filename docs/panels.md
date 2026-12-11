@@ -265,7 +265,7 @@ Double-click a clip (or Enter) to play it in the source monitor, a sequence in t
 
 ## The timeline
 
-The timeline shows the record monitor's sequence: picture tracks above, the highest first, then sound tracks from A1; each item named for its clip; a timecode ruler with the record in and out as [ and ] flags (hover one for its timecode), a fine line from each down through every track and the marked stretch tinted across them (an in or an out alone shown alone); the playhead through every track. Click or drag in the ruler to move the playhead.
+The timeline shows the record monitor's sequence: picture tracks above, the highest first, then sound tracks from A1; each item named for its clip; a timecode ruler with the record in and out each as a fine upright with a small arrow pointing into the marked stretch (hover one for its timecode; each has its own color in Settings ▸ Interface colors), a fine line from each down through every track and the marked stretch tinted across them (an in or an out alone shown alone); the playhead through every track. Click or drag in the ruler to move the playhead.
 
 Its settings are preferences and view values, so a script sets them as the timeline does:
 

@@ -1278,9 +1278,11 @@ class Canvas(KD.DrawerCanvas, SD.StrokeDrawerCanvas, QtWidgets.QWidget):
         xi, xo, a, b = m
         if b > a:
             p.fillRect(QtCore.QRectF(a, RULER_H, b - a, h - RULER_H), t.color("marks", MK.TINT_ALPHA))
-        for x in (xi, xo):
+        for side, x in (("in", xi), ("out", xo)):
             if x is not None and HEADER_W <= x <= w:
-                p.fillRect(QtCore.QRectF(round(x), RULER_H, 1, h - RULER_H), t.color("marks", MK.LINE_ALPHA))
+                line = MK.colour(t, side)
+                line.setAlpha(MK.LINE_ALPHA)
+                p.fillRect(QtCore.QRectF(round(x), RULER_H, 1, h - RULER_H), line)
 
     def paint_ruler(self, p, t, w):
         o = self.owner
@@ -1315,11 +1317,11 @@ class Canvas(KD.DrawerCanvas, SD.StrokeDrawerCanvas, QtWidgets.QWidget):
             if labels:
                 p.drawText(QtCore.QPointF(x + 3, TIME_H - tick - 2), o.timecode(round(at / frame)))
         self.paint_render_bar(p, w)
-        if m is not None:  # over the ticks: the [ and ] flags, from below the playhead's head
+        if m is not None:  # over the ticks: the marks, from below the playhead's head
             top = max(min(8, TIME_H // 2), TIME_H - 18)
             for side, x in (("in", xi), ("out", xo)):
                 if x is not None and HEADER_W <= x <= w:
-                    MK.flag(p, round(x) + (1 if side == "out" else 0), top, TIME_H - top, side, t.color("marks"))
+                    MK.flag(p, round(x) + (1 if side == "out" else 0), top, TIME_H - top, side, MK.colour(t, side))
                     self.mark_flags.append((side, MK.flag_rect(round(x), top, TIME_H - top, side)))
         hl = self.hair()
         p.fillRect(QtCore.QRectF(0, TIME_H - hl, w, hl), t.color("edge"))

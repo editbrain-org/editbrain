@@ -36,7 +36,7 @@ OUTLINE = 4  # pixels round a monitor for its outline: 2 of ring, 2 of line
 
 class PositionBar(QtWidgets.QWidget):
     """The monitor's whole length: the marked stretch shaded between its in and out
-    brackets, its markers (sequence markers as flags along the top, clip markers as dots
+    marks, its markers (sequence markers as flags along the top, clip markers as dots
     along the bottom) and the playhead. Click or drag to move the playhead there."""
 
     def __init__(self, owner):
@@ -64,9 +64,9 @@ class PositionBar(QtWidgets.QWidget):
             a = self.x_of(i if i is not None else 0, st)
             b = self.x_of(o if o is not None else st.end, st)
             p.fillRect(QtCore.QRectF(a, 3, max(b - a, 1), h - 6), t.color("marks", MK.RULER_ALPHA))
-            for side, x, there in (("in", a, i), ("out", b, o)):  # the [ and ] flags, as on the timeline's ruler
+            for side, x, there in (("in", a, i), ("out", b, o)):  # the marks, as on the timeline's ruler
                 if there is not None:
-                    MK.flag(p, x, 1, h - 2, side, t.color("marks"))
+                    MK.flag(p, x, 1, h - 2, side, MK.colour(t, side))
                     self.flags.append((side, MK.flag_rect(x, 1, h - 2, side)))
         self.marker_hits = []
         f = st.frame_flicks()

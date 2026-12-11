@@ -129,7 +129,7 @@ Each trim or slide from the keys is its own undo step. The first trim from the k
 | Double-click a marker | Edit its name, color and note |
 | Right-click a marker | Edit it, its color, go to it, remove it (a clip marker from its clip, every use). On the Boss or the Worker: the pair's color (both ends), or break the pair |
 | Right-click the Markers lane | Add a sequence marker there; next and previous marker |
-| Hover a mark's [ or ] flag (the ruler, a monitor's bar) | Its timecode (the out as the last frame in) |
+| Hover a mark's arrow (the ruler, a monitor's bar) | Its timecode (the out as the last frame in) |
 | Click Org, Auto, Prx, 1/2, 1/4 or 1/8 (right of the record monitor's timecode) | Play from that: originals, Auto, proxies where made, or that size always; lit while in use (also Play ▸ Proxies) |
 | Click a track's header | Its selector on or off: its box (V1, A3) filled while on, as the source tracks' are |
 | Click a header's M | Mute the track, or unmute it: neither seen nor heard in playback and renders, dimmed in the timeline; kept with the sequence, not an undo step |
