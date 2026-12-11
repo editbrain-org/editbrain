@@ -1900,7 +1900,7 @@ fn libraries_info(projects: Option<&serde_json::Value>) -> serde_json::Value {
     let rows: Vec<serde_json::Value> = all
         .into_iter()
         .map(|(id, dir, g)| {
-            let location = locations.iter().find(|(_, at)| platform::paths::starts_with(&dir, at)).map(|(n, _)| n.clone());
+            let location = crate::read_speed::location_of(&locations, &dir).map(str::to_string);
             let project = g.as_ref().and_then(|g| {
                 let pid = g.info.get("project_id")?;
                 Some(serde_json::json!({"id": pid, "name": g.info.get("project_name").cloned().unwrap_or_default()}))
@@ -12117,7 +12117,7 @@ fn outside_json(library: &str) -> Result<String> {
     let places: Vec<serde_json::Value> = by
         .iter()
         .map(|(folder, files)| {
-            let location = locations.iter().find(|(_, at)| folder.starts_with(at)).map(|(n, _)| n.clone());
+            let location = crate::read_speed::location_of(&locations, folder).map(str::to_string);
             serde_json::json!({"folder": folder.display().to_string(), "files": files.len(), "location": location})
         })
         .collect();

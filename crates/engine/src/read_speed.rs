@@ -135,3 +135,18 @@ pub fn a_file_in(dir: &Path) -> Option<PathBuf> {
 pub fn location_of<'a>(at: &'a BTreeMap<String, PathBuf>, path: &Path) -> Option<&'a str> {
     at.iter().filter(|(_, d)| platform::paths::starts_with(path, d)).max_by_key(|(_, d)| d.as_os_str().len()).map(|(n, _)| n.as_str())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_path_is_in_the_deepest_location_whatever_the_names() {
+        // A whole drive's location and one inside it: the inner one holds what is in it,
+        // though the drive's name sorts first.
+        let at = BTreeMap::from([("4TB".to_string(), PathBuf::from("/media/d")), ("test-media".to_string(), PathBuf::from("/media/d/test"))]);
+        assert_eq!(location_of(&at, Path::new("/media/d/test/m7h/lib")), Some("test-media"));
+        assert_eq!(location_of(&at, Path::new("/media/d/other")), Some("4TB"));
+        assert_eq!(location_of(&at, Path::new("/elsewhere")), None);
+    }
+}
