@@ -103,7 +103,9 @@ pub fn read_speed(path: &Path) -> Result<f64> {
     Ok(len as f64 / 1e6 / secs)
 }
 
-/// The biggest file among the first few hundred under `dir`, to measure it by.
+/// The biggest file among the first few hundred under `dir`, to measure it by. Past those it
+/// goes on until one is big enough (the order a folder is read in differs from drive to
+/// drive, so the first few hundred can all be small), and gives up after some thousands.
 pub fn a_file_in(dir: &Path) -> Option<PathBuf> {
     let mut best: Option<(u64, PathBuf)> = None;
     let mut seen = 0;
@@ -121,7 +123,7 @@ pub fn a_file_in(dir: &Path) -> Option<PathBuf> {
                     best = Some((n, e.path()));
                 }
             }
-            if seen > 400 {
+            if (seen > 400 && best.is_some()) || seen > 20_000 {
                 return best.map(|b| b.1);
             }
         }

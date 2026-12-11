@@ -198,6 +198,12 @@ if [ -x "$AVID/venv/bin/python" ] && "$AVID/venv/bin/python" -c "import avb, aaf
 elif [ -n "$CHECK" ]; then need "the Avid converter's venv: scripts/avid_setup.sh"
 else scripts/avid_setup.sh >/dev/null && did "Avid converter venv ($AVID)" || need "the Avid converter's venv: scripts/avid_setup.sh"
 fi
+# The face worker's venv, which tracking and stabilizing use too (their checks need it).
+FACES=$(data_home)/editbrain/faces
+if [ -x "$FACES/venv/bin/python" ] && "$FACES/venv/bin/python" -c "import cv2" 2>/dev/null; then ok "face and tracking tools ($FACES)"
+elif [ -n "$CHECK" ]; then need "the face and tracking tools: scripts/faces_setup.sh"
+else scripts/faces_setup.sh >/dev/null 2>&1 && did "face and tracking tools ($FACES)" || need "the face and tracking tools: scripts/faces_setup.sh"
+fi
 if [ -f "$TEST_MEDIA/m5/lib/catalog.db" ]; then ok "test media ($TEST_MEDIA, $(du -sh "$TEST_MEDIA" 2>/dev/null | cut -f1))"
 elif [ -n "$MEDIA" ] && [ -z "$CHECK" ]; then scripts/test_media.sh "$TEST_MEDIA" && did "test media" || need "test media: scripts/test_media.sh $TEST_MEDIA"
 else need "test media (only for the checks): scripts/recover.sh --media, or scripts/test_media.sh $TEST_MEDIA"
