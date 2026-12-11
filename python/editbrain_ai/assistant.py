@@ -1,4 +1,4 @@
-"""The Assistant: a conversation with Claude inside editbrain, over the connector's tools.
+"""The Assistant: a conversation with an AI model inside editbrain, over the connector's tools.
 
 The Assistant panel (editbrain_shell/kinds/assistant.py) holds one Conversation. It
 sends the user's words to Claude with the same tools the MCP connector gives Claude Code
@@ -7,10 +7,14 @@ streams the reply back, runs the tools Claude asks for and loops until Claude is
 Its edits go through the connector's `edit`, a preview the user keeps or drops; a choice
 that costs money comes back to the panel as buttons (offer_choice, below).
 
-The key
-is the user's own Claude API key, kept in the system keyring (Secret Service: GNOME
-Keyring or KWallet), never in a file or editbrain's settings; without one, the SDK's own
-credentials are tried (ANTHROPIC_API_KEY, an `ant auth login` profile).
+The model is Claude's unless another is chosen (services.py: OpenAI's, Gemini's and
+Grok's too; the machine's preference "assistant.model", which the panel sets and a
+script sets the same way). Each service is used with the user's own key for it, kept in
+the system keyring (Secret Service: GNOME Keyring or KWallet), never in a file or
+editbrain's settings; without one, the service's own environment variable is tried
+(for Claude the SDK's credentials: ANTHROPIC_API_KEY, an `ant auth login` profile).
+The other services are spoken to by wires.py, which gives their replies back in the
+shapes Claude's come in, so the loop below is the same for all.
 
 The API, as the claude-api reference has it for anthropic 2.x: messages streamed with
 client.beta.messages.stream; adaptive thinking (Claude Opus 5.5 can't turn it off; effort
@@ -27,28 +31,17 @@ import json
 import sys
 import threading
 
-SERVICE, KEY_NAME = "editbrain", "anthropic_api_key"
-# The same entry kept or taken away by the system's own tool, for anyone who would rather
-# not type the key into editbrain: secret-tool asks for the
-# secret at its prompt, so the key never lands in the shell's history. secret-tool comes
-# with libsecret (Arch: libsecret; Mint and Debian: libsecret-tools).
-STORE_COMMAND = f"secret-tool store --label='editbrain: Claude API key' service {SERVICE} username {KEY_NAME}"
-CLEAR_COMMAND = f"secret-tool clear service {SERVICE} username {KEY_NAME}"
-# macOS: the login keychain through the system's `security` (editbrain/mac_keychain.py),
-# which asks for the key at its prompt the same way.
-MAC = sys.platform == "darwin"
-KEY_LABEL = "editbrain: Claude API key"
-if MAC:
-    from editbrain import mac_keychain
-    STORE_COMMAND = mac_keychain.store_command(SERVICE, KEY_NAME, KEY_LABEL)
-    CLEAR_COMMAND = mac_keychain.clear_command(SERVICE, KEY_NAME)
+from editbrain_ai import services as S
+from editbrain_ai import wires as W
 
-# The models offered, the first the default (the claude-api reference: Claude Opus 5.5).
-MODELS = [
-    ("claude-opus-5-5", "Claude Opus 5.5"),
-    ("claude-sonnet-5-5", "Claude Sonnet 5.5"),
-    ("claude-haiku-5-5", "Claude Haiku 5.5"),
-]
+# Claude's key, as the keyring has it, and the system's own commands that keep it or take
+# it away (services.py has every service's).
+SERVICE, KEY_NAME = S.KEYRING, S.SERVICES["claude"]["key_name"]
+STORE_COMMAND, CLEAR_COMMAND = S.store_command("claude"), S.clear_command("claude")
+KEY_LABEL = S.label("claude")
+
+# Claude's models, the first the default (the claude-api reference: Claude Opus 5.5).
+MODELS = S.SERVICES["claude"]["models"]
 # Server-side refusal fallbacks, "default" form: Opus 5.5 and Sonnet 5.5 take it on the
 # Claude API; Haiku has none.
 FALLBACKS = {"claude-opus-5-5", "claude-sonnet-5-5"}
@@ -90,29 +83,40 @@ OFFER_CHOICE = {
 }
 
 
-def api_key():
-    """The user's key from the keyring, or None (then the SDK's own credentials)."""
-    if MAC:
-        return mac_keychain.get(SERVICE, KEY_NAME)
+def api_key(service="claude"):
+    """The user's key for a service from the keyring, or None (then the service's own
+    credentials: its environment variable, and for Claude the SDK's)."""
+    return S.api_key(service)
+
+
+def set_api_key(key, service="claude"):
+    """Keep a service's key in the keyring; an empty one forgets it. Raises if there is no keyring."""
+    return S.set_api_key(key, service)
+
+
+def saved_model(engine):
+    """The model the machine's preference names (services.MODEL_PREFERENCE), the first
+    Claude model when it names none or one no service has."""
     try:
-        import keyring
-        return keyring.get_password(SERVICE, KEY_NAME)
-    except Exception:  # noqa: BLE001  (no keyring on this machine: none kept)
-        return None
+        model = engine.preferences(S.MODEL_PREFERENCE).get(S.MODEL_PREFERENCE)
+        S.service_of(model)
+        return model
+    except Exception:  # noqa: BLE001  (unset, or an engine that can't be asked)
+        return S.DEFAULT_MODEL
 
 
-def set_api_key(key):
-    """Keep the key in the keyring; an empty one forgets it. Raises if there is no keyring."""
-    if MAC:
-        return mac_keychain.put(SERVICE, KEY_NAME, key, KEY_LABEL) if key else mac_keychain.forget(SERVICE, KEY_NAME)
-    import keyring
-    if key:
-        keyring.set_password(SERVICE, KEY_NAME, key.strip())
-    else:
-        try:
-            keyring.delete_password(SERVICE, KEY_NAME)
-        except keyring.errors.PasswordDeleteError:
-            pass
+def for_claude(messages):
+    """The conversation as Claude takes it: without what another service's reply kept
+    for itself (a tool call's "extra", a block of a kind of its own)."""
+    kinds = {"text", "image", "tool_use", "tool_result", "thinking", "redacted_thinking"}
+    out = []
+    for m in messages:
+        c = m["content"]
+        if not isinstance(c, str):
+            c = [{k: v for k, v in b.items() if k != "extra"} if isinstance(b, dict) and "extra" in b else b
+                 for b in c if not isinstance(b, dict) or b.get("type") in kinds]
+        out.append({"role": m["role"], "content": c})
+    return out
 
 
 def client():
@@ -144,13 +148,17 @@ class Conversation:
     taking the option picked, or None to decline), "done" (stop), "error" (message);
     `describe(name, input)`, if given, says before a tool runs what it will change
     ({"lines": [text], "targets": [object ids]}), told with its "tool" step.
-    `make_client` gives the Anthropic client (a check gives one of its own)."""
+    `make_client` gives the Anthropic client (a check gives one of its own); `bases`
+    gives another address for a service ({"gemini": "http://127.0.0.1:9000/v1"}: a
+    check's stand-in, a company's own gateway)."""
 
-    def __init__(self, server, events, model=MODELS[0][0], effort="medium", make_client=client, system_extra="", describe=None):
+    def __init__(self, server, events, model=MODELS[0][0], effort="medium", make_client=client, system_extra="", describe=None, bases=None):
         self.server, self.events = server, events
         self.describe = describe  # (tool name, input) -> {"lines", "targets"}: read before the tool runs
         self.model, self.effort = model, effort
         self.make_client = make_client
+        self.bases = dict(bases or {})
+        self.others = False  # a reply from a service other than Claude is in the conversation
         self.messages = []
         self.notes = []  # what happened since the last turn (a preview kept), told with the next words
         self.stopping = threading.Event()
@@ -212,7 +220,7 @@ class Conversation:
 
     def params(self):
         p = {"model": self.model, "max_tokens": MAX_TOKENS, "system": self.system, "tools": self.tools,
-             "messages": self.messages, "thinking": {"type": "adaptive"}, "output_config": {"effort": self.effort},
+             "messages": for_claude(self.messages) if self.others else self.messages, "thinking": {"type": "adaptive"}, "output_config": {"effort": self.effort},
              "cache_control": {"type": "ephemeral"}}
         if self.model in FALLBACKS:
             p.update(betas=[FALLBACK_BETA], fallbacks="default")
@@ -220,6 +228,9 @@ class Conversation:
 
     def call(self, params):
         """One model call, streamed: the reply's text told as it comes; the final message."""
+        service = S.service_of(self.model)
+        if service != "claude":
+            return self.call_other(service)
         if self._client is None:
             self._client = self.make_client()
         with self._client.beta.messages.stream(**params) as stream:
@@ -229,12 +240,29 @@ class Conversation:
                 self.events("text", text=text)
             return stream.get_final_message()
 
+    def call_other(self, service):
+        """One call of a service other than Claude, by its wire."""
+        d = S.SERVICES[service]
+        key = S.api_key(service) or S.env_key(service)
+        if not key:
+            raise W.WireError("no key", "")
+        wire = {"chat": W.chat, "responses": W.responses}[d["wire"]]
+        self.others = True
+        return wire(self.bases.get(service) or d["base"], key, S.model_id(self.model), self.system[0]["text"],
+                    self.tools, self.messages, lambda t: self.events("text", text=t), self.stopping.is_set, service=service)
+
     def send(self, text):
         """The user's words, and everything Claude does about them, to the end of its
         answer. Blocking: the panel runs it in a thread of its own."""
         import anthropic
         from editbrain import ai_policy as AIP
-        why = AIP.why_not(None, "service", "The Assistant (it talks to Claude, a service)")
+        try:
+            who = S.SERVICES[S.service_of(self.model)]["name"]
+        except ValueError as e:
+            self.events("error", message=str(e))
+            self.events("done", stop="refused")
+            return
+        why = AIP.why_not(None, "service", f"The Assistant (it talks to {who}, a service)")
         if why:
             self.events("error", message=why)
             self.events("done", stop="refused")
@@ -254,9 +282,20 @@ class Conversation:
                 except ValueError as e:  # a tool input streamed as JSON the SDK couldn't read
                     bad_json += 1
                     if bad_json > 2:
-                        self.events("error", message=f"Claude's tool input could not be read three times: {e}")
+                        self.events("error", message=f"{who}'s tool input could not be read three times: {e}")
                         return
                     continue
+                except W.WireError as e:
+                    if e.kind in ("key", "no key") and isinstance(self.messages[-1]["content"], str):  # as for Claude's, below
+                        self.messages.pop()
+                    self.events("error", key=e.kind in ("key", "no key"), message={
+                        "key": f"{who} didn't accept the API key ({e}): set it again (right-click ▸ Set API key…)",
+                        "no key": f"no {who} API key is kept on this machine yet",
+                        "busy": f"{who} is busy (rate limited): try again in a minute" + (f" ({e})" if str(e) else ""),
+                        "credit": f"{who} says the account has no credit left ({e})",
+                        "away": f"Couldn't reach {who}: is the machine online? ({e})",
+                    }.get(e.kind, f"{who} answered with an error ({e.status}): {e}"))
+                    return
                 except anthropic.AuthenticationError:
                     if isinstance(self.messages[-1]["content"], str):  # the words just said; never a tool's results
                         self.messages.pop()
@@ -278,8 +317,8 @@ class Conversation:
                 self.messages.append({"role": "assistant", "content": [as_dict(b) for b in msg.content]})
                 stop = msg.stop_reason
                 if stop == "refusal":
-                    why = getattr(getattr(msg, "stop_details", None), "explanation", None)
-                    self.events("error", message="Claude declined that" + (f": {why}" if why else "."))
+                    why = getattr(getattr(msg, "stop_details", None), "explanation", None) or getattr(msg, "why", None)
+                    self.events("error", message=f"{who} declined that" + (f": {why}" if why else "."))
                     return
                 uses = [b for b in msg.content if getattr(b, "type", None) == "tool_use"]
                 if stop == "max_tokens":

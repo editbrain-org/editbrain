@@ -6,7 +6,7 @@ Each project says which AI it allows, chosen once for the whole production. Ever
 | --- | --- |
 | **No AI** | Nothing made by a model: no generated shots, stills or voices, no dialogue synthesis, no Assistant, no connected AI tool |
 | **This machine only** | Models that run here: shots made by ComfyUI on this machine, voices and dialogue made here. Nothing is sent to a service: no footage, voice or words leave |
-| **This machine and services** | Everything above, and services with your keys (Higgsfield, fal.ai, ElevenLabs), the Assistant (Claude) and connected AI tools |
+| **This machine and services** | Everything above, and services with your keys (Higgsfield, fal.ai, ElevenLabs), the Assistant (Claude, OpenAI, Gemini or Grok, whichever you choose) and connected AI tools |
 
 Only synthetic generation and outside models count. Transcribing, finding speakers, lining up words and finding faces are tools: every level has them.
 

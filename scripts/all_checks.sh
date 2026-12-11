@@ -592,6 +592,7 @@ run hyprland_place python/hyprland_place_check.py --dir $S/hyprland_place
 run assistant python/assistant_check.py --dir $S/assistant
 run preview_changes python/preview_changes_check.py --dir $S/preview_changes
 run assistant_primer python/assistant_primer_check.py
+run assistant_services python/assistant_services_check.py
 run interface_packages python/interface_packages_check.py --dir $S/interface_packages
 run gen_interface python/gen_interface_check.py --dir $S/gen_interface
 run gen_services python/gen_services_check.py --dir $S/gen-services

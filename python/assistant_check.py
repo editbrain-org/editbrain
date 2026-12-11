@@ -391,6 +391,37 @@ def main():
         turn("Hello again", [text("Hello.")])
         c.expect(rows == 1 and p.convo is not None and len(fake.requests[-1]["messages"]) == 1,
                  f"New conversation clears the panel ({rows} rows) and starts afresh")
+
+        print("== the other services' models")
+        from editbrain_ai import services as SV
+        ids = [p.model.itemData(i) for i in range(p.model.count())]
+        c.expect(ids == [m for m, _, _ in SV.models()] and "your Gemini key" in p.model.itemText(ids.index("gemini-4-carbon")),
+                 f"the picker lists every service's models, each saying whose key it uses ({len(ids)})")
+        os.environ.pop("GEMINI_API_KEY", None)
+        p.model.setCurrentIndex(ids.index("gemini-4-carbon"))
+        settle(0.3)
+        card = p.key_card
+        c.expect(e.preferences("assistant.model").get("assistant.model") == "gemini-4-carbon" and p.convo.model == "gemini-4-carbon",
+                 "choosing one keeps it as the machine's preference, and the conversation goes on with it")
+        c.expect(card is not None and "Gemini API key" in card.heading.text() and "gemini_api_key" in card.command.text(),
+                 f"with no key kept for its service, it asks for that one ({card.heading.text()[:60] if card else None})")
+        if card is not None:
+            card.findChild(QtWidgets.QLineEdit).setText("gemini-check-" + "0" * 30)
+            card.buttons[0].click()
+            settle(0.2)
+        c.expect(AI.api_key("gemini") == "gemini-check-" + "0" * 30 and AI.api_key() == "sk-ant-terminal" and p.key_card is None,
+                 "its key is kept under its own name, Claude's untouched")
+        # Chosen by script, as SetPreference does it: the panel follows at the next words.
+        e.set_preference("assistant.model", "claude-sonnet-5-5")
+        turn("Still there?", [text("Yes.")])
+        c.expect(p.model.currentData() == "claude-sonnet-5-5" and fake.requests[-1]["model"] == "claude-sonnet-5-5",
+                 f"a model chosen by script is the one the next words go to ({p.model.currentData()}, {fake.requests[-1]['model']})")
+        try:
+            p.use_model("nobody:x")
+            c.expect(False, "a model no service has is refused")
+        except ValueError:
+            c.expect(e.preferences("assistant.model").get("assistant.model") == "claude-sonnet-5-5", "a model no service has is refused, the choice left as it was")
+        e.set_preference("assistant.model", remove=True)
     finally:
         if sh is not None:
             sh.quit()

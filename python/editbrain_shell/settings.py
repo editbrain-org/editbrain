@@ -32,6 +32,11 @@ AREAS = ["General", "Project", "Editing", "Timeline", "Media and ingest", "Playb
 SAMPLES_PER_MS = 48
 
 
+def _assistant_models():
+    from editbrain_ai import services as SV
+    return [(mid, name) for mid, name, _ in SV.models()]
+
+
 @dataclass
 class Setting:
     area: str
@@ -723,6 +728,10 @@ def _sett():
                 "does: PyTorch and the two models, about 3.5 GB, set up once.",
                 "buttons", buttons=(("Install…", lambda ctx: _segment_install(ctx)),), summary=lambda ctx: _segment_summary(ctx),
                 words="automatic mask segment sam sam2 install set up models pytorch"),
+        Setting("Editing", "Assistant model", "The model the Assistant talks to (AI ▸ Assistant): Claude's, OpenAI's, Gemini's or Grok's, "
+                "each used with your own API key for that service, which the panel asks for the first time.",
+                "choice", keys=("assistant.model",), default=_assistant_models()[0][0], choices=_assistant_models(),
+                words="ai assistant claude openai gpt gemini google grok xai model service key"),
         Setting("Editing", "Keep AI edits at once", "An AI connected to editbrain (docs/ai-connector.md) shows each change it makes as a preview, "
                 "with Keep and Drop across the timeline. On, its changes are kept at once instead, each still one undo step.",
                 "toggle", keys=("ai.keep_previews",), default=False, words="ai assistant connector claude preview keep drop ask"),

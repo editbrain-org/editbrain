@@ -1,17 +1,17 @@
 # The Assistant panel
 
-Claude inside editbrain: ask about the project, or tell it what to do (AI ▸ Assistant, or **Ctrl+Alt+A**). It docks down the right of the window the first time it opens.
+An AI model inside editbrain: ask about the project, or tell it what to do (AI ▸ Assistant, or **Ctrl+Alt+A**). It docks down the right of the window the first time it opens.
 
-- **The model:** Claude, with your own API key, billed to your Anthropic account. Claude Opus 5.5 unless you choose another.
+- **The model:** Claude Opus 5.5 unless you choose another: Claude's, OpenAI's, Gemini's or Grok's, each used with your own API key for that service and billed to your account there. The choice is this machine's, in the list at the top of the panel and in Settings ▸ Editing ▸ Assistant model.
 - **Helper or Debug:** Helper (the default) reads anything in the project and changes your work only through previews you keep or drop. Debug also reads the engine's and the shell's logs and playback statistics, for finding out why something went wrong; the status bar says it is connected and in which mode. Changing it starts a new conversation.
-- **The conversation:** what you asked, what Claude said, and small chips naming what it read and did on the way (read the timeline, a command, an edit).
+- **The conversation:** what you asked, what the model said, and small chips naming what it read and did on the way (read the timeline, a command, an edit).
 - **An edit arrives as a preview:** the record monitor plays the change and the timeline draws it, nothing kept yet. The card lists what it changes, in editing terms: a piece trimmed ("Thom CU (V1, A1): out 00:00:12:05 → 00:00:12:09"), added, taken out, cut or moved, and a rename as its old and new name. The card offers **Keep (one undo)**, **Drop**, and **Show each**, which puts the record monitor at each place the edit changes, in turn. The timeline's bar does the same: Enter keeps and Esc drops while it shows.
-- **A choice that costs money** comes as buttons, each with its cost (a paid service against this machine, say), and Neither. Claude never spends money unasked.
-- **Type in the box at the foot** and press Enter. While Claude is working the button says Stop; Esc in the panel stops it too.
+- **A choice that costs money** comes as buttons, each with its cost (a paid service against this machine, say), and Neither. It never spends money unasked.
+- **Type in the box at the foot** and press Enter. While it is working the button says Stop; Esc in the panel stops it too.
 
 ## Your API key
 
-The first time, the panel asks for your Claude API key (from the Anthropic Console). It is kept in this machine's keyring (GNOME Keyring or KWallet), never in a file or in editbrain's settings, so no backup or shared project carries it. Right-click the panel for **Set API key…** or **Forget API key**. Without one kept, an `ANTHROPIC_API_KEY` in the environment, or an `ant auth login`, is used.
+The first time you use a service's model, the panel asks for your API key for that service (Claude's from the Anthropic Console; OpenAI's, Gemini's and Grok's from their own consoles). Each service has its own key. It is kept in this machine's keyring (GNOME Keyring or KWallet), never in a file or in editbrain's settings, so no backup or shared project carries it. Right-click the panel for **Set API key…** or **Forget API key**. Without one kept, an `ANTHROPIC_API_KEY` in the environment, or an `ant auth login`, is used.
 
 **Or keep it yourself, without typing it into editbrain.** The card shows a terminal command with a **Copy** button. Run it, paste the key when it asks, then press **Check again** in the panel:
 
@@ -20,6 +20,8 @@ The first time, the panel asks for your Claude API key (from the Anthropic Conso
 It asks for the key at its own prompt, so the key is not saved in your shell's history. To take it away again:
 
     secret-tool clear service editbrain username anthropic_api_key
+
+The other services' keys are kept the same way under their own names, which the card shows: `openai_api_key`, `gemini_api_key` and `xai_api_key` in place of `anthropic_api_key`.
 
 `secret-tool` comes with libsecret: on Mint it is the `libsecret-tools` package, on Arch and Omarchy `libsecret`. Either way the key is in the same place, your login keyring, which you can also see in a keyring manager such as Seahorse (Passwords and Keys).
 

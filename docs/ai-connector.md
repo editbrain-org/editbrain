@@ -18,6 +18,25 @@ claude mcp add editbrain-debug -- ~/editbrain/scripts/editbrain-ai --debug --nam
 
 From an installed release ([releases.md](releases.md)) the command is the AppImage's own file with `ai` first (`~/Applications/editbrain.AppImage ai`), `editbrain ai` where the Debian package is installed, and on Windows the installed Python running the connector (`runtime\python.exe -m editbrain_ai` in the installed folder, with `PYTHONPATH` set to its `python` and `python\editbrain_api` folders).
 
+### Other AI tools
+
+The connector is not Claude's alone: any tool that takes MCP servers started as a command (stdio) connects the same way, and is given the same rules and tools. The command is `scripts/editbrain-ai` (or the release's, above); the name is yours to choose.
+
+OpenAI's Codex, in `~/.codex/config.toml`:
+
+```
+[mcp_servers.editbrain]
+command = "/home/you/editbrain/scripts/editbrain-ai"
+```
+
+Google's Gemini CLI, in `~/.gemini/settings.json`:
+
+```
+{ "mcpServers": { "editbrain": { "command": "/home/you/editbrain/scripts/editbrain-ai" } } }
+```
+
+Any other tool (one running Grok among them): where it lists its MCP servers, add one of the stdio kind with that command and no arguments (`--debug --name debugger` for debugging). Give the whole path; these files do not expand `~`.
+
 Any MCP client starts `scripts/editbrain-ai` the same way, talking over its standard input and output. It finds the running engine as every client does (`EDITBRAIN_SOCKET`, else the usual socket). While it is connected, editbrain's status bar says so: "AI: connector (helper)", in red when one is in debug mode. A connection whose program has gone is dropped from it within a few seconds.
 
 ## Its tools
@@ -73,4 +92,4 @@ Worked examples of the common chores, each run in the suite; and fitting the con
 
 ## The Assistant panel
 
-The same tools inside editbrain (AI ▸ Assistant, Ctrl+Alt+A): a conversation with Claude, on your own API key kept in the system keyring, its edits as previews kept or dropped from the panel's card, a choice that costs money offered as buttons. It runs the connector's MCP server in-process (`editbrain_ai/assistant.py`), so the panel and Claude Code always have the same tools. See `docs/help/panels/assistant.md`; `python/assistant_check.py` checks it with a scripted stand-in for Claude.
+The same tools inside editbrain (AI ▸ Assistant, Ctrl+Alt+A): a conversation with Claude, or with a model of OpenAI's, Gemini's or Grok's (the machine's preference `assistant.model`, a model's id: `SetPreference` sets it, as the panel and Settings do), on your own API key for that service kept in the system keyring, its edits as previews kept or dropped from the panel's card, a choice that costs money offered as buttons. It runs the connector's MCP server in-process (`editbrain_ai/assistant.py`), so the panel and Claude Code always have the same tools. The services and their models are listed in `editbrain_ai/services.py`; a model not listed there is named with its service before it (`openai:model-id`). Claude is spoken to through its SDK; the others over plain HTTPS (`editbrain_ai/wires.py`): OpenAI and Grok by the Responses API, with nothing kept by the service and each reply's items given back whole, Gemini by Chat Completions, a tool call's thought signature given back with it. Each reply is turned into the shapes Claude's come in, so one loop serves them all and a conversation can go on with another service's model. See `docs/help/panels/assistant.md`; `python/assistant_check.py` checks it with a scripted stand-in for Claude, `python/assistant_services_check.py` the other services with a stand-in server.
