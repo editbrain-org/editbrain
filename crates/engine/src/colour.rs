@@ -689,22 +689,28 @@ mod tests {
 
     /// Baked as a picture is opened, so quickly: a space's cube, an HDR sequence's view
     /// LUT and ACES's cube. Timed here alone, so the tests of what they give can run on
-    /// a slow machine (a check run skips a test named for being quick).
+    /// a slow machine.
     #[test]
     fn cubes_and_view_luts_bake_quickly() {
+        // The limits are for a machine of 16 threads or more, as the tests run on it: all
+        // at once, so with fewer threads this one shares them with more of the others, and
+        // gets as much longer, up to twice (800 ms for ACES's cube on 8 threads).
+        let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
+        let scale = (16.0 / threads as f64).clamp(1.0, 2.0);
+        let limit = |ms: f64| std::time::Duration::from_secs_f64(ms * scale / 1000.0);
         for s in [ColorSpace::SLog3SGamut3Cine, ColorSpace::Rec2100Hlg, ColorSpace::Rec2100Pq, ColorSpace::Rec2020, ColorSpace::LogC3Awg3] {
             let t0 = std::time::Instant::now();
             space_cube(s, WorkingSpace::Rec709, false);
-            assert!(t0.elapsed().as_millis() < 40, "{s:?} took {:?} to bake", t0.elapsed());
+            assert!(t0.elapsed() < limit(40.0), "{s:?} took {:?} to bake (at most {:?} on {threads} threads)", t0.elapsed(), limit(40.0));
         }
         for w in [WorkingSpace::Rec2100Pq, WorkingSpace::Rec2100Hlg] {
             let t0 = std::time::Instant::now();
             Cube::from_fn(VIEW_SIZE, (0.0, 1.0), shower(w));
-            assert!(t0.elapsed().as_millis() < 200, "{w:?}: the view LUT took {:?} to bake", t0.elapsed());
+            assert!(t0.elapsed() < limit(200.0), "{w:?}: the view LUT took {:?} to bake (at most {:?} on {threads} threads)", t0.elapsed(), limit(200.0));
         }
         let t0 = std::time::Instant::now();
         aces_cube(ColorSpace::Rec709, false);
-        assert!(t0.elapsed().as_millis() < 400, "ACES's cube took {:?} to bake", t0.elapsed());
+        assert!(t0.elapsed() < limit(400.0), "ACES's cube took {:?} to bake (at most {:?} on {threads} threads)", t0.elapsed(), limit(400.0));
     }
 
     /// A 1000 cd/m² white as an HDR sequence holds it.
