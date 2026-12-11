@@ -192,7 +192,7 @@ make_config() {
   if [ ! -f "$EDITBRAIN_CONFIG/engine.conf" ]; then
     # The machine's measured speeds from the user's settings, and the test media's location.
     { echo "# editbrain engine defaults (the checks')"
-      grep -E "^(working_space|measured_on|copy_mb_s|decode_us) " "${XDG_CONFIG_HOME:-$HOME/.config}/editbrain/engine.conf" 2>/dev/null
+      grep -E "^(working_space|measured_on|copy_mb_s|decode_busy_us) " "${XDG_CONFIG_HOME:-$HOME/.config}/editbrain/engine.conf" 2>/dev/null
       echo "location test-media = $TEST_MEDIA"; } > "$EDITBRAIN_CONFIG/engine.conf"
   fi
   # The test media's location as it is now (a settings folder made before it moved, or

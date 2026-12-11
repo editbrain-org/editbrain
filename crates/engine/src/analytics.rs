@@ -126,7 +126,7 @@ pub fn save(r: &Results) -> Result<()> {
     Ok(())
 }
 
-/// A kind's key, as the decode costs are kept (settings decode_us).
+/// A kind's key, as the decode costs are kept (settings decode_busy_us).
 pub fn kind_key(c: &Clip) -> String {
     let d = c.descriptor;
     match c.spec {

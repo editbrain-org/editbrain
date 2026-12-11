@@ -49,7 +49,7 @@ conf="$EDITBRAIN_CONFIG/engine.conf"
 if [ ! -f "$conf" ]; then
   # As all_checks.sh makes it: the machine's measured speeds from the user's settings.
   { echo "# editbrain engine defaults (the checks')"
-    grep -E "^(working_space|measured_on|copy_mb_s|decode_us) " "$(config_home)/editbrain/engine.conf" 2>/dev/null
+    grep -E "^(working_space|measured_on|copy_mb_s|decode_busy_us) " "$(config_home)/editbrain/engine.conf" 2>/dev/null
     echo "location test-media = $T"; } > "$conf"
 elif ! grep -q "^location test-media = " "$conf"; then
   echo "location test-media = $T" >> "$conf"

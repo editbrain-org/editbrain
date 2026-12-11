@@ -1003,11 +1003,12 @@ const TRANSCRIBE_TOOLS: &str = "transcribe.tools";
 /// line for Nynorsk and heard no words in it.
 const TRANSCRIBE_LANGUAGE: &str = "transcribe.language";
 
-/// The share of the decode threads' time proxy advice keeps playback within. Measured
-/// one frame on one thread, the UHD mix comes to 0.58 and plays at 1x with nothing to
-/// spare for scrubbing (M5): decode threads slow each other, so leave room. Eight HD
-/// layers on originals at 0.46, with 48 sound tracks, stalled on copies to the GPU now
-/// and then (M7 step 4); five at 0.32 play clean.
+/// The share of the decode threads' time proxy advice keeps playback within, a frame
+/// costed as a thread takes over it with every decode thread at work
+/// (`proxies::measure_decode`). The rest is room to catch up in: after a reversal out of
+/// fast shuttle or a cold jump nothing behind the playhead is decoded. Eight HD layers
+/// on originals at 0.48, on four cores, played at 1x and dropped frames for seconds
+/// after such a reversal; with two of them on proxies, at 0.35, none.
 const DECODE_BUDGET: f64 = 0.4;
 
 /// Auto's budget for copying frames to the GPU: the share of a frame interval one
@@ -11263,7 +11264,8 @@ impl Controller {
         if self.budget.unmeasured.get(&kind).is_some_and(|t| t.elapsed() < MEASURE_AGAIN) {
             return Ok(None);
         }
-        let us = match proxies::measure_decode(clip) {
+        let workers = self.session.as_ref().map_or_else(|| std::thread::available_parallelism().map_or(6, |n| n.get()).min(MAX_DECODE_WORKERS), |s| s.decode.workers);
+        let us = match proxies::measure_decode(clip, workers) {
             Ok(us) => us,
             Err(e) => {
                 if self.budget.unmeasured.insert(kind.clone(), Instant::now()).is_none() {
@@ -11458,7 +11460,7 @@ impl Controller {
                 Some(&us) => us,
                 None if clip.is_offline() => continue,
                 None => {
-                    let us = proxies::measure_decode(clip)?;
+                    let us = proxies::measure_decode(clip, workers)?;
                     self.settings.decode_us.insert(kind, us);
                     measured = true;
                     us

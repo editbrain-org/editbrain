@@ -3388,7 +3388,7 @@ message LayerAdvice {
   uint32 screen_height = 5;  // as screen_width
   uint32 fill_width = 6;  // its size filling the screen
   uint32 fill_height = 7;  // as fill_width
-  double decode_ms = 8;  // one thread, one frame of the original
+  double decode_ms = 8;  // a decode thread, one frame of the original, with every decode thread at work
   string make = 9;  // the kind to make, "" for none
   string plays = 10;  // the kind playback would use then, "" for the original
   string reason = 11;  // why, in words
