@@ -434,7 +434,7 @@ def main():
             c.expect(e.preferences("assistant.model").get("assistant.model") == "claude-sonnet-5-5", "a model no service has is refused, the choice left as it was")
         # The service's own list, asked with its key: the picker follows it.
         real = SV.list_models
-        SV.list_models = lambda service, base=None, key=None: [("gemini-4-carbon", "gemini-4-carbon"), ("gemini-5-neon", "gemini-5-neon")]
+        SV.list_models = lambda service, base=None, key=None: ([("gemini-4-carbon", "gemini-4-carbon"), ("gemini-5-neon", "gemini-5-neon")], False)
         try:
             p.use_model("gemini-4-carbon")
             asked = p.ask_models()
