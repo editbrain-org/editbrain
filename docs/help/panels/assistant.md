@@ -2,7 +2,7 @@
 
 An AI model inside editbrain: ask about the project, or tell it what to do (AI ▸ Assistant, or **Ctrl+Alt+A**). It docks down the right of the window the first time it opens.
 
-- **The model:** Claude Opus 5.5 unless you choose another: Claude's, OpenAI's, Gemini's or Grok's, each used with your own API key for that service and billed to your account there. The choice is this machine's, in the list at the top of the panel and in Settings ▸ Editing ▸ Assistant model.
+- **The service and the model:** two lists at the top of the panel. The service is Claude, OpenAI, Gemini, Grok or Local model; the model list beside it is the service's own, asked with your key as the panel opens, so a model a service brings out appears without a new editbrain (right-click ▸ **Refresh the model list** asks again). Each service is used with your own API key for it and billed to your account there. Claude Opus 5.5 unless you choose another; the choice is this machine's, and is in Settings ▸ Editing ▸ Assistant model too.
 - **Helper or Debug:** Helper (the default) reads anything in the project and changes your work only through previews you keep or drop. Debug also reads the engine's and the shell's logs and playback statistics, for finding out why something went wrong; the status bar says it is connected and in which mode. Changing it starts a new conversation.
 - **The conversation:** what you asked, what the model said, and small chips naming what it read and did on the way (read the timeline, a command, an edit).
 - **An edit arrives as a preview:** the record monitor plays the change and the timeline draws it, nothing kept yet. The card lists what it changes, in editing terms: a piece trimmed ("Thom CU (V1, A1): out 00:00:12:05 → 00:00:12:09"), added, taken out, cut or moved, and a rename as its old and new name. The card offers **Keep (one undo)**, **Drop**, and **Show each**, which puts the record monitor at each place the edit changes, in turn. The timeline's bar does the same: Enter keeps and Esc drops while it shows.
@@ -31,6 +31,22 @@ On a Mac the key is kept in your login keychain, and the commands are the system
     security delete-generic-password -s editbrain -a anthropic_api_key
 
 The first asks for the key at its prompt, twice, and shows nothing as you paste. You can see the entry in Keychain Access, under the name editbrain: Claude API key. If the entry was made by another program, macOS asks once whether `security` may read it; a locked keychain asks for your login password.
+
+## A model on your own machine
+
+Choose **Local model** as the service to use a model you run yourself, with no key and nothing sent to a service. It talks to any server that answers as OpenAI's Chat Completions does: Ollama, LM Studio, llama.cpp's server, vLLM. Start the server, and the model list shows what it has. It looks for Ollama on this machine unless Settings ▸ Editing ▸ **Local model server** gives another address, which can be another machine on your network (`192.168.1.9:1234`).
+
+The model must be one that can call tools, since that is how the Assistant reads and changes anything; a small model often calls them poorly. A local model shares the graphics card with playback, so a large one on the editing machine can slow both: a second machine is the easier home for it.
+
+## Services of your own
+
+A file adds a service editbrain doesn't list, or names models by hand, with no new build: `assistant-services.json` in editbrain's settings folder (`~/.config/editbrain`).
+
+    {"services": {
+       "mistral": {"name": "Mistral", "wire": "chat", "base": "https://api.mistral.ai/v1", "env": ["MISTRAL_API_KEY"]},
+       "openai":  {"models": ["gpt-7-preview"]}}}
+
+`wire` is `chat` (Chat Completions) or `responses` (the Responses API); `base` is the service's address. Its key is kept in the keyring as the others are (the panel asks), or read from the environment variable named. It is read when editbrain starts.
 
 ## What it can do
 

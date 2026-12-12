@@ -255,14 +255,23 @@ class Assistant(registry.Panel):
         row = QtWidgets.QHBoxLayout()
         from editbrain_ai import assistant as AI
         self.AI = AI
-        self.model = QtWidgets.QComboBox()
         from editbrain_ai import services as SV
         self.SV = SV
-        for mid, mname, service in SV.models():
-            self.model.addItem(f"{mname} · your {SV.SERVICES[service]['name']} key", mid)
+        # The service, then its models: what the service itself lists, asked as the
+        # panel opens and when its key is kept (services.refresh).
+        self.service_box = QtWidgets.QComboBox()
+        self.service_box.setToolTip("The service the Assistant talks to, each with your own API key")
+        for sid, d in SV.SERVICES.items():
+            self.service_box.addItem(d["name"], sid)
+        self.model = QtWidgets.QComboBox()
+        self.model.setToolTip("The model: the service's own list, asked with your key")
+        self.asking = set()
         self.show_model(AI.saved_model(self.ctx.engine))
+        self.service_box.currentIndexChanged.connect(self.service_changed)
         self.model.currentIndexChanged.connect(self.model_changed)
+        row.addWidget(self.service_box)
         row.addWidget(self.model, 1)
+        self.ask_models(quiet=True)  # as the panel opens: a service not reached is no news
         # Helper / Debug in the header (docs/design-guide.md).
         self.mode_seg = CT.Segmented(self.ctx, [("helper", "Helper"), ("debug", "Debug")], "debug" if self.ctx.args.get("mode") == "debug" else "helper",
                                      on_change=lambda _m: self.mode_changed(None))
@@ -318,22 +327,61 @@ class Assistant(registry.Panel):
     # Credentials.
 
     def service(self):
-        """The service the chosen model is of."""
-        return self.SV.service_of(self.model.currentData())
+        """The service chosen."""
+        return self.service_box.currentData()
 
     def has_key(self, service=None):
-        service = service or self.service()
-        return bool(self.AI.api_key(service) or self.SV.env_key(service))
+        return self.SV.has_key(service or self.service())
 
     def show_model(self, model):
-        """The picker on `model`: one a script chose that isn't listed is added to it."""
+        """The pickers on `model`: its service, that service's models, and `model` among
+        them (added, when the service's list doesn't have it: one named by hand)."""
+        service = self.SV.service_of(model)
+        boxes = (self.service_box, self.model)
+        was = [b.blockSignals(True) for b in boxes]
+        self.service_box.setCurrentIndex(self.service_box.findData(service))
+        self.model.clear()
+        for mid, name in self.SV.offered(service):
+            self.model.addItem(name, mid)
         i = self.model.findData(model)
         if i < 0:
-            self.model.addItem(f"{self.SV.model_name(model)} · your {self.SV.SERVICES[self.SV.service_of(model)]['name']} key", model)
+            self.model.addItem(self.SV.model_name(model), model)
             i = self.model.count() - 1
-        was = self.model.blockSignals(True)
         self.model.setCurrentIndex(i)
-        self.model.blockSignals(was)
+        for b, w in zip(boxes, was):
+            b.blockSignals(w)
+
+    def service_changed(self, _i):
+        """Another service chosen: on to the model of its last used here, else its first."""
+        service = self.service()
+        last = self.ctx.args.get("last_model", {}).get(service)
+        first = next((m for m, _ in self.SV.offered(service)), None)
+        model = last if last in [m for m, _ in self.SV.offered(service)] else first
+        if model is None:  # a service of the user's own with no model named and none listed yet
+            self.model.clear()
+            self.ask_models()
+            return
+        self.use_model(model)
+        self.ask_models(quiet=True)
+
+    @registry.panel_action("assistant.refresh_models", "Ask the service for its models again")
+    def ask_models(self, service=None, base=None, quiet=False):
+        """Ask the chosen service what models it has now (with your key), and show them
+        in the list. Without a key, or with the service not reached, the list stays as it was."""
+        service = service or self.service()
+        if service in self.asking or not self.SV.has_key(service):
+            return False
+        base = base or self.SV.bases(self.ctx.engine).get(service)
+        self.asking.add(service)
+
+        def work():
+            try:
+                self.SV.refresh(service, base)
+                self.events.step.emit("models", {"service": service})
+            except Exception as e:  # noqa: BLE001  (not reached, refused: the list stays)
+                self.events.step.emit("models", {"service": service, "problem": "" if quiet else str(e)})
+        threading.Thread(target=work, daemon=True, name="assistant-models").start()
+        return True
 
     def ask_key(self, why=""):
         if self.key_card is not None:
@@ -372,6 +420,7 @@ class Assistant(registry.Panel):
 
         def check():
             if self.AI.api_key(service):
+                self.ask_models(service)
                 card.done("Key found in the keyring.")
                 self.key_card = None
                 self.convo = None
@@ -387,6 +436,7 @@ class Assistant(registry.Panel):
                 return
             try:
                 self.AI.set_api_key(key, service)
+                self.ask_models(service)
             except Exception as e:  # noqa: BLE001  (no keyring on this machine)
                 card.heading.setText(f"It couldn't be kept: {e}")
                 return
@@ -449,7 +499,7 @@ class Assistant(registry.Panel):
                 pass
             self.tools.on_settled.append(lambda rid, res: self.events.step.emit("settled", res))
             self.convo = self.AI.Conversation(build(self.tools), lambda kind, **d: self.events.step.emit(kind, d),
-                                              model=self.model.currentData(), make_client=self.make_client(), describe=self.describe,
+                                              model=self.model.currentData(), make_client=self.make_client(), describe=self.describe, bases=self.SV.bases(self.ctx.engine),
                                               system_extra=self.system_text())
         return self.convo
 
@@ -466,7 +516,8 @@ class Assistant(registry.Panel):
         return self.AI.client
 
     def model_changed(self, _i):
-        self.use_model(self.model.currentData())
+        if self.model.currentData():
+            self.use_model(self.model.currentData())
 
     @registry.panel_action("assistant.use_model", "Choose the model the Assistant uses")
     def use_model(self, model):
@@ -476,6 +527,7 @@ class Assistant(registry.Panel):
         asks for one."""
         self.SV.service_of(model)  # one no service has is refused
         self.ctx.engine.set_preference(self.SV.MODEL_PREFERENCE, model)
+        self.ctx.set_args(last_model={**self.ctx.args.get("last_model", {}), self.SV.service_of(model): model})
         self.follow_model(model)
 
     def follow_model(self, model):
@@ -517,8 +569,10 @@ class Assistant(registry.Panel):
         saved = self.AI.saved_model(self.ctx.engine)
         if saved != self.model.currentData():
             self.follow_model(saved)
-        who = self.SV.SERVICES[self.service()]["name"]
-        why = AP.why_not(self.ctx.engine, "service", f"The Assistant (it talks to {who}, a service)")
+        bases = self.SV.bases(self.ctx.engine)
+        if self.convo is not None:
+            self.convo.bases.update(bases)
+        why = AP.why_not(self.ctx.engine, *self.AI.where(saved, bases))
         if why:
             self.ctx.tip(why, self.send_button)
             self.ctx.say(why)
@@ -542,6 +596,17 @@ class Assistant(registry.Panel):
         if getattr(self, "closed", False):
             return
         t = self.ctx.theme
+        if kind == "models":
+            self.asking.discard(d["service"])
+            if d.get("problem"):
+                self.ctx.say(f"The Assistant's list of models stays as it was: {d['problem']}")
+            elif d["service"] == self.service():
+                chosen = self.model.currentData()
+                if chosen:
+                    self.show_model(chosen)
+                else:
+                    self.service_changed(0)
+            return
         if kind == "text":
             if self.reply is None:
                 self.reply = Bubble("", False, t, self.ctx)
@@ -839,7 +904,8 @@ class Assistant(registry.Panel):
         m.command("assistant.show_each", "Show each change", why=None if self.preview_card is not None else "no preview open")
         m.command("assistant.new", "New conversation", why="working" if self.busy() else None)
         m.sep()
-        m.command("assistant.set_key", "Set API key…")
+        m.command("assistant.refresh_models", "Refresh the model list", why=None if self.has_key() else "no key kept")
+        m.command("assistant.set_key", "Set API key…", why=None if self.SV.needs_key(self.service()) else "it needs none")
         m.command("assistant.forget_key", "Forget API key", why=None if self.AI.api_key(self.service()) else "none kept")
         m.exec(at)
 

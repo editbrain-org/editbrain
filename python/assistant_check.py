@@ -137,6 +137,14 @@ def main():
     mac_keychain.get = lambda service, account: Kept.store.get((service, account))
     mac_keychain.put = lambda service, account, key, label: Kept.store.__setitem__((service, account), key.strip())
     mac_keychain.forget = lambda service, account: Kept.store.pop((service, account), None)
+    # No service is asked for its models by this check: the lists stay as the code has them.
+    from editbrain_ai import services as _SV
+
+    def _none(service, base=None, key=None):
+        raise OSError("not asked in a check")
+    _SV.list_models = _none
+    if os.path.exists(_SV.kept_file()):
+        os.remove(_SV.kept_file())
     for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"):
         os.environ.pop(k, None)
 
@@ -394,12 +402,15 @@ def main():
 
         print("== the other services' models")
         from editbrain_ai import services as SV
+        services = [p.service_box.itemData(i) for i in range(p.service_box.count())]
         ids = [p.model.itemData(i) for i in range(p.model.count())]
-        c.expect(ids == [m for m, _, _ in SV.models()] and "your Gemini key" in p.model.itemText(ids.index("gemini-4-carbon")),
-                 f"the picker lists every service's models, each saying whose key it uses ({len(ids)})")
+        c.expect(services == list(SV.SERVICES) and p.service() == "claude" and ids[:3] == [m for m, _ in SV.SERVICES["claude"]["models"]],
+                 f"a list of the services, and beside it the chosen one's models ({services}, {ids})")
         os.environ.pop("GEMINI_API_KEY", None)
-        p.model.setCurrentIndex(ids.index("gemini-4-carbon"))
+        p.service_box.setCurrentIndex(services.index("gemini"))
         settle(0.3)
+        ids = [p.model.itemData(i) for i in range(p.model.count())]
+        c.expect(ids == [m for m, _ in SV.offered("gemini")] and p.model.currentData() == "gemini-4-carbon", f"choosing a service lists its models, the first chosen ({ids})")
         card = p.key_card
         c.expect(e.preferences("assistant.model").get("assistant.model") == "gemini-4-carbon" and p.convo.model == "gemini-4-carbon",
                  "choosing one keeps it as the machine's preference, and the conversation goes on with it")
@@ -421,6 +432,31 @@ def main():
             c.expect(False, "a model no service has is refused")
         except ValueError:
             c.expect(e.preferences("assistant.model").get("assistant.model") == "claude-sonnet-5-5", "a model no service has is refused, the choice left as it was")
+        # The service's own list, asked with its key: the picker follows it.
+        real = SV.list_models
+        SV.list_models = lambda service, base=None, key=None: [("gemini-4-carbon", "gemini-4-carbon"), ("gemini-5-neon", "gemini-5-neon")]
+        try:
+            p.use_model("gemini-4-carbon")
+            asked = p.ask_models()
+            until(lambda: not p.asking, 5)
+            settle(0.2)
+            ids = [p.model.itemData(i) for i in range(p.model.count())]
+            c.expect(asked and ids == ["gemini-4-carbon", "gemini:gemini-5-neon"] and p.model.currentData() == "gemini-4-carbon",
+                     f"asked for its models, the picker shows the service's own list, the choice kept ({ids})")
+            p.model.setCurrentIndex(1)
+            settle(0.2)
+            c.expect(e.preferences("assistant.model").get("assistant.model") == "gemini:gemini-5-neon" and p.convo.model == "gemini:gemini-5-neon",
+                     "a model only the service lists is chosen as any other")
+            p.service_box.setCurrentIndex(services.index("claude"))
+            settle(0.2)
+            p.service_box.setCurrentIndex(services.index("gemini"))
+            settle(0.2)
+            c.expect(p.model.currentData() == "gemini:gemini-5-neon", "back to a service, its model is the one last used with it")
+        finally:
+            SV.list_models = real
+        e.set_preference("assistant.model", "claude-opus-5-5")
+        p.follow_model("claude-opus-5-5")
+        os.remove(SV.kept_file())
         e.set_preference("assistant.model", remove=True)
     finally:
         if sh is not None:

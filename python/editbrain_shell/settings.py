@@ -32,9 +32,17 @@ AREAS = ["General", "Project", "Editing", "Timeline", "Media and ingest", "Playb
 SAMPLES_PER_MS = 48
 
 
-def _assistant_models():
+def _assistant_models(ctx):
+    """Every service's models as last listed by the service, and the one chosen."""
     from editbrain_ai import services as SV
-    return [(mid, name) for mid, name, _ in SV.models()]
+    out = [(mid, f"{SV.SERVICES[s]['name']} · {name}") for s in SV.SERVICES for mid, name in SV.offered(s)]
+    try:
+        chosen = ctx.engine.preferences(SV.MODEL_PREFERENCE).get(SV.MODEL_PREFERENCE) if ctx is not None else None
+        if chosen and chosen not in [m for m, _ in out]:
+            out.append((chosen, f"{SV.SERVICES[SV.service_of(chosen)]['name']} · {SV.model_name(chosen)}"))
+    except Exception:  # noqa: BLE001
+        pass
+    return out
 
 
 @dataclass
@@ -730,8 +738,13 @@ def _sett():
                 words="automatic mask segment sam sam2 install set up models pytorch"),
         Setting("Editing", "Assistant model", "The model the Assistant talks to (AI ▸ Assistant): Claude's, OpenAI's, Gemini's or Grok's, "
                 "each used with your own API key for that service, which the panel asks for the first time.",
-                "choice", keys=("assistant.model",), default=_assistant_models()[0][0], choices=_assistant_models(),
+                "choice", keys=("assistant.model",), default=_assistant_models(None)[0][0], choices=_assistant_models, script="SetPreference assistant.model",
                 words="ai assistant claude openai gpt gemini google grok xai model service key"),
+        Setting("Editing", "Local model server", "For the Assistant's Local model service: the address of a server on this machine or your network that "
+                "answers as OpenAI's Chat Completions does (Ollama, LM Studio, llama.cpp, vLLM). Empty: Ollama on this machine, http://127.0.0.1:11434. "
+                "The model must be one that can call tools.",
+                "text", keys=("assistant.local_address",), default="", script="SetPreference assistant.local_address",
+                words="ai assistant local model ollama lm studio llama vllm server address gpu offline"),
         Setting("Editing", "Keep AI edits at once", "An AI connected to editbrain (docs/ai-connector.md) shows each change it makes as a preview, "
                 "with Keep and Drop across the timeline. On, its changes are kept at once instead, each still one undo step.",
                 "toggle", keys=("ai.keep_previews",), default=False, words="ai assistant connector claude preview keep drop ask"),

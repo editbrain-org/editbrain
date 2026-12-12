@@ -44,7 +44,7 @@ class Message:
 def post(url, key, body):
     """The response to a streamed POST, or a WireError saying why not."""
     req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
-                                 headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", "Accept": "text/event-stream"})
+                                 headers={**({"Authorization": f"Bearer {key}"} if key else {}), "Content-Type": "application/json", "Accept": "text/event-stream"})
     try:
         return urllib.request.urlopen(req, timeout=TIMEOUT)
     except urllib.error.HTTPError as e:

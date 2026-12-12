@@ -10,13 +10,38 @@ Each service is used with the user's own key, kept in the system keyring (Secret
 Service: GNOME Keyring or KWallet; on macOS the login keychain), never in a file or
 editbrain's settings; without one, the service's usual environment variable is tried.
 
+The models a service offers are asked of the service itself (`refresh`: its own list,
+with the user's key), kept beside the cache for when it can't be asked, and the list
+below is only what is shown before that: a model a service brings out is offered with
+no new build. `offered` gives what is known now.
+
+A file of the user's own adds to all this with no build either:
+`<config>/editbrain/assistant-services.json`,
+
+    {"services": {
+       "mistral": {"name": "Mistral", "wire": "chat", "base": "https://api.mistral.ai/v1",
+                   "key_name": "mistral_api_key", "env": ["MISTRAL_API_KEY"]},
+       "ollama":  {"name": "Ollama", "wire": "chat", "base": "http://127.0.0.1:11434/v1", "key": false},
+       "openai":  {"models": ["gpt-7-preview"], "skip": ["mini"]}}}
+
+a new service (any that answers Chat Completions or the Responses API), or a change to
+one here: another address, models named by hand, `only` (what a listed model's id must
+start with) and `skip` (words that leave one out). `key` false is a service that needs
+none, as one on this machine.
+
 `wire` is how the service is spoken to: "anthropic" (Claude's Messages API, through its
 SDK), "responses" (the Responses API, which OpenAI and xAI give their current models'
 tool calling through) or "chat" (Chat Completions as OpenAI first made it, which Gemini
 answers)."""
 
+import json
 import os
 import sys
+import time
+import urllib.error
+import urllib.request
+
+from editbrain import runtime
 
 KEYRING = "editbrain"  # the keyring's service name for every key
 MODEL_PREFERENCE = "assistant.model"
@@ -27,31 +52,226 @@ if MAC:
 SERVICES = {
     "claude": {
         "name": "Claude", "wire": "anthropic", "key_name": "anthropic_api_key", "starts": "sk-ant-",
-        "env": ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"),
+        "env": ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"), "base": "https://api.anthropic.com/v1",
         "models": [("claude-opus-5-5", "Claude Opus 5.5"), ("claude-sonnet-5-5", "Claude Sonnet 5.5"), ("claude-haiku-5-5", "Claude Haiku 5.5")],
     },
     "openai": {
         "name": "OpenAI", "wire": "responses", "key_name": "openai_api_key", "starts": "",
         "env": ("OPENAI_API_KEY",), "base": "https://api.openai.com/v1",
+        "only": ("gpt-", "o1", "o3", "o4", "o5", "chatgpt-"),
+        "skip": ("image", "audio", "tts", "transcribe", "realtime", "embedding", "moderation", "whisper", "dall-e", "sora", "search", "instruct", "codex"),
         "models": [("gpt-6.3-astra", "GPT-6.3 Astra"), ("gpt-6.2-sol", "GPT-6.2 Sol"), ("gpt-6-luna", "GPT-6 Luna")],
     },
     "gemini": {
         "name": "Gemini", "wire": "chat", "key_name": "gemini_api_key", "starts": "",
         "env": ("GEMINI_API_KEY",), "base": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "only": ("gemini-",), "skip": ("embedding", "image", "tts", "audio", "live", "veo", "imagen", "robotics", "computer-use"),
         "models": [("gemini-4-carbon", "Gemini 4 Carbon"), ("gemini-4-hydrogen", "Gemini 4 Hydrogen"), ("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite")],
     },
     "grok": {
         "name": "Grok", "wire": "responses", "key_name": "xai_api_key", "starts": "",
         "env": ("XAI_API_KEY",), "base": "https://api.x.ai/v1",
+        "only": ("grok-",), "skip": ("image", "imagine", "video", "vision-only"),
         "models": [("grok-4.7", "Grok 4.7"), ("grok-4.3", "Grok 4.3")],
     },
+    # A model on this machine, or on a server of the user's own: anything that answers
+    # Chat Completions (Ollama, LM Studio, llama.cpp's server, vLLM). No key; its
+    # address is the machine's preference "assistant.local_address", Ollama's unset;
+    # its models are whatever the server lists.
+    "local": {
+        "name": "Local model", "wire": "chat", "key": False, "key_name": "local_api_key", "starts": "", "env": ("EDITBRAIN_LOCAL_MODEL_KEY",),
+        "base": "http://127.0.0.1:11434/v1", "models": [],
+    },
 }
+LOCAL_PREFERENCE = "assistant.local_address"
 DEFAULT_MODEL = SERVICES["claude"]["models"][0][0]
 
 
+BUILT_IN = tuple(SERVICES)
+BUILT_MODELS = {sid: tuple(d["models"]) for sid, d in SERVICES.items()}
+USER_PROBLEM = ""  # why the user's file wasn't taken, to say
+
+
+def config_dir():
+    return os.environ.get("EDITBRAIN_CONFIG") or os.path.join(runtime.config_home(), "editbrain")
+
+
+def user_file():
+    return os.path.join(config_dir(), "assistant-services.json")
+
+
+def kept_file():
+    """Each service's own list as last asked: what can be asked again."""
+    return os.path.join(os.environ.get("EDITBRAIN_CONFIG") or os.path.join(runtime.cache_home(), "editbrain"), "assistant-models.json")
+
+
+def pairs(listed):
+    """Models as [(id, name)], from ids or [id, name] pairs."""
+    return [(m, m) if isinstance(m, str) else (str(m[0]), str(m[1] if len(m) > 1 else m[0])) for m in listed or []]
+
+
+def load_user():
+    """Take the user's file over the services here. A file that can't be read, or a
+    service in it that can't be used, is left out and USER_PROBLEM says why."""
+    global USER_PROBLEM
+    USER_PROBLEM = ""
+    try:
+        with open(user_file(), encoding="utf-8") as f:
+            said = json.load(f).get("services") or {}
+    except FileNotFoundError:
+        return
+    except (OSError, ValueError, AttributeError) as e:
+        USER_PROBLEM = f"{user_file()} couldn't be read: {e}"
+        return
+    for sid, d in said.items():
+        if not isinstance(d, dict) or ":" in sid or not sid:
+            USER_PROBLEM = f"{user_file()}: \"{sid}\" isn't a service (a name without a colon, and its settings in braces)"
+            continue
+        d = dict(d)
+        if "models" in d:
+            d["models"] = pairs(d["models"])
+        for k in ("env", "only", "skip"):
+            if k in d:
+                d[k] = tuple([d[k]] if isinstance(d[k], str) else d[k])
+        if sid in SERVICES:
+            if sid in BUILT_IN:
+                d.pop("wire", None)  # how a service here is spoken to is not the file's to change
+                d["models"] = [m for m in d.get("models", []) if m not in SERVICES[sid]["models"]] + SERVICES[sid]["models"] if "models" in d else SERVICES[sid]["models"]
+            SERVICES[sid] = {**SERVICES[sid], **d}
+            continue
+        if d.get("wire") not in ("chat", "responses") or not str(d.get("base") or "").startswith(("http://", "https://")):
+            USER_PROBLEM = f"{user_file()}: \"{sid}\" needs \"wire\" (\"chat\" or \"responses\") and \"base\" (its address)"
+            continue
+        SERVICES[sid] = {"name": sid.capitalize(), "key_name": f"{sid}_api_key", "starts": "", "env": (), "models": [], **d}
+
+
+load_user()
+
+
+def bases(engine):
+    """The addresses the machine's preferences give in place of the services' own:
+    {"local": ...} when "assistant.local_address" is set. With or without /v1 at its end."""
+    try:
+        addr = (engine.preferences(LOCAL_PREFERENCE).get(LOCAL_PREFERENCE) or "").strip().rstrip("/")
+    except Exception:  # noqa: BLE001  (an engine that can't be asked: the usual address)
+        addr = ""
+    if not addr:
+        return {}
+    if "://" not in addr:
+        addr = "http://" + addr
+    return {"local": addr if addr.endswith("/v1") else addr + "/v1"}
+
+
+def needs_key(service):
+    return SERVICES[service].get("key", True) is not False
+
+
+def has_key(service):
+    return not needs_key(service) or bool(api_key(service) or env_key(service))
+
+
+def full_id(service, mid):
+    """The model's name as the preference keeps it: its id alone where this list has
+    it, else its service before it."""
+    return mid if any(m == mid for m, _ in SERVICES[service]["models"]) else f"{service}:{mid}"
+
+
 def models():
-    """Every model offered: [(id, name, service)], Claude's first."""
+    """Every model listed here: [(id, name, service)], Claude's first. `offered` has
+    what each service says it has now."""
     return [(mid, name, s) for s, d in SERVICES.items() for mid, name in d["models"]]
+
+
+def kept():
+    try:
+        with open(kept_file(), encoding="utf-8") as f:
+            got = json.load(f)
+        return got if isinstance(got, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def offered(service):
+    """The models to choose from, [(the preference's name for it, the name shown)]: the
+    service's own list as last asked, those listed here first; before it has been
+    asked, those listed here."""
+    d = SERVICES[service]
+    listed = list(d["models"])
+    got = (kept().get(service) or {}).get("models")
+    if got:
+        known = dict(listed)
+        there = [m for m, _ in pairs(got)]
+        names = dict(pairs(got))
+        # Those listed here lead, in this order, while the service still has them (and
+        # one named by hand in the user's file stays whatever the service says).
+        lead = [m for m, _ in listed if m in there or m not in dict(BUILT_MODELS.get(service, ()))]
+        rest = sorted((m for m in there if m not in lead), reverse=True)
+        listed = [(m, known.get(m) if known.get(m, m) != m else names.get(m, m)) for m in lead + rest]
+    return [(full_id(service, m), name or m) for m, name in listed]
+
+
+def asked_at(service):
+    """When the service's list was last asked (seconds, as time.time), 0 never."""
+    return float((kept().get(service) or {}).get("at") or 0)
+
+
+def wanted(mid, service):
+    d = SERVICES[service]
+    low = mid.lower()
+    return (not d.get("only") or low.startswith(tuple(d["only"]))) and not any(w in low for w in d.get("skip") or ())
+
+
+def list_models(service, base=None, key=None):
+    """The service's own list of models, asked now: [(id, name)], only those the
+    Assistant can talk to. Raises OSError (not reached, or refused) or ValueError (an
+    answer that is no list)."""
+    d = SERVICES[service]
+    key = key or env_key(service) or (api_key(service) if needs_key(service) else None)
+    if not key and needs_key(service):
+        raise OSError(f"no {d['name']} API key is kept")
+    headers = {"Accept": "application/json"}
+    if d["wire"] == "anthropic":
+        headers.update({"x-api-key": key, "anthropic-version": "2023-06-01"})
+    elif key:
+        headers["Authorization"] = f"Bearer {key}"
+    url = (base or d["base"]).rstrip("/") + "/models" + ("?limit=1000" if d["wire"] == "anthropic" else "")
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=20) as r:
+            got = json.loads(r.read().decode("utf-8", "replace"))
+    except urllib.error.HTTPError as e:
+        raise OSError(f"{d['name']} answered {e.code} when asked for its models") from None
+    except urllib.error.URLError as e:
+        raise OSError(f"{d['name']} wasn't reached: {e.reason}") from None
+    rows = got.get("data") if isinstance(got, dict) else got
+    if isinstance(got, dict) and rows is None:
+        rows = got.get("models")
+    if not isinstance(rows, list):
+        raise ValueError(f"{d['name']}'s answer was not a list of models")
+    out = []
+    for row in rows:
+        mid = row.get("id") or row.get("name") if isinstance(row, dict) else row
+        if not isinstance(mid, str) or not mid:
+            continue
+        mid = mid.removeprefix("models/")  # as Gemini names them
+        if wanted(mid, service) and mid not in [m for m, _ in out]:
+            out.append((mid, (row.get("display_name") or row.get("displayName") or mid) if isinstance(row, dict) else mid))
+    return out
+
+
+def refresh(service, base=None):
+    """Ask the service for its models and keep the answer; gives `offered(service)`.
+    Raises as list_models does, leaving what was kept."""
+    got = list_models(service, base)
+    if not got:
+        raise ValueError(f"{SERVICES[service]['name']} listed no model the Assistant can talk to")
+    all_ = kept()
+    all_[service] = {"at": time.time(), "models": [list(m) for m in got]}
+    path = kept_file()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".part", "w", encoding="utf-8") as f:
+        json.dump(all_, f)
+    os.replace(path + ".part", path)
+    return offered(service)
 
 
 def service_of(model):
@@ -63,7 +283,7 @@ def service_of(model):
     s = str(model).split(":", 1)[0]
     if ":" in str(model) and s in SERVICES:
         return s
-    raise ValueError(f"no model \"{model}\": one of {', '.join(m for m, _, _ in models())}, or a service and a model as in \"openai:model-id\" "
+    raise ValueError(f"no model \"{model}\": a service and a model as in \"openai:model-id\", or one of {', '.join(m for m, _, _ in models())} "
                      f"(services: {', '.join(SERVICES)})")
 
 
@@ -74,7 +294,13 @@ def model_id(model):
 
 
 def model_name(model):
-    return next((name for mid, name, _ in models() if mid == model), model_id(model))
+    known = next((name for mid, name, _ in models() if mid == model), None)
+    if known:
+        return known
+    try:
+        return dict(offered(service_of(model))).get(model) or model_id(model)
+    except ValueError:
+        return model_id(model)
 
 
 def label(service):
@@ -95,7 +321,7 @@ def api_key(service="claude"):
 
 def env_key(service):
     """The key in the service's usual environment variable, or None."""
-    return next((os.environ[v] for v in SERVICES[service]["env"] if os.environ.get(v)), None)
+    return next((os.environ[v] for v in SERVICES[service].get("env", ()) if os.environ.get(v)), None)
 
 
 def set_api_key(key, service="claude"):

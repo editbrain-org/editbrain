@@ -65,6 +65,7 @@ ACTIONS = {
     "assistant.set_key": ("interface", "installation", "Ask for the chosen model's service's key again (kept in the system keyring)"),
     "assistant.show_each": ("engine", "SeekFrame SetMonitor", "The record monitor to the next place the preview changes"),
     "assistant.stop": ("interface", "tool", "Stop what the model is doing (a tool already running finishes)"),
+    "assistant.refresh_models": ("interface", "installation", "Ask the chosen service what models it has now (with your key), and show them"),
     "assistant.use_model": ("engine", "SetPreference", "The model the Assistant talks to, by its id (\"claude-opus-5-5\", \"gemini-4-carbon\","),
     "audio.add_bus": ("engine", "AddBus", "Add a submix bus to the record monitor's sequence"),
     "audio.add_insert": ("engine", "AddInsert", "Put an audio effect on a chain"),

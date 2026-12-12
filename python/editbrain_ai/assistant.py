@@ -105,6 +105,17 @@ def saved_model(engine):
         return S.DEFAULT_MODEL
 
 
+def where(model, bases=None):
+    """Where the model runs, and what the Assistant is called there, as the AI policy
+    asks (ai_policy.why_not's `where` and `what`): a service, or this machine for one
+    whose address is here."""
+    from editbrain import ai_policy as AIP
+    service = S.service_of(model)
+    d = S.SERVICES[service]
+    here = d["wire"] != "anthropic" and AIP.service_or_local((bases or {}).get(service) or d["base"]) == "local"
+    return ("local", f"The Assistant (it talks to {d['name']}, on this machine)") if here else ("service", f"The Assistant (it talks to {d['name']}, a service)")
+
+
 def for_claude(messages):
     """The conversation as Claude takes it: without what another service's reply kept
     for itself (a tool call's "extra", a block of a kind of its own)."""
@@ -219,10 +230,10 @@ class Conversation:
     # A turn.
 
     def params(self):
-        p = {"model": self.model, "max_tokens": MAX_TOKENS, "system": self.system, "tools": self.tools,
+        p = {"model": S.model_id(self.model), "max_tokens": MAX_TOKENS, "system": self.system, "tools": self.tools,
              "messages": for_claude(self.messages) if self.others else self.messages, "thinking": {"type": "adaptive"}, "output_config": {"effort": self.effort},
              "cache_control": {"type": "ephemeral"}}
-        if self.model in FALLBACKS:
+        if S.model_id(self.model) in FALLBACKS:
             p.update(betas=[FALLBACK_BETA], fallbacks="default")
         return p
 
@@ -243,8 +254,8 @@ class Conversation:
     def call_other(self, service):
         """One call of a service other than Claude, by its wire."""
         d = S.SERVICES[service]
-        key = S.api_key(service) or S.env_key(service)
-        if not key:
+        key = (S.api_key(service) if S.needs_key(service) else None) or S.env_key(service) or ""
+        if not key and S.needs_key(service):
             raise W.WireError("no key", "")
         wire = {"chat": W.chat, "responses": W.responses}[d["wire"]]
         self.others = True
@@ -262,7 +273,7 @@ class Conversation:
             self.events("error", message=str(e))
             self.events("done", stop="refused")
             return
-        why = AIP.why_not(None, "service", f"The Assistant (it talks to {who}, a service)")
+        why = AIP.why_not(None, *where(self.model, self.bases))
         if why:
             self.events("error", message=why)
             self.events("done", stop="refused")
