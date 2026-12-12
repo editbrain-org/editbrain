@@ -461,6 +461,10 @@ def _sett():
                 "toggle", keys=("shell.startup",), default=True, script="shell.startup last|projects",
                 get=lambda ctx: (ctx.engine.preferences("shell.startup").get("shell.startup") or "last") == "last",
                 put=lambda ctx, v: ctx.engine.set_preference("shell.startup", "last" if v else "projects"), words="startup start open last project list choose"),
+        Setting("General", "Check for updates at start", "On: as editbrain starts it asks editbrain.org whether a newer editbrain is out, and says so only when one is: "
+                "asked the first time, with its release page to open, and in the status bar after that. The request sends nothing about this machine, and nothing is "
+                "downloaded or installed. Off: the website is asked only when you choose Help ▸ Check for updates….",
+                "toggle", keys=("shell.update_check",), default=True, script="SetPreference shell.update_check true|false", words="update updates new version release newer startup start website online"),
         Setting("General", "Your name", "Who you are, as a project's People list and its lock say it to others (\"open on edit1 (Sam)\"). First your full name as this computer has it.",
                 "text", script="SetUserName name", get=st(lambda s: s.user), put=lambda ctx, v: ctx.engine.set_user_name(v), words="user person people lock"),
         Setting("General", "Project folders", "Named folders projects are kept in on this machine. The Projects and libraries window lists the projects in them.",
@@ -1099,6 +1103,7 @@ ENGINE_PREFERENCES = {W.PAD_IN: "crates/engine/src/edit_list.rs", W.PAD_OUT: "cr
                       "scenes.absorb": "crates/engine/src/scenes.rs", "flow.scene_sounds": "crates/engine/src/scenes_glue.rs",
                       "timeline.super_partial_cut": "crates/engine/src/super_tracks.rs"}
 NOT_SETTINGS = {
+    "shell.update_told": "kept: the newest release already asked about at a start, so a start asks about each release once (updates.py)",
     "flow.map": "Flow's canvas map: shown or not (its Map, Alt+M), its corner and width as dragged (shells/flow/map.py)",
     "shell.face_layouts": "kept: each face of the shell's layout as last left, brought back when switched to (shells/)",
     "modern.drawer_sizes": "kept: each Modern drawer's width as last dragged, opened at it again (shells/modern/)",

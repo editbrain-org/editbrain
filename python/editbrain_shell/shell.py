@@ -1787,6 +1787,8 @@ class Shell:
                 QtCore.QTimer.singleShot(0, lambda: A.run(A.Context(self, self.focused_panel()), after))
         QtCore.QTimer.singleShot(START_AFTER_MS, self.started)
         QtCore.QTimer.singleShot(1500, self.ask_waiting)
+        if not os.environ.get(CHECKING):  # a check asks no website: about_check starts it itself, at its own
+            QtCore.QTimer.singleShot(_updates.START_AFTER_MS, lambda: _updates.at_start(self))
         self.check_desktop_scale()
 
     def check_desktop_scale(self):

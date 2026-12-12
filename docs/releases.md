@@ -84,7 +84,7 @@ The script tries the folder before it packs it, touching nothing of the user's: 
 
 ## Check for updates
 
-Help ▸ Check for updates… asks `https://editbrain.org/latest.json` for the newest release and says either that this is the newest or which version is out, with its release page to open. It runs only when chosen. The request carries no version and nothing of the machine, and nothing is downloaded or installed: a newer release is taken from its page. A link in the file is opened only when it points at the project's repository or website.
+Help ▸ Check for updates… asks `https://editbrain.org/latest.json` for the newest release and says either that this is the newest or which version is out, with its release page to open. The same is asked once as editbrain starts, unless Settings ▸ General ▸ Check for updates at start is off (the preference `shell.update_check`): then nothing is said unless a newer release is out, a release is asked about at one start only (`shell.update_told` keeps which) and said in the status bar at later ones, and a website that cannot be reached says nothing. The request carries no version and nothing of the machine, and nothing is downloaded or installed: a newer release is taken from its page. A link in the file is opened only when it points at the project's repository or website.
 
 `latest.json` is the release script's (`{"version", "date", "notes"}`), written only for a release, not a development build: publishing a release puts it on the website.
 

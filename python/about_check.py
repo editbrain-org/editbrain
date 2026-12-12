@@ -19,6 +19,9 @@
   the newest, or which version is out with its release page to open. The request says
   nothing of this copy or the machine. A file that is not a release's, or a website that
   can't be reached, is said, and a link that leaves the project's pages is never opened.
+- As editbrain starts the same is asked once, unless Settings ▸ General ▸ Check for
+  updates at start is off: nothing said unless a newer one is out, each release asked
+  about once and said in the status bar after that.
 """
 
 import argparse
@@ -181,6 +184,51 @@ def main():
             opened.clear()
             told = check_now()
             c.expect(told == [f"This is the newest editbrain: {mine}."] and not opened, f"the same version there: this is the newest ({told})")
+            print("== at start")
+
+            def start_now():
+                sh.told = []
+                started = updates.at_start(sh)
+                t0 = time.perf_counter()
+                while getattr(sh, "update_check", None) is not None and time.perf_counter() - t0 < 15:
+                    settle(0.05)
+                return started, list(getattr(sh, "told", []))
+
+            said = []
+            say, sh.say = sh.say, lambda text: (said.append(text), say(text))[1]
+            sh.engine.set_preference(updates.AT_START, remove=True)
+            sh.engine.set_preference(updates.TOLD, remove=True)
+            n = len(asked)
+            started, told = start_now()
+            c.expect(started and len(asked) == n + 1 and not told and not opened and not [t for t in said if "is out" in t],
+                     "on unless turned off: the website asked, and nothing said when this is the newest")
+            served["body"] = json.dumps(newest).encode()
+            sh.answers = ["page"]
+            started, told = start_now()
+            c.expect(started and opened == [newest["notes"]] and not sh.answers and sh.engine.preferences(updates.TOLD).get(updates.TOLD) == "99.1.0",
+                     f"a newer release at start: asked, its page opened, and kept as asked about ({opened})")
+            opened.clear()
+            sh.answers = ["page"]
+            started, told = start_now()
+            c.expect(started and not opened and sh.answers == ["page"] and any("editbrain 99.1.0 is out" in t for t in said),
+                     "the next start: nothing asked, said in the status bar")
+            sh.answers = []
+            sh.engine.set_preference(updates.AT_START, False)
+            n = len(asked)
+            started, told = start_now()
+            c.expect(not started and len(asked) == n and not told, "the setting off: the website is not asked")
+            sh.engine.set_preference(updates.AT_START, True)
+            served["body"] = b"<html>moved</html>"
+            del said[:]
+            started, told = start_now()
+            c.expect(started and not told and not said, "a website that can't be read at start: nothing said")
+            sh.say = say
+            sh.engine.set_preference(updates.AT_START, remove=True)
+            sh.engine.set_preference(updates.TOLD, remove=True)
+            from editbrain_shell import settings as ST
+            row = next((r for r in ST.settings() if r.keys == (updates.AT_START,)), None)
+            c.expect(row is not None and row.area == "General" and row.control == "toggle" and row.default is True,
+                     "Settings ▸ General ▸ Check for updates at start: a toggle, on")
             served["body"] = b"<html>moved</html>"
             told = check_now()
             c.expect(len(told) == 1 and "could not be asked" in told[0], f"a file that is not a release's is said ({told})")
