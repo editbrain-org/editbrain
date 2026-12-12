@@ -1,7 +1,7 @@
 [package]
 name = "ofxhost"
 description = "editbrain-ofxhost: hosts one OpenFX picture effect in a process of its own for the engine"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2024"
 license.workspace = true
 build = "build.rs"
