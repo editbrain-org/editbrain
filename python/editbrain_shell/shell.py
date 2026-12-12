@@ -1728,6 +1728,7 @@ class Shell:
         if km is not None and A.check(km):
             self.say(f"the saved keymap is not used: {A.check(km)}")
         elif km is not None:
+            A.use_base(A.base_of(km))
             self.changes = A.changes_of(km)
             if "changes" not in km:  # kept whole, as before: kept as its changes from now on
                 engine.set_preference(KEYMAP, {"changes": self.changes})
@@ -2291,6 +2292,7 @@ class Shell:
             if problem:
                 self.say(f"a keymap from the engine is not used: {problem}")
             else:
+                A.use_base(A.base_of(km))
                 self.changes = A.changes_of(km)
                 self.keymap = A.applied(self.changes)
                 self.publish_keys()
@@ -3402,8 +3404,11 @@ class Shell:
             "editbrain.add_edit", ("editbrain.join_edit", "Join the through edit"), None,
             "inspector.copy_settings", "inspector.paste_settings", "inspector.paste_settings_choose", None,
             "shell.settings",
-            ("Keymap", [("shell.keyboard", "Keymap editor…"), ("shell.save_keymap_as", "Save keymap as…"), ("Saved keymaps", []),
-                        ("shell.default_keymap", "Default keymap")]),
+            ("Keymap", [("shell.keyboard", "Keymap editor…"), None,
+                        "shell.keys_avid", "shell.keys_premiere", "shell.keys_resolve", None,
+                        ("shell.save_keymap_as", "Save keymap as…"), ("Saved keymaps", []),
+                        ("shell.default_keymap", "Put every key back"), None,
+                        "shell.export_keymap", "shell.import_keymap"]),
             ("Buttons and icons", [("shell.buttons", "Buttons…"), ("shell.icons", "Icons…")])])
         new = [("media.new_colour", "Color…")] + [(n, t) for _, n, t in _generated.KINDS_MADE] + [None, ("particles.new", "Particles…")]
         self.menu_list(bar.addMenu("&Bin"), [
@@ -3723,9 +3728,10 @@ class Shell:
         problem = A.check(keymap)
         if problem:
             raise RuntimeError(problem)
+        A.use_base(A.base_of(keymap))
         self.changes = A.changes_of(keymap)
         self.keymap = A.applied(self.changes)
-        self.engine.set_preference(KEYMAP, {"changes": self.changes})
+        self.engine.set_preference(KEYMAP, A.kept(self.changes))
         self.publish_keys()
         self.show_keys()
 
@@ -3735,7 +3741,7 @@ class Shell:
             if not ok or not name:
                 return
         named = self.named(KEYMAPS)
-        named[name] = {"changes": self.changes}
+        named[name] = A.kept(self.changes)
         self.engine.set_preference(KEYMAPS, named)
 
     def use_keymap(self, name):

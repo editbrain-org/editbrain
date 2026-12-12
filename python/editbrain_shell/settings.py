@@ -32,6 +32,12 @@ AREAS = ["General", "Project", "Editing", "Timeline", "Media and ingest", "Playb
 SAMPLES_PER_MS = 48
 
 
+def _keys_summary(ctx):
+    from . import actions as A
+    n = sum(len(keys) for keys in getattr(ctx.shell, "changes", {}).values())
+    return A.PRESET_TITLES[A.BASE] + (f", {n} key{'s' if n != 1 else ''} changed" if n else "")
+
+
 def _assistant_models(ctx):
     """Every service's models as last listed by the service, and the one chosen."""
     from editbrain_ai import services as SV
@@ -976,7 +982,16 @@ def _sett():
         # Keyboard
         Setting("Keyboard", "Keymap", "Which key does what: change keys on the Keyboard panel; keep keymaps by name.", "buttons",
                 keys=("shell.keymap", "shell.keymaps"), script="SetPreference shell.keymap",
-                buttons=(("Keymap editor…", "shell.keyboard"), ("Save keymap as…", "shell.save_keymap_as"), ("Default keymap", "shell.default_keymap"))),
+                buttons=(("Keymap editor…", "shell.keyboard"), ("Save keymap as…", "shell.save_keymap_as"), ("Put every key back", "shell.default_keymap"))),
+        Setting("Keyboard", "Starting keys", "The keys to start from: Avid's, or Premiere's or Resolve's as near as editbrain's commands allow. "
+                "Keys you have changed are kept first as a named keymap.", "buttons", script="SetPreference shell.keymap",
+                summary=lambda ctx: _keys_summary(ctx),
+                buttons=(("Avid-style", "shell.keys_avid"), ("Premiere-style", "shell.keys_premiere"), ("Resolve-style", "shell.keys_resolve")),
+                words="avid premiere resolve davinci preset default keyboard shortcuts layout"),
+        Setting("Keyboard", "Keys in a file", "The keys alone in a small file, to take to another machine or give to someone: the preset, your changes "
+                "and your saved keymaps. (Export… at the foot of this window carries the keys with every other setting.)", "buttons",
+                buttons=(("Export keys…", "shell.export_keymap"), ("Import keys…", "shell.import_keymap")),
+                words="keyboard shortcuts export import file share backup"),
         # Appearance and scale
         Setting("Appearance and scale", "Interface size", "The whole interface bigger: text, controls, track heights, icons and the pointer. The shell starts again at the new size; the monitors' pictures stay at the screen's own pixels.",
                 "choice", keys=("shell.scale",), default=100, get=interface_size, choices=[(s, f"{s}%") for s in SCALES], words="scale dpi zoom 4k"),

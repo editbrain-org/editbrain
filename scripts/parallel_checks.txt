@@ -12,6 +12,7 @@ api_reference
 assistant
 assistant_primer
 assistant_services
+key_presets
 assistant_security
 audio_inserts_shell
 automation_shell

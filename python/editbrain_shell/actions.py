@@ -195,6 +195,7 @@ DEFAULT = {
         "d": "editbrain.clear_in", "f": "editbrain.clear_out", "g": "editbrain.clear_marks",
         "q": "editbrain.go_to_in", "w": "editbrain.go_to_out",
         "a": "editbrain.previous_edit", "s": "editbrain.next_edit",
+        "3": "editbrain.step_back", "4": "editbrain.step_forward", "5": "editbrain.play_stop",
         "v": "editbrain.splice_in", "b": "editbrain.overwrite", "z": "editbrain.lift", "x": "editbrain.extract", "h": "editbrain.add_edit",
         "\\": "transition.quick", "shift+\\": "transition.box",
         "ctrl+t": "title.new", "ctrl+shift+g": "monitor.toggle_guides", "ctrl+shift+w": "monitor.toggle_waveform", "alt+]": "monitor.waveform_closer", "alt+[": "monitor.waveform_wider", "alt+=": "audio.wave_taller", "alt+-": "audio.wave_shorter", "alt+0": "audio.wave_actual", "ctrl+shift+c": "colour.layout", "ctrl+shift+l": "colour.viewing_lut", "ctrl+shift+i": "inspector.window", "ctrl+alt+c": "inspector.copy_settings", "ctrl+alt+v": "inspector.paste_settings", "ctrl+shift+a": "audio.mixer", "ctrl+alt+a": "window.assistant", "ctrl+alt+m": "bin.project_media", "ctrl+alt+g": "gen.shot",
@@ -222,13 +223,22 @@ MAC_DEFAULT = {
         "ctrl+f5": None, "alt+f5": "marker.add_note",
     },
 }
+from . import key_presets as _presets  # noqa: E402
+
+# The starting keys there are to choose from, by name: Avid's (above, the one in use
+# unless another is chosen), and Premiere's and Resolve's as near as the commands here
+# allow (key_presets.py). A preset's None takes a panel's own key off.
+PRESETS = {"avid": DEFAULT, "premiere": _presets.premiere(DEFAULT), "resolve": _presets.resolve(DEFAULT)}
+PRESET_TITLES = {"avid": "Avid-style keys", "premiere": "Premiere-style keys", "resolve": "Resolve-style keys"}
+BASE = "avid"  # the preset the keys in use start from (the shell sets it as it takes a keymap)
 if MAC:
-    for _section, _keys in MAC_DEFAULT.items():
-        for _key, _name in _keys.items():
-            if _name is None:
-                DEFAULT[_section].pop(_key, None)
-            else:
-                DEFAULT[_section][_key] = _name
+    for _preset in PRESETS.values():
+        for _section, _keys in MAC_DEFAULT.items():
+            for _key, _name in _keys.items():
+                if _name is None:  # the Mac keeps the key for itself, whatever a preset has on it
+                    _preset[_section].pop(_key, None)
+                else:
+                    _preset[_section].setdefault(_key, _name)
 
 
 # A keymap as kept: only the changes over the default keys, so keys added to the
@@ -236,18 +246,43 @@ if MAC:
 #
 #     {"changes": {section: {key: binding, or None to unbind it}}}
 #
+# with "base", the preset the changes are over, when it is not Avid's
+# ({"base": "premiere", "changes": {...}}).
+#
 # A whole keymap (sections of keys, as kept before) is still taken: what differs from
 # the default is its changes; a default key it lacks is not taken away.
 
-def defaults():
-    """Every default key: Avid's, and the keys each kind of panel binds itself (its
-    own section)."""
+def base_of(keymap):
+    """The preset a kept keymap starts from: Avid's unless it names another."""
+    base = keymap.get("base") if isinstance(keymap, dict) and "changes" in keymap else None
+    return base if base in PRESETS else "avid"
+
+
+def kept(changes, base=None):
+    """A keymap as kept: its changes, and the preset they are over when not Avid's."""
+    base = BASE if base is None else base
+    return {"changes": changes} if base == "avid" else {"base": base, "changes": changes}
+
+
+def use_base(base):
+    """The preset `defaults` gives from now on."""
+    global BASE
+    BASE = base if base in PRESETS else "avid"
+
+
+def defaults(base=None):
+    """Every default key: the preset's (the one in use, Avid's unless another is
+    chosen), and the keys each kind of panel binds itself (its own section) where the
+    preset has not put that key to another use or taken it off."""
     from editbrain import registry
 
-    out = {s: dict(keys) for s, keys in DEFAULT.items()}
+    out = {s: dict(keys) for s, keys in PRESETS[base or BASE].items()}
     for kind, k in registry.panels.items():
         for key, b in (getattr(k.cls, "keys", None) or {}).items():
             out.setdefault(kind, {}).setdefault(key, b)
+    for keys in out.values():
+        for key in [key for key, b in keys.items() if b is None]:
+            del keys[key]
     return out
 
 
@@ -331,6 +366,8 @@ def check(keymap):
     if not isinstance(keymap, dict):
         return "a keymap is an object of sections, or {\"changes\": sections}"
     changes = "changes" in keymap
+    if changes and keymap.get("base") not in (None, *PRESETS):
+        return f"base {keymap.get('base')!r} is not one of {', '.join(PRESETS)}"
     sections = keymap["changes"] if changes else keymap
     if not isinstance(sections, dict):
         return "changes is an object of sections"
@@ -1221,14 +1258,103 @@ def use_layout(ctx, name):
 @action("shell.default_keymap", "Default keymap")
 def default_keymap(ctx):
     """The starting keys: every change made to them undone."""
-    ctx.shell.set_keymap({"changes": {}})
+    ctx.shell.set_keymap(kept({}))
 
 
 @action("shell.set_keymap", "Set the keymap's changes")
-def set_keymap(ctx, changes=None):
+def set_keymap(ctx, changes=None, base=None):
     """args: changes, {section: {key: action, or null to take a default off}}: the keys
-    in use at once, and kept (the engine streams them to everyone else)."""
-    ctx.shell.set_keymap({"changes": changes or {}})
+    in use at once, and kept (the engine streams them to everyone else). base: the
+    preset they are over ("avid", "premiere", "resolve"), else the one in use."""
+    ctx.shell.set_keymap(kept(changes or {}, base))
+
+
+def _use_preset(ctx, base):
+    """Start from a preset's keys. Changes made over the one in use are kept first as a
+    named keymap, so nothing set by hand is lost."""
+    sh = ctx.shell
+    if base == BASE and not sh.changes:
+        return
+    if sh.changes:
+        name = f"My {PRESET_TITLES[BASE].split('-')[0]} keys"
+        sh.save_keymap_as(name)
+        sh.say(f"The keys you had changed are kept as “{name}” (Edit ▸ Keymap ▸ Saved keymaps)")
+    sh.set_keymap(kept({}, base))
+
+
+@action("shell.keys_avid", PRESET_TITLES["avid"])
+def keys_avid(ctx):
+    """Start from Avid's keys: the keys editbrain starts with."""
+    _use_preset(ctx, "avid")
+
+
+@action("shell.keys_premiere", PRESET_TITLES["premiere"])
+def keys_premiere(ctx):
+    """Start from Premiere's keys, as near as the commands here allow (docs/keys-and-mouse.md
+    lists them). Keys changed by hand are kept first as a named keymap."""
+    _use_preset(ctx, "premiere")
+
+
+@action("shell.keys_resolve", PRESET_TITLES["resolve"])
+def keys_resolve(ctx):
+    """Start from Resolve's keys, as near as the commands here allow (docs/keys-and-mouse.md
+    lists them). Keys changed by hand are kept first as a named keymap."""
+    _use_preset(ctx, "resolve")
+
+
+KEYS_EXT = ".editbrain-keys"
+
+
+@action("shell.export_keymap", "Export keys…")
+def export_keymap(ctx, path=None):
+    """Save the keys into a small file to take to another machine or give to someone: the
+    preset in use, the changes made over it, and the keymaps saved by name. path: the
+    file (else asked)."""
+    import json
+    sh = ctx.shell
+    if path is None:
+        from . import choosers as CH
+        path = CH.file(ctx, "Export keys", os.path.join(os.path.expanduser("~"), f"editbrain keys{KEYS_EXT}"), f"editbrain keys (*{KEYS_EXT})", save=True)
+        if not path:
+            return None
+        if not path.endswith(KEYS_EXT):
+            path += KEYS_EXT
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump({"editbrain": "keys", "version": 1, **kept(sh.changes), "saved": sh.named(sh.KEYMAPS)}, f, indent=1, sort_keys=True)
+    sh.say(f"Keys exported to {path}")
+    return path
+
+
+@action("shell.import_keymap", "Import keys…")
+def import_keymap(ctx, path=None):
+    """Use the keys in a file exported from editbrain: they take the place of the keys in
+    use, and its saved keymaps are added to this machine's (one of the same name is
+    replaced). The keys in use are kept first as the named keymap "Before import".
+    path: the file (else asked)."""
+    import json
+    sh = ctx.shell
+    if path is None:
+        from . import choosers as CH
+        path = CH.file(ctx, "Import keys", os.path.expanduser("~"), f"editbrain keys (*{KEYS_EXT});;All files (*)")
+        if not path:
+            return None
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    if not isinstance(data, dict) or data.get("editbrain") != "keys" or "changes" not in data:
+        raise ValueError(f"{os.path.basename(path)} is not a file of editbrain keys")
+    km = {k: data[k] for k in ("base", "changes") if k in data}
+    saved = data.get("saved") if isinstance(data.get("saved"), dict) else {}
+    for name, one in [("the keys", km), *saved.items()]:
+        problem = check(one)
+        if problem:
+            raise ValueError(f"{os.path.basename(path)}, {name}: {problem}")
+    named = sh.named(sh.KEYMAPS)
+    named["Before import"] = kept(sh.changes)
+    named.update(saved)
+    sh.engine.set_preference(sh.KEYMAPS, named)
+    sh.set_keymap(km)
+    sh.say(f"Keys imported from {path}")
+    return path
 
 
 @action("shell.next_panel", "Focus the next panel")

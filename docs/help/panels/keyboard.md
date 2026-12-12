@@ -12,4 +12,6 @@ Edit ▸ Keymap ▸ Keymap editor…: every key and what it runs, changed at onc
 
 Undo and Redo (Ctrl+Z and Ctrl+R here) undo and redo keymap changes, not the project's. Keymaps saves your keys under a name and brings named ones back.
 
+Edit ▸ Keymap also starts from another program's keys (Avid-style, Premiere-style or Resolve-style keys; the keys you had changed are kept as a saved keymap first), and writes or reads your keys as a small file to carry to another machine (Export keys…, Import keys…). `docs/keys-and-mouse.md` lists what each preset has.
+
 See [Layouts and keys](help:task/layouts-and-keys).
