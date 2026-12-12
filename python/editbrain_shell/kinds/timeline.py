@@ -1278,9 +1278,11 @@ class Canvas(KD.DrawerCanvas, SD.StrokeDrawerCanvas, QtWidgets.QWidget):
         xi, xo, a, b = m
         if b > a:
             p.fillRect(QtCore.QRectF(a, RULER_H, b - a, h - RULER_H), t.color("marks", MK.TINT_ALPHA))
-        for x in (xi, xo):
+        for side, x in (("in", xi), ("out", xo)):
             if x is not None and HEADER_W <= x <= w:
-                p.fillRect(QtCore.QRectF(round(x), RULER_H, 1, h - RULER_H), t.color("marks", MK.LINE_ALPHA))
+                line = MK.colour(t, side)
+                line.setAlpha(MK.LINE_ALPHA)
+                p.fillRect(QtCore.QRectF(round(x), RULER_H, 1, h - RULER_H), line)
 
     def paint_ruler(self, p, t, w):
         o = self.owner
@@ -1315,11 +1317,11 @@ class Canvas(KD.DrawerCanvas, SD.StrokeDrawerCanvas, QtWidgets.QWidget):
             if labels:
                 p.drawText(QtCore.QPointF(x + 3, TIME_H - tick - 2), o.timecode(round(at / frame)))
         self.paint_render_bar(p, w)
-        if m is not None:  # over the ticks: the [ and ] flags, from below the playhead's head
+        if m is not None:  # over the ticks: the marks, from below the playhead's head
             top = max(min(8, TIME_H // 2), TIME_H - 18)
             for side, x in (("in", xi), ("out", xo)):
                 if x is not None and HEADER_W <= x <= w:
-                    MK.flag(p, round(x) + (1 if side == "out" else 0), top, TIME_H - top, side, t.color("marks"))
+                    MK.flag(p, round(x) + (1 if side == "out" else 0), top, TIME_H - top, side, MK.colour(t, side))
                     self.mark_flags.append((side, MK.flag_rect(round(x), top, TIME_H - top, side)))
         hl = self.hair()
         p.fillRect(QtCore.QRectF(0, TIME_H - hl, w, hl), t.color("edge"))
@@ -3712,28 +3714,49 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         return m.target if not m.sequence and m.target else 0
 
 
+    def asked_aside(self):
+        """Where this timeline's decorations are asked (aside.py): off the shell's thread."""
+        if getattr(self, "aside", None) is None:
+            from editbrain_shell.aside import Aside
+            self.aside = Aside(self.ctx.engine, getattr(self, "canvas", None), "timeline aside")
+        return self.aside
+
     def fetch_transitions(self, seq):
         """The sequence's transitions as they play. Asked for at once: while its sound
         files are still being opened (a reel's first time on this machine, over shared
         storage) those against them are left out, and they are asked for again as the
-        files come, where waiting for them held the shell for seconds."""
-        self.transitions = {}
-        try:
-            rows, opening = self.ctx.engine.transitions_so_far(seq)
-        except Exception:  # noqa: BLE001  (no sequence there now)
+        files come, where waiting for them held the shell for seconds. Asked aside (the
+        bands drawn when they come, those before kept until then; waiting held the shell
+        for seconds at each edit on a big reel), except over a preview, which only the
+        shell's own connection sees."""
+        def got(answer):
+            if self.sequence != seq:
+                return  # another sequence shown since
+            rows, opening = ([], 0) if isinstance(answer, Exception) else answer  # no sequence there now
+            self.transitions = {}
+            for r in rows:
+                self.transitions.setdefault(r["track"], []).append(r)
+            if self.chosen_transition and not any((r["item"], r.get("edge", "")) == self.chosen_transition[1:] for r in self.transitions.get(self.chosen_transition[0], [])):
+                self.chosen_transition = None
+            if hasattr(self, "canvas"):
+                self.canvas.update()
+            if opening and not getattr(self, "transitions_due", False):
+                self.transitions_due = True
+                QtCore.QTimer.singleShot(500, lambda: self.transitions_again(seq))
+        if self.drag is not None or getattr(self.ctx._shell, "ai_preview", None):
+            try:
+                answer = self.ctx.engine.transitions_so_far(seq)
+            except Exception as ex:  # noqa: BLE001  (no sequence there now)
+                answer = ex
+            got(answer)
             return
-        for r in rows:
-            self.transitions.setdefault(r["track"], []).append(r)
-        if opening and not getattr(self, "transitions_due", False):
-            self.transitions_due = True
-            QtCore.QTimer.singleShot(500, lambda: self.transitions_again(seq))
+        self.asked_aside().ask("transitions", lambda e: e.transitions_so_far(seq), got)
 
     def transitions_again(self, seq):
         self.transitions_due = False
         if self.sequence != seq:
             return
         self.fetch_transitions(seq)
-        self.canvas.update()
 
     def load(self):
         """Read the shown monitor's sequence again (the record monitor's, or the source's
@@ -3751,6 +3774,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
             self.letting_go(set())  # the trim selection held is kept as the old sequence's last
             TV.give_back(self.ctx._shell)
             self.sequence, self.fitted, self.vscroll = seq, True, 0
+            self.transitions, self.render_stretches = {}, []  # the other sequence's, until this one's come
             self.heights, self.tracks_off, self.selected, self.points = {}, set(), set(), set()
             self.watch, self.trim_sets, self.trim_recent, self.recalled, self.recent_cursor = None, {}, [], None, None
             self.muted, self.soloed = set(), set()
@@ -3833,8 +3857,6 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
                 st_ = (it_.get("props") or {}).get("editbrain.stabilize")
                 if isinstance(st_, dict) and st_.get("track") and t_["kind"] == "Video":
                     self.stab_conf_for(it_, st_["track"])
-        if self.chosen_transition and not any((r["item"], r.get("edge", "")) == self.chosen_transition[1:] for r in self.transitions.get(self.chosen_transition[0], [])):
-            self.chosen_transition = None
         if self.level_drag is None:  # dragging a level, they stay as it began: stretched (level_scale)
             self.wave_forget()  # an edit may have changed any sound
         here = {it["id"] for t in self.tracks for it in t["items"]}
@@ -3887,15 +3909,21 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
     def fetch_render_bar(self):
         """The record sequence's render bar from the engine (GetRenderBar): what is
         rendered, rendering, or would drop frames."""
-        self.render_stretches = []
         if self.side != "record" or not self.sequence or not getattr(self, "render_bar_shown", True):
+            self.render_stretches = []
+            if hasattr(self, "canvas"):
+                self.canvas.update()
             return
-        try:
-            self.render_stretches = self.ctx.engine.render_bar(self.sequence).get("stretches") or []
-        except Exception:  # noqa: BLE001  (an engine from before renders, or no project)
-            pass
-        if hasattr(self, "canvas"):
-            self.canvas.update()
+        seq = self.sequence
+
+        def got(answer):
+            # Asked aside (aside.py): the bar drawn when it comes, as it was until then.
+            if self.sequence != seq or self.side != "record" or not getattr(self, "render_bar_shown", True):
+                return
+            self.render_stretches = [] if isinstance(answer, Exception) else answer.get("stretches") or []  # an engine from before renders, or no project
+            if hasattr(self, "canvas"):
+                self.canvas.update()
+        self.asked_aside().ask("render bar", lambda e: e.render_bar(seq), got)
 
     def render_range(self, whole=False):
         """The marks in flicks (from, to), else the whole sequence (0, 0); and which."""
@@ -4708,6 +4736,8 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
 
     def close(self):
         self.ticker.stop()
+        if getattr(self, "aside", None) is not None:
+            self.aside.close()
         if self.drag is not None:
             self.cancel_move()
         self.strip.give_back()

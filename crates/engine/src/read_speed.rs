@@ -103,7 +103,9 @@ pub fn read_speed(path: &Path) -> Result<f64> {
     Ok(len as f64 / 1e6 / secs)
 }
 
-/// The biggest file among the first few hundred under `dir`, to measure it by.
+/// The biggest file among the first few hundred under `dir`, to measure it by. Past those it
+/// goes on until one is big enough (the order a folder is read in differs from drive to
+/// drive, so the first few hundred can all be small), and gives up after some thousands.
 pub fn a_file_in(dir: &Path) -> Option<PathBuf> {
     let mut best: Option<(u64, PathBuf)> = None;
     let mut seen = 0;
@@ -121,7 +123,7 @@ pub fn a_file_in(dir: &Path) -> Option<PathBuf> {
                     best = Some((n, e.path()));
                 }
             }
-            if seen > 400 {
+            if (seen > 400 && best.is_some()) || seen > 20_000 {
                 return best.map(|b| b.1);
             }
         }
@@ -132,4 +134,19 @@ pub fn a_file_in(dir: &Path) -> Option<PathBuf> {
 /// The media location holding `path`: the deepest whose folder it is in.
 pub fn location_of<'a>(at: &'a BTreeMap<String, PathBuf>, path: &Path) -> Option<&'a str> {
     at.iter().filter(|(_, d)| platform::paths::starts_with(path, d)).max_by_key(|(_, d)| d.as_os_str().len()).map(|(n, _)| n.as_str())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_path_is_in_the_deepest_location_whatever_the_names() {
+        // A whole drive's location and one inside it: the inner one holds what is in it,
+        // though the drive's name sorts first.
+        let at = BTreeMap::from([("4TB".to_string(), PathBuf::from("/media/d")), ("test-media".to_string(), PathBuf::from("/media/d/test"))]);
+        assert_eq!(location_of(&at, Path::new("/media/d/test/m7h/lib")), Some("test-media"));
+        assert_eq!(location_of(&at, Path::new("/media/d/other")), Some("4TB"));
+        assert_eq!(location_of(&at, Path::new("/elsewhere")), None);
+    }
 }

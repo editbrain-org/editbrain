@@ -1,15 +1,16 @@
-"""The Assistant panel: talk to Claude about the project, and have it do things.
+"""The Assistant panel: talk to an AI model about the project, and have it do things.
 
 Docked
 down the window's right (AI ▸ Assistant, Ctrl+Alt+A: Ctrl+Shift+A was the
-Audio Mixer's already). At the top the model (Claude, with the user's own API key) and
+Audio Mixer's already). At the top the model (Claude's, OpenAI's, Gemini's or Grok's, each
+with the user's own API key for that service; the machine's preference "assistant.model") and
 Helper or Debug: Helper reads anything and edits only through previews; Debug adds the
 engine's and the shell's logs and playback statistics (the status bar says so). Below,
-the conversation: what was asked, what Claude said, small chips naming what it read
+the conversation: what was asked, what the model said, small chips naming what it read
 and did; an edit arrives as a preview, playing on the record monitor and drawn on the
 timeline, with a card offering Keep (one undo step), Drop and Show each (the record
 monitor to each place it changes, in turn); a choice that costs money comes as buttons,
-each with its cost. At the foot, the box to type in; Enter sends, and while Claude is
+each with its cost. At the foot, the box to type in; Enter sends, and while the model is
 working the button stops it.
 
 The conversation is editbrain_ai/assistant.py's, over the connector's own tools (the
@@ -254,16 +255,23 @@ class Assistant(registry.Panel):
         row = QtWidgets.QHBoxLayout()
         from editbrain_ai import assistant as AI
         self.AI = AI
+        from editbrain_ai import services as SV
+        self.SV = SV
+        # The service, then its models: what the service itself lists, asked as the
+        # panel opens and when its key is kept (services.refresh).
+        self.service_box = QtWidgets.QComboBox()
+        self.service_box.setToolTip("The service the Assistant talks to, each with your own API key")
+        for sid, d in SV.SERVICES.items():
+            self.service_box.addItem(d["name"], sid)
         self.model = QtWidgets.QComboBox()
-        for mid, mname in AI.MODELS:
-            self.model.addItem(f"{mname} · your API key", mid)
-        saved = self.ctx.args.get("model")
-        if saved:
-            i = self.model.findData(saved)
-            if i >= 0:
-                self.model.setCurrentIndex(i)
+        self.model.setToolTip("The model: the service's own list, asked with your key")
+        self.asking = set()
+        self.show_model(AI.saved_model(self.ctx.engine))
+        self.service_box.currentIndexChanged.connect(self.service_changed)
         self.model.currentIndexChanged.connect(self.model_changed)
+        row.addWidget(self.service_box)
         row.addWidget(self.model, 1)
+        self.ask_models(quiet=True)  # as the panel opens: a service not reached is no news
         # Helper / Debug in the header (docs/design-guide.md).
         self.mode_seg = CT.Segmented(self.ctx, [("helper", "Helper"), ("debug", "Debug")], "debug" if self.ctx.args.get("mode") == "debug" else "helper",
                                      on_change=lambda _m: self.mode_changed(None))
@@ -309,7 +317,7 @@ class Assistant(registry.Panel):
         lay.addWidget(foot)
 
         self.key_card = None
-        if not self.AI.api_key() and not self.has_other_credentials():
+        if not self.has_key():
             self.ask_key()
         # Its right-click.
         root.setContextMenuPolicy(QtCore.Qt.ContextMenuPolicy.CustomContextMenu)
@@ -318,26 +326,77 @@ class Assistant(registry.Panel):
 
     # Credentials.
 
-    @staticmethod
-    def has_other_credentials():
-        import os
-        return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
+    def service(self):
+        """The service chosen."""
+        return self.service_box.currentData()
+
+    def has_key(self, service=None):
+        return self.SV.has_key(service or self.service())
+
+    def show_model(self, model):
+        """The pickers on `model`: its service, that service's models, and `model` among
+        them (added, when the service's list doesn't have it: one named by hand)."""
+        service = self.SV.service_of(model)
+        boxes = (self.service_box, self.model)
+        was = [b.blockSignals(True) for b in boxes]
+        self.service_box.setCurrentIndex(self.service_box.findData(service))
+        self.model.clear()
+        for mid, name in self.SV.offered(service):
+            self.model.addItem(name, mid)
+        i = self.model.findData(model)
+        if i < 0:
+            self.model.addItem(self.SV.model_name(model), model)
+            i = self.model.count() - 1
+        self.model.setCurrentIndex(i)
+        for b, w in zip(boxes, was):
+            b.blockSignals(w)
+
+    def service_changed(self, _i):
+        """Another service chosen: on to the model of its last used here, else its first."""
+        service = self.service()
+        last = self.ctx.args.get("last_model", {}).get(service)
+        first = next((m for m, _ in self.SV.offered(service)), None)
+        model = last if last in [m for m, _ in self.SV.offered(service)] else first
+        if model is None:  # a service of the user's own with no model named and none listed yet
+            self.model.clear()
+            self.ask_models()
+            return
+        self.use_model(model)
+        self.ask_models(quiet=True)
+
+    @registry.panel_action("assistant.refresh_models", "Ask the service for its models again")
+    def ask_models(self, service=None, base=None, quiet=False):
+        """Ask the chosen service what models it has now (with your key), and show them
+        in the list. Without a key, or with the service not reached, the list stays as it was."""
+        service = service or self.service()
+        if service in self.asking or not self.SV.has_key(service):
+            return False
+        base = base or self.SV.bases(self.ctx.engine).get(service)
+        self.asking.add(service)
+
+        def work():
+            try:
+                self.SV.refresh(service, base)
+                self.events.step.emit("models", {"service": service})
+            except Exception as e:  # noqa: BLE001  (not reached, refused: the list stays)
+                self.events.step.emit("models", {"service": service, "problem": "" if quiet else str(e)})
+        threading.Thread(target=work, daemon=True, name="assistant-models").start()
+        return True
 
     def ask_key(self, why=""):
         if self.key_card is not None:
             return
         t = self.ctx.theme
-        card = Card(why or "Your Claude API key: Claude is used with your own key, billed to your account. "
+        service = self.service()
+        who, starts = self.SV.SERVICES[service]["name"], self.SV.SERVICES[service]["starts"]
+        store = self.SV.store_command(service)
+        card = Card(why or f"Your {who} API key: {who} is used with your own key, billed to your account. "
                            "It is kept in this machine's keyring, never in a file.", t, t.color("record_monitor").name())
         from editbrain_shell.gen_setup import key_field
 
         def problem(k):
-            if len(k) < 40:
-                return f"that is only {len(k)} character{'s' if len(k) != 1 else ''}: the whole key didn't come in"
-            if any(ch.isspace() for ch in k):
-                return "it has spaces or line breaks in it: copy just the key"
-            return "" if k.startswith("sk-ant-") else "a Claude API key starts sk-ant-"
-        field, said = key_field(t, "sk-ant-…", problem)
+            return self.SV.key_problem(k, service)
+        field, said = key_field(t, f"{starts}…" if starts else "the key", problem)
         card.layout().insertLayout(1, field.row)
         card.layout().insertWidget(2, said)
         # Or kept with the system's own tool, editbrain never seeing it typed.
@@ -347,20 +406,21 @@ class Assistant(registry.Panel):
         CT.dim(how)
         card.layout().insertWidget(3, how)
         line = QtWidgets.QHBoxLayout()
-        command = QtWidgets.QLineEdit(self.AI.STORE_COMMAND)
+        command = QtWidgets.QLineEdit(store)
         command.setReadOnly(True)
         command.setCursorPosition(0)
         command.setObjectName("assistantCommand")
         line.addWidget(command, 1)
         copy = QtWidgets.QPushButton("Copy")
         copy.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
-        copy.clicked.connect(lambda: (QtWidgets.QApplication.clipboard().setText(self.AI.STORE_COMMAND), self.ctx.say("The command is copied: run it in a terminal")))
+        copy.clicked.connect(lambda: (QtWidgets.QApplication.clipboard().setText(store), self.ctx.say("The command is copied: run it in a terminal")))
         line.addWidget(copy)
         card.layout().insertLayout(4, line)
         card.command = command
 
         def check():
-            if self.AI.api_key():
+            if self.AI.api_key(service):
+                self.ask_models(service)
                 card.done("Key found in the keyring.")
                 self.key_card = None
                 self.convo = None
@@ -375,7 +435,8 @@ class Assistant(registry.Panel):
                 card.heading.setText(f"Not kept: {problem(key)}.")
                 return
             try:
-                self.AI.set_api_key(key)
+                self.AI.set_api_key(key, service)
+                self.ask_models(service)
             except Exception as e:  # noqa: BLE001  (no keyring on this machine)
                 card.heading.setText(f"It couldn't be kept: {e}")
                 return
@@ -389,19 +450,26 @@ class Assistant(registry.Panel):
         self.key_card = card
         self.add(card)
 
-    @registry.panel_action("assistant.set_key", "Set the Claude API key the Assistant uses")
+    @registry.panel_action("assistant.set_key", "Set the API key the Assistant uses")
     def set_key(self):
-        """Ask for the key again (kept in the system keyring)."""
-        self.key_card = None
+        """Ask for the chosen model's service's key again (kept in the system keyring)."""
+        self.drop_key_card()
         self.ask_key()
 
-    @registry.panel_action("assistant.forget_key", "Forget the Claude API key")
+    def drop_key_card(self):
+        """The card asking for a key, taken away unanswered."""
+        card, self.key_card = self.key_card, None
+        if card is not None and shiboken6.isValid(card):
+            card.setParent(None)
+            card.deleteLater()
+
+    @registry.panel_action("assistant.forget_key", "Forget the API key")
     def forget_key(self):
-        """Take the key out of the keyring (from a terminal: secret-tool clear service
-        editbrain username anthropic_api_key)."""
+        """Take the chosen model's service's key out of the keyring (from a terminal:
+        secret-tool clear service editbrain username anthropic_api_key, or the service's)."""
         try:
-            self.AI.set_api_key("")
-            self.ctx.say("The Claude API key is forgotten")
+            self.AI.set_api_key("", self.service())
+            self.ctx.say(f"The {self.SV.SERVICES[self.service()]['name']} API key is forgotten")
         except Exception as e:  # noqa: BLE001
             self.ctx.say(f"The key couldn't be taken out of the keyring: {e}")
         self.convo = None
@@ -431,7 +499,7 @@ class Assistant(registry.Panel):
                 pass
             self.tools.on_settled.append(lambda rid, res: self.events.step.emit("settled", res))
             self.convo = self.AI.Conversation(build(self.tools), lambda kind, **d: self.events.step.emit(kind, d),
-                                              model=self.model.currentData(), make_client=self.make_client(), describe=self.describe,
+                                              model=self.model.currentData(), make_client=self.make_client(), describe=self.describe, bases=self.SV.bases(self.ctx.engine),
                                               system_extra=self.system_text())
         return self.convo
 
@@ -448,9 +516,28 @@ class Assistant(registry.Panel):
         return self.AI.client
 
     def model_changed(self, _i):
-        self.ctx.set_args(model=self.model.currentData())
+        if self.model.currentData():
+            self.use_model(self.model.currentData())
+
+    @registry.panel_action("assistant.use_model", "Choose the model the Assistant uses")
+    def use_model(self, model):
+        """The model the Assistant talks to, by its id ("claude-opus-5-5", "gemini-4-carbon",
+        or a service and a model, "openai:model-id"): kept as the machine's preference
+        "assistant.model". The conversation goes on with it; a service with no key kept
+        asks for one."""
+        self.SV.service_of(model)  # one no service has is refused
+        self.ctx.engine.set_preference(self.SV.MODEL_PREFERENCE, model)
+        self.ctx.set_args(last_model={**self.ctx.args.get("last_model", {}), self.SV.service_of(model): model})
+        self.follow_model(model)
+
+    def follow_model(self, model):
+        """The panel on to `model`, as the preference now has it."""
+        self.show_model(model)
         if self.convo is not None:
-            self.convo.model = self.model.currentData()  # the same conversation, on to the new model
+            self.convo.model = model  # the same conversation, on to the new model
+        self.drop_key_card()
+        if not self.has_key():
+            self.ask_key()
 
     def header(self):
         return self.mode_seg
@@ -478,7 +565,14 @@ class Assistant(registry.Panel):
             return False
         # The production's AI policy (docs/ai-policy.md): the Assistant is a service.
         from editbrain import ai_policy as AP
-        why = AP.why_not(self.ctx.engine, "service", "The Assistant (it talks to Claude, a service)")
+        # The model as the preference has it now: a script may have chosen another.
+        saved = self.AI.saved_model(self.ctx.engine)
+        if saved != self.model.currentData():
+            self.follow_model(saved)
+        bases = self.SV.bases(self.ctx.engine)
+        if self.convo is not None:
+            self.convo.bases.update(bases)
+        why = AP.why_not(self.ctx.engine, *self.AI.where(saved, bases))
         if why:
             self.ctx.tip(why, self.send_button)
             self.ctx.say(why)
@@ -494,7 +588,7 @@ class Assistant(registry.Panel):
 
     @registry.panel_action("assistant.stop", "Stop the Assistant's answer")
     def stop(self):
-        """Stop what Claude is doing (a tool already running finishes)."""
+        """Stop what the model is doing (a tool already running finishes)."""
         if self.convo is not None and self.busy():
             self.convo.stop()
 
@@ -502,6 +596,17 @@ class Assistant(registry.Panel):
         if getattr(self, "closed", False):
             return
         t = self.ctx.theme
+        if kind == "models":
+            self.asking.discard(d["service"])
+            if d.get("problem"):
+                self.ctx.say(f"The Assistant's list of models stays as it was: {d['problem']}")
+            elif d["service"] == self.service():
+                chosen = self.model.currentData()
+                if chosen:
+                    self.show_model(chosen)
+                else:
+                    self.service_changed(0)
+            return
         if kind == "text":
             if self.reply is None:
                 self.reply = Bubble("", False, t, self.ctx)
@@ -526,7 +631,8 @@ class Assistant(registry.Panel):
             self.note(d["message"], error=True)
             if d.get("key"):
                 self.key_card = None
-                self.ask_key("Claude needs your API key: " + d["message"])
+                self.drop_key_card()
+                self.ask_key(f"{self.SV.SERVICES[self.service()]['name']} needs your API key: " + d["message"])
             self.finished()
         elif kind == "done":
             self.finished()
@@ -798,8 +904,9 @@ class Assistant(registry.Panel):
         m.command("assistant.show_each", "Show each change", why=None if self.preview_card is not None else "no preview open")
         m.command("assistant.new", "New conversation", why="working" if self.busy() else None)
         m.sep()
-        m.command("assistant.set_key", "Set API key…")
-        m.command("assistant.forget_key", "Forget API key", why=None if self.AI.api_key() else "none kept")
+        m.command("assistant.refresh_models", "Refresh the model list", why=None if self.has_key() else "no key kept")
+        m.command("assistant.set_key", "Set API key…", why=None if self.SV.needs_key(self.service()) else "it needs none")
+        m.command("assistant.forget_key", "Forget API key", why=None if self.AI.api_key(self.service()) else "none kept")
         m.exec(at)
 
     def new_clicked(self):

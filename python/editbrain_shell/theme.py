@@ -50,7 +50,9 @@ COLORS = {
     "track": ("#17181a", "behind a monitor's position bar"),
     "track_line": ("#34343a", "the bar's length"),
     "playhead": ("#e64b3d", "the playhead"),
-    "marks": ("#5a9ad8", "in and out marks, and the stretch between"),
+    "marks": ("#5a9ad8", "the stretch between the in and out marks"),
+    "mark_in": ("#5a9ad8", "the in mark: its line and arrow"),
+    "mark_out": ("#5a9ad8", "the out mark: its line and arrow"),
     "thread": ("#ffb86b", "Flow's thread: the cut's order through its cards, and the part of a clip a card uses"),
     "playing": ("#5fd47e", "Flow: the ring round the card the record monitor's playhead is in"),
     "progress": ("#5a9ad8", "the dial at the foot of the tool strip, filling as background work goes (bins read, proxies made)"),
@@ -161,6 +163,10 @@ SIZES = {
     "divider": (4, "a divider's thickness, in pixels"),
     "tab_radius": (6, "the corner of a panel's tab"),
     "page_radius": (8, "the corner of a page's tab"),
+    "tab_corners": (1, "a panel's tab's round corners: 1 its top right (a folder's tab), 2 both at its top"),
+    "tab_outline": (1, "a line round a panel's tab and under those not showing: 1 drawn, 0 none (the tab joined to its panel by its fill)"),
+    "page_pill": (0, "a page's tab: 0 a tab over the window's panels, 1 a button on its own, round at both ends"),
+    "drop_guides": (0, "while a panel is dragged: 0 where it lands is tinted; 1 also buttons to drop it on, in the middle of the panel under it and along the page's edges"),
     "bar_height": (32, "a monitor's position bar, where the playhead is dragged and the marks show"),
     "readout_height": (20, "the timecode under it"),
     # The redesign's tokens (docs/design-guide.md): every size a panel uses comes from here.
@@ -182,6 +188,15 @@ SIZES = {
 # The shell's faces' own looks (docs/second-shells.md), laid over the theme chosen:
 # each a theme's changes, by face.
 FACE_LOOKS = {
+    "workspace": {  # panels as tiles on a dark ground, round-topped tabs with no outlines, pages as buttons
+        "sizes": {"divider": 8, "tab_radius": 8, "page_radius": 13, "tab_corners": 2, "tab_outline": 0, "page_pill": 1, "drop_guides": 1,
+                  "radius_m": 6, "radius_l": 10},
+        "colors": {"window": "#1c1d23", "base": "#1c1d23", "base_alt": "#202128", "button": "#22242b", "button_edge": "#30323b",
+                   "bar": "#0d0e11", "menu_bar": "#0d0e11", "edge": "#0d0e11", "tab": "#0d0e11", "tab_hover": "#15161b",
+                   "tab_selected": "#1c1d23", "tab_text": "#8a8fa3", "focus": "#4f8cff", "divider": "#0d0e11",
+                   "divider_hover": "#2c2f39", "page": "#0d0e11", "page_hover": "#1c1e25", "page_selected": "#4f8cff",
+                   "page_text": "#8a8fa3", "page_selected_text": "#ffffff", "drop": "#4f8cff", "header": "#22242b", "lane": "#191a20", "lane_edge": "#141519"},
+    },
     "modern": {  # rounder corners everywhere, round ends on clips, panels as tiles on a darker ground
         "sizes": {"radius_s": 5, "radius_m": 8, "radius_l": 12, "tab_radius": 10, "page_radius": 12, "clip_radius": 7, "divider": 6},
         "colors": {"window": "#16171c", "base": "#16171c", "base_alt": "#191a20", "button": "#1c1d23", "button_edge": "#2b2c35", "bar": "#16171c", "menu_bar": "#0b0c0f", "tab": "#16171c", "tab_selected": "#1c1d23", "divider": "#0b0c0f", "edge": "#0b0c0f", "page": "#0b0c0f", "page_selected": "#1c1d23", "header": "#1c1d23", "lane": "#121318", "lane_edge": "#0e0f13"},
@@ -393,26 +408,47 @@ class ThemeStyle(QtWidgets.QProxyStyle):
             pre = "page" if pages else "tab"
             fill = t.color(f"{pre}_selected" if selected else f"{pre}_hover" if hover else pre)
             radius = t.size("page_radius" if pages else "tab_radius")
+            p.save()
+            p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+            if pages and t.size("page_pill"):
+                # A page as a button of its own (a face's look): round at both ends, the
+                # page showing filled with the focus color.
+                pill = r.adjusted(3, 4, -3, -4)
+                rr = min(radius, pill.height() / 2)
+                p.setPen(QtCore.Qt.PenStyle.NoPen)
+                p.setBrush(fill)
+                p.drawRoundedRect(pill, rr, rr)
+                p.restore()
+                return
+            both = t.size("tab_corners") >= 2 and not pages
             path = QtGui.QPainterPath()
             path.moveTo(r.left(), r.bottom())
-            path.lineTo(r.left(), r.top())
+            if both:
+                path.lineTo(r.left(), r.top() + radius)
+                path.quadTo(r.left(), r.top(), r.left() + radius, r.top())
+            else:
+                path.lineTo(r.left(), r.top())
             path.lineTo(r.right() - radius, r.top())
             path.quadTo(r.right(), r.top(), r.right(), r.top() + radius)
             path.lineTo(r.right(), r.bottom())
-            p.save()
-            p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
             p.fillPath(path, fill)
-            p.setPen(QtGui.QPen(t.color("edge"), 1))
-            p.drawPath(path)
-            if not pages and not selected:
-                p.drawLine(QtCore.QPointF(r.left(), r.bottom()), QtCore.QPointF(r.right(), r.bottom()))
+            outline = pages or t.size("tab_outline")
+            if outline:
+                p.setPen(QtGui.QPen(t.color("edge"), 1))
+                p.drawPath(path)
+                if not pages and not selected:
+                    p.drawLine(QtCore.QPointF(r.left(), r.bottom()), QtCore.QPointF(r.right(), r.bottom()))
             p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing, False)
             top = opt.rect.adjusted(1, 1, -int(radius) // 2, 0)
             if pages:
                 p.fillRect(QtCore.QRect(top.left(), top.top(), top.width(), 2), t.color("focus" if selected else pre))
                 p.fillRect(QtCore.QRect(opt.rect.left(), opt.rect.bottom() - 1, opt.rect.width(), 2), t.color("edge"))
             elif selected and w is not None and w.property("focused"):
-                p.fillRect(QtCore.QRect(top.left(), top.top(), top.width(), 2), t.color("focus"))
+                if both:  # the line along the top, inside the round corners
+                    inset = int(radius)
+                    p.fillRect(QtCore.QRect(opt.rect.left() + inset, opt.rect.top(), opt.rect.width() - 2 * inset, 2), t.color("focus"))
+                else:
+                    p.fillRect(QtCore.QRect(top.left(), top.top(), top.width(), 2), t.color("focus"))
             p.restore()
             return
         if el == E.CE_TabBarTabLabel:

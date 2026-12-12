@@ -40,6 +40,7 @@ from . import starting as _starting
 from . import trail as _trail
 from . import bug_notes as _bug_notes
 from . import bug_send as _bug_send  # noqa: F401  (its commands)
+from . import waits as _waits  # noqa: F401  (its action)
 from . import about as _about  # noqa: F401  (its action)
 from . import updates as _updates  # noqa: F401  (its action)
 from . import ai_policy_ui as _ai_policy_ui
@@ -187,8 +188,18 @@ class Overlay(QtWidgets.QWidget):
     def paintEvent(self, e):
         p = QtGui.QPainter(self)
         drop = QtWidgets.QApplication.instance().property("drop_color") or QtGui.QColor(90, 170, 255)
+        radius = float(QtWidgets.QApplication.instance().property("drop_radius") or 0)
         if self.solid:
             p.fillRect(self.rect(), drop)
+        elif radius:  # a face's look: the place a rounded card of the drop color
+            p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+            tint = QtGui.QColor(drop)
+            tint.setAlpha(70)
+            edge = QtGui.QColor(drop)
+            edge.setAlpha(230)
+            p.setPen(QtGui.QPen(edge, 2))
+            p.setBrush(tint)
+            p.drawRoundedRect(QtCore.QRectF(self.rect()).adjusted(3, 3, -3, -3), radius, radius)
         else:
             tint = QtGui.QColor(drop)
             tint.setAlpha(60)
@@ -202,6 +213,113 @@ class Overlay(QtWidgets.QWidget):
         self.setGeometry(QtCore.QRect(widget.mapToGlobal(rect.topLeft()), rect.size()))
         self.show()
         self.raise_()
+
+
+GUIDE = 34  # px: a drop button's side
+GUIDE_GAP = 4
+
+
+def compass(center):
+    """The five drop buttons round `center` (a QPoint), by zone: a cross, the middle
+    one in it."""
+    b, g = GUIDE, GUIDE_GAP
+    step = b + g
+    at = lambda dx, dy: QtCore.QRect(center.x() - b // 2 + dx * step, center.y() - b // 2 + dy * step, b, b)  # noqa: E731
+    return {"center": at(0, 0), "left": at(-1, 0), "right": at(1, 0), "top": at(0, -1), "bottom": at(0, 1)}
+
+
+def edge_marks(rect, below=36):
+    """A drop button at the middle of each edge of `rect` (a page), inside it; the top
+    one `below` down, under the panels' tabs and header buttons."""
+    b, m = GUIDE, 6
+    cx, cy = rect.center().x() - b // 2, rect.center().y() - b // 2
+    return {"left": QtCore.QRect(rect.left() + m, cy, b, b), "right": QtCore.QRect(rect.right() - m - b + 1, cy, b, b),
+            "top": QtCore.QRect(cx, rect.top() + below, b, b), "bottom": QtCore.QRect(cx, rect.bottom() - m - b + 1, b, b)}
+
+
+def compass_fits(size):
+    return size.width() >= 3 * GUIDE + 2 * GUIDE_GAP + 40 and size.height() >= 3 * GUIDE + 2 * GUIDE_GAP + 60
+
+
+class Guides(QtWidgets.QWidget):
+    """While a panel is dragged, in a face whose theme asks for them (drop_guides): the
+    buttons to drop it on, a cross in the middle of the panel under the pointer (its
+    side, or among its tabs) and one along each edge of its page (beside the whole page),
+    the one it would land by lit. A window no one frames over the page, as the Overlay
+    is, so it shows over the monitors' native windows too and never takes the mouse."""
+
+    def __init__(self, shell):
+        T = QtCore.Qt.WindowType
+        super().__init__(None, T.ToolTip | T.FramelessWindowHint | T.WindowStaysOnTopHint | T.X11BypassWindowManagerHint
+                         | T.WindowTransparentForInput | T.WindowDoesNotAcceptFocus)
+        self.setAttribute(QtCore.Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setAttribute(QtCore.Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        self.shell = shell
+        self.cross, self.edges, self.lit = {}, {}, None
+
+    def show_for(self, group, lit):
+        """Over `group`'s page: its cross (if it is big enough for one) and the page's
+        edge buttons; `lit` the zone ("left"...) or ("edge", side) it would land by."""
+        page = group.page_widget() or group
+        origin = page.mapToGlobal(QtCore.QPoint(0, 0))
+        self.setGeometry(QtCore.QRect(origin, page.size()))
+        off = group.mapTo(page, QtCore.QPoint(0, 0))
+        self.cross = {z: r.translated(off) for z, r in compass(group.rect().center()).items()} if compass_fits(group.size()) else {}
+        self.edges = edge_marks(page.rect()) if page is not group else {}
+        if lit != self.lit or not self.isVisible():
+            self.lit = lit
+            self.update()
+        self.show()
+        self.raise_()
+
+    def paintEvent(self, _e):
+        t = self.shell.theme
+        p = QtGui.QPainter(self)
+        p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        drop = t.color("drop")
+        if self.cross:
+            pad = GUIDE_GAP + 2
+            box = QtCore.QRectF(self.cross["left"].left() - pad, self.cross["top"].top() - pad,
+                                3 * GUIDE + 2 * GUIDE_GAP + 2 * pad, 3 * GUIDE + 2 * GUIDE_GAP + 2 * pad)
+            back = QtGui.QColor(t.color("bar"))
+            back.setAlpha(150)
+            p.setPen(QtCore.Qt.PenStyle.NoPen)
+            p.setBrush(back)
+            p.drawRoundedRect(box, t.size("radius_l"), t.size("radius_l"))
+        for zone, r in self.cross.items():
+            self.button(p, t, drop, QtCore.QRectF(r), zone, self.lit == zone)
+        for side, r in self.edges.items():
+            self.button(p, t, drop, QtCore.QRectF(r), side, self.lit == ("edge", side), whole=True)
+
+    def button(self, p, t, drop, r, zone, lit, whole=False):
+        """One drop button: a small panel with the part it would fill marked (the page's
+        whole edge for one along the page's edge); lit, filled with the drop color."""
+        rad = float(t.size("radius_m"))
+        face = QtGui.QColor(drop) if lit else QtGui.QColor(t.color("button"))
+        face.setAlpha(255 if lit else 235)
+        p.setPen(QtGui.QPen(t.color("button_edge") if not lit else drop, 1))
+        p.setBrush(face)
+        p.drawRoundedRect(r.adjusted(0.5, 0.5, -0.5, -0.5), rad, rad)
+        ink = t.color("text_bright") if lit else t.color("text_dim")
+        inner = r.adjusted(8, 8, -8, -8)
+        p.setPen(QtGui.QPen(ink, 1.2))
+        p.setBrush(QtCore.Qt.BrushStyle.NoBrush)
+        p.drawRoundedRect(inner, 2, 2)
+        part = QtCore.QRectF(inner)
+        half = 0.5 if not whole else 0.34
+        if zone == "left":
+            part.setWidth(inner.width() * half)
+        elif zone == "right":
+            part.setLeft(inner.right() - inner.width() * half)
+        elif zone == "top":
+            part.setHeight(inner.height() * half)
+        elif zone == "bottom":
+            part.setTop(inner.bottom() - inner.height() * half)
+        fill = QtGui.QColor(ink if lit else drop)
+        fill.setAlpha(230 if lit else 200)
+        p.setPen(QtCore.Qt.PenStyle.NoPen)
+        p.setBrush(fill)
+        p.drawRoundedRect(part.adjusted(1.5, 1.5, -1.5, -1.5), 1.5, 1.5)
 
 
 def grip(new_window=False, blocked=False, size=36):
@@ -504,7 +622,14 @@ class Group(QtWidgets.QTabWidget):
         page = w.minimumSizeHint().expandedTo(w.minimumSize()) if w is not None else QtCore.QSize(0, 0)
         return QtCore.QSize(max(page.width(), min(bar.width(), 120)), bar.height() + page.height())
 
+    def guided(self):
+        return bool(self.shell.theme.size("drop_guides"))
+
     def zone(self, pos):
+        if self.guided() and compass_fits(self.size()):
+            for z, r in compass(self.rect().center()).items():
+                if r.contains(pos):
+                    return z
         r = self.rect()
         x, y = pos.x() / max(r.width(), 1), pos.y() / max(r.height(), 1)
         edge = min((x, "left"), (1 - x, "right"), (y, "top"), (1 - y, "bottom"))
@@ -528,6 +653,12 @@ class Group(QtWidgets.QTabWidget):
             return None
         q = self.mapTo(page, pos)
         r = page.rect()
+        if self.guided():
+            for side, m in edge_marks(r).items():
+                if m.contains(q):
+                    return side
+            if compass_fits(self.size()) and any(c.contains(pos) for c in compass(self.rect().center()).values()):
+                return None  # on the cross: its button says
         # The top band starts under the tabs, which take a drop among them.
         top = q.y() - self.tabBar().height() if self.tabBar().isVisible() else q.y()
         near = [(q.x(), "left"), (r.width() - q.x(), "right"), (top if top >= 0 else 10 ** 6, "top"), (r.height() - q.y(), "bottom")]
@@ -596,9 +727,13 @@ class Group(QtWidgets.QTabWidget):
         if side is not None:  # beside the whole page, along the window's edge
             self.shell.area.show_at(*self.page_rect(side))
             self.shell.caret.hide()
+            if self.guided():
+                self.shell.guides.show_for(self, ("edge", side))
             return
         zone, _, x = self.target(e.position().toPoint())
         self.shell.area.show_at(self, self.zone_rect(zone))
+        if self.guided():
+            self.shell.guides.show_for(self, zone)
         if zone == "center":
             bar = self.tabBar()
             self.shell.caret.show_at(bar, caret(bar, x))
@@ -656,7 +791,8 @@ class PageBar(QtWidgets.QTabBar):
         p = QtGui.QPainter(self)
         th = self.window_.shell.theme
         p.fillRect(self.rect(), th.color("bar"))
-        p.fillRect(QtCore.QRect(0, self.height() - 2, self.width(), 2), th.color("edge"))
+        if not th.size("page_pill"):  # pages as buttons of their own stand on the bar with no line under them
+            p.fillRect(QtCore.QRect(0, self.height() - 2, self.width(), 2), th.color("edge"))
         p.end()
         super().paintEvent(e)
 
@@ -1522,6 +1658,7 @@ class Shell:
         self.tip_timer = QtCore.QTimer(singleShot=True, interval=TIP_MS)
         self.tip_timer.timeout.connect(lambda: self.tip and self.tip.hide())
         self.area, self.caret = Overlay(), Overlay(solid=True)
+        self.guides = Guides(self)
         self.timer = QtCore.QTimer(singleShot=True, interval=SAVE_AFTER_MS)
         self.timer.timeout.connect(lambda: self.save(force=self.__dict__.pop("force_save", False)))
         self.monitor_states = {"record": panels.MonitorState(), "source": panels.MonitorState()}
@@ -1591,6 +1728,7 @@ class Shell:
         if km is not None and A.check(km):
             self.say(f"the saved keymap is not used: {A.check(km)}")
         elif km is not None:
+            A.use_base(A.base_of(km))
             self.changes = A.changes_of(km)
             if "changes" not in km:  # kept whole, as before: kept as its changes from now on
                 engine.set_preference(KEYMAP, {"changes": self.changes})
@@ -2154,6 +2292,7 @@ class Shell:
             if problem:
                 self.say(f"a keymap from the engine is not used: {problem}")
             else:
+                A.use_base(A.base_of(km))
                 self.changes = A.changes_of(km)
                 self.keymap = A.applied(self.changes)
                 self.publish_keys()
@@ -2443,6 +2582,7 @@ class Shell:
         app = QtWidgets.QApplication.instance()
         th.apply(app)
         app.setProperty("drop_color", th.color("drop"))
+        app.setProperty("drop_radius", th.size("tab_radius") if th.size("drop_guides") else 0)
         for h in list(self.widgets.values()):
             h.theme_changed()
         _buttons.repaint(self)
@@ -2982,6 +3122,7 @@ class Shell:
     def hide_marks(self):
         self.area.hide()
         self.caret.hide()
+        self.guides.hide()
 
     def to_window(self, panel_id, pos=None, size=None):
         pos = pos or QtGui.QCursor.pos()
@@ -3263,8 +3404,11 @@ class Shell:
             "editbrain.add_edit", ("editbrain.join_edit", "Join the through edit"), None,
             "inspector.copy_settings", "inspector.paste_settings", "inspector.paste_settings_choose", None,
             "shell.settings",
-            ("Keymap", [("shell.keyboard", "Keymap editor…"), ("shell.save_keymap_as", "Save keymap as…"), ("Saved keymaps", []),
-                        ("shell.default_keymap", "Default keymap")]),
+            ("Keymap", [("shell.keyboard", "Keymap editor…"), None,
+                        "shell.keys_avid", "shell.keys_premiere", "shell.keys_resolve", None,
+                        ("shell.save_keymap_as", "Save keymap as…"), ("Saved keymaps", []),
+                        ("shell.default_keymap", "Put every key back"), None,
+                        "shell.export_keymap", "shell.import_keymap"]),
             ("Buttons and icons", [("shell.buttons", "Buttons…"), ("shell.icons", "Icons…")])])
         new = [("media.new_colour", "Color…")] + [(n, t) for _, n, t in _generated.KINDS_MADE] + [None, ("particles.new", "Particles…")]
         self.menu_list(bar.addMenu("&Bin"), [
@@ -3445,7 +3589,7 @@ class Shell:
         self.menu_list(bar.addMenu("&Help"), [
             ("shell.palette", "Find a command…"), None,
             "help.context", "help.contents", None,
-            "help.note_bug", "help.send_bug_note", "help.bug_notes", "help.shell_log", "shell.screenshot", "shell.restart", None,
+            "help.note_bug", "help.send_bug_note", "help.bug_notes", "help.shell_log", "help.slow_waits", "shell.screenshot", "shell.restart", None,
             "help.check_updates", "help.about"])
         self.show_keys()
 
@@ -3584,9 +3728,10 @@ class Shell:
         problem = A.check(keymap)
         if problem:
             raise RuntimeError(problem)
+        A.use_base(A.base_of(keymap))
         self.changes = A.changes_of(keymap)
         self.keymap = A.applied(self.changes)
-        self.engine.set_preference(KEYMAP, {"changes": self.changes})
+        self.engine.set_preference(KEYMAP, A.kept(self.changes))
         self.publish_keys()
         self.show_keys()
 
@@ -3596,7 +3741,7 @@ class Shell:
             if not ok or not name:
                 return
         named = self.named(KEYMAPS)
-        named[name] = {"changes": self.changes}
+        named[name] = A.kept(self.changes)
         self.engine.set_preference(KEYMAPS, named)
 
     def use_keymap(self, name):

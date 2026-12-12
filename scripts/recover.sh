@@ -84,14 +84,14 @@ step "system packages"
 if command -v pacman >/dev/null; then
   PM=pacman
   PKGS=(base-devel clang pkgconf git curl ffmpeg alsa-lib dbus rtkit sqlite vulkan-icd-loader xcb-util-cursor
-        xorg-xset xorg-xwd xorg-xrandr cifs-utils uv ttf-dejavu ttf-liberation libsecret lilv)
+        xorg-xset xorg-xwd xorg-xrandr cifs-utils uv ttf-dejavu ttf-liberation libsecret lilv tk)
   have() { pacman -Q "$1" >/dev/null 2>&1; }
   install() { sudo pacman -S --needed --noconfirm "$@"; }
 elif command -v apt-get >/dev/null; then
   PM=apt
   PKGS=(build-essential clang pkg-config git curl ffmpeg libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libasound2-dev libdbus-1-dev
         rtkit sqlite3 libvulkan1 libxcb-cursor0 x11-xserver-utils x11-apps cifs-utils python3-venv fonts-dejavu-core libsecret-tools
-        liblilv-dev libclang-dev)
+        liblilv-dev libclang-dev python3-tk)
   have() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q "ok installed"; }
   install() { sudo apt-get update && sudo apt-get install -y "$@"; }
 else
@@ -198,6 +198,16 @@ if [ -x "$AVID/venv/bin/python" ] && "$AVID/venv/bin/python" -c "import avb, aaf
 elif [ -n "$CHECK" ]; then need "the Avid converter's venv: scripts/avid_setup.sh"
 else scripts/avid_setup.sh >/dev/null && did "Avid converter venv ($AVID)" || need "the Avid converter's venv: scripts/avid_setup.sh"
 fi
+# The venvs the checks use beyond the stand-ins: the face worker's (tracking and stabilizing
+# use it too) and the 3D camera solve's.
+for t in faces:cv2:"face and tracking tools" solve:pycolmap:"3D camera solve"; do
+  IFS=: read -r name module what <<< "$t"
+  dir=$(data_home)/editbrain/$name
+  if [ -x "$dir/venv/bin/python" ] && "$dir/venv/bin/python" -c "import $module" 2>/dev/null; then ok "$what ($dir)"
+  elif [ -n "$CHECK" ]; then need "$what: scripts/${name}_setup.sh"
+  else scripts/${name}_setup.sh >/dev/null 2>&1 && did "$what ($dir)" || need "$what: scripts/${name}_setup.sh"
+  fi
+done
 if [ -f "$TEST_MEDIA/m5/lib/catalog.db" ]; then ok "test media ($TEST_MEDIA, $(du -sh "$TEST_MEDIA" 2>/dev/null | cut -f1))"
 elif [ -n "$MEDIA" ] && [ -z "$CHECK" ]; then scripts/test_media.sh "$TEST_MEDIA" && did "test media" || need "test media: scripts/test_media.sh $TEST_MEDIA"
 else need "test media (only for the checks): scripts/recover.sh --media, or scripts/test_media.sh $TEST_MEDIA"

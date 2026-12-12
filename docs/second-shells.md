@@ -1,8 +1,9 @@
-# The second shells: Paper, Flow and Modern
+# The second shells: Paper, Flow, Modern and Workspace
 
 The shell has more than one face. Classic is the shell as it has always been. Modern
 is Classic's parts arranged around the picture. Paper is the cut as a document. Flow
-is clip cards on a canvas, the cut a thread through them. All four are one program
+is clip cards on a canvas, the cut a thread through them. Workspace is Classic in a
+lighter frame. All five are one program
 over the same engine and the same public API, switched like layouts. Anyone can still
 write a wholly separate shell on the API; the faces are not a way around it.
 
@@ -181,6 +182,37 @@ drawer sliding over a picture, and a name on a picture, have to be windows of th
 own stacked above it. Before the rest of Modern, a drawer is slid over a playing
 monitor under XWayland and measured: no stall, no flicker, no frame missed. If that
 fails, the answer is settled then, from what the measuring found.
+
+## Workspace
+
+Classic in a lighter frame: the same panels, layout, tool strip, keys and menus, so a
+layout moves between the two as it is and nothing is learned again. Only the frame
+round the panels changes (`shells/workspace/`, its look `theme.FACE_LOOKS["workspace"]`):
+
+- **Panels are tiles on a dark ground**, with room between them (an 8 px divider in the
+  ground's color); every panel's body is one tile color.
+- **A panel's tabs are round at both top corners, with no outlines** (`tab_corners` 2,
+  `tab_outline` 0). The tab showing is filled with its panel's color, joined to it; the
+  others stand on the ground in dim text. The focused panel's tab carries the focus
+  color, a blue, along its top, inside its round corners.
+- **A window's pages are buttons of their own** (`page_pill` 1), round at both ends,
+  the page showing filled with the focus color, on the ground with no line under them:
+  each page reads as a workspace, switched with one click.
+
+- **Drop buttons while a panel is dragged** (`drop_guides` 1): a cross of five buttons
+  in the middle of the panel under the pointer (its left, right, top or bottom half, or
+  among its tabs) and one along each edge of the page (beside the whole page), each a
+  small picture of where the panel goes; the one it would land by is lit, and the place
+  shows as a rounded card of the drop color (here the focus blue). Dropping anywhere
+  else lands as it does in Classic. The buttons are a window of their own over the page
+  (`shell.Guides`), as the drop tint is, so they show over the monitors' pictures.
+
+Its `install` and `remove` do nothing: the switch is the theme laid over and taken off
+again, with the layout as it is. `workspace_face_check.py` holds it: the switch keeps
+the monitors and every panel, the look is laid over, drawn (the ground between two
+panels, the page showing filled), the drop buttons shown while dragging and landing
+where they show, and taken off again on the way back to Classic, where a drag shows no
+buttons and lands as it always has.
 
 ## Paper
 

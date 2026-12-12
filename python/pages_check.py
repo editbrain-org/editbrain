@@ -347,7 +347,8 @@ def main():
 
         print("== lined up against the page")
         # The clip's sound says scene 36 after the slate, with a false start: its words
-        # written as a transcript (a third of a second each), indexed.
+        # written as a transcript (a third of a second each, with a pause of 0.6 s after
+        # TOM's line), indexed.
         said = ("scene thirty six take one action I'm on my way. You said you'd be home sorry sorry "
                 "You said you'd be home by nine. You always say nine. And it's always ten.").split()
         a1 = next(t for t in e.timeline(seq)["tracks"] if t["name"] == "A1")
@@ -356,7 +357,8 @@ def main():
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             json.dump({"media": media, "model": "check", "language": "en",
-                       "words": [{"text": w, "start": 1 + k / 3, "end": 1 + (k + 1) / 3, "p": 0.9, "heard": 1 + k / 3, "aligned": True} for k, w in enumerate(said)],
+                       "words": [{"text": w, "start": at + k / 3, "end": at + (k + 1) / 3, "p": 0.9, "heard": at + k / 3, "aligned": True}
+                                 for k, w in enumerate(said) for at in [1 + 0.6 * (k > said.index("way."))]],
                        "sentences": [[0, len(said) - 1]], "pauses": []}, f)
         e.index_words([media])
         e.set_property(clip, NAME, "36A-1")
@@ -991,8 +993,9 @@ def main():
         cx, cy = col_x(), cue_y()
         first_ln, first_y = min(rows), min(y for y, _ in rows.values()) - g.verticalScrollBar().value()
         gap_y = rows[tom][0] + rows[tom][1] + 1 - g.verticalScrollBar().value()
-        c.expect(abs(g.place_at(cy) - (cue + 0.5)) < 0.02 and g.place_at(first_y - 3) == float(first_ln) and g.place_at(gap_y) == float(tom + 1),
-                 f"a place down the page: a line's number and how far down it; between lines, the end of the one above ({g.place_at(cy)}, {g.place_at(first_y - 3)}, {g.place_at(gap_y)})")
+        cue_bottom = rows[cue][0] + rows[cue][1] - g.verticalScrollBar().value()
+        c.expect(g.place_at(first_y - 3) == float(first_ln) and cue < g.place_at(gap_y) < g.place_at(cy) < g.place_at(cue_bottom - 1) < cue + 1,
+                 f"a place down the page: a line's number and how far down it, the space above a line counted as its ({g.place_at(first_y - 3)}, {g.place_at(gap_y)}, {g.place_at(cy)})")
         want = e.show_take_place("36", clip, g.place_at(cy), find_only=True)
         p1_, p2_ = t1["passes"][0]["lines"], t1["passes"][1]["lines"]
         c.expect(want["pass"] == 1 and (want["after"], want["before"], want["said"]) == (tom, jane, False) and p1_[tom]["end"] <= want["at"] <= p1_[jane]["start"],
@@ -1014,6 +1017,22 @@ def main():
         c.expect(src.target == clip and abs(src.frame - frame_of(want["at"])) <= 1 and not src.moving and e.project()["version"] == version_,
                  f"double-clicked on 36A-1's column there: the take in the source monitor at about that place, parked, no undo step (frame {src.frame}, wanted {frame_of(want['at'])})")
         c.expect([t["clip"] for t in g.open] == [clip] and g.picked == (clip, 1), f"open over the page, the pass gone by picked ({g.picked})")
+        # Down the space between TOM's line and JANE's (her name, the space above it
+        # counted as its, then "(not turning)"): on through pass 1's pause between them,
+        # her name a word of the three written between, the parenthetical two.
+        paren = next(ln for _, _, ln, line in g.line_rows() if cue < ln < jane and line["kind"] == "parenthetical")
+        for where, above, ln_, share in (("half way down from TOM's line to the foot of JANE's name", tom, cue, 0.5 / 3), ("half way down (not turning)", cue, paren, (1 + 0.5 * 2) / 3)):
+            settle(0.5)
+            rows = {ln: (y, h) for y, h, ln, _ in g.line_rows()}
+            sv = g.verticalScrollBar().value()
+            y0, y1 = rows[above][0] + rows[above][1] - sv, rows[ln_][0] + rows[ln_][1] - sv  # the line's span: from the foot of the one above
+            cx, gy = col_x(), (y0 + y1) / 2
+            at_ = p1_[tom]["end"] + share * (p1_[jane]["start"] - p1_[tom]["end"])
+            mouse(Ty.MouseButtonDblClick, cx, gy, B.LeftButton)
+            mouse(Ty.MouseButtonRelease, cx, gy, B.NoButton)
+            until(lambda: src.target == clip and abs(src.frame - frame_of(at_)) <= 1, 3)
+            c.expect(paren == cue + 1 and p1_[jane]["start"] - p1_[tom]["end"] >= 705_600_000 // 2 and src.target == clip and abs(src.frame - frame_of(at_)) <= 1 and g.picked == (clip, 1),
+                     f"double-clicked {where}, between TOM's line and JANE's: the take {share:.0%} of the way through the pause between them (frame {src.frame}, wanted {frame_of(at_)})")
         settle(0.5)  # (the page put back in its place as the take's card came in)
         lane_x = next(lx for t, _, lx in g.lanes() if t["clip"] == clip)
         cy = cue_y()

@@ -1003,11 +1003,12 @@ const TRANSCRIBE_TOOLS: &str = "transcribe.tools";
 /// line for Nynorsk and heard no words in it.
 const TRANSCRIBE_LANGUAGE: &str = "transcribe.language";
 
-/// The share of the decode threads' time proxy advice keeps playback within. Measured
-/// one frame on one thread, the UHD mix comes to 0.58 and plays at 1x with nothing to
-/// spare for scrubbing (M5): decode threads slow each other, so leave room. Eight HD
-/// layers on originals at 0.46, with 48 sound tracks, stalled on copies to the GPU now
-/// and then (M7 step 4); five at 0.32 play clean.
+/// The share of the decode threads' time proxy advice keeps playback within, a frame
+/// costed as a thread takes over it with every decode thread at work
+/// (`proxies::measure_decode`). The rest is room to catch up in: after a reversal out of
+/// fast shuttle or a cold jump nothing behind the playhead is decoded. Eight HD layers
+/// on originals at 0.48, on four cores, played at 1x and dropped frames for seconds
+/// after such a reversal; with two of them on proxies, at 0.35, none.
 const DECODE_BUDGET: f64 = 0.4;
 
 /// Auto's budget for copying frames to the GPU: the share of a frame interval one
@@ -1900,7 +1901,7 @@ fn libraries_info(projects: Option<&serde_json::Value>) -> serde_json::Value {
     let rows: Vec<serde_json::Value> = all
         .into_iter()
         .map(|(id, dir, g)| {
-            let location = locations.iter().find(|(_, at)| platform::paths::starts_with(&dir, at)).map(|(n, _)| n.clone());
+            let location = crate::read_speed::location_of(&locations, &dir).map(str::to_string);
             let project = g.as_ref().and_then(|g| {
                 let pid = g.info.get("project_id")?;
                 Some(serde_json::json!({"id": pid, "name": g.info.get("project_name").cloned().unwrap_or_default()}))
@@ -11263,7 +11264,8 @@ impl Controller {
         if self.budget.unmeasured.get(&kind).is_some_and(|t| t.elapsed() < MEASURE_AGAIN) {
             return Ok(None);
         }
-        let us = match proxies::measure_decode(clip) {
+        let workers = self.session.as_ref().map_or_else(|| std::thread::available_parallelism().map_or(6, |n| n.get()).min(MAX_DECODE_WORKERS), |s| s.decode.workers);
+        let us = match proxies::measure_decode(clip, workers) {
             Ok(us) => us,
             Err(e) => {
                 if self.budget.unmeasured.insert(kind.clone(), Instant::now()).is_none() {
@@ -11338,7 +11340,8 @@ impl Controller {
         let speeds: Vec<Option<f64>> = locs.iter().map(|(n, _)| self.settings.location_read_mb_s.get(n).copied()).collect();
         if !moving {
             for c in &clips {
-                if let Some(i) = locs.iter().position(|(_, at)| platform::paths::starts_with(&c.path, at))
+                // The deepest location holding it, as the read rule below has it.
+                if let Some(i) = crate::read_speed::location_of(&self.settings.media_locations.at, &c.path).and_then(|n| locs.iter().position(|(m, _)| m == n))
                     && speeds[i].is_none()
                     && self.budget.measured.insert(locs[i].0.clone())
                 {
@@ -11383,7 +11386,7 @@ impl Controller {
                 .map(|((c, l), f)| {
                     let covered = l.screen.0 > 0 && l.screen.1 > 0 && l.made.iter().any(|m| m.size.0 as f64 >= l.screen.0 as f64 * 0.98 && m.size.1 as f64 >= l.screen.1 as f64 * 0.98);
                     proxies::Read {
-                        location: locs.iter().filter(|(_, at)| c.path.starts_with(at)).max_by_key(|(_, at)| at.as_os_str().len()).and_then(|(n, _)| locs.iter().position(|(m, _)| m == n)),
+                        location: crate::read_speed::location_of(&self.settings.media_locations.at, &c.path).and_then(|n| locs.iter().position(|(m, _)| m == n)),
                         file_bytes: c.file_bytes_per_frame(),
                         on_original: f.is_none() && !covered,
                         made: l.made.iter().map(|m| (m.spec, m.size.0 as u64 * m.size.1 as u64)).collect(),
@@ -11458,7 +11461,7 @@ impl Controller {
                 Some(&us) => us,
                 None if clip.is_offline() => continue,
                 None => {
-                    let us = proxies::measure_decode(clip)?;
+                    let us = proxies::measure_decode(clip, workers)?;
                     self.settings.decode_us.insert(kind, us);
                     measured = true;
                     us
@@ -12117,7 +12120,7 @@ fn outside_json(library: &str) -> Result<String> {
     let places: Vec<serde_json::Value> = by
         .iter()
         .map(|(folder, files)| {
-            let location = locations.iter().find(|(_, at)| folder.starts_with(at)).map(|(n, _)| n.clone());
+            let location = crate::read_speed::location_of(&locations, folder).map(str::to_string);
             serde_json::json!({"folder": folder.display().to_string(), "files": files.len(), "location": location})
         })
         .collect();

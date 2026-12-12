@@ -287,8 +287,9 @@ def main():
             box.findChild(QtWidgets.QPushButton, "apply").click()
         r = rows(a1)
         c.expect(r and (r[0]["curve"], r[0]["frames"]) == ("linear", 24), f"Apply: a linear dissolve of 1 s on A1 ({r})")
-        tl.load()
-        c.expect(TR.name_of(tl.transitions[a1][0], True) == "Dissolve (linear)", "its band is named with its curve")
+        tl.load()  # the bands come aside (aside.py), a moment after
+        named = until(lambda: tl.transitions.get(a1) and TR.name_of(tl.transitions[a1][0], True) == "Dissolve (linear)")
+        c.expect(bool(named), "its band is named with its curve")
 
         print("== the palette's kinds")
         run("transition.dip_black")

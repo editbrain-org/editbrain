@@ -585,10 +585,10 @@ fn said_lines(p: &Value) -> Vec<(usize, i64, i64)> {
 /// go by, or None for the one that says the lines nearest either side of the place (of
 /// those as near, the last). A line the pass says is where the pass says it. Between two
 /// lines it says, the place is as far from the end of the one to the start of the other
-/// as it is through the words written between them (`weight`). Before the first line it
-/// says, or after its last, it is reckoned at the pace the pass says its lines, no
-/// further than the pass before or after it, or the take's ends (`length`, flicks, when
-/// known). {"pass", "at" (flicks), "after": the line said before the place or null,
+/// as it is through the words written between them (`weight`, a heading, a character's
+/// name and a transition counting as a word there). Before the first line it says, or after its last, it is reckoned at the pace the pass says its
+/// lines, no further than the pass before or after it, or the take's ends (`length`,
+/// flicks, when known). {"pass", "at" (flicks), "after": the line said before the place or null,
 /// "before": the line said after it or null, "said": whether the place's own line is
 /// said}; None when no pass (or not `pass`) says a line.
 pub fn place_in_take(lines: &[Value], passes: &[Value], pass: Option<u64>, place: f64, length: Option<i64>) -> Option<Value> {
@@ -627,7 +627,13 @@ pub fn place_in_take(lines: &[Value], passes: &[Value], pass: Option<u64>, place
     let at = match (on, before, after) {
         (Some((_, start, end)), _, _) => start + ((end - start) as f64 * within) as i64,
         (None, Some(b), Some(a)) => {
-            let (gone, all) = (written(b.0 + 1, k) + own * within, written(b.0 + 1, a.0));
+            // Here a heading, a name or a transition counts as a word, so the pause before
+            // a speech runs on down to it; a note in the margin takes none.
+            let gap = |ln: usize| match kind_of(&lines[ln]) {
+                "heading" | "character" | "transition" => 1.0,
+                _ => weight(&lines[ln]),
+            };
+            let (gone, all) = ((b.0 + 1..k).map(gap).sum::<f64>() + gap(k) * within, (b.0 + 1..a.0).map(gap).sum::<f64>());
             let share = if all > 0.0 { (gone / all).clamp(0.0, 1.0) } else { 1.0 };
             b.2 + ((a.1 - b.2).max(0) as f64 * share) as i64
         }
@@ -853,21 +859,23 @@ mod tests {
         let p2 = json!({"n": 2, "start": 30 * F, "end": 40 * F, "covers": [3, 10], "lines": {"3": row(30, 31), "6": row(34, 35), "8": {"status": "skipped", "said": ""}, "10": row(38, 40)}});
         let ps = [p1, p2];
         let at = |pass: Option<u64>, place: f64| place_in_take(&lines, &ps, pass, place, Some(60 * F)).unwrap();
-        // Half way down the action between the two lines: half way through the gap.
+        // Half way down the action between the two lines: three words of the seven
+        // between them (six of action, TOM's name one) through the gap.
+        let through = |from: i64, to: i64, share: f64| from * F + ((to - from) as f64 * F as f64 * share) as i64;
         let got = at(Some(1), 4.5);
-        assert_eq!((got["pass"].as_u64(), got["at"].as_i64(), &got["after"], &got["before"], &got["said"]), (Some(1), Some(12 * F), &json!(3), &json!(6), &json!(false)));
-        // On TOM's name, with nothing left to do before his line: where his line starts.
-        assert_eq!(at(Some(1), 5.5)["at"].as_i64(), Some(13 * F));
+        assert_eq!((got["pass"].as_u64(), got["at"].as_i64(), &got["after"], &got["before"], &got["said"]), (Some(1), Some(through(11, 13, 3.0 / 7.0)), &json!(3), &json!(6), &json!(false)));
+        // Half way down TOM's name: half its word left before his line.
+        assert_eq!(at(Some(1), 5.5)["at"].as_i64(), Some(through(11, 13, 6.5 / 7.0)));
         // No pass named: the last of those that say the lines either side.
         let got = at(None, 4.0);
         assert_eq!((got["pass"].as_u64(), got["at"].as_i64()), (Some(2), Some(31 * F)));
         // A line the pass says: where it says it.
         let got = at(Some(2), 6.5);
         assert_eq!((got["at"].as_i64(), &got["said"], &got["after"], &got["before"]), (Some(34 * F + F / 2), &json!(true), &json!(6), &json!(6)));
-        // A speech skipped counts by its words, with the names beside it none: line 8 is
-        // seven words of the seven between lines 6 and 10.
-        assert_eq!(at(Some(2), 8.0)["at"].as_i64(), Some(35 * F));
-        assert_eq!(at(Some(2), 9.0)["at"].as_i64(), Some(38 * F));
+        // A speech skipped counts by its words, the names beside it one each: line 8 is
+        // seven words of the nine between lines 6 and 10.
+        assert_eq!(at(Some(2), 8.0)["at"].as_i64(), Some(through(35, 38, 1.0 / 9.0)));
+        assert_eq!(at(Some(2), 9.0)["at"].as_i64(), Some(through(35, 38, 8.0 / 9.0)));
         // Before the first line said: back at the pass's pace (4 s for 23 words in pass
         // 2), never into the pass before; the heading takes no time.
         let pace = 4.0 * F as f64 / 23.0;
@@ -882,6 +890,16 @@ mod tests {
         assert_eq!(place_in_take(&lines, &ps[..1], Some(1), 11.0, Some(15 * F)).unwrap()["at"].as_i64(), Some(15 * F));
         let early = [ps[0].clone(), json!({"n": 2, "start": 15 * F, "end": 16 * F, "lines": {"3": row(15, 16)}})];
         assert_eq!(place_in_take(&lines, &early, Some(1), 11.0, None).unwrap()["at"].as_i64(), Some(15 * F));
+        // Only a name between two lines said: as far through the pause as down the name.
+        // With a note in the margin beside it too, the same: the note takes none.
+        let plain = scene();
+        let p = [json!({"n": 1, "start": 10 * F, "end": 15 * F, "lines": {"3": row(10, 11), "5": row(13, 14)}})];
+        let between = |place: f64| place_in_take(&plain, &p, Some(1), place, None).unwrap()["at"].as_i64();
+        assert_eq!([between(4.0), between(4.25), between(4.5), between(4.75)], [Some(11 * F), Some(11 * F + F / 2), Some(12 * F), Some(12 * F + F / 2)]);
+        let mut noted = scene();
+        noted.insert(4, json!({"kind": "note", "text": "Louder."}));
+        let p = [json!({"n": 1, "start": 10 * F, "end": 15 * F, "lines": {"3": row(10, 11), "6": row(13, 14)}})];
+        assert_eq!(place_in_take(&noted, &p, Some(1), 5.5, None).unwrap()["at"].as_i64(), Some(12 * F));
         // A pass that says nothing, or none: no place.
         assert!(place_in_take(&lines, &[json!({"n": 1, "lines": {"3": {"status": "skipped"}}})], None, 4.0, None).is_none());
         assert!(place_in_take(&lines, &ps, Some(3), 4.0, None).is_none());

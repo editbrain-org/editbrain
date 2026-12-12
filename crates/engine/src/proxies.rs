@@ -428,31 +428,66 @@ fn work(sh: &Shared) {
     }
 }
 
-/// How long one thread takes to decode one frame of `clip`, in microseconds: the median
-/// of a few frames spread through it.
-pub fn measure_decode(clip: &Clip) -> Result<f64> {
-    // The picture alone, an alpha element's decoding not counted.
-    let mut dec = DnxhrDecoder::for_codec(clip.codec, media::frame::FrameDescriptor { format: clip.descriptor.format.picture(), ..clip.descriptor }, 1)?;
-    let mut packet = Vec::new();
-    let mut out = vec![0u8; clip.descriptor.bytes() as usize];
+/// How long a decode thread takes over one frame of `clip` with `workers` of them
+/// decoding at once, as they do playing, in microseconds: the threads' time in decoding
+/// over the frames they made. One thread alone, decoding into one buffer again and again,
+/// is several times quicker than a thread is beside the others: each has its own frames
+/// to write, more than the processor's cache holds between them, and two hardware
+/// threads of one core do less than twice one's work. Four cores of eight threads took
+/// 8 ms for an HD frame alone and 25 together, and a timeline costed at a quarter of the
+/// machine took nearly all of it.
+pub fn measure_decode(clip: &Clip, workers: usize) -> Result<f64> {
     let n = clip.frames();
     // Frames spread over the clip; a proxy only where it is made.
     let made: Vec<i64> = (0..n).step_by((n as usize / 64).max(1)).filter(|&f| clip.has(f)).collect();
     anyhow::ensure!(!made.is_empty(), "no frames to measure decoding with");
-    let mut times = Vec::new();
-    // The first decode warms the decoder up; it is not counted.
-    for k in 0..7 {
-        let f = made[made.len() * k / 7];
-        clip.read(f, &mut packet)?;
-        let t = Instant::now();
-        dec.decode(Packet { frame: f, data: &packet }, ResolutionLevel::FULL, &mut out)?;
-        if k > 0 {
-            times.push(t.elapsed().as_secs_f64() * 1e6);
-        }
+    let workers = workers.max(1);
+    let together = std::sync::Barrier::new(workers);
+    let (made, together) = (&made, &together);
+    let each: Vec<Result<(Duration, u32)>> = std::thread::scope(|s| {
+        let threads: Vec<_> = (0..workers)
+            .map(|t| {
+                s.spawn(move || {
+                    // The picture alone, an alpha element's decoding not counted.
+                    let picture = media::frame::FrameDescriptor { format: clip.descriptor.format.picture(), ..clip.descriptor };
+                    let mut packet = Vec::new();
+                    let mut out = vec![0u8; clip.descriptor.bytes() as usize];
+                    let mut frame = |dec: &mut DnxhrDecoder, k: usize| -> Result<Duration> {
+                        let f = made[(made.len() * t / workers + k) % made.len()];
+                        clip.read(f, &mut packet)?;
+                        let at = Instant::now();
+                        dec.decode(Packet { frame: f, data: &packet }, ResolutionLevel::FULL, &mut out)?;
+                        Ok(at.elapsed())
+                    };
+                    // The first decode warms the decoder up; it is not counted. Every
+                    // thread comes to the start, a failed one too, or the rest would wait.
+                    let warm = DnxhrDecoder::for_codec(clip.codec, picture, 1).map_err(anyhow::Error::from).and_then(|mut dec| frame(&mut dec, 0).map(|_| dec));
+                    together.wait();
+                    let mut dec = warm?;
+                    let (start, mut took, mut frames) = (Instant::now(), Duration::ZERO, 0u32);
+                    while frames < MEASURE_FRAMES || start.elapsed() < MEASURE_FOR {
+                        took += frame(&mut dec, 1 + frames as usize)?;
+                        frames += 1;
+                    }
+                    Ok((took, frames))
+                })
+            })
+            .collect();
+        threads.into_iter().map(|t| t.join().unwrap_or_else(|_| Err(anyhow::anyhow!("a measuring thread stopped")))).collect()
+    });
+    let (mut took, mut frames) = (Duration::ZERO, 0u32);
+    for r in each {
+        let (t, f) = r?;
+        took += t;
+        frames += f;
     }
-    times.sort_by(f64::total_cmp);
-    Ok(times[times.len() / 2])
+    Ok(took.as_secs_f64() * 1e6 / frames as f64)
 }
+
+/// A decode measurement lasts this long, and each thread decodes at least this many
+/// frames (the largest pictures take longer).
+const MEASURE_FOR: Duration = Duration::from_millis(250);
+const MEASURE_FRAMES: u32 = 3;
 
 /// One layer as the advice sees it.
 #[derive(Clone, Debug)]
@@ -559,7 +594,7 @@ pub fn advise(layers: &[LayerLoad], workers: usize, frame_us: f64, budget: f64) 
             } else if after > budget {
                 format!("too much to decode, but at {}x{} on screen only a full-size proxy would cover it, which decodes no faster", l.screen.0, l.screen.1)
             } else {
-                format!("the original plays: {:.0} ms a frame on one thread", l.cost_us / 1000.0)
+                format!("the original plays: {:.0} ms of a decode thread a frame", l.cost_us / 1000.0)
             },
         })
         .collect();

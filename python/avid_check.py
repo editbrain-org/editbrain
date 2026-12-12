@@ -785,7 +785,8 @@ def main() -> int:
         # Kept by a media location's name and the rest, never this machine's whole path.
         # (The tool by itself keeps the path it is given unless a media location covers
         # the file; the engine gives it a location when it opens the library.)
-        there = [p == v or (p.startswith("@") and p.split("/", 1)[1] == os.path.basename(v)) for p, _, _ in kept]
+        # The location may be the file's own folder or one above it (a whole drive's).
+        there = [p == v or (p.startswith("@") and v.replace(os.sep, "/").endswith("/" + p.split("/", 1)[1])) for p, _, _ in kept]
         check(not dnx and len(kept) == 1 and kept[0][1] == 1 and there[0] and kept[0][2] == "DNXHD",
               f"ingest uses Avid's DNxHD where it is: nothing copied, the catalog pointing at the MXF ({kept}; copies {dnx})")
         check(len(h264) == 1 and h264[0][0] == "DNXHR LB", f"an H.264 proxy is ingested as DNxHR LB, not bigger ({h264})")

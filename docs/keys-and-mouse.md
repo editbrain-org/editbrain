@@ -11,8 +11,8 @@ Every command runs by its name from the command palette (Ctrl+K, or Help ▸ Fin
 | Key | |
 | --- | --- |
 | J, K, L | Shuttle back, stop, shuttle forward (press again for faster: 2x, 4x, 8x). Hold K and tap J or L for a frame; hold K with J or L down to play slowly |
-| Space | Play or stop |
-| ←, → | A frame back, forward |
+| Space, 5 | Play or stop |
+| ←, →; 3, 4 | A frame back, forward |
 | Home, End | The start; the end, just past the last frame (the record monitor shows black there, and a splice or overwrite goes after everything). The playhead is always the left edge of the frame shown |
 | U | Trim mode: go into it at the cut nearest the playhead on the selected tracks, chosen as a roll (both monitors wear the trim band and show the two sides of the cut); in it, leave it. Also the Trim mode button in each monitor's header and the side toolbar, lit while it is on |
 | `,` `.` M `/` and P `[` `]` in trim mode | The timeline's trim keys and side keys, live whatever panel has the focus (a monitor, its Trim mode button), as Avid's are in its trim mode; out of trim mode they are the focused panel's keys |
@@ -39,6 +39,7 @@ Every command runs by its name from the command palette (Ctrl+K, or Help ▸ Fin
 | Ctrl+T | A new title: made in the bin used last and cut in at the record monitor's playhead for 5 s, on the track above the highest with picture there (one added if need be), as one undo step; then edited on the record monitor with its text chosen, ready to type over. With no sequence in the record monitor, made in the bin and edited on the source monitor |
 | Ctrl+Shift+G | The active monitor's guides off, or back on as its Guides menu last set them (at first, the safe areas and the center cross) |
 | Ctrl+Shift+W | Show or hide the waveform over the bottom of the source monitor's picture: its clip's sound tracks, a lane each, scrolling past a playhead at the middle (also the source's right-click Waveform menu, the Window menu, a button and Settings) |
+| Drag the source monitor's waveform | Slides it under the playhead at its middle, as tape under a head: left goes on through the clip, right goes back, heard as it goes. A click alone brings that moment to the playhead. Above the waveform the picture is still dragged as the clip |
 | Alt+] / Alt+[ | The source monitor's waveform closer (less time across it) or wider, showing it: 0.5 s to 10 minutes |
 | Alt+= / Alt+- / Alt+0 | In a timeline, on each selected sound track (selector on): if its header shows T, everything on the track together; if C, the clip under the playhead alone. With no sound track selected, every waveform (the timeline's sound tracks and the source monitor's lanes) taller or shorter, a step from 1 to 16 times, or as loud as it is: how they look only, never what you hear (also the Window menu, the source's right-click Waveform menu and Settings) |
 | Ctrl+Shift+C | Into the Color layout (the Color panel, the record monitor and the scopes over the timeline), or back to the layout you were in |
@@ -85,6 +86,168 @@ Every command runs by its name from the command palette (Ctrl+K, or Help ▸ Fin
 
 The number pad's keys are keys of their own (Num 1, Num Enter), not the same as the main keyboard's; Enter on the number pad does what Enter does in the bins; its digits, + and − open the active monitor's timecode to type in (see Monitors).
 
+## Premiere-style and Resolve-style keys
+
+This page gives the keys editbrain starts with, Avid's. Edit ▸ Keymap (and Settings ▸ Keyboard ▸ Starting keys) starts from another program's instead: **Premiere-style keys** or **Resolve-style keys**, each as near to that program's own as editbrain's commands allow, or **Avid-style keys** to come back. A key of the program's for a command editbrain does not have is left free. Keys you had changed by hand are kept first as a named keymap (Saved keymaps), and the keymap editor changes any key of a preset as it does Avid's. Every key not listed below is the same as on the rest of this page.
+
+**Export keys…** and **Import keys…** (the same menu and Settings row) write and read the keys alone as a small file (`.editbrain-keys`): the preset, your changes over it and your saved keymaps. Importing keeps the keys you had as the saved keymap "Before import".
+
+### Premiere-style keys
+
+<!-- keys:premiere -->
+Anywhere:
+
+| Key | |
+| --- | --- |
+| Ctrl+K | Add edit |
+| M | Add marker |
+| V | Arrow tool |
+| Shift+6 | Audio Mixer |
+| C | Blade tool |
+| Ctrl+Shift+I | Clear in |
+| Ctrl+Shift+X | Clear in and out |
+| Ctrl+Shift+O | Clear out |
+| Ctrl+Shift+P | Command palette |
+| Ctrl+Shift+E | Export frame… |
+| ' | Extract |
+| Ctrl+F | Find |
+| Shift+1 | Focus the bin used last |
+| Shift+4 | Focus the record monitor |
+| Shift+2 | Focus the source monitor |
+| Shift+3 | Focus the timeline |
+| Shift+I | Go to in |
+| ↓ | Go to next edit |
+| Shift+M | Go to next marker |
+| Shift+O | Go to out |
+| ↑ | Go to previous edit |
+| Ctrl+Shift+M | Go to previous marker |
+| H | Hand tool |
+| Ctrl+I | Ingest media… |
+| Shift+5 | Inspector tab |
+| Ctrl+Alt+K | Keymap editor… |
+| ; | Lift |
+| Ctrl+U | Make a subclip of the marked part of a clip |
+| F | Match frame |
+| Ctrl+B, Ctrl+/ | New bin |
+| Ctrl+Alt+N | New project… |
+| Ctrl+N | New sequence… |
+| . | Overwrite |
+| Ctrl+D, Ctrl+Shift+D, Shift+D | Quick transition: the default at the nearest cut |
+| R | Rate stretch tool |
+| Shift+R | Reverse match frame |
+| B | Ripple tool |
+| N | Roll tool |
+| U | Slide tool |
+| Y | Slip tool |
+| S | Snapping on or off (held while moving: the other way) |
+| Ctrl+R | Speed… |
+| , | Splice-in (insert) |
+| Shift+A | Track select back tool |
+| A | Track select forward tool |
+| Shift+T | Trim mode |
+| Shift+E | Turn the chosen clips off, or on again |
+| Z | Zoom tool |
+
+In the timeline:
+
+| Key | |
+| --- | --- |
+| Ctrl+Shift+A | Drop the edit being dragged, or let go of what is chosen |
+| ↓ | Go to next edit |
+| ↑ | Go to previous edit |
+| Alt+↓ | Lower the chosen keyframes' values a step |
+| Shift+- | Make every track shorter |
+| Shift+= | Make every track taller |
+| Alt+↑ | Raise the chosen keyframes' values a step |
+| Enter | Render in to out |
+| Ctrl+Shift+← | Trim the chosen edit points 10 frames earlier (or slide or slip the chosen items) |
+| Ctrl+Shift+→ | Trim the chosen edit points 10 frames later (or slide or slip the chosen items) |
+| Ctrl+← | Trim the chosen edit points a frame earlier (or slide or slip the chosen items) |
+| Ctrl+→ | Trim the chosen edit points a frame later (or slide or slip the chosen items) |
+| = | Zoom in |
+| - | Zoom out |
+| \ | Zoom to the whole sequence |
+
+In a bin:
+
+| Key | |
+| --- | --- |
+| Ctrl+Shift+/ | Duplicate the chosen sequences as new versions |
+| Ctrl+Alt+B | Make or change the chosen stack's billboard… |
+
+Without a key in this preset (each is in a menu and the palette, and can be given one): Adjust the source clip's keyframes; Export marked frames…; New sound track; Only this one: the chosen clip on, what overlaps it on the other selected tracks off; Render again as last time; Select everything after the playhead, on the selected tracks; Select everything before the playhead, on the selected tracks; Trim the chosen edit points by the number typed on the keypad.
+<!-- /keys:premiere -->
+
+### Resolve-style keys
+
+<!-- keys:resolve -->
+Anywhere:
+
+| Key | |
+| --- | --- |
+| Ctrl+B, Ctrl+\ | Add edit |
+| M | Add marker |
+| Ctrl+M | Add marker and type its note |
+| A | Arrow tool |
+| B | Blade tool |
+| Alt+I | Clear in |
+| Alt+X | Clear in and out |
+| Alt+O | Clear out |
+| Alt+F | Find the clip's bin |
+| Shift+F11 | Fit to fill |
+| Ctrl+1 | Focus the bin used last |
+| Ctrl+5 | Focus the record monitor |
+| Ctrl+3 | Focus the source monitor |
+| Ctrl+4 | Focus the timeline |
+| Shift+R | Freeze frame… |
+| Ctrl+F, P | Full-screen playback |
+| Shift+I | Go to in |
+| ↓ | Go to next edit |
+| Shift+↓ | Go to next marker |
+| Shift+O | Go to out |
+| ↑ | Go to previous edit |
+| Shift+↑ | Go to previous marker |
+| Ctrl+I | Ingest media… |
+| Ctrl+9 | Inspector tab |
+| Alt+\ | Join the through edit at the playhead |
+| Ctrl+Alt+K | Keymap editor… |
+| Ctrl+Shift+L | Linked selection on or off |
+| F | Match frame |
+| Shift+F | Maximize a panel, or put it back |
+| Ctrl+Shift+N | New bin |
+| Ctrl+Alt+N | New project… |
+| Ctrl+N | New sequence… |
+| Shift+8 | Output… |
+| F10 | Overwrite |
+| Ctrl+T, Alt+T, Shift+T | Quick transition: the default at the nearest cut |
+| N | Snapping on or off (held while moving: the other way) |
+| R, Ctrl+R | Speed… |
+| F9 | Splice-in (insert) |
+| T | Trim mode |
+| D | Turn the chosen clips off, or on again |
+| Ctrl+Alt+L | Viewing LUT on or off |
+
+In the timeline:
+
+| Key | |
+| --- | --- |
+| V | Choose the edit point nearest the playhead on the selected tracks, to roll or trim from the keys |
+| Ctrl+Shift+A | Drop the edit being dragged, or let go of what is chosen |
+| ↓ | Go to next edit |
+| ↑ | Go to previous edit |
+| Alt+↓ | Lower the chosen keyframes' values a step |
+| Alt+↑ | Raise the chosen keyframes' values a step |
+| Y, Alt+Y | Select everything after the playhead, on the selected tracks |
+| Ctrl+Y | Select everything before the playhead, on the selected tracks |
+| Shift+, | Trim the chosen edit points 10 frames earlier (or slide or slip the chosen items) |
+| Shift+. | Trim the chosen edit points 10 frames later (or slide or slip the chosen items) |
+| Ctrl+= | Zoom in |
+| Ctrl+- | Zoom out |
+| Shift+Z | Zoom to the whole sequence |
+
+Without a key in this preset (each is in a menu and the palette, and can be given one): Adjust the source clip's keyframes; New picture track; New picture track numbered…; New title; Render again as last time; Take the end before every chosen edit point (with none chosen, the nearest cut's); Zoom to the medium zoom.
+<!-- /keys:resolve -->
+
 ## The timeline
 
 | Key | |
@@ -129,7 +292,7 @@ Each trim or slide from the keys is its own undo step. The first trim from the k
 | Double-click a marker | Edit its name, color and note |
 | Right-click a marker | Edit it, its color, go to it, remove it (a clip marker from its clip, every use). On the Boss or the Worker: the pair's color (both ends), or break the pair |
 | Right-click the Markers lane | Add a sequence marker there; next and previous marker |
-| Hover a mark's [ or ] flag (the ruler, a monitor's bar) | Its timecode (the out as the last frame in) |
+| Hover a mark's arrow (the ruler, a monitor's bar) | Its timecode (the out as the last frame in) |
 | Click Org, Auto, Prx, 1/2, 1/4 or 1/8 (right of the record monitor's timecode) | Play from that: originals, Auto, proxies where made, or that size always; lit while in use (also Play ▸ Proxies) |
 | Click a track's header | Its selector on or off: its box (V1, A3) filled while on, as the source tracks' are |
 | Click a header's M | Mute the track, or unmute it: neither seen nor heard in playback and renders, dimmed in the timeline; kept with the sequence, not an undo step |

@@ -1,38 +1,50 @@
-"""Marks as they are drawn: an in as a [ flag, an out as a ] flag, on the timeline's ruler
-and the monitors' bars, with the same look in both."""
+"""Marks as they are drawn: a fine upright with a small arrow at its middle pointing into
+the marked stretch (an in's to the right, an out's to the left), on the timeline's ruler
+and the monitors' bars, with the same look in both. An in is drawn in the theme's
+`mark_in`, an out in `mark_out`."""
 
 from PySide6 import QtCore, QtGui
 
 LINE_ALPHA = 180  # the line from a mark down through every track
 TINT_ALPHA = 20  # the marked range across the tracks
 RULER_ALPHA = 60  # the marked range on a ruler or bar
+GAP = 2  # between the upright and its arrow
+
+
+def colour(theme, side):
+    """An in's ("in") or out's ("out") color."""
+    return theme.color("mark_in" if side == "in" else "mark_out")
+
+
+def arrow(h):
+    """(half its height, its length) for a mark `h` tall."""
+    half = max(3, min(6, round(h * 0.22)))
+    return half, half + 2
 
 
 def flag_width(h):
-    return max(6, round(h * 14 / 22))
+    return 1 + GAP + arrow(h)[1]
 
 
 def flag_rect(x, top, h, side):
-    """Where an in's ("in") or out's ("out") flag at x is: an in's reaches right of x,
-    an out's left."""
+    """Where an in's ("in") or out's ("out") mark at x is, its arrow with it: an in's
+    reaches right of x, an out's left."""
     w = flag_width(h)
     return QtCore.QRectF(x if side == "in" else x - w, top, w, h)
 
 
 def flag(p, x, top, h, side, colour):
-    """A filled bracket at x, its upright on x: [ for an in, ] for an out."""
-    r = flag_rect(x, top, h, side)
-    w, y0, y1 = r.width(), r.top(), r.bottom()
-    arm_in, arm_out = y0 + 0.3 * h, y0 + 0.7 * h
-    if side == "in":
-        pts = [(0, y0), (w, y0), (w, arm_in), (0.35 * w, arm_in), (0.35 * w, arm_out), (w, arm_out), (w, y1), (0, y1)]
-    else:
-        pts = [(0, y0), (w, y0), (w, y1), (0, y1), (0, arm_out), (0.65 * w, arm_out), (0.65 * w, arm_in), (0, arm_in)]
+    """A mark at x: its upright on x, one pixel wide, and its arrow at the middle."""
+    d = 1 if side == "in" else -1
+    half, length = arrow(h)
+    mid = top + h / 2
+    base = x + 1 + GAP if side == "in" else x - 1 - GAP
     p.save()
-    p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
     p.setPen(QtCore.Qt.PenStyle.NoPen)
     p.setBrush(colour)
-    p.drawPolygon(QtGui.QPolygonF([QtCore.QPointF(r.left() + a, b) for a, b in pts]))
+    p.drawRect(QtCore.QRectF(x if side == "in" else x - 1, top, 1, h))
+    p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+    p.drawPolygon(QtGui.QPolygonF([QtCore.QPointF(base, mid - half), QtCore.QPointF(base + d * length, mid), QtCore.QPointF(base, mid + half)]))
     p.restore()
 
 

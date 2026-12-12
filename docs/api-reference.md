@@ -9181,7 +9181,7 @@ One layer's advice.
 | `screen_height` | `uint32` | 5 | as screen_width |
 | `fill_width` | `uint32` | 6 | its size filling the screen |
 | `fill_height` | `uint32` | 7 | as fill_width |
-| `decode_ms` | `double` | 8 | one thread, one frame of the original |
+| `decode_ms` | `double` | 8 | a decode thread, one frame of the original, with every decode thread at work |
 | `make` | `string` | 9 | the kind to make, "" for none |
 | `plays` | `string` | 10 | the kind playback would use then, "" for the original |
 | `reason` | `string` | 11 | why, in words |

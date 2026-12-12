@@ -95,7 +95,9 @@ def main():
         c.expect(not any(l.proxy_not_made for l in e.status().layers), "Auto: nothing said missing")
 
         print("== by media location")
-        where = next(n for n, at in e.status().media_locations.items() if os.path.realpath(library).startswith(os.path.join(os.path.realpath(at), "")))
+        # The deepest media location holding the library: the one the engine reads it by.
+        where = max((n for n, at in e.status().media_locations.items() if os.path.realpath(library).startswith(os.path.join(os.path.realpath(at), ""))),
+                    key=lambda n: len(os.path.realpath(e.status().media_locations[n])))
         src2 = os.path.join(a.dir, "shot2.mov")
         if not os.path.isfile(src2):
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=24:d=6", "-c:v", "prores_ks", "-profile:v", "1", src2], check=True)

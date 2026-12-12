@@ -20,7 +20,7 @@ Allowed: MIT (and MIT-0, MIT-CMU), BSD, Apache-2.0, ISC, PSF, MPL-2.0, LGPL (sox
 
 | Exception | Why it's allowed |
 |---|---|
-| nvidia-* (NVIDIA proprietary CUDA runtime) | the CUDA libraries torch runs on, as in the transcriber's venv; redistributable, no limit on what is made |
+| nvidia-* and cuda-bindings (NVIDIA proprietary CUDA runtime) | the CUDA libraries torch runs on and their Python bindings, which torch requires, as in the transcriber's venv; redistributable, no limit on what is made |
 | pykakasi (GPL-3.0+) | pulled in by chatterbox-tts for Japanese text (the multilingual model) and run only inside the worker, a program of its own; the GPL puts no limit on what is made with it, and editbrain doesn't link or ship it |
 
 ## Stock voices

@@ -16,8 +16,10 @@ pub struct Settings {
     /// Samples for gear downstream: positive holds the sound back, negative the picture.
     pub sync_offset: i64,
     pub keys: KeyMap,
-    /// One thread's time to decode one frame, microseconds, by kind of clip
-    /// ("3840x2160 Yuv422p10"): measured on this machine the first time it is needed.
+    /// A decode thread's time over one frame with every decode thread at work,
+    /// microseconds, by kind of clip ("3840x2160 Yuv422p10"): measured on this machine the
+    /// first time it is needed. Kept as `decode_busy_us` lines; the `decode_us` lines of
+    /// before, one thread measured alone, are let go.
     pub decode_us: BTreeMap<String, f64>,
     /// Fast shuttle's pictures a second, capped for sessions with a layer at least this
     /// tall: (height, pictures a second). The lowest cap that applies wins.
@@ -253,7 +255,7 @@ impl Settings {
                 s.waveforms.insert(k.trim().into(), v.trim().into());
                 continue;
             }
-            if let Some(rest) = line.trim().strip_prefix("decode_us ")
+            if let Some(rest) = line.trim().strip_prefix("decode_busy_us ")
                 && let Some((k, v)) = rest.split_once('=')
                 && let Ok(us) = v.trim().parse()
             {
@@ -366,7 +368,7 @@ impl Settings {
             text += &format!("waveform {k} = {w}\n");
         }
         for (k, us) in &self.decode_us {
-            text += &format!("decode_us {k} = {us:.0}\n");
+            text += &format!("decode_busy_us {k} = {us:.0}\n");
         }
         text += &self.media_locations.to_text();
         for (k, m) in &self.location_proxy {

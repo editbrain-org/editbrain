@@ -55,6 +55,8 @@ def main():
         engine = Engine(a.socket)
     except OSError as e:
         sys.exit(f"editbrain: no engine to talk to ({e}); start editbrain-engine first")
+    from . import waits
+    waits.watch(engine)  # each slow wait on it written down, to be ranked (waits.py)
     # The engine draws into the monitors by X11 window id (docs/engine.md: Wayland needs
     # a route of its own), so on a Wayland desktop Qt runs on XWayland, whatever the
     # desktop's QT_QPA_PLATFORM says (Omarchy: "wayland;xcb", which picks Wayland).

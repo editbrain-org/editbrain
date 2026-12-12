@@ -6,7 +6,8 @@ wait to be shown, so playing stalls; nothing failed, so nothing said so. Now:
   shell.log, and a profile of the next PROFILE_SECS in shell-profile.txt beside it,
   naming what took the time (then quiet for QUIET_SECS);
 - a pass of its event loop taking over STUCK_MS: a line saying how long, and where the
-  main thread was while stuck (a thread of its own looks, BEAT_MS apart).
+  main thread was while stuck (a thread of its own looks, BEAT_MS apart); in waits.log
+  too, with the engine request it was waiting on (waits.py), to be ranked.
 `kill -USR1 <shell>` profiles it the same way, whenever asked."""
 
 import os
@@ -16,6 +17,7 @@ import time
 from PySide6 import QtCore
 
 from . import errors
+from . import waits
 
 BUSY = 0.6  # playing a long sequence is about a quarter
 BUSY_SECS = 10
@@ -164,8 +166,10 @@ class Watchdog(QtCore.QObject):
         self.main = threading.main_thread().ident
         self.beat = time.perf_counter()
         self.free_since = self.beat
-        self.stuck_at = None  # the stack seen while stuck, said with the "didn't answer" line
-        self.stuck_others = None  # and where the shell's other threads were
+        # Seen while stuck (the main thread late since the beat `stuck_beat`), said with
+        # the "didn't answer" line: its stack, where the shell's other threads were, and
+        # the engine request it was waiting on (waits.now).
+        self.stuck_beat, self.stuck_at, self.stuck_others, self.stuck_asked = None, None, None, None
         self.beat_timer = QtCore.QTimer(self, interval=BEAT_MS)
         self.beat_timer.timeout.connect(self.heartbeat)
         self.beat_timer.start()
@@ -175,7 +179,12 @@ class Watchdog(QtCore.QObject):
         now = time.perf_counter()
         if now - self.beat > STEADY_S:
             self.free_since = now
-        self.beat = now
+        before, self.beat = self.beat, now
+        # Not answering is timed here, beat to beat (to within BEAT_MS): the once-a-second
+        # look saw a stall only by how much of it ran past its own tick.
+        late = (now - before) * 1000 - BEAT_MS
+        if late > STUCK_MS:
+            self.stalled(late, self.stuck_beat == before)
         # "Opening …" said until the shell has been free a moment (projects.opening).
         if getattr(self.shell, "doing_till_free", False) and now - self.free_since >= FREE_S:
             self.shell.doing, self.shell.doing_till_free = None, False
@@ -190,14 +199,17 @@ class Watchdog(QtCore.QObject):
     def watch_beat(self):
         while True:
             time.sleep(BEAT_MS / 1000)
-            late = time.perf_counter() - self.beat
-            if self.stuck_at is None and late > STUCK_MS / 1000:
-                self.stuck_at, self.stuck_others = stacks(self.main)
+            beat = self.beat
+            late = time.perf_counter() - beat
+            if self.stuck_beat != beat and late > STUCK_MS / 1000:
+                asked = waits.now()
+                at, others = stacks(self.main)
+                self.stuck_asked, self.stuck_at, self.stuck_others, self.stuck_beat = asked, at, others, beat
             if self.notice is not None:
                 if self.notice.hold:
                     pass  # starting: it says what, and goes when the shell is ready (busy_notice.ready)
                 elif late > NOTICE_MS / 1000 and not self.notice.shown:
-                    self.notice.show(getattr(self.shell, "doing", None) or doing_of(self.stuck_at) or "Working…", self.look_at)
+                    self.notice.show(getattr(self.shell, "doing", None) or doing_of(self.stuck_at if self.stuck_beat == beat else None) or "Working…", self.look_at)
                 elif late < BEAT_MS * 3 / 1000 and self.notice.shown:
                     self.notice.hide()
 
@@ -205,14 +217,6 @@ class Watchdog(QtCore.QObject):
         wall, cpu = time.perf_counter(), time.thread_time()
         dw, dc = wall - self.wall, cpu - self.cpu
         self.wall, self.cpu = wall, cpu
-        late = (dw - self.every) * 1000
-        if late > STUCK_MS:
-            where, self.stuck_at = self.stuck_at, None
-            others, self.stuck_others = self.stuck_others, None
-            errors.log(f"shell: didn't answer for {late:.0f} ms" + (f"; it was in:\n{where}" if where else "")
-                       + (f"its other threads were in:\n{others}" if others else ""))
-        else:
-            self.stuck_at = None
         share = dc / dw if dw > 0 else 0.0
         self.busy_for = self.busy_for + dw if share > BUSY else 0.0
         if self.busy_for >= BUSY_SECS and wall >= self.quiet_until:
@@ -221,3 +225,12 @@ class Watchdog(QtCore.QObject):
             profile_for(PROFILE_SECS, why)
             self.quiet_until = wall + QUIET_SECS
             self.busy_for = 0.0
+
+    def stalled(self, late, seen):
+        """The main thread didn't answer for `late` ms: a line in shell.log, and one in
+        waits.log to be ranked; with where it was if the looking thread saw it (`seen`)."""
+        where, others, asked = (self.stuck_at, self.stuck_others, self.stuck_asked) if seen else (None, None, None)
+        errors.log(f"shell: didn't answer for {late:.0f} ms" + (f", waiting on the engine's {asked}" if asked else "")
+                   + (f"; it was in:\n{where}" if where else "")
+                   + (f"its other threads were in:\n{others}" if others else ""))
+        waits.stalled(late, asked, where)

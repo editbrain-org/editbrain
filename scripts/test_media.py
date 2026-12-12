@@ -497,7 +497,7 @@ def checks_settings(T):
         lines = ["# editbrain engine defaults (the checks')"]
         try:
             with open(os.path.join(config_home(), "editbrain", "engine.conf"), encoding="utf-8") as f:
-                lines += [l.rstrip("\n") for l in f if l.split(" ", 1)[0] in ("working_space", "copy_mb_s", "decode_us")]
+                lines += [l.rstrip("\n") for l in f if l.split(" ", 1)[0] in ("working_space", "copy_mb_s", "decode_busy_us")]
         except OSError:
             pass
         with open(conf, "w", encoding="utf-8", newline="\n") as f:

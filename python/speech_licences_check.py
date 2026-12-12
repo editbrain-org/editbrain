@@ -22,6 +22,7 @@ import speech_run as SP  # noqa: E402
 DOC = os.path.join(HERE, "..", "docs", "licenses", "dialogue-synth.md")
 ALLOWED = re.compile(r"\b(MIT|BSD|Apache|ISC|PSF|Python Software Foundation|MPL|Mozilla Public|LGPL|CNRI|Unlicense|Zlib|HPND)", re.I)
 EXCEPTIONS = {"pykakasi"}  # in the doc's exceptions table
+NVIDIA = {"cuda-bindings"}  # NVIDIA's CUDA Python bindings, which torch requires: the doc's nvidia-* row
 REFUSED = re.compile(r"non-?commercial|\bNC\b|CC-BY-NC|research only|no commercial", re.I)
 
 DUMP = """
@@ -62,7 +63,7 @@ def main():
         bad = []
         for p in pkgs:
             text = " ".join([p["licence"]] + p["classifiers"])
-            if p["name"].startswith("nvidia-") or p["name"] in EXCEPTIONS:
+            if p["name"].startswith("nvidia-") or p["name"] in NVIDIA or p["name"] in EXCEPTIONS:
                 continue
             if REFUSED.search(text) or not ALLOWED.search(text):
                 bad.append(f"{p['name']} {p['version']} ({text.strip()[:60] or 'no license given'})")

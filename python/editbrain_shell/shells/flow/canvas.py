@@ -397,6 +397,24 @@ class Knot(QtWidgets.QGraphicsEllipseItem):
             self.canvas.retie(self.card, e.scenePos())
 
 
+def other_uses(e, en, seq):
+    """The other sequences of the project using card entry `en`'s clip, and where in it
+    (those GetMediaUse names, each read for it): [{"name", "ranges", "here": False}]."""
+    out = []
+    use = e.media_use([en["media"]]).get(en["media"]) or []
+    names = next((u.get("sequences") or [] for u in use if u.get("open")), [])
+    ids = {s["name"]: s["id"] for s in e.sequence_names()} if names else {}
+    for name in names:
+        sid = ids.get(name)
+        if not sid or sid == seq:
+            continue
+        ranges = [(it.get("source_in", 0), it["dur"]) for t in (e.timeline(sid).get("tracks") or []) if t.get("kind") == "Video"
+                  for it in (t.get("items") or []) if (it.get("source") or {}).get("Clip", {}).get("clip") == en["clip"]]
+        if ranges:
+            out.append({"name": name, "ranges": ranges, "here": False})
+    return out
+
+
 class Uses(QtWidgets.QGraphicsObject):
     """A chosen card's source, opened under it: the whole clip as a bar, the stretches
     this cut uses lit, those other sequences use striped, and a row for each."""
@@ -406,11 +424,19 @@ class Uses(QtWidgets.QGraphicsObject):
     def __init__(self, canvas, card, rows):
         super().__init__()
         self.canvas, self.card, self.rows = canvas, card, rows
+        self.looking = False  # the other sequences' uses still being asked for: a dim row says so
         self.setZValue(5)
 
     def height(self):
         fm = QtGui.QFontMetricsF(self.canvas.ctx.font("small"))
-        return 16 + fm.height() + 28 + len(self.rows) * (fm.height() + 4)
+        return 16 + fm.height() + 28 + (len(self.rows) + self.looking) * (fm.height() + 4)
+
+    def found(self, rows):
+        """The other sequences' uses, come: their rows added, the dim row gone."""
+        self.prepareGeometryChange()
+        self.rows = self.rows + rows
+        self.looking = False
+        self.update()
 
     def boundingRect(self):
         return QtCore.QRectF(0, 0, self.W, self.height())
@@ -457,6 +483,9 @@ class Uses(QtWidgets.QGraphicsObject):
             p.setPen(t.color("text_dim"))
             p.drawText(QtCore.QRectF(self.W - 70, y, 60, fm.height()), int(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter), total)
             y += fm.height() + 4
+        if self.looking:
+            p.setPen(t.color("text_dim"))
+            p.drawText(QtCore.QRectF(28, y, self.W - 38, fm.height()), int(QtCore.Qt.AlignmentFlag.AlignVCenter), "Looking in the other sequences…")
 
 
 class Sound(QtWidgets.QGraphicsObject):
@@ -651,6 +680,7 @@ class Canvas(registry.Panel):
         self.last_state = None  # the canvas as last kept: what a change is undone to
         self.knots = []  # where the thread is tied to each card
         self.uses = None  # the chosen card's source, opened
+        self.lengths = {}  # clip id -> its length (flicks), as GetClips last said (ask_lengths)
         self.sounds = {}  # card key: its sound, opened
         self.by_length = self.ctx.args.get("cards") == "length"
         self.threads = self.ctx.args.get("layers") == "threads"
@@ -845,12 +875,12 @@ class Canvas(registry.Panel):
         self.above = above
         sound_ids = {it["id"] for t in tracks if t.get("kind") == "Audio" for it in (t.get("items") or [])}
         clip_ids = sorted({(it.get("source") or {}).get("Clip", {}).get("clip") for t in picture for it in (t.get("items") or [])} - {None})
-        names, lengths = {}, {}
+        names = {}
         if clip_ids:
             for o in e.objects(ids=clip_ids):
                 names[o["id"]] = (o.get("props") or {}).get("editbrain.name") or ""
-            for c in e.clips(ids=clip_ids):
-                lengths[c["id"]] = c.get("length") or 0
+            self.ask_lengths(clip_ids)
+        lengths = self.lengths
         self.names = names
         at, before = 0, None
         for it in items:
@@ -1008,6 +1038,29 @@ class Canvas(registry.Panel):
 
     def on_shelf(self, card):
         return self.shelf_rect().contains(card.anchor())
+
+    def asked_aside(self):
+        if getattr(self, "aside", None) is None:
+            from editbrain_shell.aside import Aside
+            self.aside = Aside(self.ctx.engine, self.view, "flow aside")
+        return self.aside
+
+    def ask_lengths(self, ids):
+        """The clips' lengths (each card's band) asked aside (aside.py): GetClips held the
+        shell for seconds at each read of a big cut. Cards are laid with those known
+        meanwhile (from the reads before), and their bands drawn again as they come."""
+        def got(answer):
+            if isinstance(answer, Exception):
+                return  # the bands stay as they were
+            self.lengths.update(answer)
+            for card in self.cards:
+                en = card.entry
+                if en.get("clip") in answer and en.get("clip_length") != answer[en["clip"]]:
+                    en["clip_length"] = answer[en["clip"]]
+                    card.update()
+            if self.uses is not None:
+                self.uses.update()
+        self.asked_aside().ask("lengths", lambda e: {c["id"]: c.get("length") or 0 for c in e.clips(ids=ids) if "error" not in c}, got)
 
     def clip_facts(self, ids):
         names, lengths = {}, {}
@@ -2154,31 +2207,24 @@ class Canvas(registry.Panel):
         nos = [str(c.entry["no"]) for c in self.cards if c.entry.get("clip") == en["clip"]]
         listed = nos[0] if len(nos) == 1 else ", ".join(nos[:-1]) + " and " + nos[-1]
         rows = [{"name": f"This cut · card{'s' if len(nos) > 1 else ''} {listed}", "ranges": here, "here": True}]
-        rows += self.other_uses(en)
         self.uses = Uses(self, card, rows)
         self.scene.addItem(self.uses)
         self.uses.setPos(card.mapToScene(QtCore.QPointF(0, card_height() + 10)))
+        if not en.get("media"):
+            return
+        # The other sequences' uses asked aside (aside.py): reading each took a second and
+        # more at each card chosen, the shell held meanwhile.
+        uses, seq = self.uses, self.seq
+        self.uses.looking = True
 
-    def other_uses(self, en):
-        """The other sequences of this project using the card's clip, and where in it:
-        those GetMediaUse names, each read for it."""
-        e = self.ctx.engine
-        out = []
-        try:
-            use = e.media_use([en["media"]]).get(en["media"]) or [] if en.get("media") else []
-            names = next((u.get("sequences") or [] for u in use if u.get("open")), [])
-            ids = {s["name"]: s["id"] for s in e.sequence_names()} if names else {}
-            for name in names:
-                sid = ids.get(name)
-                if not sid or sid == self.seq:
-                    continue
-                ranges = [(it.get("source_in", 0), it["dur"]) for t in (e.timeline(sid).get("tracks") or []) if t.get("kind") == "Video"
-                          for it in (t.get("items") or []) if (it.get("source") or {}).get("Clip", {}).get("clip") == en["clip"]]
-                if ranges:
-                    out.append({"name": name, "ranges": ranges, "here": False})
-        except Exception as ex:  # noqa: BLE001  (the cut's own uses still show)
-            self.ctx.say(f"Flow: other sequences' uses not read: {ex}")
-        return out
+        def got(answer):
+            if self.uses is not uses:
+                return  # closed, or another card's opened, since
+            if isinstance(answer, Exception):
+                self.ctx.say(f"Flow: other sequences' uses not read: {answer}")  # the cut's own uses still show
+                answer = []
+            uses.found(answer)
+        self.asked_aside().ask("uses", lambda e: other_uses(e, en, seq), got)
 
     def choose_items(self, ids):
         """These pieces' cards chosen (what another face had chosen), now or once read."""

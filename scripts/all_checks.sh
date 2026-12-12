@@ -61,7 +61,10 @@ export EDITBRAIN_SHOW_FACES=paper
 # generation's services and ComfyUI): scripts/checks_setup.py has them, for this runner and
 # windows_checks.py alike. Each lane has generation addresses of its own (below).
 eval "$("$(pwd -P)/.venv/bin/python" scripts/checks_setup.py --sh)"
-TEST_MEDIA=${EDITBRAIN_TEST_MEDIA:-$HOME/editbrain-test}
+# The test media by its real path: the engine names a path it is given by the real one, so a
+# check that compares the library it asked for with the one the engine reports finds
+# nothing when ~/editbrain-test is a link to another drive.
+TEST_MEDIA=$(realpath -m "${EDITBRAIN_TEST_MEDIA:-$HOME/editbrain-test}")
 # On a Wayland desktop the checks' windows go on XWayland, like the shell's: the engine
 # draws its monitors by X11 window id. The desktop's own choice for Qt (Omarchy sets
 # "wayland;xcb" for every program) is set aside; a check that asks for "offscreen" itself
@@ -189,9 +192,12 @@ make_config() {
   if [ ! -f "$EDITBRAIN_CONFIG/engine.conf" ]; then
     # The machine's measured speeds from the user's settings, and the test media's location.
     { echo "# editbrain engine defaults (the checks')"
-      grep -E "^(working_space|measured_on|copy_mb_s|decode_us) " "${XDG_CONFIG_HOME:-$HOME/.config}/editbrain/engine.conf" 2>/dev/null
+      grep -E "^(working_space|measured_on|copy_mb_s|decode_busy_us) " "${XDG_CONFIG_HOME:-$HOME/.config}/editbrain/engine.conf" 2>/dev/null
       echo "location test-media = $TEST_MEDIA"; } > "$EDITBRAIN_CONFIG/engine.conf"
   fi
+  # The test media's location as it is now (a settings folder made before it moved, or
+  # before it was named by its real path, still names the old one).
+  sed -i "s|^location test-media = .*|location test-media = $TEST_MEDIA|" "$EDITBRAIN_CONFIG/engine.conf"
   # Media locations the engine made for a check's own folders (media used where it lay)
   # go when the folder has, or when it is not in this run's folder: a run starts with
   # none left over from the last. (Each is gone through at every listing of the
@@ -546,6 +552,7 @@ run flow python/flow_check.py --dir $S/flow
 run alpha_shell python/alpha_shell_check.py --dir $S/alpha
 run waveform python/waveform_check.py --dir $S/wave
 run shell_watchdog python/shell_watchdog_check.py --dir $S/watchdog
+run asked_aside python/asked_aside_check.py --dir $S/asked_aside
 run choosers python/choosers_check.py --dir $S/choosers
 run shell_requests python/shell_requests_check.py --dir $S/requests
 run ai_connector python/ai_connector_check.py --dir $S/connector
@@ -585,6 +592,8 @@ run hyprland_place python/hyprland_place_check.py --dir $S/hyprland_place
 run assistant python/assistant_check.py --dir $S/assistant
 run preview_changes python/preview_changes_check.py --dir $S/preview_changes
 run assistant_primer python/assistant_primer_check.py
+run assistant_services python/assistant_services_check.py
+run key_presets python/key_presets_check.py
 run interface_packages python/interface_packages_check.py --dir $S/interface_packages
 run gen_interface python/gen_interface_check.py --dir $S/gen_interface
 run gen_services python/gen_services_check.py --dir $S/gen-services
@@ -600,6 +609,7 @@ run buttons python/buttons_check.py --dir $S/buttons
 run default_layout python/default_layout_check.py --dir $S/default_layout
 run shells python/shells_check.py --dir $S/shells
 run modern python/modern_check.py --dir $S/modern
+run workspace_face python/workspace_face_check.py --dir $S/workspace_face
 run flow_face python/flow_face_check.py --dir $S/flow_face
 run timeline_scenes python/timeline_scenes_check.py --dir $S/timeline_scenes
 run paper_face python/paper_face_check.py --dir $S/paper_face

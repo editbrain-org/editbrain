@@ -19,6 +19,25 @@ def waveform_of(ctx, role="source"):
     return {"on": False, "seconds": 8.0, "height": 0.3, **(json.loads(m.waveform_json) if m.waveform_json else {})}
 
 
+def band(size, canvas, height):
+    """Where the waveform is on a picture widget `size` (w, h) showing a `canvas` (w, h)
+    fitted whole and centered, its lanes taking `height` of the picture: (left, top,
+    width, height), or None with no picture."""
+    (w, h), (cw, ch) = size, canvas
+    if min(w, h, cw, ch) <= 0:
+        return None
+    k = min(w / cw, h / ch)
+    pw, ph = cw * k, ch * k
+    return ((w - pw) / 2, (h - ph) / 2 + ph * (1 - height), pw, ph * height)
+
+
+def frame_at(frame, dx, width, seconds, rate, end):
+    """The frame `dx` pixels right of the waveform's middle, where `frame` plays: the
+    waveform is `width` pixels and `seconds` across, of a clip of `end` frames at `rate`."""
+    there = frame + round(dx / max(width, 1) * seconds * rate[0] / rate[1])
+    return max(0, min(max(end - 1, 0), there))
+
+
 @action("monitor.waveform", "Set the source monitor's waveform")
 def set_waveform(ctx, on=None, seconds=None, height=None, monitor="source"):
     """The waveform over the source monitor's picture: shown (`on`), the time across the

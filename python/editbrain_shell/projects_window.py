@@ -47,7 +47,8 @@ def when_words(secs, now=None):
     now = now or datetime.datetime.now()
     if t.date() == now.date():
         return t.strftime("today %H:%M")
-    return t.strftime("%b %-d") + ("" if t.year == now.year else t.strftime(", %Y"))
+    # The day without a leading zero by hand: strftime's %-d is Linux's only (Windows refuses it).
+    return f"{t.strftime('%b')} {t.day}" + ("" if t.year == now.year else f", {t.year}")
 
 
 def part_words(p):

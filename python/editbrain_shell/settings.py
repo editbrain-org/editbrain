@@ -32,6 +32,25 @@ AREAS = ["General", "Project", "Editing", "Timeline", "Media and ingest", "Playb
 SAMPLES_PER_MS = 48
 
 
+def _keys_summary(ctx):
+    from . import actions as A
+    n = sum(len(keys) for keys in getattr(ctx.shell, "changes", {}).values())
+    return A.PRESET_TITLES[A.BASE] + (f", {n} key{'s' if n != 1 else ''} changed" if n else "")
+
+
+def _assistant_models(ctx):
+    """Every service's models as last listed by the service, and the one chosen."""
+    from editbrain_ai import services as SV
+    out = [(mid, f"{SV.SERVICES[s]['name']} · {name}") for s in SV.SERVICES for mid, name in SV.offered(s)]
+    try:
+        chosen = ctx.engine.preferences(SV.MODEL_PREFERENCE).get(SV.MODEL_PREFERENCE) if ctx is not None else None
+        if chosen and chosen not in [m for m, _ in out]:
+            out.append((chosen, f"{SV.SERVICES[SV.service_of(chosen)]['name']} · {SV.model_name(chosen)}"))
+    except Exception:  # noqa: BLE001
+        pass
+    return out
+
+
 @dataclass
 class Setting:
     area: str
@@ -723,6 +742,15 @@ def _sett():
                 "does: PyTorch and the two models, about 3.5 GB, set up once.",
                 "buttons", buttons=(("Install…", lambda ctx: _segment_install(ctx)),), summary=lambda ctx: _segment_summary(ctx),
                 words="automatic mask segment sam sam2 install set up models pytorch"),
+        Setting("Editing", "Assistant model", "The model the Assistant talks to (AI ▸ Assistant): Claude's, OpenAI's, Gemini's or Grok's, "
+                "each used with your own API key for that service, which the panel asks for the first time.",
+                "choice", keys=("assistant.model",), default=_assistant_models(None)[0][0], choices=_assistant_models, script="SetPreference assistant.model",
+                words="ai assistant claude openai gpt gemini google grok xai model service key"),
+        Setting("Editing", "Local model server", "For the Assistant's Local model service: the address of a server on this machine or your network that "
+                "answers as OpenAI's Chat Completions does (Ollama, LM Studio, llama.cpp, vLLM). Empty: Ollama on this machine, http://127.0.0.1:11434. "
+                "The model must be one that can call tools.",
+                "text", keys=("assistant.local_address",), default="", script="SetPreference assistant.local_address",
+                words="ai assistant local model ollama lm studio llama vllm server address gpu offline"),
         Setting("Editing", "Keep AI edits at once", "An AI connected to editbrain (docs/ai-connector.md) shows each change it makes as a preview, "
                 "with Keep and Drop across the timeline. On, its changes are kept at once instead, each still one undo step.",
                 "toggle", keys=("ai.keep_previews",), default=False, words="ai assistant connector claude preview keep drop ask"),
@@ -954,7 +982,16 @@ def _sett():
         # Keyboard
         Setting("Keyboard", "Keymap", "Which key does what: change keys on the Keyboard panel; keep keymaps by name.", "buttons",
                 keys=("shell.keymap", "shell.keymaps"), script="SetPreference shell.keymap",
-                buttons=(("Keymap editor…", "shell.keyboard"), ("Save keymap as…", "shell.save_keymap_as"), ("Default keymap", "shell.default_keymap"))),
+                buttons=(("Keymap editor…", "shell.keyboard"), ("Save keymap as…", "shell.save_keymap_as"), ("Put every key back", "shell.default_keymap"))),
+        Setting("Keyboard", "Starting keys", "The keys to start from: Avid's, or Premiere's or Resolve's as near as editbrain's commands allow. "
+                "Keys you have changed are kept first as a named keymap.", "buttons", script="SetPreference shell.keymap",
+                summary=lambda ctx: _keys_summary(ctx),
+                buttons=(("Avid-style", "shell.keys_avid"), ("Premiere-style", "shell.keys_premiere"), ("Resolve-style", "shell.keys_resolve")),
+                words="avid premiere resolve davinci preset default keyboard shortcuts layout"),
+        Setting("Keyboard", "Keys in a file", "The keys alone in a small file, to take to another machine or give to someone: the preset, your changes "
+                "and your saved keymaps. (Export… at the foot of this window carries the keys with every other setting.)", "buttons",
+                buttons=(("Export keys…", "shell.export_keymap"), ("Import keys…", "shell.import_keymap")),
+                words="keyboard shortcuts export import file share backup"),
         # Appearance and scale
         Setting("Appearance and scale", "Interface size", "The whole interface bigger: text, controls, track heights, icons and the pointer. The shell starts again at the new size; the monitors' pictures stay at the screen's own pixels.",
                 "choice", keys=("shell.scale",), default=100, get=interface_size, choices=[(s, f"{s}%") for s in SCALES], words="scale dpi zoom 4k"),

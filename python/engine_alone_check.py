@@ -1515,8 +1515,10 @@ def page_jobs(c, e, dirpath):
     showing = lambda: {m.monitor: (m.clip, m.sequence, m.active) for m in e.status().monitors}  # noqa: E731
     shown_before = showing()
     cue = e.show_take_place("36", one, 4.5, find_only=True)
-    c.expect(cue == {"clip": one, "name": "36A-1", "pass": 1, "at": p1["5"]["start"], "after": 3, "before": 5, "said": False} and showing() == shown_before,
-             f"a place on TOM's name, between two lines the take says: where it starts his line, with nothing written between to take time; find only, the monitors as they were ({cue})")
+    pause = p1["3"]["end"] + (p1["5"]["start"] - p1["3"]["end"]) / 2
+    c.expect({k: v for k, v in cue.items() if k != "at"} == {"clip": one, "name": "36A-1", "pass": 1, "after": 3, "before": 5, "said": False}
+             and p1["3"]["end"] < p1["5"]["start"] and abs(cue["at"] - pause) <= 1 and showing() == shown_before,
+             f"half way down TOM's name, only his name between two lines the take says: half way through the pause between them; find only, the monitors as they were ({cue}, {pause})")
     mid = e.show_take_place("36", one, 5.5, find_only=True)
     c.expect(mid["said"] and (mid["after"], mid["before"]) == (5, 5) and abs(mid["at"] - (p1["5"]["start"] + p1["5"]["end"]) / 2) <= 1,
              f"half way down a line the take says: half way through where it says it ({mid['at']}, {p1['5']['start']}–{p1['5']['end']})")
@@ -1524,9 +1526,9 @@ def page_jobs(c, e, dirpath):
     c.expect(top["after"] is None and top["before"] == 3 and 0 <= top["at"] < p1["3"]["start"],
              f"on the action over the first line said: before that line, at the pace the pass says its lines, never before the take starts ({top['at']} before {p1['3']['start']})")
     lo, half, hi = (e.show_take_place("36", two, at, find_only=True) for at in (7.0, 7.5, 8.0))
-    c.expect(lo["pass"] == half["pass"] == hi["pass"] == 2 and (lo["after"], lo["before"]) == (5, 9) and lo["at"] == p2["5"]["end"] and hi["at"] == p2["9"]["start"]
-             and lo["at"] <= half["at"] <= hi["at"] and abs(half["at"] - (lo["at"] + hi["at"]) / 2) <= 1,
-             f"no pass named: the one that says the lines either side; through a speech it skips, from the end of the line before to the start of the line after ({lo['at']}, {half['at']}, {hi['at']})")
+    c.expect(lo["pass"] == half["pass"] == hi["pass"] == 2 and (lo["after"], lo["before"]) == (5, 9) and p2["5"]["end"] < lo["at"] < half["at"] < hi["at"] < p2["9"]["start"]
+             and abs(half["at"] - (lo["at"] + hi["at"]) / 2) <= 1,
+             f"no pass named: the one that says the lines either side; through a speech it skips, after the name before it and before the name after it ({p2['5']['end']}, {lo['at']}, {half['at']}, {hi['at']}, {p2['9']['start']})")
     only = e.show_take_place("36", two, 8.0, n=1, find_only=True)
     c.expect(only["pass"] == 1 and (only["after"], only["before"]) == (3, None) and b[0]["lines"]["3"]["end"] <= only["at"] <= b[1]["start"],
              f"by a pass that stopped before the place: on from where it stopped, no further than the pass after ({only['at']}, {b[0]['lines']['3']['end']}–{b[1]['start']})")

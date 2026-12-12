@@ -222,6 +222,44 @@ def main():
         sh.answers = ["reset"]
         kb.reset_all()
         c.expect(until(lambda: sh.keymap == A.applied({})) is not None and kept() == {"changes": {}} and sh.keymap == A.applied({}), "Reset all asks, then every key is the default's")
+
+        print("== another program's keys, and the keys in a file")
+        ctx = A.Context(sh, sh.focused_panel())
+        A.run(ctx, "shell.keys_premiere")
+        settle(0.3)
+        c.expect(kept() == {"base": "premiere", "changes": {}} and sh.keymap["anywhere"].get(",") == "editbrain.splice_in" and "," not in sh.keymap["timeline"]
+                 and sh.keymap["anywhere"].get("v") == "timeline.tool_arrow" and sh.keymap == A.applied({}),
+                 "Premiere-style keys: kept as the keymap's preset, in use at once (, splices in, V is the arrow)")
+        c.expect(kb.defaults["anywhere"].get(",") == "editbrain.splice_in" or A.defaults()["anywhere"].get(",") == "editbrain.splice_in", "the editor's defaults are that preset's")
+        A.run(ctx, {"action": "shell.set_keymap", "args": {"changes": {"anywhere": {"g": "editbrain.go_to_end"}}}})
+        settle(0.2)
+        c.expect(kept() == {"base": "premiere", "changes": {"anywhere": {"g": "editbrain.go_to_end"}}}, "a key changed is a change over that preset")
+        import tempfile
+        path = os.path.join(tempfile.mkdtemp(prefix="keys-"), "mine.editbrain-keys")
+        A.run(ctx, {"action": "shell.export_keymap", "args": {"path": path}})
+        A.run(ctx, "shell.keys_resolve")
+        settle(0.3)
+        named = e.preferences("shell.keymaps").get("shell.keymaps") or {}
+        c.expect(kept() == {"base": "resolve", "changes": {}} and named.get("My Premiere keys") == {"base": "premiere", "changes": {"anywhere": {"g": "editbrain.go_to_end"}}}
+                 and sh.keymap["anywhere"].get("f9") == "editbrain.splice_in" and "g" not in sh.keymap["anywhere"],
+                 f"on to Resolve-style keys, the keys changed by hand are kept by name first ({sorted(named)})")
+        A.run(ctx, "shell.keys_avid")
+        settle(0.3)
+        c.expect(kept() == {"changes": {}} and sh.keymap["anywhere"].get("v") == "editbrain.splice_in", "and back to Avid-style keys")
+        A.run(ctx, {"action": "shell.import_keymap", "args": {"path": path}})
+        settle(0.3)
+        named = e.preferences("shell.keymaps").get("shell.keymaps") or {}
+        c.expect(kept() == {"base": "premiere", "changes": {"anywhere": {"g": "editbrain.go_to_end"}}} and sh.keymap["anywhere"].get("g") == "editbrain.go_to_end"
+                 and named.get("Before import") == {"changes": {}}, "keys exported to a file come back from it, preset and changes, the keys there were kept as Before import")
+        with open(path, "w") as f:
+            f.write('{"editbrain": "keys", "base": "final cut", "changes": {}}')
+        A.run(ctx, {"action": "shell.import_keymap", "args": {"path": path}})
+        settle(0.2)
+        c.expect(kept().get("base") == "premiere" and sh.keymap["anywhere"].get("g") == "editbrain.go_to_end", "a file that is not a keymap there can be is refused, the keys left")
+        A.run(ctx, {"action": "shell.set_keymap", "args": {"changes": {}, "base": "avid"}})
+        e.set_preference("shell.keymaps", remove=True)
+        settle(0.3)
+        c.expect(kept() == {"changes": {}} and sh.keymap == A.applied({}), "set by script with its preset named, Avid's again")
         kb.show_keyboard()
         sh.focus("timeline")
         sh.save()
