@@ -11340,7 +11340,8 @@ impl Controller {
         let speeds: Vec<Option<f64>> = locs.iter().map(|(n, _)| self.settings.location_read_mb_s.get(n).copied()).collect();
         if !moving {
             for c in &clips {
-                if let Some(i) = locs.iter().position(|(_, at)| platform::paths::starts_with(&c.path, at))
+                // The deepest location holding it, as the read rule below has it.
+                if let Some(i) = crate::read_speed::location_of(&self.settings.media_locations.at, &c.path).and_then(|n| locs.iter().position(|(m, _)| m == n))
                     && speeds[i].is_none()
                     && self.budget.measured.insert(locs[i].0.clone())
                 {
@@ -11385,7 +11386,7 @@ impl Controller {
                 .map(|((c, l), f)| {
                     let covered = l.screen.0 > 0 && l.screen.1 > 0 && l.made.iter().any(|m| m.size.0 as f64 >= l.screen.0 as f64 * 0.98 && m.size.1 as f64 >= l.screen.1 as f64 * 0.98);
                     proxies::Read {
-                        location: locs.iter().filter(|(_, at)| c.path.starts_with(at)).max_by_key(|(_, at)| at.as_os_str().len()).and_then(|(n, _)| locs.iter().position(|(m, _)| m == n)),
+                        location: crate::read_speed::location_of(&self.settings.media_locations.at, &c.path).and_then(|n| locs.iter().position(|(m, _)| m == n)),
                         file_bytes: c.file_bytes_per_frame(),
                         on_original: f.is_none() && !covered,
                         made: l.made.iter().map(|m| (m.spec, m.size.0 as u64 * m.size.1 as u64)).collect(),

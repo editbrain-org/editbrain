@@ -453,7 +453,7 @@ NOT_BUTTONS = {
     "sequence.matte": "takes the aspect, from the Delivery matte menu", "shell.default_keymap": "kept to the menu",
     "shell.go_to_bin": "a focus key", "shell.go_to_record": "a focus key", "shell.go_to_source": "a focus key",
     "shell.go_to_timeline": "a focus key", "shell.next_panel": "a focus key", "shell.previous_panel": "a focus key",
-    "shell.quit": "kept to the menu", "shell.quit_and_stop": "kept to the menu", "shell.save_keymap_as": "kept to the menu", "shell.set_keymap": "takes a keymap",
+    "shell.quit": "kept to the menu", "shell.quit_and_stop": "kept to the menu", "shell.save_keymap_as": "kept to the menu", "shell.keys_avid": "kept to the menu", "shell.keys_premiere": "kept to the menu", "shell.keys_resolve": "kept to the menu", "shell.export_keymap": "kept to the menu", "shell.import_keymap": "kept to the menu", "shell.set_keymap": "takes a keymap",
     "shell.text_normal": "kept to the menu (Larger and Smaller are the buttons)", "shell.use_keymap": "takes a name",
     "shell.use_layout": "takes a name", "transition.default_length": "a setting: Settings ▸ Editing",
     "window.plugin_panel": "takes a panel kind", "window.record": "a panel always there", "window.source": "a panel always there", "window.timeline": "a panel always there",

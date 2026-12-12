@@ -148,6 +148,7 @@ def main():
             while time.time() - t0 < 2 and app.focusWidget() is not field:
                 app.processEvents()
                 time.sleep(0.005)
+            app.processEvents()  # a field just built is shown by its layout: hidden, the keymap has its keys
             field.selectAll()
             missed0 = e.status().render.missed_vsyncs
             t0 = time.perf_counter()

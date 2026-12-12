@@ -402,7 +402,12 @@ def main():
         slow.append(("layout in", ms))
         kinds = sorted(pp["kind"] for pp in L.panels(sh.snapshot()))
         c.expect(all(k in kinds for k in ("colour", "monitor", "scopes", "timeline")), f"Color, the record monitor, Scopes and the timeline ({kinds})")
-        c.expect(sh.widgets["colour"].isVisible() and not sh.widgets["colour"].visibleRegion().isEmpty(), "the Color panel is the one shown, not the bins it is over")
+        # What is at the panel's middle is its own (its visibleRegion is empty when its
+        # contents fill it, shown or not).
+        host = sh.widgets["colour"]
+        at = host.window().childAt(host.mapTo(host.window(), host.rect().center()))
+        c.expect(host.isVisible() and not sh.widgets["bins"].isVisible() and at is not None and (at is host or host.isAncestorOf(at)),
+                 "the Color panel is the one shown, not the bins it is over")
         sc = e.status().scopes
         c.expect(sorted(w.kind for w in sc.windows) == sorted(["waveform", "parade", "vectorscope", "histogram"]), f"the four scopes shown ({[w.kind for w in sc.windows]})")
         scopes = sh.widgets["scopes"].instance
