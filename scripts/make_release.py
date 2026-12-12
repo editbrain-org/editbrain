@@ -845,7 +845,8 @@ def main():
     if made:
         # Every package of this version made here, those of an earlier run too.
         packages = sorted(p for p in glob.glob(os.path.join(out, f"editbrain-{name}-*")) if os.path.isfile(p))
-        with open(os.path.join(out, f"SHA256SUMS-{SYSTEM}.txt"), "w", encoding="utf-8") as f:
+        # Unix line ends on every system: sha256sum -c reads a Windows one as part of the name.
+        with open(os.path.join(out, f"SHA256SUMS-{SYSTEM}.txt"), "w", encoding="utf-8", newline="\n") as f:
             for m in packages:
                 f.write(f"{sha256(m)}  {os.path.basename(m)}\n")
         # Only for a release: a development build's would tell the website of a version

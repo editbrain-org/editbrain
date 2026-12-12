@@ -1,6 +1,6 @@
 [package]
 name = "platform"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2024"
 license.workspace = true
 description = "What differs between operating systems, in one place: processes and their priority, files and drives, time, the user, the engine's socket and folders (docs/shared-display.md, stage 2)"
