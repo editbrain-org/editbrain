@@ -60,7 +60,8 @@ def when(stamp, today=None):
     today = today or datetime.date.today()
     if t.date() == today:
         return "today"
-    return t.strftime("%b %-d") + ("" if t.year == today.year else t.strftime(", %Y"))
+    # The day without a leading zero by hand: strftime's %-d is Linux's only (Windows refuses it).
+    return f"{t.strftime('%b')} {t.day}" + ("" if t.year == today.year else f", {t.year}")
 
 
 def transcript_words(m, job=None):
