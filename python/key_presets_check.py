@@ -35,7 +35,16 @@ def name_of(b):
 
 
 def table(A, base):
-    """A preset's keys that are not Avid's, as the document lists them."""
+    """A preset's keys that are not Avid's, as the document lists them: in words
+    (Ctrl+K), as Linux and Windows show them, on macOS too (where a menu shows ⌘K)."""
+    mac, A.MAC = A.MAC, False
+    try:
+        return _table(A, base)
+    finally:
+        A.MAC = mac
+
+
+def _table(A, base):
     avid, mine = A.defaults("avid"), A.defaults(base)
     lines = []
     for section, title in SECTIONS.items():

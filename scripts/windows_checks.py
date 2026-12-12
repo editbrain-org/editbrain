@@ -461,14 +461,15 @@ def settled():
 
 # What the engine and the shell write of their own accord, as a person's use does. The
 # engine: its recent projects, the library list, the speeds it measures (copying and
-# decoding here, and each media location's read speed, measured once parked), and the
+# decoding here, and each media location's read speed, measured once parked; the
+# decode_us lines of before decode_busy_us it lets go of, to measure again), and the
 # locations it makes for files ingested from outside every one (location_linked), with
 # such a location marked read-only when the Avid converter finds it is an Avid folder. The
 # shell: its keys, actions and theme values published for anyone reading, its layout as it
 # was left, Trim shows' choice written as its default the first time it is asked, Help
 # marked as seen the first time it opens, and the found panel's view written each time
 # that panel is built. Generation: how long each service took, recorded by the engine.
-OWN_CONF = (b"recent_project ", b"copy_mb_s ", b"decode_busy_us ", b"measured_on ", b"location_read_mb_s ")
+OWN_CONF = (b"recent_project ", b"copy_mb_s ", b"decode_busy_us ", b"decode_us ", b"measured_on ", b"location_read_mb_s ")
 OWN_PREFERENCES = {"shell.keys", "shell.actions", "shell.theme_values", "shell.layout", "timeline.trim_shows", "shell.help", "found.view", "gen.took"}
 
 

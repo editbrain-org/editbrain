@@ -94,6 +94,10 @@ def main():
         win.resize(1600, 1000)
         settle(0.5)
         img = win.grab().toImage()
+        dpr = img.devicePixelRatio()  # the grab is in device pixels: 2 to a point on a Retina screen
+
+        def at(x, y):
+            return img.pixelColor(round(x * dpr), round(y * dpr))
         ground, focus = sh.theme.color("divider"), sh.theme.color("page_selected")
         # the divider between the bins and the source monitor: the tile ground
         from PySide6 import QtCore
@@ -103,14 +107,14 @@ def main():
             h = s.handle(1)
             if h.isVisible() and h.width() > 0:
                 pt = h.mapTo(win, QtCore.QPoint(h.width() // 2, h.height() // 2))
-                if img.pixelColor(pt) == ground:
+                if at(pt.x(), pt.y()) == ground:
                     found_ground = True
                     break
         c.expect(found_ground, "the ground shows between two panels")
         bar = win.pages
         r = bar.tabRect(bar.currentIndex())
         pt = bar.mapTo(win, r.center())
-        got = img.pixelColor(pt.x() - r.width() // 3, pt.y())
+        got = at(pt.x() - r.width() // 3, pt.y())
         c.expect(got == focus, f"the page showing is a button filled with the focus color ({got.name()} against {focus.name()})")
 
         print("== dragging")
