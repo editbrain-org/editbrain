@@ -313,6 +313,23 @@ def main():
              f"Claude's by its own header, each with the name it gives ({got})")
     sv.listed = {"data": [{"id": "models/gemini-4-carbon"}, {"id": "models/gemini-5-neon"}, {"id": "models/gemini-embedding-2"}, {"id": "models/veo-4"}]}
     c.expect([m for m, _ in S.refresh("gemini", sv.base)] == ["gemini-4-carbon", "gemini:gemini-5-neon"], "Gemini's, named as it names them without what it puts before")
+    sv.listed = {"data": [{"id": "grok-4.20-0309-reasoning", "created": 100}, {"id": "grok-4.3", "created": 200}, {"id": "grok-4.6", "created": 300}, {"id": "grok-4.7", "created": 400},
+                          {"id": "grok-4.6-2026-05-01", "created": 350}, {"id": "grok-imagine-2", "created": 500}]}
+    got = [m for m, _ in S.refresh("grok", sv.base)]
+    c.expect(got == ["grok-4.7", "grok-4.3", "grok:grok-4.6", "grok:grok-4.20-0309-reasoning"],
+             f"a service that dates its models: the newest first after those listed here, a dated copy of one there left out ({got})")
+    sv.listed = {"data": [{"id": "models/gemini-4-carbon"}, {"id": "models/gemini-9-x"}, {"id": "models/gemini-10-x"}, {"id": "models/gemini-3.5-transcribe"}, {"id": "models/nano-banana-3"}]}
+    got = [m for m, _ in S.refresh("gemini", sv.base)]
+    c.expect(got == ["gemini-4-carbon", "gemini:gemini-10-x", "gemini:gemini-9-x"], f"one that doesn't: by their numbers, 10 before 9; a model for transcripts left out ({got})")
+    was = S.SERVICES["gemini"]["skip"]
+    S.SERVICES["gemini"]["skip"] = was + ("-9-",)
+    c.expect([m for m, _ in S.offered("gemini")] == ["gemini-4-carbon", "gemini:gemini-10-x"], "a word to skip that is newer than the kept list is held to without asking again")
+    S.SERVICES["gemini"]["skip"] = was
+    with open(S.kept_file(), encoding="utf-8") as f:
+        all_kept = json.load(f)
+    all_kept.pop("grok")
+    with open(S.kept_file(), "w", encoding="utf-8") as f:
+        json.dump(all_kept, f)
     sv.listed = None
     try:
         S.refresh("grok", sv.base)

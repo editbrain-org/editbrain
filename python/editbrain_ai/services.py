@@ -36,6 +36,7 @@ answers)."""
 
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -59,13 +60,13 @@ SERVICES = {
         "name": "OpenAI", "wire": "responses", "key_name": "openai_api_key", "starts": "",
         "env": ("OPENAI_API_KEY",), "base": "https://api.openai.com/v1",
         "only": ("gpt-", "o1", "o3", "o4", "o5", "chatgpt-"),
-        "skip": ("image", "audio", "tts", "transcribe", "realtime", "embedding", "moderation", "whisper", "dall-e", "sora", "search", "instruct", "codex"),
+        "skip": ("image", "audio", "tts", "transcribe", "realtime", "embedding", "moderation", "whisper", "dall-e", "sora", "search", "instruct", "codex", "healthcare", "live"),
         "models": [("gpt-6.3-astra", "GPT-6.3 Astra"), ("gpt-6.2-sol", "GPT-6.2 Sol"), ("gpt-6-luna", "GPT-6 Luna")],
     },
     "gemini": {
         "name": "Gemini", "wire": "chat", "key_name": "gemini_api_key", "starts": "",
         "env": ("GEMINI_API_KEY",), "base": "https://generativelanguage.googleapis.com/v1beta/openai",
-        "only": ("gemini-",), "skip": ("embedding", "image", "tts", "audio", "live", "veo", "imagen", "robotics", "computer-use"),
+        "only": ("gemini-",), "skip": ("embedding", "image", "tts", "audio", "live", "veo", "imagen", "robotics", "computer-use", "banana", "transcribe", "decision", "customtools"),
         "models": [("gemini-4-carbon", "Gemini 4 Carbon"), ("gemini-4-hydrogen", "Gemini 4 Hydrogen"), ("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite")],
     },
     "grok": {
@@ -200,14 +201,32 @@ def offered(service):
     got = (kept().get(service) or {}).get("models")
     if got:
         known = dict(listed)
-        there = [m for m, _ in pairs(got)]
+        # What was kept is gone through again: the words to skip may be newer than it.
+        there = current([m for m, _ in pairs(got) if wanted(m, service)])
         names = dict(pairs(got))
         # Those listed here lead, in this order, while the service still has them (and
         # one named by hand in the user's file stays whatever the service says).
         lead = [m for m, _ in listed if m in there or m not in dict(BUILT_MODELS.get(service, ()))]
-        rest = sorted((m for m in there if m not in lead), reverse=True)
+        # The newest first: as the service dated them when it did, by their numbers
+        # when it didn't.
+        rest = [m for m in there if m not in lead]
+        if not (kept().get(service) or {}).get("dated"):
+            rest.sort(key=newest_first, reverse=True)
         listed = [(m, known.get(m) if known.get(m, m) != m else names.get(m, m)) for m in lead + rest]
     return [(full_id(service, m), name or m) for m, name in listed]
+
+
+def current(ids):
+    """The ids without a dated copy of one also there (gpt-5.4-2026-03-05 beside
+    gpt-5.4): the plain name is the one that follows the service's newest."""
+    have = set(ids)
+    return [m for m in ids if not ((d := re.fullmatch(r"(.+)-\d{4}-?\d{2}-?\d{2}", m)) and d.group(1) in have)]
+
+
+def newest_first(mid):
+    """A model id as a key that puts 4.10 after 4.9 and 10 after 9: its numbers as
+    numbers, its words as words."""
+    return [(1, int(t), "") if t.isdigit() else (0, 0, t) for t in re.findall(r"\d+|[^\d]+", mid.lower())]
 
 
 def asked_at(service):
@@ -223,7 +242,7 @@ def wanted(mid, service):
 
 def list_models(service, base=None, key=None):
     """The service's own list of models, asked now: [(id, name)], only those the
-    Assistant can talk to. Raises OSError (not reached, or refused) or ValueError (an
+    Assistant can talk to, and whether the service dated them (then the newest lead). Raises OSError (not reached, or refused) or ValueError (an
     answer that is no list)."""
     d = SERVICES[service]
     key = key or env_key(service) or (api_key(service) if needs_key(service) else None)
@@ -247,6 +266,12 @@ def list_models(service, base=None, key=None):
         rows = got.get("models")
     if not isinstance(rows, list):
         raise ValueError(f"{d['name']}'s answer was not a list of models")
+    # Newest first where the service says when each was made (OpenAI and Grok: created;
+    # Claude: created_at, a date in words, which sorts as it reads).
+    when = [(row.get("created") or row.get("created_at")) if isinstance(row, dict) else None for row in rows]
+    dated = bool(rows) and all(when) and len({type(w) for w in when}) == 1
+    if dated:
+        rows = [row for _, row in sorted(zip(when, rows), key=lambda x: x[0], reverse=True)]
     out = []
     for row in rows:
         mid = row.get("id") or row.get("name") if isinstance(row, dict) else row
@@ -255,17 +280,17 @@ def list_models(service, base=None, key=None):
         mid = mid.removeprefix("models/")  # as Gemini names them
         if wanted(mid, service) and mid not in [m for m, _ in out]:
             out.append((mid, (row.get("display_name") or row.get("displayName") or mid) if isinstance(row, dict) else mid))
-    return out
+    return out, dated
 
 
 def refresh(service, base=None):
     """Ask the service for its models and keep the answer; gives `offered(service)`.
     Raises as list_models does, leaving what was kept."""
-    got = list_models(service, base)
+    got, dated = list_models(service, base)
     if not got:
         raise ValueError(f"{SERVICES[service]['name']} listed no model the Assistant can talk to")
     all_ = kept()
-    all_[service] = {"at": time.time(), "models": [list(m) for m in got]}
+    all_[service] = {"at": time.time(), "dated": dated, "models": [list(m) for m in got]}
     path = kept_file()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path + ".part", "w", encoding="utf-8") as f:
