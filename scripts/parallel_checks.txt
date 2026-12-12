@@ -28,7 +28,6 @@ choosers
 colours
 compare
 compare_shell
-context_menus
 controls
 denoise
 drop_tracks
@@ -56,7 +55,6 @@ library_worker
 m7_containers
 m7_done
 m7_keyboard
-m7_locations
 m7_roles
 m7_sync
 m7c_deletes
@@ -83,7 +81,6 @@ proxies_forced
 proxy_buttons
 runtime
 script
-settings
 shell_errors
 shell_requests
 source_tab
@@ -102,6 +99,5 @@ trim_sets
 ui_scale
 user_icons
 versions
-voice_engines
 volumes
 word_search
