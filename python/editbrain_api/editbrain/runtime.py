@@ -334,6 +334,28 @@ def config_home():
     return _xdg("XDG_CONFIG_HOME") or os.path.expanduser("~/Library/Application Support" if MAC else "~/.config")
 
 
+def plain_output(utf8=True):
+    """Make what a program prints safe to print: called first by each program's main.
+    Started with no console (Windows' pythonw, as an installed release's shortcut does)
+    there is nowhere to print, and writing to nothing would raise: printed to nothing.
+    Printing to a file or a pipe on Windows uses the system's code page, which has no
+    "▸" or "→": a status line holding one raised and ended the action that said it.
+    With `utf8` the text is written as UTF-8 (a log's); without, in the encoding the
+    reader expects (a parent reading this program's lines), what it lacks as "?"."""
+    for name in ("stdout", "stderr"):
+        stream = getattr(sys, name)
+        if stream is None:
+            setattr(sys, name, open(os.devnull, "w", encoding="utf-8"))
+            continue
+        try:
+            if utf8:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            else:
+                stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError, OSError):  # not a text stream of Python's own
+            pass
+
+
 def state_home():
     """Where logs and what is carried on from a run are kept: %LOCALAPPDATA% on Windows,
     else $XDG_STATE_HOME, else ~/.local/state. Callers add "editbrain". The same on macOS:

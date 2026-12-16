@@ -51,6 +51,8 @@ def main():
     got = runtime.pipe_name(long)
     expect(got.endswith("x_engine.sock") and len(got) == len(r"\\.\pipe\editbrain-") + 200, f"a long path keeps its last 200 characters ({len(got)})")
 
+    print("== what is printed never raises")
+    printed(expect)
     print("== the pipe wrapper")
     if os.name == "nt":
         # A socket isn't a file here; the engine's real pipe, below, is the test of it.
@@ -79,6 +81,36 @@ def main():
 
     print(f"Runtime check: {'FAIL' if fails else 'PASS'}")
     return 1 if fails else 0
+
+
+def printed(expect):
+    """A stream in Windows' code page, as an installed release's output is there: a
+    status line with "▸" raised and ended the action that said it."""
+    line, keep, real = "Settings ▸ Media → x", [], (sys.stdout, sys.stderr)
+    try:
+        for utf8, want in ((True, (line + "\n").encode("utf-8")), (False, b"Settings ? Media ? x\n")):
+            raw = io.BytesIO()
+            keep.append(io.TextIOWrapper(raw, encoding="cp1252"))
+            sys.stdout = keep[-1]
+            runtime.plain_output(utf8=utf8)
+            try:
+                print(line)
+                sys.stdout.flush()
+                got = raw.getvalue()
+            except UnicodeEncodeError as ex:
+                got = repr(ex).encode()
+            sys.stdout = real[0]
+            expect(got == want, f"a line the code page lacks, {'as UTF-8 (a log)' if utf8 else 'in the reader\'s encoding, what it lacks as ?'} ({got!r})")
+        sys.stdout = sys.stderr = None
+        runtime.plain_output()
+        ok = sys.stdout is not None and sys.stderr is not None
+        try:
+            print(line)
+        except Exception:  # noqa: BLE001
+            ok = False
+    finally:
+        sys.stdout, sys.stderr = real
+    expect(ok, "no console at all (pythonw): printed to nothing")
 
 
 def wrapper(expect):

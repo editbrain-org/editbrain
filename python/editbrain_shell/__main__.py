@@ -16,11 +16,12 @@ import time
 # driver loads, so before anything here makes a GL context; one set by hand is kept.
 os.environ.setdefault("__GL_YIELD", "USLEEP")
 
-# Started with no console (Windows' pythonw, as an installed release's shortcut does): what
-# is printed has nowhere to go, and writing to nothing would raise.
-for _name in ("stdout", "stderr"):
-    if getattr(sys, _name) is None:
-        setattr(sys, _name, open(os.devnull, "w", encoding="utf-8"))
+# What is printed never raises (no console; Windows' code page lacking "▸"): the panel
+# checker's lines are read by whoever ran it, in the encoding it expects; the interface's
+# own go to a log, as UTF-8.
+from editbrain import runtime as _runtime
+
+_runtime.plain_output(utf8=sys.argv[1:2] != ["check"])
 
 from editbrain_shell import starting as _starting  # before Qt: when this process began, for the start's times
 

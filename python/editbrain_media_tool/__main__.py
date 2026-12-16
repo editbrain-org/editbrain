@@ -339,6 +339,8 @@ class Tool(QtWidgets.QWidget):
 
 
 def main():
+    from editbrain import runtime as _rt
+    _rt.plain_output(utf8=True)
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName(TITLE)
     app.setQuitOnLastWindowClosed(False)  # in the tray, the Work tab carries on

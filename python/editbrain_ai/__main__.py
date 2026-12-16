@@ -240,6 +240,8 @@ def build(tools):
 
 
 def main():
+    from editbrain import runtime as _rt
+    _rt.plain_output(utf8=False)
     ap = argparse.ArgumentParser(prog="python -m editbrain_ai")
     ap.add_argument("--debug", action="store_true", help="add the logs and playback statistics")
     ap.add_argument("--name", default="connector", help="how the status bar names this connection")
