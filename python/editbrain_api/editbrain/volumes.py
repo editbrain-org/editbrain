@@ -140,13 +140,15 @@ def local_drives():
             out = subprocess.run(["/sbin/mount"], capture_output=True, text=True, timeout=5).stdout
         except (OSError, subprocess.SubprocessError):
             return ["/"]
-        found = []
+        # The system's drive always: "/" is mounted read-only (the sealed system), but the
+        # home folder is on that drive's data volume, which stat gives as "/"'s own.
+        found = ["/"]
         for line in out.splitlines():  # "/dev/disk3s1 on /Volumes/Media (apfs, local, journaled)"
             dev, _, rest = line.partition(" on ")
             at, _, flags = rest.rpartition(" (")
-            if dev.startswith("/dev/") and "local" in flags and "read-only" not in flags and (at == "/" or at.startswith("/Volumes/")):
+            if dev.startswith("/dev/") and "local" in flags and "read-only" not in flags and at.startswith("/Volumes/"):
                 found.append(at)
-        return found or ["/"]
+        return found
     found = []
     try:
         with open("/proc/mounts", encoding="utf-8") as f:

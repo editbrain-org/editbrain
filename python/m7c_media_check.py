@@ -509,6 +509,10 @@ def main():
             finally:
                 os.access = real_access
             c.expect(all(os.path.isdir(d) for d in VO.local_drives()), f"this machine's own drives are listed ({VO.local_drives()})")
+            if sys.platform == "darwin":
+                # "/" is the sealed system, mounted read-only; the home is on its drive all the same.
+                c.expect("/" in VO.local_drives() and os.stat("/").st_dev == os.stat(os.path.expanduser("~")).st_dev,
+                         f"macOS: the system's drive listed, the home folder on it ({VO.local_drives()})")
 
             class Bare:  # an engine with a project that has no library, on a machine with no media location
                 def view(self, _i):
