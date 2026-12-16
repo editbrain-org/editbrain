@@ -133,7 +133,12 @@ impl Gpu {
 
     pub fn name(&self) -> String {
         let i = self.adapter.get_info();
-        format!("{} ({:?}, {})", i.name, i.backend, i.driver_info)
+        // Metal gives no driver's name.
+        if i.driver_info.is_empty() {
+            format!("{} ({:?})", i.name, i.backend)
+        } else {
+            format!("{} ({:?}, {})", i.name, i.backend, i.driver_info)
+        }
     }
 
     /// Watch for the device being lost: `lost()` says so from then on. The loss is
