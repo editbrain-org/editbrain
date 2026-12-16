@@ -295,6 +295,7 @@ NOT_BUTTONS = {
     "titler.from_preset": "the Titler's New from preset list names each preset in words",
     "editbrain.edits_every_track": "a setting's switch: Mark ▸ Go to ▸ Edits on every track, ticked when on",
     "help.check_updates": "once in a while: the Help menu",
+    "help.whats_new": "once in a while: the Help menu",
     "help.send_bug_note": "Help ▸ Send a bug note…, and Save and send… in the Note a bug box, in words",
     "page.load_script": "the Page's Load script button says it in words",
     "page.replace_script": "the Page's ⋯ menu (Load a script in place of this one), in words",

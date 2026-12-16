@@ -113,3 +113,120 @@ def mounted():
             seen.add(key)
             each.append(p)
     return [os.path.normpath(p) for p in dirs(each)]
+
+
+# A first media location: the folder offered where a machine has none.
+
+LOCAL_FILESYSTEMS = {"ext2", "ext3", "ext4", "xfs", "btrfs", "zfs", "f2fs", "bcachefs", "ntfs", "ntfs3", "fuseblk", "exfat"}
+NOT_FOR_MEDIA = ("/boot", "/efi", "/snap", "/run", "/var/lib", "/sys", "/proc", "/dev", "/nix")
+FOLDER = "editbrain media"  # the folder made for it
+MIN_FREE = 20 * 1000 ** 3  # a drive with less room than this is not offered
+
+
+def local_drives():
+    """[mount point] of this machine's own drives: the system's and every other disk in
+    or plugged into it, each once. Network drives and shares are left out (media goes
+    there when the user says so), and on Windows drives that say they are removable
+    (sticks, cards) and volumes with no disk under them (a LucidLink filespace says it is
+    a fixed drive, of a petabyte, all of it free)."""
+    if os.name == "nt":
+        import ctypes
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.GetDriveTypeW.argtypes = [ctypes.c_wchar_p]
+        system = os.environ.get("SystemDrive", "C:") + "\\"
+        root = lambda p: p if p.endswith("\\") else p + "\\"  # noqa: E731
+        return [p for p in [system, *mounted()] if k32.GetDriveTypeW(root(p)) == 3 and _on_a_disk(root(p))]  # DRIVE_FIXED
+    if sys.platform == "darwin":
+        import subprocess
+        try:
+            out = subprocess.run(["/sbin/mount"], capture_output=True, text=True, timeout=5).stdout
+        except (OSError, subprocess.SubprocessError):
+            return ["/"]
+        # The system's drive always: "/" is mounted read-only (the sealed system), but the
+        # home folder is on that drive's data volume, which stat gives as "/"'s own.
+        found = ["/"]
+        for line in out.splitlines():  # "/dev/disk3s1 on /Volumes/Media (apfs, local, journaled)"
+            dev, _, rest = line.partition(" on ")
+            at, _, flags = rest.rpartition(" (")
+            if dev.startswith("/dev/") and "local" in flags and "read-only" not in flags and at.startswith("/Volumes/"):
+                found.append(at)
+        return found
+    found = []
+    try:
+        with open("/proc/mounts", encoding="utf-8") as f:
+            for line in f:
+                dev, at, kind = (line.split() + ["", "", ""])[:3]
+                at = at.replace("\\040", " ")
+                if dev.startswith("/dev/") and kind in LOCAL_FILESYSTEMS and not any(at == n or at.startswith(n + "/") for n in NOT_FOR_MEDIA):
+                    found.append(at)
+    except OSError:
+        pass
+    return found or ["/"]
+
+
+def _on_a_disk(root):
+    """Whether the Windows volume mounted at `root` (ending in a backslash) lies on a disk:
+    asked for the disk extents it covers (IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS), which a
+    file system with no disk under it (LucidLink's) cannot give. True when it can't be
+    asked (no volume name, not opened): only a volume that says it has no extents is left
+    out."""
+    import ctypes
+    from ctypes import wintypes
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.GetVolumeNameForVolumeMountPointW.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD]
+    k32.CreateFileW.restype = wintypes.HANDLE
+    k32.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+    k32.DeviceIoControl.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD,
+                                    ctypes.POINTER(wintypes.DWORD), wintypes.LPVOID]
+    k32.CloseHandle.argtypes = [wintypes.HANDLE]
+    name = ctypes.create_unicode_buffer(64)
+    if not k32.GetVolumeNameForVolumeMountPointW(root, name, len(name)):
+        return True
+    # The volume itself, opened to ask about it (no access to its data needed), shared.
+    h = k32.CreateFileW(name.value.rstrip("\\"), 0, 3, None, 3, 0, None)  # FILE_SHARE_READ | WRITE, OPEN_EXISTING
+    if not h or h == wintypes.HANDLE(-1).value:
+        return True
+    try:
+        out = ctypes.create_string_buffer(32)  # one extent's room; a volume over several disks says ERROR_MORE_DATA
+        n = wintypes.DWORD()
+        if k32.DeviceIoControl(h, 0x00560000, None, 0, out, len(out), ctypes.byref(n), None):
+            return True
+        return ctypes.get_last_error() == 234  # ERROR_MORE_DATA
+    finally:
+        k32.CloseHandle(h)
+
+
+def media_default(drives=None, usage=None, home=None, min_free=MIN_FREE):
+    """The folder to offer for a machine's first media location: on the largest of its
+    own drives that can be written and has room, {"path", "drive", "free", "total"}; None
+    when no drive will do. On the drive the home folder is on it is the home's video
+    folder's "editbrain media"; on any other, "editbrain media" at the top of the drive.
+    Nothing is made: whoever takes it makes the folder. `drives`, `usage` and `home` are
+    a check's own."""
+    import shutil
+    usage = usage or shutil.disk_usage
+    home = home or os.path.expanduser("~")
+    videos = os.path.join(home, "Movies" if sys.platform == "darwin" else "Videos")
+
+    def device(p):
+        try:
+            return os.stat(p).st_dev
+        except OSError:
+            return None
+
+    best, seen = None, set()
+    for d in (local_drives() if drives is None else drives):
+        try:
+            u = usage(d)
+        except OSError:
+            continue
+        key = device(d) if drives is None else d
+        if key is None or key in seen or u.free < min_free:
+            continue
+        seen.add(key)
+        mine = (device(home) == key) if drives is None else (os.path.normcase(home).startswith(os.path.normcase(d)))
+        if not mine and not os.access(d, os.W_OK):
+            continue
+        if best is None or u.total > best["total"]:
+            best = {"path": os.path.join(videos if mine else d, FOLDER), "drive": d, "free": u.free, "total": u.total}
+    return best

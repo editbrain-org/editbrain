@@ -87,9 +87,49 @@ def gather(shell):
         got["playing"] = bool(shell.playing)
     except Exception:  # noqa: BLE001
         got["playing"] = None
+    got["hardware"] = hardware(shell)
     commit = about.build()
     got["version"] = about.VERSION + (f" ({commit})" if commit else "")
     return got
+
+
+def hardware(shell):
+    """What the machine is, for a note: [(what, text)], each line left out when it can't
+    be had. The computer's model, processor, memory, the graphics card as the engine
+    drives it, and the screens. Nothing of whose it is: no network name, no serial."""
+    from editbrain import runtime
+    out = []
+    try:
+        model = runtime.machine_model()
+        if model:
+            out.append(("Computer", model))
+        cpu = runtime.processor()
+        out.append(("Processor", (cpu or "not named") + f" ({os.cpu_count() or '?'} threads)"))
+        mem = runtime.memory_bytes()
+        if mem:
+            out.append(("Memory", f"{round(mem / 1024 ** 3)} GB"))
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        gpu = shell.engine.status().render.gpu
+        if gpu:
+            try:
+                video = ((shell.engine.analytics().get("results") or {}).get("gpu_memory")) or 0
+            except Exception:  # noqa: BLE001
+                video = 0
+            out.append(("Graphics", gpu + (f"; {video / 1024 ** 3:.0f} GB video memory" if video else "")))
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        screens = []
+        for sc in QtGui.QGuiApplication.screens():
+            px = sc.size() * sc.devicePixelRatio()
+            screens.append(f"{px.width()} × {px.height()} at {sc.refreshRate():.0f} Hz" + (f", scale {sc.devicePixelRatio() * 100:.0f}%" if sc.devicePixelRatio() != 1 else ""))
+        if screens:
+            out.append(("Screens", "; ".join(screens)))
+    except Exception:  # noqa: BLE001
+        pass
+    return out
 
 
 def text_of(note, got):
@@ -110,6 +150,7 @@ def text_of(note, got):
            f"- When: {time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(got['when']))}",
            f"- editbrain: {got.get('version', '?')}",
            f"- System: {platform.platform()}; Python {platform.python_version()}; Qt {QtCore.qVersion()}",
+           *(f"- {what}: {text}" for what, text in got.get("hardware") or []),
            f"- Project: {project}",
            f"- Interface: {got.get('face') or 'not known'}",
            f"- The keys were in: {focused['kind'] + ' (' + str(focused['id']) + ')' if focused else 'no panel'}",

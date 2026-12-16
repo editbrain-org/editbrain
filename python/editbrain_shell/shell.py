@@ -43,6 +43,7 @@ from . import bug_send as _bug_send  # noqa: F401  (its commands)
 from . import waits as _waits  # noqa: F401  (its action)
 from . import about as _about  # noqa: F401  (its action)
 from . import updates as _updates  # noqa: F401  (its action)
+from . import whats_new as _whats_new  # noqa: F401  (its action)
 from . import ai_policy_ui as _ai_policy_ui
 from . import particles as _particles  # noqa: F401  (its action)
 from . import file_check as _file_check  # noqa: F401  (its action)
@@ -1787,6 +1788,9 @@ class Shell:
                 QtCore.QTimer.singleShot(0, lambda: A.run(A.Context(self, self.focused_panel()), after))
         QtCore.QTimer.singleShot(START_AFTER_MS, self.started)
         QtCore.QTimer.singleShot(1500, self.ask_waiting)
+        if not os.environ.get(CHECKING):  # a check asks no website: about_check starts it itself, at its own
+            QtCore.QTimer.singleShot(_updates.START_AFTER_MS, lambda: _updates.at_start(self))
+            QtCore.QTimer.singleShot(_whats_new.START_AFTER_MS, lambda: _whats_new.at_start(self))
         self.check_desktop_scale()
 
     def check_desktop_scale(self):
@@ -3590,7 +3594,7 @@ class Shell:
             ("shell.palette", "Find a command…"), None,
             "help.context", "help.contents", None,
             "help.note_bug", "help.send_bug_note", "help.bug_notes", "help.shell_log", "help.slow_waits", "shell.screenshot", "shell.restart", None,
-            "help.check_updates", "help.about"])
+            "help.whats_new", "help.check_updates", "help.about"])
         self.show_keys()
 
     def menu_list(self, menu, items):

@@ -368,6 +368,8 @@ class Window(QtWidgets.QWidget):
 
 
 def main():
+    from editbrain import runtime as _rt
+    _rt.plain_output(utf8=True)
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("editbrain library worker")
     app.setQuitOnLastWindowClosed(False)  # hidden in the tray, it carries on

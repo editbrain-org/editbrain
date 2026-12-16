@@ -1,10 +1,13 @@
-"""Help ▸ Check for updates…: whether a newer editbrain is out, asked only when chosen.
+"""Whether a newer editbrain is out: Help ▸ Check for updates…, and the same asked once
+as editbrain starts (Settings ▸ General ▸ Check for updates at start, on unless turned
+off).
 
 It fetches one small file from editbrain.org (latest.json, which the release script
 writes: the newest version, its date, a link to its notes), sends nothing about this
 machine, and says either that this is the newest or what is out, with its release page
-to open. Nothing is asked by itself, and nothing is downloaded or installed: a release is
-taken from its page (docs/releases.md)."""
+to open. Nothing is downloaded or installed: a release is taken from its page
+(docs/releases.md). At start it speaks only when a newer one is out: asked the first
+time a version is seen, said in the status bar after that."""
 
 import json
 import os
@@ -22,6 +25,9 @@ URL_ENV = "EDITBRAIN_UPDATES_URL"  # a check's own copy of the file
 # A release's page is opened only where releases are: the file can't send anyone elsewhere.
 PAGES = ("https://github.com/editbrain-org/editbrain/", "https://editbrain.org/")
 VERSION = re.compile(r"\d+(\.\d+){1,3}")
+AT_START = "shell.update_check"  # preference: asked as editbrain starts (on unless False)
+TOLD = "shell.update_told"  # kept: the newest release already asked about at a start
+START_AFTER_MS = 3000  # after the windows and the project are up
 
 
 def parts(version):
@@ -66,15 +72,11 @@ def open_page(url):
     QtGui.QDesktopServices.openUrl(QtCore.QUrl(url))
 
 
-@action("help.check_updates", "Check for updates…")
-def help_check_updates(ctx):
-    """Asks editbrain.org whether a newer editbrain is out, and says either that this is
-    the newest or which version is, with its release page to open. It asks only when
-    chosen, sends nothing about this machine, and downloads and installs nothing: a newer
-    release is taken from its page."""
-    sh = ctx.shell
+def ask_website(sh, done):
+    """fetch() on a thread: `done(found, error)` called on the interface's thread with
+    read()'s answer or why it could not be had. False when one is already going."""
     if getattr(sh, "update_check", None) is not None:
-        return
+        return False
     got = {}
 
     def ask():
@@ -83,7 +85,6 @@ def help_check_updates(ctx):
         except (OSError, ValueError) as e:
             got["error"] = str(getattr(e, "reason", None) or e)
 
-    sh.say("Asking editbrain.org for the newest release…")
     thread = threading.Thread(target=ask, name="update check", daemon=True)
     timer = QtCore.QTimer(sh.windows[0] if sh.windows else None)
     sh.update_check = timer
@@ -94,15 +95,70 @@ def help_check_updates(ctx):
         timer.stop()
         timer.deleteLater()
         sh.update_check = None
-        if "error" in got:
-            sh.tell(f"editbrain.org could not be asked for the newest release ({got['error']}).")
-            return
-        text, newer = words(got["found"])
-        if not newer or not got["found"]["notes"]:
-            sh.tell(text)
-        elif sh.ask(text, {"page": "Open its release page"}, default="page") == "page":
-            open_page(got["found"]["notes"])
+        done(got.get("found"), got.get("error"))
 
     timer.timeout.connect(look)
     thread.start()
     timer.start(100)
+    return True
+
+
+def offer(sh, found, text):
+    """A newer release said, with its page to open where the file gave one."""
+    if not found["notes"]:
+        sh.tell(text)
+    elif sh.ask(text, {"page": "Open its release page"}, default="page") == "page":
+        open_page(found["notes"])
+
+
+@action("help.check_updates", "Check for updates…")
+def help_check_updates(ctx):
+    """Asks editbrain.org whether a newer editbrain is out, and says either that this is
+    the newest or which version is, with its release page to open. It sends nothing about
+    this machine, and downloads and installs nothing: a newer release is taken from its
+    page. The same is asked once as editbrain starts unless Settings ▸ General ▸ Check
+    for updates at start is off."""
+    sh = ctx.shell
+
+    def done(found, error):
+        if error is not None:
+            sh.tell(f"editbrain.org could not be asked for the newest release ({error}).")
+            return
+        text, newer = words(found)
+        if newer:
+            offer(sh, found, text)
+        else:
+            sh.tell(text)
+
+    if ask_website(sh, done):
+        sh.say("Asking editbrain.org for the newest release…")
+
+
+def at_start(sh):
+    """As editbrain starts, where the setting has it: the website asked once. Nothing is
+    said unless a newer release is out (a machine that is not online starts as it always
+    has). A release seen for the first time is asked about, with its page to open; one
+    already asked about is said in the status bar."""
+    try:
+        got = {**sh.engine.preferences(AT_START), **sh.engine.preferences(TOLD)}
+    except Exception:  # noqa: BLE001  (the engine gone: nothing to ask for)
+        return False
+    if got.get(AT_START) is False:
+        return False
+
+    def done(found, error):
+        if error is not None:
+            return
+        text, newer = words(found)
+        if not newer:
+            return
+        if got.get(TOLD) == found["version"]:
+            sh.say(f"editbrain {found['version']} is out (Help ▸ Check for updates…)")
+            return
+        try:
+            sh.engine.set_preference(TOLD, found["version"])
+        except Exception:  # noqa: BLE001
+            pass
+        offer(sh, found, f"{text}\n\nSettings ▸ General ▸ Check for updates at start turns this off.")
+
+    return ask_website(sh, done)

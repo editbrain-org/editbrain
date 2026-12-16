@@ -359,6 +359,7 @@ ACTIONS = {
     "help.bug_notes": ("interface", "tool", "The folder the bug notes are kept in (bugs/, beside the logs), in the desktop's file manager"),
     "help.check_updates": ("interface", "installation", "Asks editbrain.org whether a newer editbrain is out, and says either that this is the newest or which version is, with its…"),
     "help.close": ("interface", "help", "Back to where you were before Help"),
+    "help.whats_new": ("interface", "installation", "What each release of editbrain brought, newest first: every change by name with a sentence on it, and a button to the newest…"),
     "settings.back": ("interface", "view", "Back to where you were before Settings"),
     "help.contents": ("engine", "SetPreference", "The Help panel on its contents"),
     "help.context": ("engine", "SetPreference", "Help on what you are at"),

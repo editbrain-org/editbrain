@@ -87,6 +87,14 @@ def main():
         volumes.os.path.isdir = real
     expect(got == [] and took < 1.0, f"the call returns within its time with none found ({took * 1000:.0f} ms)")
 
+    if os.name == "nt":
+        print("== this machine's own drives (Windows)")
+        system = os.environ.get("SystemDrive", "C:") + "\\"
+        expect(volumes._on_a_disk(system), f"the system's drive ({system}) lies on a disk")
+        drives = volumes.local_drives()
+        expect(drives[:1] == [system], f"local_drives has it first ({drives})")
+        expect(all(volumes._on_a_disk(d if d.endswith("\\") else d + "\\") for d in drives), "each drive it gives lies on a disk")
+
     print(f"Volumes check: {'FAIL' if fails else 'PASS'}")
     return 1 if fails else 0
 

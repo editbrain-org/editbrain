@@ -3,7 +3,8 @@ first: use the one there, or ingest it again, replacing it (under its media id, 
 clips go on pointing at it; one in another machine's part is ingested afresh here).
 Ingesting while ingest is paused asks whether to resume it. A project with no library yet makes
 it in a media location: asked which when there are several and no storage table says
-(or for a folder to make one when there are none)."""
+(or, when there are none, for a folder to make one: a folder on the machine's largest
+drive is offered, another can be chosen)."""
 
 import os
 
@@ -20,6 +21,13 @@ def own_library(engine):
         return None
 
 
+# Asked at the first ingest on a machine with no media location.
+FIRST_LOCATION = ("Before the first ingest, editbrain needs a folder to keep media in (a media location). "
+                  "What you ingest is copied or converted into it, and your files stay where they are. "
+                  "A fast drive with room for your footage is best. It is asked once: "
+                  "Settings ▸ Media and ingest ▸ Media locations lists it, and takes more.")
+
+
 def choose_location(ctx, parent):
     """Where a project with no library yet makes it: "" when there is nothing to ask (it
     has one, or there is one media location), the media location chosen, or None if
@@ -33,11 +41,32 @@ def choose_location(ctx, parent):
     never = set(st.linked_locations) | set(st.read_only_locations)
     locs = {n: p for n, p in st.media_locations.items() if n not in never}
     if not locs:
+        # Said before any chooser: a chooser opening by itself on a drop reads as the
+        # drop gone wrong, and one closed leaves nothing ingested with nothing said.
+        from editbrain import volumes
         from editbrain_shell import choosers
-        d = choosers.folder(ctx, "A folder for media (a media location)")
+        offer = volumes.media_default()
+        sh = getattr(ctx, "_shell", None) or getattr(ctx, "shell", None) or ctx
+        if offer:
+            room = f"{offer['total'] / 1000 ** 3:,.0f} GB, {offer['free'] / 1000 ** 3:,.0f} GB free"
+            choice = sh.ask(f"{FIRST_LOCATION}\n\nThe largest drive on this machine is {offer['drive']} ({room}).",
+                            {"use": f"Use {offer['path']}", "choose": "Choose another folder…"}, default="use")
+        else:
+            choice = sh.ask(FIRST_LOCATION, {"choose": "Choose the folder…"}, default="choose")
+        d = ""
+        if choice == "use":
+            try:
+                os.makedirs(offer["path"], exist_ok=True)
+                d = offer["path"]
+            except OSError as ex:
+                ctx.say(f"{offer['path']} could not be made ({ex.strerror or ex}): choose a folder")
+                choice = "choose"
+        if choice == "choose":
+            d = choosers.folder(ctx, "A folder for media (a media location)")
         if not d:
+            ctx.say("Nothing ingested: no folder for media was chosen")
             return None
-        name = "".join(c if c.isalnum() or c in "-_." else "-" for c in os.path.basename(d.rstrip("/")) or "media")
+        name = "".join(c if c.isalnum() or c in "-_." else "-" for c in os.path.basename(d.rstrip("/\\")) or "media")
         e.set_media_location(name, d)
         return name
     # The storage table, when set, says where media goes: nothing to ask.

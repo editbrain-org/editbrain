@@ -334,6 +334,28 @@ def config_home():
     return _xdg("XDG_CONFIG_HOME") or os.path.expanduser("~/Library/Application Support" if MAC else "~/.config")
 
 
+def plain_output(utf8=True):
+    """Make what a program prints safe to print: called first by each program's main.
+    Started with no console (Windows' pythonw, as an installed release's shortcut does)
+    there is nowhere to print, and writing to nothing would raise: printed to nothing.
+    Printing to a file or a pipe on Windows uses the system's code page, which has no
+    "▸" or "→": a status line holding one raised and ended the action that said it.
+    With `utf8` the text is written as UTF-8 (a log's); without, in the encoding the
+    reader expects (a parent reading this program's lines), what it lacks as "?"."""
+    for name in ("stdout", "stderr"):
+        stream = getattr(sys, name)
+        if stream is None:
+            setattr(sys, name, open(os.devnull, "w", encoding="utf-8"))
+            continue
+        try:
+            if utf8:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            else:
+                stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError, OSError):  # not a text stream of Python's own
+            pass
+
+
 def state_home():
     """Where logs and what is carried on from a run are kept: %LOCALAPPDATA% on Windows,
     else $XDG_STATE_HOME, else ~/.local/state. Callers add "editbrain". The same on macOS:
@@ -398,6 +420,64 @@ def memory_bytes():
         if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(st)):
             return st.ullTotalPhys
     return None
+
+
+def _registry(key, name):
+    """A text value of Windows' registry under HKEY_LOCAL_MACHINE, or ""."""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key) as k:
+            return str(winreg.QueryValueEx(k, name)[0]).strip()
+    except Exception:  # noqa: BLE001  (not there, or not Windows)
+        return ""
+
+
+def _sysctl(name):
+    """A text value of macOS's sysctl, or ""."""
+    import subprocess
+    try:
+        return subprocess.run(["/usr/sbin/sysctl", "-n", name], capture_output=True, text=True, timeout=2).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def processor():
+    """The processor's name as its maker gives it ("" if it can't be read), for saying
+    what a machine is: a bug note's, never anything decided by it."""
+    import sys
+    if sys.platform.startswith("linux"):
+        try:
+            with open("/proc/cpuinfo", encoding="utf-8") as f:
+                for line in f:
+                    if line.lower().startswith(("model name", "hardware")):
+                        return " ".join(line.split(":", 1)[1].split())
+        except (OSError, IndexError):
+            pass
+        return ""
+    if sys.platform == "darwin":
+        return _sysctl("machdep.cpu.brand_string")
+    return _registry(r"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString")
+
+
+def machine_model():
+    """The computer's maker and model as its firmware gives them ("" if it gives none or
+    a filler): never its name on the network, which is its owner's."""
+    import sys
+    if sys.platform.startswith("linux"):
+        parts = []
+        for name in ("sys_vendor", "product_name"):
+            try:
+                with open(f"/sys/class/dmi/id/{name}", encoding="utf-8") as f:
+                    parts.append(f.read().strip())
+            except OSError:
+                parts.append("")
+    elif sys.platform == "darwin":
+        parts = ["Apple", _sysctl("hw.model")]
+    else:
+        parts = [_registry(r"HARDWARE\DESCRIPTION\System\BIOS", n) for n in ("SystemManufacturer", "SystemProductName")]
+    filler = ("", "to be filled by o.e.m.", "system manufacturer", "system product name", "default string", "unknown")
+    parts = [p for p in parts if p.lower() not in filler]
+    return " ".join(parts) if len(parts) > 1 or (parts and parts[0] != "Apple") else ""
 
 
 def root():

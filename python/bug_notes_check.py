@@ -134,6 +134,11 @@ def main():
                  f"a folder of its own under bugs/ beside the logs ({path})")
         text = open(os.path.join(path, "note.md"), encoding="utf-8").read() if path else ""
         c.expect(text.startswith("# Bug note: Fit does nothing") and "Expected the clips to rescale." in text, "note.md has the words typed, the first line its title")
+        machine = {x.split(":", 1)[0][2:]: x.split(":", 1)[1].strip() for x in text.splitlines() if x.startswith(("- Computer:", "- Processor:", "- Memory:", "- Graphics:", "- Screens:"))}
+        import socket
+        c.expect("threads)" in machine.get("Processor", "") and machine.get("Memory", "").endswith(" GB") and machine.get("Graphics") and " Hz" in machine.get("Screens", "")
+                 and socket.gethostname().lower() not in " ".join(machine.values()).lower(),
+                 f"what the machine is: processor, memory, graphics card and screens, and not its name on the network ({machine})")
         c.expect("- Interface: Classic" in text, f"the interface it was in ({[x for x in text.splitlines() if x.startswith('- Interface')]})")
         c.expect("- Project: " in text and "- Project: not read" not in text, f"the project ({[x for x in text.splitlines() if x.startswith('- Project')]})")
         c.expect("(help.context)" in text and "bug notes check: a line said" in text and "RuntimeError: the bin had nowhere to go" in text and "(help.note_bug)" not in text.split("## Chosen")[0],

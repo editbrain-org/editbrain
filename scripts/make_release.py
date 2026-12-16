@@ -156,6 +156,10 @@ def version():
     about = open(os.path.join(ROOT, "python", "editbrain_shell", "about.py"), encoding="utf-8").read()
     if f'VERSION = "{v}"' not in about:
         sys.exit(f"release: the About window's version (python/editbrain_shell/about.py) is not Cargo's {v}")
+    changed = open(os.path.join(ROOT, "python", "editbrain_shell", "whats_new.py"), encoding="utf-8").read()
+    tagged = subprocess.run(["git", "-C", ROOT, "describe", "--tags", "--exact-match"], capture_output=True, text=True).stdout.strip()
+    if tagged == f"v{v}" and f'    ("{v}", [' not in changed:
+        sys.exit(f"release: Help ▸ What's changed has no entry for {v} (python/editbrain_shell/whats_new.py)")
     git = lambda *a: subprocess.run(["git", "-C", ROOT, *a], capture_output=True, text=True).stdout.strip()  # noqa: E731
     if git("status", "--porcelain"):
         say("this checkout has changes that are not committed: a development build")
@@ -845,7 +849,8 @@ def main():
     if made:
         # Every package of this version made here, those of an earlier run too.
         packages = sorted(p for p in glob.glob(os.path.join(out, f"editbrain-{name}-*")) if os.path.isfile(p))
-        with open(os.path.join(out, f"SHA256SUMS-{SYSTEM}.txt"), "w", encoding="utf-8") as f:
+        # Unix line ends on every system: sha256sum -c reads a Windows one as part of the name.
+        with open(os.path.join(out, f"SHA256SUMS-{SYSTEM}.txt"), "w", encoding="utf-8", newline="\n") as f:
             for m in packages:
                 f.write(f"{sha256(m)}  {os.path.basename(m)}\n")
         # Only for a release: a development build's would tell the website of a version
