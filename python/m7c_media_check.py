@@ -487,6 +487,44 @@ def main():
                      f"one outside every media location: only Copy as it is is offered, saying why ({asked[-1:]})")
             asked.clear()
             c.expect(IA.ask_originals(ctx_, [dropped]) is False and not asked, "a file that has to be transcoded: nothing asked")
+            # The first ingest on a machine with no media location: said before the chooser.
+            import types
+
+            from editbrain_shell import choosers as CH
+            said, chosen = [], []
+
+            class Bare:  # an engine with a project that has no library, on a machine with no media location
+                def view(self, _i):
+                    return {1: {}}
+
+                def status(self):
+                    return types.SimpleNamespace(linked_locations=[], read_only_locations=[], media_locations={}, storage=[])
+
+                def set_media_location(self, name, path):
+                    chosen.append((name, path))
+
+            bare = types.SimpleNamespace(engine=Bare(), ask=lambda text, choices: (asked.append((text, dict(choices))), answer_now[0])[1], say=said.append)
+            answer_now, folder_now = [None], [""]
+            real_folder, CH.folder = CH.folder, lambda *_a, **_k: (chosen.append("chooser"), folder_now[0])[1]
+            try:
+                asked.clear()
+                got = IA.choose_location(bare, None)
+                c.expect(got is None and len(asked) == 1 and "media location" in asked[0][0] and list(asked[0][1]) == ["choose"] and not chosen
+                         and said == ["Nothing ingested: no folder for media was chosen"],
+                         f"no media location yet: asked first, saying what the folder is for; turned down, no chooser and it is said ({said})")
+                answer_now[0] = "choose"
+                del said[:]
+                got = IA.choose_location(bare, None)
+                c.expect(got is None and chosen == ["chooser"] and said == ["Nothing ingested: no folder for media was chosen"],
+                         "the chooser closed with no folder: nothing ingested, and it is said")
+                folder_now[0] = os.path.join(out_dir, "My Media")
+                del chosen[:], said[:]
+                got = IA.choose_location(bare, None)
+                c.expect(got == "My-Media" and chosen == ["chooser", ("My-Media", folder_now[0])] and not said,
+                         f"a folder chosen: made a media location by its name, and the ingest goes on ({got})")
+            finally:
+                CH.folder = real_folder
+            asked.clear()
             e.set_preference(IA.ORIGINALS, "in_place")
             c.expect(IA.ask_originals(ctx_, [inside]) is False and not asked, "set to Use where they are: not asked")
             e.set_preference(IA.ORIGINALS, "copy")
