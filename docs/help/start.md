@@ -49,4 +49,6 @@ The shell also watches itself. When it is kept busy for ten seconds or more (mor
 
 Each time the shell keeps you waiting (the busy notice, or a request to the engine that took a tenth of a second or more) is also written to waits.log beside shell.log, with what it was waiting on and where in the shell it asked. Help ▸ Show the slowest waits ranks them, the worst first: how many times each wait came, how long it typically took, and how often it was long enough for the busy notice. That list is what to send when editbrain feels slow.
 
+After an update, editbrain shows what changed since the version you had, once; Help ▸ What's changed… shows it at any time.
+
 As it starts, editbrain asks editbrain.org whether a newer version is out, and tells you only when one is: the first time with its release page to open, after that in the status bar. It sends nothing about your machine and installs nothing. To turn this off, open Settings ▸ General and switch off Check for updates at start. To ask at any time, choose Help ▸ Check for updates….

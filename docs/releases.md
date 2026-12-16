@@ -82,6 +82,10 @@ What is downloaded to make a release (FFmpeg's build, Python, uv, appimagetool a
 
 The script tries the folder before it packs it, touching nothing of the user's: the carried FFmpeg runs, the carried Python loads Qt, the shell's code and the viewer library, and the engine starts on a configuration and a socket of its own and answers the release's own client.
 
+## What's changed
+
+Help ▸ What's changed… lists what each release brought, from `python/editbrain_shell/whats_new.py` (`CHANGES`, newest first: a name and a sentence for each change a person using editbrain would notice). It is in the program, so it shows with no network. A release's entry is written before its tag; the release script refuses a tagged release that has none. The first time a newer editbrain is started on a machine that ran an older one, the window shows by itself with the releases since (the preference `shell.version_seen` keeps the version last started); a machine new to editbrain is shown nothing.
+
 ## Check for updates
 
 Help ▸ Check for updates… asks `https://editbrain.org/latest.json` for the newest release and says either that this is the newest or which version is out, with its release page to open. The same is asked once as editbrain starts, unless Settings ▸ General ▸ Check for updates at start is off (the preference `shell.update_check`): then nothing is said unless a newer release is out, a release is asked about at one start only (`shell.update_told` keeps which) and said in the status bar at later ones, and a website that cannot be reached says nothing. The request carries no version and nothing of the machine, and nothing is downloaded or installed: a newer release is taken from its page. A link in the file is opened only when it points at the project's repository or website.
@@ -90,7 +94,7 @@ Help ▸ Check for updates… asks `https://editbrain.org/latest.json` for the n
 
 ## Publishing one
 
-1. The version set in the crates and the About window, the commit tagged `v<version>`.
+1. The version set in the crates and the About window, its entry written in What's changed, the commit tagged `v<version>`.
 2. `scripts/make_release.py` on Linux, on Windows and on macOS.
 3. Each package tried on a machine that has never had editbrain.
 4. The files and the `SHA256SUMS` attached to the release on the public repository; `latest.json` put on the website.

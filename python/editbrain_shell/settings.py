@@ -1103,6 +1103,7 @@ ENGINE_PREFERENCES = {W.PAD_IN: "crates/engine/src/edit_list.rs", W.PAD_OUT: "cr
                       "scenes.absorb": "crates/engine/src/scenes.rs", "flow.scene_sounds": "crates/engine/src/scenes_glue.rs",
                       "timeline.super_partial_cut": "crates/engine/src/super_tracks.rs"}
 NOT_SETTINGS = {
+    "shell.version_seen": "kept: the version this machine last started, so what changed is shown once after an update (whats_new.py)",
     "shell.update_told": "kept: the newest release already asked about at a start, so a start asks about each release once (updates.py)",
     "flow.map": "Flow's canvas map: shown or not (its Map, Alt+M), its corner and width as dragged (shells/flow/map.py)",
     "shell.face_layouts": "kept: each face of the shell's layout as last left, brought back when switched to (shells/)",

@@ -14,6 +14,10 @@
 - Show the license shows the full text in the box: ADDITIONAL-TERMS and LICENSE as they
   are in the files; again hides it. GPLv3 on gnu.org points at the license there.
 - Close closes it.
+- Help ▸ What's changed… is on the Help menu, above Check for updates: the releases up to
+  this one, each change with its name and a sentence, and a button to the newest's page.
+  Started after an update, the same window shows once with what changed since the version
+  that was there; a machine new to editbrain is shown nothing.
 - Help ▸ Check for updates… is on the Help menu, above About. Chosen, it asks the
   website's file for the newest release (here a file this check serves) and says this is
   the newest, or which version is out with its release page to open. The request says
@@ -119,6 +123,56 @@ def main():
             box.accept()
             settle(0.2)
             c.expect(not box.isVisible(), "Close closes it")
+
+        print("== Help ▸ What's changed…")
+        from editbrain_shell import whats_new as WN
+        two = [("0.3.0", [("Three", "c")]), ("0.2.0", [("Two", "b")]), ("0.1.9", [("One", "a")])]
+        c.expect([v for v, _ in WN.since("0.1.9", "0.3.0", two)] == ["0.3.0", "0.2.0"], "after an update: every release since the one that was there, newest first")
+        c.expect([v for v, _ in WN.since("0.1.10", "0.2.0", two)] == ["0.2.0"], "versions compared as numbers, and none newer than this one")
+        c.expect(WN.since("0.3.0", "0.3.0", two) == [] and [v for v, _ in WN.since(None, "0.2.0", two)] == ["0.2.0"], "nothing since this one; not known what was there: this release's alone")
+        versions = [v for v, _ in WN.CHANGES]
+        c.expect(versions == sorted(versions, key=WN.parts, reverse=True) and all(what and text for _, ch in WN.CHANGES for what, text in ch),
+                 f"the releases kept newest first, each change with a name and a sentence ({versions})")
+        names = [name for _q, name in sh.menu_items]
+        c.expect("help.whats_new" in names and names.index("help.whats_new") == names.index("help.check_updates") - 1
+                 and A.ACTIONS["help.whats_new"].title == "What's changed…", "on the Help menu, above Check for updates")
+        A.run(A.Context(sh, None), {"action": "help.whats_new"})
+        settle(0.3)
+        box = getattr(sh, "whats_new", None)
+        c.expect(box is not None and box.isVisible() and box.items and all(WN.parts(v) <= WN.parts(about.VERSION) for v, _ in box.items),
+                 f"chosen: the window, with the releases up to this one ({len(box.items) if box else 0} changes)")
+        if box is not None:
+            c.expect(box.url == WN.NOTES.format(box.items[0][0]) and box.url.startswith("https://github.com/editbrain-org/editbrain/releases/tag/v"), f"its button goes to the newest release's page ({box.url})")
+            box.accept()
+            settle(0.2)
+            c.expect(getattr(sh, "whats_new", None) is None, "Close closes it")
+        real_changes, WN.CHANGES = WN.CHANGES, [(about.VERSION, [("This one", "x")]), ("0.0.2", [("Before", "y")])]
+        try:
+            sh.engine.set_preference(WN.SEEN, remove=True)
+            c.expect(WN.at_start(sh, used=False) is None and sh.engine.preferences(WN.SEEN).get(WN.SEEN) == about.VERSION,
+                     "a machine starting editbrain for the first time: nothing shown, the version kept")
+            c.expect(WN.at_start(sh) is None, "the same version started again: nothing shown")
+            sh.engine.set_preference(WN.SEEN, "0.0.1")
+            box = WN.at_start(sh)
+            settle(0.3)
+            c.expect(box is not None and box.isVisible() and [v for v, _ in box.items] == [about.VERSION, "0.0.2"] and sh.engine.preferences(WN.SEEN).get(WN.SEEN) == about.VERSION,
+                     "started after an update: what changed since the version that was there, shown once")
+            if box is not None:
+                box.accept()
+                settle(0.2)
+            c.expect(WN.at_start(sh) is None, "and not at the next start")
+            sh.engine.set_preference(WN.SEEN, remove=True)
+            box = WN.at_start(sh, used=True)
+            settle(0.3)
+            c.expect(box is not None and [v for v, _ in box.items] == [about.VERSION], "a machine used before that never said its version (0.1.2 and earlier): this release's changes")
+            if box is not None:
+                box.accept()
+                settle(0.2)
+            sh.engine.set_preference(WN.SEEN, "99.0.0")
+            c.expect(WN.at_start(sh) is None, "an older editbrain started after a newer one: nothing shown")
+        finally:
+            WN.CHANGES = real_changes
+            sh.engine.set_preference(WN.SEEN, remove=True)
 
         print("== Help ▸ Check for updates…")
         import http.server
