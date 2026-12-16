@@ -127,13 +127,15 @@ def local_drives():
     """[mount point] of this machine's own drives: the system's and every other disk in
     or plugged into it, each once. Network drives and shares are left out (media goes
     there when the user says so), and on Windows drives that say they are removable
-    (sticks, cards)."""
+    (sticks, cards) and volumes with no disk under them (a LucidLink filespace says it is
+    a fixed drive, of a petabyte, all of it free)."""
     if os.name == "nt":
         import ctypes
         k32 = ctypes.WinDLL("kernel32", use_last_error=True)
         k32.GetDriveTypeW.argtypes = [ctypes.c_wchar_p]
         system = os.environ.get("SystemDrive", "C:") + "\\"
-        return [p for p in [system, *mounted()] if k32.GetDriveTypeW(p if p.endswith("\\") else p + "\\") == 3]  # DRIVE_FIXED
+        root = lambda p: p if p.endswith("\\") else p + "\\"  # noqa: E731
+        return [p for p in [system, *mounted()] if k32.GetDriveTypeW(root(p)) == 3 and _on_a_disk(root(p))]  # DRIVE_FIXED
     if sys.platform == "darwin":
         import subprocess
         try:
@@ -160,6 +162,38 @@ def local_drives():
     except OSError:
         pass
     return found or ["/"]
+
+
+def _on_a_disk(root):
+    """Whether the Windows volume mounted at `root` (ending in a backslash) lies on a disk:
+    asked for the disk extents it covers (IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS), which a
+    file system with no disk under it (LucidLink's) cannot give. True when it can't be
+    asked (no volume name, not opened): only a volume that says it has no extents is left
+    out."""
+    import ctypes
+    from ctypes import wintypes
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.GetVolumeNameForVolumeMountPointW.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD]
+    k32.CreateFileW.restype = wintypes.HANDLE
+    k32.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+    k32.DeviceIoControl.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD,
+                                    ctypes.POINTER(wintypes.DWORD), wintypes.LPVOID]
+    k32.CloseHandle.argtypes = [wintypes.HANDLE]
+    name = ctypes.create_unicode_buffer(64)
+    if not k32.GetVolumeNameForVolumeMountPointW(root, name, len(name)):
+        return True
+    # The volume itself, opened to ask about it (no access to its data needed), shared.
+    h = k32.CreateFileW(name.value.rstrip("\\"), 0, 3, None, 3, 0, None)  # FILE_SHARE_READ | WRITE, OPEN_EXISTING
+    if not h or h == wintypes.HANDLE(-1).value:
+        return True
+    try:
+        out = ctypes.create_string_buffer(32)  # one extent's room; a volume over several disks says ERROR_MORE_DATA
+        n = wintypes.DWORD()
+        if k32.DeviceIoControl(h, 0x00560000, None, 0, out, len(out), ctypes.byref(n), None):
+            return True
+        return ctypes.get_last_error() == 234  # ERROR_MORE_DATA
+    finally:
+        k32.CloseHandle(h)
 
 
 def media_default(drives=None, usage=None, home=None, min_free=MIN_FREE):

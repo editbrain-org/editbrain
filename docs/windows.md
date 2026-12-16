@@ -88,6 +88,10 @@ started beside an engine that is serving (it takes a connection) is refused at o
   mounts included (LucidLink's), and network drives that can be opened now
   (`editbrain.volumes`). On macOS Qt's side lists no volume (`/Volumes` is hidden) and the
   shell adds each one mounted there, drives and network shares.
+- **The first media location's drive.** `volumes.local_drives` takes the fixed drives
+  (GetDriveTypeW) whose volume lies on a disk (IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS). A
+  LucidLink filespace says it is a fixed drive of a petabyte, all of it free, but has no disk
+  under it, so the largest drive offered for media is never a filespace.
 - **Processes.** `editbrain.runtime.alive`, `new_group`, `end_group` and `exec_again` stand in
   for `os.kill(pid, 0)` (which on Windows ends the process), process groups and `execv`;
   `started_at` tells a process from a later one given its pid.

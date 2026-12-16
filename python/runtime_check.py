@@ -88,7 +88,9 @@ def printed(expect):
     status line with "▸" raised and ended the action that said it."""
     line, keep, real = "Settings ▸ Media → x", [], (sys.stdout, sys.stderr)
     try:
-        for utf8, want in ((True, (line + "\n").encode("utf-8")), (False, b"Settings ? Media ? x\n")):
+        # A line ends as a text stream ends it on this system (Windows: CR LF).
+        end = os.linesep.encode()
+        for utf8, want in ((True, line.encode("utf-8") + end), (False, b"Settings ? Media ? x" + end)):
             raw = io.BytesIO()
             keep.append(io.TextIOWrapper(raw, encoding="cp1252"))
             sys.stdout = keep[-1]
