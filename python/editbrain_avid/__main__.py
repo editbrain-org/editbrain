@@ -85,7 +85,7 @@ def _check_heads(idx: MediaIndex, roots: list[str]) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     from . import convert as _convert  # noqa: F401  (puts the client on the path)
-    from editbrain import runtime as _rt
+    from editbrain import runtime as _rt  # type: ignore[import-not-found,import-untyped,unused-ignore]  # as in convert
     _rt.plain_output(utf8=False)
     ap = argparse.ArgumentParser(prog="editbrain-avid", description=__doc__.split("\n\n")[0])
     ap.add_argument("--work", default=DEFAULT_WORK, help="the converter's own folder: index, reports (default %(default)s)")
