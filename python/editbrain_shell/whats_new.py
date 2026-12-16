@@ -135,8 +135,18 @@ def open_page(url):
 def show(shell, releases):
     box = WhatsNewBox(shell, releases)
     shell.whats_new = box
-    box.finished.connect(lambda _r: setattr(shell, "whats_new", None))
-    box.open()
+
+    def closed(_result):
+        # Qt deletes it at the next turn of the loop, not Python's collector whenever it runs.
+        if getattr(shell, "whats_new", None) is box:
+            shell.whats_new = None
+        box.deleteLater()
+
+    box.finished.connect(closed)
+    box.setModal(False)  # not a question: it can stay open beside the work
+    box.show()
+    box.raise_()
+    box.activateWindow()
     return box
 
 
