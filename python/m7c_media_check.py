@@ -487,11 +487,28 @@ def main():
                      f"one outside every media location: only Copy as it is is offered, saying why ({asked[-1:]})")
             asked.clear()
             c.expect(IA.ask_originals(ctx_, [dropped]) is False and not asked, "a file that has to be transcoded: nothing asked")
-            # The first ingest on a machine with no media location: said before the chooser.
+            # The first ingest on a machine with no media location: a folder on the largest drive offered.
+            import collections
             import types
 
+            from editbrain import volumes as VO
             from editbrain_shell import choosers as CH
             said, chosen = [], []
+            Use = collections.namedtuple("Use", "total used free")
+            GB = 1000 ** 3
+            sizes = {"/": Use(500 * GB, 100 * GB, 400 * GB), "/big": Use(4000 * GB, 0, 4000 * GB), "/full": Use(8000 * GB, 7990 * GB, 10 * GB)}
+            real_access, os.access = os.access, lambda p, m: True if p in sizes else real_access(p, m)
+            try:
+                got = VO.media_default(drives=list(sizes), usage=lambda d: sizes[d], home="/home/sam")
+                c.expect(got and got["drive"] == "/big" and got["path"] == os.path.join("/big", VO.FOLDER),
+                         f"the largest drive with room, its folder at the top of the drive; a larger one that is full is passed over ({got})")
+                got = VO.media_default(drives=["/", "/full"], usage=lambda d: sizes[d], home="/home/sam")
+                c.expect(got and got["path"] == os.path.join("/home/sam", "Movies" if sys.platform == "darwin" else "Videos", VO.FOLDER),
+                         f"on the home's own drive: in its video folder ({got and got['path']})")
+                c.expect(VO.media_default(drives=["/full"], usage=lambda d: sizes[d], home="/home/sam") is None, "no drive with room: none offered")
+            finally:
+                os.access = real_access
+            c.expect(all(os.path.isdir(d) for d in VO.local_drives()), f"this machine's own drives are listed ({VO.local_drives()})")
 
             class Bare:  # an engine with a project that has no library, on a machine with no media location
                 def view(self, _i):
@@ -503,27 +520,45 @@ def main():
                 def set_media_location(self, name, path):
                     chosen.append((name, path))
 
-            bare = types.SimpleNamespace(engine=Bare(), ask=lambda text, choices: (asked.append((text, dict(choices))), answer_now[0])[1], say=said.append)
-            answer_now, folder_now = [None], [""]
+            answer_now, folder_now, offer_now = [None], [""], [None]
+
+            def bare_ask(text, choices, default=None):
+                asked.append((text, dict(choices), default))
+                return answer_now[0]
+            bare = types.SimpleNamespace(engine=Bare(), ask=bare_ask, say=said.append)
             real_folder, CH.folder = CH.folder, lambda *_a, **_k: (chosen.append("chooser"), folder_now[0])[1]
+            real_default, VO.media_default = VO.media_default, lambda *_a, **_k: offer_now[0]
             try:
                 asked.clear()
+                offered = os.path.join(out_dir, "big drive", VO.FOLDER)
+                offer_now[0] = {"path": offered, "drive": os.path.join(out_dir, "big drive"), "free": 3000 * GB, "total": 4000 * GB}
                 got = IA.choose_location(bare, None)
-                c.expect(got is None and len(asked) == 1 and "media location" in asked[0][0] and list(asked[0][1]) == ["choose"] and not chosen
+                c.expect(got is None and len(asked) == 1 and "media location" in asked[0][0] and "largest drive" in asked[0][0] and "4,000 GB" in asked[0][0]
+                         and list(asked[0][1]) == ["use", "choose"] and asked[0][2] == "use" and not chosen and not os.path.exists(offered)
                          and said == ["Nothing ingested: no folder for media was chosen"],
-                         f"no media location yet: asked first, saying what the folder is for; turned down, no chooser and it is said ({said})")
-                answer_now[0] = "choose"
+                         f"no media location yet: a folder on the largest drive offered, Enter taking it; turned down, nothing made and it is said ({said})")
+                answer_now[0] = "use"
                 del said[:]
                 got = IA.choose_location(bare, None)
+                c.expect(got == "editbrain-media" and os.path.isdir(offered) and chosen == [("editbrain-media", offered)] and not said,
+                         f"Use it: the folder made, a media location by its name, no chooser, and the ingest goes on ({got})")
+                answer_now[0] = "choose"
+                del chosen[:]
+                got = IA.choose_location(bare, None)
                 c.expect(got is None and chosen == ["chooser"] and said == ["Nothing ingested: no folder for media was chosen"],
-                         "the chooser closed with no folder: nothing ingested, and it is said")
+                         "Choose another folder, the chooser closed with none: nothing ingested, and it is said")
                 folder_now[0] = os.path.join(out_dir, "My Media")
                 del chosen[:], said[:]
                 got = IA.choose_location(bare, None)
                 c.expect(got == "My-Media" and chosen == ["chooser", ("My-Media", folder_now[0])] and not said,
-                         f"a folder chosen: made a media location by its name, and the ingest goes on ({got})")
+                         f"a folder chosen there: made a media location by its name ({got})")
+                offer_now[0] = None
+                asked.clear()
+                del chosen[:]
+                got = IA.choose_location(bare, None)
+                c.expect(got == "My-Media" and list(asked[0][1]) == ["choose"] and chosen[0] == "chooser", "no drive to offer: asked to choose the folder")
             finally:
-                CH.folder = real_folder
+                CH.folder, VO.media_default = real_folder, real_default
             asked.clear()
             e.set_preference(IA.ORIGINALS, "in_place")
             c.expect(IA.ask_originals(ctx_, [inside]) is False and not asked, "set to Use where they are: not asked")

@@ -113,3 +113,84 @@ def mounted():
             seen.add(key)
             each.append(p)
     return [os.path.normpath(p) for p in dirs(each)]
+
+
+# A first media location: the folder offered where a machine has none.
+
+LOCAL_FILESYSTEMS = {"ext2", "ext3", "ext4", "xfs", "btrfs", "zfs", "f2fs", "bcachefs", "ntfs", "ntfs3", "fuseblk", "exfat"}
+NOT_FOR_MEDIA = ("/boot", "/efi", "/snap", "/run", "/var/lib", "/sys", "/proc", "/dev", "/nix")
+FOLDER = "editbrain media"  # the folder made for it
+MIN_FREE = 20 * 1000 ** 3  # a drive with less room than this is not offered
+
+
+def local_drives():
+    """[mount point] of this machine's own drives: the system's and every other disk in
+    or plugged into it, each once. Network drives and shares are left out (media goes
+    there when the user says so), and on Windows drives that say they are removable
+    (sticks, cards)."""
+    if os.name == "nt":
+        import ctypes
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.GetDriveTypeW.argtypes = [ctypes.c_wchar_p]
+        system = os.environ.get("SystemDrive", "C:") + "\\"
+        return [p for p in [system, *mounted()] if k32.GetDriveTypeW(p if p.endswith("\\") else p + "\\") == 3]  # DRIVE_FIXED
+    if sys.platform == "darwin":
+        import subprocess
+        try:
+            out = subprocess.run(["/sbin/mount"], capture_output=True, text=True, timeout=5).stdout
+        except (OSError, subprocess.SubprocessError):
+            return ["/"]
+        found = []
+        for line in out.splitlines():  # "/dev/disk3s1 on /Volumes/Media (apfs, local, journaled)"
+            dev, _, rest = line.partition(" on ")
+            at, _, flags = rest.rpartition(" (")
+            if dev.startswith("/dev/") and "local" in flags and "read-only" not in flags and (at == "/" or at.startswith("/Volumes/")):
+                found.append(at)
+        return found or ["/"]
+    found = []
+    try:
+        with open("/proc/mounts", encoding="utf-8") as f:
+            for line in f:
+                dev, at, kind = (line.split() + ["", "", ""])[:3]
+                at = at.replace("\\040", " ")
+                if dev.startswith("/dev/") and kind in LOCAL_FILESYSTEMS and not any(at == n or at.startswith(n + "/") for n in NOT_FOR_MEDIA):
+                    found.append(at)
+    except OSError:
+        pass
+    return found or ["/"]
+
+
+def media_default(drives=None, usage=None, home=None, min_free=MIN_FREE):
+    """The folder to offer for a machine's first media location: on the largest of its
+    own drives that can be written and has room, {"path", "drive", "free", "total"}; None
+    when no drive will do. On the drive the home folder is on it is the home's video
+    folder's "editbrain media"; on any other, "editbrain media" at the top of the drive.
+    Nothing is made: whoever takes it makes the folder. `drives`, `usage` and `home` are
+    a check's own."""
+    import shutil
+    usage = usage or shutil.disk_usage
+    home = home or os.path.expanduser("~")
+    videos = os.path.join(home, "Movies" if sys.platform == "darwin" else "Videos")
+
+    def device(p):
+        try:
+            return os.stat(p).st_dev
+        except OSError:
+            return None
+
+    best, seen = None, set()
+    for d in (local_drives() if drives is None else drives):
+        try:
+            u = usage(d)
+        except OSError:
+            continue
+        key = device(d) if drives is None else d
+        if key is None or key in seen or u.free < min_free:
+            continue
+        seen.add(key)
+        mine = (device(home) == key) if drives is None else (os.path.normcase(home).startswith(os.path.normcase(d)))
+        if not mine and not os.access(d, os.W_OK):
+            continue
+        if best is None or u.total > best["total"]:
+            best = {"path": os.path.join(videos if mine else d, FOLDER), "drive": d, "free": u.free, "total": u.total}
+    return best
