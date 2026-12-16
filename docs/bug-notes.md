@@ -9,7 +9,8 @@ in the help (Help ▸ Note a bug…, Help ▸ Send a bug note…).
 
 Help ▸ Note a bug… (F12) makes a folder under `bugs/`, beside the logs, holding `note.md`
 and `screenshot.png` (`python/editbrain_shell/bug_notes.py`): the words typed, the version
-and system, the project and its history step, what led up to it (the last commands run,
+and system, the machine (the computer's model, its processor, memory, graphics card and
+screens; never its name on the network), the project and its history step, what led up to it (the last commands run,
 the project's steps by the names Undo shows, what the status bar said, errors), what was
 chosen, and the ends of the shell's and the engine's logs. The picture is of the window as
 it was before the box showed.

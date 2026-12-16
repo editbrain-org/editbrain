@@ -422,6 +422,64 @@ def memory_bytes():
     return None
 
 
+def _registry(key, name):
+    """A text value of Windows' registry under HKEY_LOCAL_MACHINE, or ""."""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key) as k:
+            return str(winreg.QueryValueEx(k, name)[0]).strip()
+    except Exception:  # noqa: BLE001  (not there, or not Windows)
+        return ""
+
+
+def _sysctl(name):
+    """A text value of macOS's sysctl, or ""."""
+    import subprocess
+    try:
+        return subprocess.run(["/usr/sbin/sysctl", "-n", name], capture_output=True, text=True, timeout=2).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def processor():
+    """The processor's name as its maker gives it ("" if it can't be read), for saying
+    what a machine is: a bug note's, never anything decided by it."""
+    import sys
+    if sys.platform.startswith("linux"):
+        try:
+            with open("/proc/cpuinfo", encoding="utf-8") as f:
+                for line in f:
+                    if line.lower().startswith(("model name", "hardware")):
+                        return " ".join(line.split(":", 1)[1].split())
+        except (OSError, IndexError):
+            pass
+        return ""
+    if sys.platform == "darwin":
+        return _sysctl("machdep.cpu.brand_string")
+    return _registry(r"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString")
+
+
+def machine_model():
+    """The computer's maker and model as its firmware gives them ("" if it gives none or
+    a filler): never its name on the network, which is its owner's."""
+    import sys
+    if sys.platform.startswith("linux"):
+        parts = []
+        for name in ("sys_vendor", "product_name"):
+            try:
+                with open(f"/sys/class/dmi/id/{name}", encoding="utf-8") as f:
+                    parts.append(f.read().strip())
+            except OSError:
+                parts.append("")
+    elif sys.platform == "darwin":
+        parts = ["Apple", _sysctl("hw.model")]
+    else:
+        parts = [_registry(r"HARDWARE\DESCRIPTION\System\BIOS", n) for n in ("SystemManufacturer", "SystemProductName")]
+    filler = ("", "to be filled by o.e.m.", "system manufacturer", "system product name", "default string", "unknown")
+    parts = [p for p in parts if p.lower() not in filler]
+    return " ".join(parts) if len(parts) > 1 or (parts and parts[0] != "Apple") else ""
+
+
 def root():
     """This copy of editbrain's folder: a checkout, or an installed release."""
     return os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
