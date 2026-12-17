@@ -963,6 +963,19 @@ class Engine:
         slates.default) again. One undo step. Returns {"style", "pattern"}."""
         return json.loads(self.command(set_slates=cmd.SetSlates(style=style, pattern=pattern)).result_json)
 
+    def slate_differences(self, clips, again=False):
+        """Clips whose name and sound file say different slates (GetSlateDifferences):
+        {"differ": [{"clip", "name", "name_says": {"setup", "take"}, "sound_says":
+        {"scene", "take"}}], "agree", "silent", "chosen"}. A clip already chosen for
+        (set_slate_from) is left out unless `again`."""
+        return json.loads(self.query(slate_differences=ctl.GetSlateDifferences(clips=list(clips), again=again)).json)
+
+    def set_slate_from(self, clips, from_=""):
+        """Which of its name ("name") and its sound file ("sound") each of `clips` has
+        its slate read from (SetSlateFrom); empty takes the choice off. One undo step.
+        Returns the clips changed."""
+        return json.loads(self.command(set_slate_from=cmd.SetSlateFrom(clips=list(clips), **{"from": from_})).result_json)["set"]
+
     def set_idle_release(self, on, minutes):
         """The open project's idle release (SetIdleRelease), the same for everyone in it;
         status().idle_release says it, and who set it."""

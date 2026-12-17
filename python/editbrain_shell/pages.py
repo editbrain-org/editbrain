@@ -253,7 +253,49 @@ def add_takes_action(ctx, scene="", clips=None):
     added, refused = add_takes(ctx.engine, str(scene), [int(c) for c in clips or []])
     if refused:
         ctx.shell.say(f"{len(refused)} left out: {refused[0][1]}")
+    if added:
+        ask_slates(ctx, added)
     return {"added": added, "refused": [i for i, _ in refused]}
+
+
+SLATES_SHOWN = 8  # the takes a question about slates lists; the rest are counted
+
+
+def ask_slates(ctx, clips, again=False):
+    """Takes among `clips` whose name and sound file say different slates (the engine's
+    GetSlateDifferences): asked once which the Page goes by, and that kept on each
+    (SetSlateFrom). Those chosen for before are left out unless `again`. Returns the
+    engine's answer with "went_by" (what was chosen, None when not asked or put off)."""
+    try:
+        got = ctx.engine.slate_differences(clips, again=again)
+    except Exception:  # noqa: BLE001  (no project, an engine that can't say)
+        return None
+    differ = got["differ"]
+    got["went_by"] = None
+    if not differ:
+        return got
+
+    def says(d):
+        n, s = d["name_says"], d["sound_says"]
+        sound = " ".join(x for x in (s["scene"], f"take {s['take']}" if s["take"] else "") if x)
+        return f"{d['name']}: named {n['setup']} take {n['take']}; its sound file says {sound}"
+
+    more = len(differ) - SLATES_SHOWN
+    listed = "\n".join(says(d) for d in differ[:SLATES_SHOWN]) + (f"\nand {more} more" if more > 0 else "")
+    one = len(differ) == 1
+    text = (f"{'This take is' if one else f'These {len(differ)} takes are'} named differently from what the sound recorder was told as "
+            f"{'it' if one else 'they'} rolled:\n\n{listed}\n\nWhich should the Page go by for {'it' if one else 'them'}? "
+            "Cancel leaves the names for now and asks again from the Page's ⋯ menu.")
+    choice = ctx.shell.ask(text, {"name": "The names", "sound": "The sound files"})
+    if choice:
+        try:
+            ctx.engine.set_slate_from([d["clip"] for d in differ], choice)
+            ctx.shell.say(f"{len(differ)} take{'' if one else 's'}: the Page goes by {'the names' if choice == 'name' else 'the sound files'}")
+        except Exception as ex:  # noqa: BLE001
+            ctx.shell.say(f"slates: {ex}")
+            return got
+        got["went_by"] = choice
+    return got
 
 
 @action("script.remove_takes", "Remove takes from a scene")
@@ -942,6 +984,17 @@ class PageView(QtWidgets.QWidget):
         self.grid.viewport().update()
         self.map_changed()
 
+    def slate_differences(self):
+        """The scene's takes whose name and sound file say different slates, asked about
+        (again for those chosen before); what ask_slates answers, None with no takes."""
+        if not self.takes:
+            return None
+        from .actions import Context
+        got = ask_slates(Context(self.owner.ctx._shell, None), list(self.takes), again=True)
+        if got and got.get("went_by"):
+            self.show_takes(force=True)
+        return got
+
     def line_up_again(self):
         """The scene's takes lined up afresh by the engine, shown when they are."""
         if not scene_bin(self.script, self.key) or not self.takes:
@@ -1445,6 +1498,7 @@ class PageView(QtWidgets.QWidget):
         m.sep()
         m.command("page.close_all", why=None if self.grid.open else "no take is open over the page")
         m.command("page.line_up_again", why=None if self.takes else "this scene has no takes")
+        m.command("page.slate_differences", why=None if self.takes else "this scene has no takes")
         m.command("page.delete_chosen", why=None if self.chosen_takes() else "click a take's column first, to open it over the page")
         m.sep()
         m.command("page.take_thumbnails", "Thumbnails over the setups", checked=self.grid.thumbs)

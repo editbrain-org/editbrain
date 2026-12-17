@@ -33,6 +33,7 @@ struct Chunks {
     sample_rate: Option<u32>,
     reference: Option<u64>,
     ixml: Option<String>,
+    description: Option<String>,
 }
 
 /// The start of a WAV (RIFF, RF64 or BW64) file; None if it is not one or has no
@@ -58,6 +59,26 @@ pub fn track_names(path: &Path) -> Result<Vec<(u32, String)>> {
         }
     }
     Ok(out)
+}
+
+/// The scene and the take the recorder was told as it rolled: (scene, take), either
+/// empty when not given; None if the file says neither or is not a WAV file. From its
+/// iXML (SCENE, TAKE), else from the lines of its description some recorders write
+/// ("sSCENE=36A", "sTAKE=2").
+pub fn slate(path: &Path) -> Result<Option<(String, String)>> {
+    let Some(c) = chunks(path)? else { return Ok(None) };
+    Ok(slate_of(c.ixml.as_deref(), c.description.as_deref()))
+}
+
+fn slate_of(ixml: Option<&str>, description: Option<&str>) -> Option<(String, String)> {
+    let said = |k: &str| {
+        ixml.and_then(|x| tag(x, k)).filter(|v| !v.is_empty()).or_else(|| {
+            let key = format!("s{k}=");
+            description?.lines().find_map(|l| l.trim().strip_prefix(key.as_str()).map(|v| v.trim().to_string())).filter(|v| !v.is_empty())
+        })
+    };
+    let (scene, take) = (said("SCENE").unwrap_or_default(), said("TAKE").unwrap_or_default());
+    (!scene.is_empty() || !take.is_empty()).then_some((scene, take))
 }
 
 fn tag(xml: &str, name: &str) -> Option<String> {
@@ -90,6 +111,9 @@ fn chunks(path: &Path) -> Result<Option<Chunks>> {
             // Description 256, originator 32, reference 32, date 10, time 8: then the
             // time reference, low word first.
             b"bext" if size >= 346 => {
+                let mut d = [0u8; 256];
+                f.read_exact(&mut d)?;
+                c.description = Some(String::from_utf8_lossy(&d).trim_end_matches('\0').to_string());
                 f.seek(SeekFrom::Start(body + 338))?;
                 let mut b = [0u8; 8];
                 f.read_exact(&mut b)?;
@@ -140,6 +164,16 @@ mod tests {
             .filter_map(|t| Some((tag(t, "CHANNEL_INDEX")?.parse::<u32>().ok()? - 1, tag(t, "NAME")?)))
             .collect();
         assert_eq!(names, vec![(0, "Boom".into()), (1, "Lav 1".into())]);
+    }
+
+    #[test]
+    fn reads_the_slate() {
+        let x = "<BWFXML><PROJECT>Kin</PROJECT><SCENE>2A/5</SCENE><TAKE>3</TAKE></BWFXML>";
+        assert_eq!(slate_of(Some(x), None), Some(("2A/5".into(), "3".into())));
+        assert_eq!(slate_of(Some("<BWFXML><SCENE></SCENE></BWFXML>"), Some("sSCENE=36A\r\nsTAKE=2\r\nsNOTE=good")), Some(("36A".into(), "2".into())));
+        assert_eq!(slate_of(Some("<BWFXML><TAKE>4</TAKE></BWFXML>"), None), Some((String::new(), "4".into())));
+        assert_eq!(slate_of(Some("<BWFXML/>"), Some("a note")), None);
+        assert_eq!(slate_of(None, None), None);
     }
 
     #[test]

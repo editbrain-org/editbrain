@@ -4306,6 +4306,7 @@ impl Controller {
                 let media = &mut self.media;
                 self.editing.command(kind, &mut |p, applied, held| within_media(media, p, applied, held))?;
             }
+            K::SetSlateFrom(r) => return self.set_slate_from(&r),
             K::SetSlates(r) => {
                 let style = r.style.trim();
                 let value = if style.is_empty() {
@@ -11022,6 +11023,7 @@ impl Controller {
             Q::Playing(q) => query_reply::Kind::Playing(v1::Playing { json: self.playing_json(&q)?.to_string() }),
             Q::Script(q) => query_reply::Kind::Script(v1::ScriptInfo { json: self.script_json(&q)?.to_string() }),
             Q::SceneTakes(q) => query_reply::Kind::SceneTakes(v1::SceneTakes { json: self.scene_takes_json(&q)?.to_string() }),
+            Q::SlateDifferences(q) => query_reply::Kind::SlateDifferences(v1::SlateDifferences { json: self.slate_differences_json(&q)?.to_string() }),
             Q::Selections(q) => query_reply::Kind::Selections(v1::Selections { json: self.selections_json(&q)?.to_string() }),
             Q::SuggestTakes(q) => query_reply::Kind::SuggestTakes(v1::SuggestedTakes { json: self.suggest_takes(&q)?.to_string() }),
             Q::EditList(_) => {

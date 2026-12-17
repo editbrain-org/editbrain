@@ -241,6 +241,26 @@ fn adds_to(old: &[Value], new: &[Value]) -> bool {
     !have.is_empty() && !come.is_empty() && !have.is_subset(&come)
 }
 
+/// On a clip: which of its name and its sound file its slate is read from, once chosen
+/// (SetSlateFrom): {"from": "name"}, or {"from": "sound", "scene", "take"} with what
+/// the file said then.
+const SLATE_FROM: &str = "editbrain.slate_from";
+
+/// Whether a name's reading (scene, setup, take; its setup as the Page has it) agrees
+/// with what the recorder was told. The recorder's scene may be the scene, the setup or
+/// the slate's number, written its own way ("2A/5" for "2A_5"), and a part it was not
+/// told does not disagree; takes agree as numbers ("03" is 3), the name's take as its
+/// slate reads it or as the Page has it (the number it ends with).
+fn slate_agrees(read: &(String, String, String), page_setup: &str, page_take: &str, scene: &str, take: &str) -> bool {
+    let plain = |t: &str| t.chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>().to_uppercase();
+    let number = |t: &str| t.chars().skip_while(|c| !c.is_ascii_digit()).take_while(char::is_ascii_digit).collect::<String>().parse::<u64>().ok();
+    let (said_scene, said_setup, said_take) = read;
+    let slate = page_setup.rsplit(['_', '-', ' ', '/']).next().unwrap_or("");
+    let scene_ok = scene.is_empty() || [said_scene.as_str(), said_setup.as_str(), page_setup, slate].iter().any(|n| plain(n) == plain(scene));
+    let take_ok = take.is_empty() || [said_take.as_str(), page_take].iter().any(|t| !t.is_empty() && number(t) == number(take));
+    scene_ok && take_ok
+}
+
 /// (setup, take) from a take's name, for the Page's columns. Where the project's slates
 /// read it their own way (slates.rs: a slate's number, the production's pattern), by
 /// that. Else the take is the number the name ends with: "36A-2" is ("36A", "2"), and
@@ -578,6 +598,104 @@ impl Controller {
             self.look_at_scene(key);
         }
         Ok((0, json!({"added": added, "refused": refused, "bin": bin}).to_string()))
+    }
+
+    // A take's slate as its sound file has it (the recorder's own scene and take), against
+    // its name.
+
+    /// The takes of `clips` chosen to go by their sound files: clip -> (scene, take).
+    fn slates_from_sound(&mut self, clips: &[u64]) -> Result<BTreeMap<u64, (String, String)>> {
+        Ok(self
+            .objects_json(&[], clips)?
+            .iter()
+            .filter_map(|o| {
+                let f = &o["props"][SLATE_FROM];
+                (f["from"] == "sound").then(|| Some((o["id"].as_u64()?, (f["scene"].as_str().unwrap_or("").to_string(), f["take"].as_str().unwrap_or("").to_string()))))?
+            })
+            .collect())
+    }
+
+    /// What the recorder was told for a clip, from the first of its sound tracks' files
+    /// that says; None when none does or none can be read now.
+    fn recorded_slate(props: &Value) -> Option<(String, String)> {
+        let mut seen = BTreeSet::new();
+        for t in props["editbrain.tracks"].as_array()? {
+            let (Some(name), Some(key)) = (t["name"].as_str(), t["media"].as_str()) else { continue };
+            if !name.starts_with('A') || !key.contains('#') || !seen.insert(key.to_string()) {
+                continue;
+            }
+            let read = || -> Result<Option<(String, String)>> {
+                let (lib, id) = crate::playback::locate_key(key)?;
+                let cat = ingest::catalog::Catalog::open(&lib)?;
+                let source: String = cat.conn.query_row("SELECT source FROM media WHERE id = ?1", [id], |r| r.get(0))?;
+                ingest::bwf::slate(std::path::Path::new(&source))
+            };
+            if let Ok(Some(said)) = read() {
+                return Some(said);
+            }
+        }
+        None
+    }
+
+    /// GetSlateDifferences' answer.
+    pub(super) fn slate_differences_json(&mut self, q: &v1::GetSlateDifferences) -> Result<Value> {
+        let slates = crate::slates::current();
+        let (mut differ, mut agree, mut silent, mut chosen) = (Vec::new(), 0, 0, 0);
+        for o in self.objects_json(&[], &q.clips)? {
+            let (Some(clip), props) = (o["id"].as_u64(), &o["props"]) else { continue };
+            if !q.again && !props[SLATE_FROM].is_null() {
+                chosen += 1;
+                continue;
+            }
+            let Some((scene, take)) = Self::recorded_slate(props) else {
+                silent += 1;
+                continue;
+            };
+            let name = props[NAME].as_str().unwrap_or("");
+            let (setup, short) = setup_of(name);
+            if slate_agrees(&slates.read(name), &setup, &short, &scene, &take) {
+                agree += 1;
+            } else {
+                differ.push(json!({"clip": clip, "name": name, "name_says": {"setup": setup, "take": short}, "sound_says": {"scene": scene, "take": take}}));
+            }
+        }
+        Ok(json!({"differ": differ, "agree": agree, "silent": silent, "chosen": chosen}))
+    }
+
+    /// SetSlateFrom.
+    pub(super) fn set_slate_from(&mut self, r: &v1::SetSlateFrom) -> Result<(u64, String)> {
+        ensure!(matches!(r.from.as_str(), "" | "name" | "sound"), "from is \"name\", \"sound\" or nothing, not \"{}\"", r.from);
+        ensure!(!r.clips.is_empty(), "name the clips");
+        let mut sets = Vec::new();
+        for o in self.objects_json(&[], &r.clips)? {
+            let Some(clip) = o["id"].as_u64() else { continue };
+            let value = match r.from.as_str() {
+                "" => None,
+                "name" => Some(json!({"from": "name"})),
+                _ => {
+                    let Some((scene, take)) = Self::recorded_slate(&o["props"]) else { continue }; // its file says nothing: left as it is
+                    Some(json!({"from": "sound", "scene": scene, "take": take}))
+                }
+            };
+            if value.as_ref() != Some(&o["props"][SLATE_FROM]) && !(value.is_none() && o["props"][SLATE_FROM].is_null()) {
+                sets.push((clip, value));
+            }
+        }
+        let set: Vec<u64> = sets.iter().map(|(c, _)| *c).collect();
+        if !sets.is_empty() {
+            let label = match r.from.as_str() {
+                "sound" => format!("Slate from the sound file for {} take{}", sets.len(), plural(sets.len())),
+                "name" => format!("Slate from the name for {} take{}", sets.len(), plural(sets.len())),
+                _ => format!("Slate not chosen for {} take{}", sets.len(), plural(sets.len())),
+            };
+            self.one_step(&label, |c| {
+                for (clip, value) in sets {
+                    c.set_prop(clip, SLATE_FROM, value)?;
+                }
+                Ok(())
+            })?;
+        }
+        Ok((0, json!({"set": set}).to_string()))
     }
 
     /// RemoveSceneTakes.
@@ -1072,13 +1190,23 @@ impl Controller {
         let takes = bin_obj.as_ref().map(|b| ids(&b["props"][CONTENTS])).unwrap_or_default();
         let notes = bin_obj.as_ref().map(|b| b["props"][NOTES_PROP].clone()).unwrap_or_default();
         let names = self.names_of(&takes)?;
+        let from_sound = self.slates_from_sound(&takes)?;
         let kept = self.kept_passes(bin);
         let nearly = self.nearly();
         let lines = lines_of(&sc);
         let mut out = Vec::new();
         for clip in &takes {
             let name = names.get(clip).cloned().unwrap_or_else(|| format!("clip {clip}"));
-            let (setup, short) = setup_of(&name);
+            let (mut setup, mut short) = setup_of(&name);
+            // Chosen for this take: what its sound file says, not its name (SetSlateFrom).
+            if let Some((scene, take)) = from_sound.get(clip) {
+                if !scene.is_empty() {
+                    setup = scene.to_uppercase();
+                }
+                if !take.is_empty() {
+                    short = take.clone();
+                }
+            }
             let (words, mut passes) = self.passes_kept(&kept, *clip, lines);
             let mut best = json!({});
             if let Some(ps) = &mut passes {
@@ -1354,6 +1482,10 @@ mod tests {
         assert_eq!(setup_of("2A_4_1 (synced)"), ("2A_4".to_string(), "1".to_string()));
         assert_eq!(setup_of("2A_4_3PU"), ("2A_4".to_string(), "3PU".to_string()));
         assert_eq!(setup_of("wild track (synced)"), ("wild track".to_string(), "1".to_string()));
+        let agrees = |name: &str, scene: &str, take: &str| slate_agrees(&crate::slates::Slates::default().read(name), &setup_of(name).0, &setup_of(name).1, scene, take);
+        assert!(agrees("36A-2", "36A", "2") && agrees("36A-2", "36a", "02") && agrees("36A-2", "", "2") && agrees("36A-2", "36", ""));
+        assert!(agrees("2A_5_3 (synced)", "2A/5", "3") && agrees("2A_5_3", "5", "3"));
+        assert!(!agrees("36A-2", "36B", "2") && !agrees("36A-2", "36A", "3") && !agrees("wild track", "36A", "1"));
         assert_eq!(setup_of("wild track"), ("wild track".to_string(), "1".to_string()));
         assert_eq!(setup_of(""), ("?".to_string(), "1".to_string()));
         assert_eq!(scene_key(&json!({"number": ""}), 2), "#3");

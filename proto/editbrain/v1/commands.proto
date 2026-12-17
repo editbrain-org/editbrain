@@ -289,6 +289,7 @@ message Command {
     SetTrackColor set_track_color = 411;  // a track's color, its lane's tracks with it
     ShowTakePlace show_take_place = 412;  // a take shown in the source monitor at about a place on its scene's page
     SetSlates set_slates = 416;  // how the open project's clip names are read as slates: scene, setup and take
+    SetSlateFrom set_slate_from = 417;  // takes' slates read from their names or from what their sound files say
     DeleteTranscript delete_transcript = 132;  // delete media's transcripts
     EditList edit_list = 133;  // change the edit list (control.proto)
     MakeSequenceFromEditList make_sequence_from_edit_list = 134;  // a sequence of the edit list's rows
@@ -2695,6 +2696,18 @@ message SetIdleRelease {
 message SetSlates {
   string style = 1;  // "us", "uk" or "pattern"; empty: the project's own taken off, the machine's default again
   string pattern = 2;  // for "pattern"
+}
+
+// Which of its name and its sound file a take's slate is read from, for clips whose
+// two disagree (GetSlateDifferences). `from` "sound": the Page puts the take in the
+// setup and gives it the take the recorder was told, as its sound file says now (kept
+// on the clip, the property editbrain.slate_from, so it holds with the file away); a
+// clip whose file says nothing is left as it is. "name": its name, as before, and it
+// is not listed as differing again. Empty: the choice taken off. One undo step.
+// result_json {"set": [the clips changed]}.
+message SetSlateFrom {
+  repeated uint64 clips = 1;  // the clips
+  string from = 2;  // "name", "sound", or empty
 }
 
 // Take someone off a project's people list (GetPeople). Refused while they hold its
