@@ -186,6 +186,26 @@ def main():
         mp.remove_chosen()
         settle(0.4)
         c.expect(not any(r["kind"] == "sequence" for r in rows()) and mp.table.rowCount() == 0, "Delete removes the chosen")
+        for at in (300, 320, 340, 360, 380):
+            e.add_marker(seq, at * F)
+        settle(0.5)
+        S = QtCore.QItemSelectionModel.SelectionFlag
+        for n in (1, 2, 3):
+            mp.table.selectionModel().select(mp.table.model().index(n, 0), S.Select | S.Rows)
+        c.expect(mp.table.rowCount() == 5 and len(mp.chosen_all()) == 3, f"several rows are chosen at once ({len(mp.chosen_all())} of {mp.table.rowCount()})")
+        mp.remove_chosen()
+        left = [r["at"] // F for r in rows() if r["kind"] == "sequence"]
+        c.expect(left == [300, 380] and mp.table.rowCount() == 2, f"Delete removes them all, the list without them at once ({left}, {mp.table.rowCount()} rows)")
+        e.undo()
+        back = len([r for r in rows() if r["kind"] == "sequence"])
+        e.redo()
+        settle(0.4)
+        c.expect(back == 5 and mp.table.rowCount() == 2, f"as one undo step: Undo brings all three back ({back})")
+        c.expect([r["at"] // F for r in mp.chosen_all()] == [380], "the row that took their place is chosen")
+        mp.remove_chosen()
+        mp.remove_chosen()  # as Delete held down: no wait for the list to be read again
+        settle(0.4)
+        c.expect(not any(r["kind"] == "sequence" for r in rows()) and mp.table.rowCount() == 0, "Delete again and again removes the next each time, none twice")
         mp.show.setCurrentIndex(mp.show.findData("all"))
         settle(0.1)
 

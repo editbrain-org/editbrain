@@ -5,7 +5,7 @@ The markers of what the active monitor shows, by time, and where their names and
 - **Color, Timecode, On, Name, Note, Clip:** what each marker is and where. On says the track for a clip marker in a sequence, Sequence for one of the sequence's own, Clip in the source monitor.
 - **Show:** all of them, only the sequence's, or only the clips'.
 - **Find:** only the rows whose name, note or clip hold every word typed.
-- **Click a row** to put that monitor's playhead on it. **Enter**, **F2** or a **double-click** on the name or note types in it there: Enter keeps it, as one undo step, and Esc leaves it as it was. Click the color to choose another. **Delete** removes the chosen marker: a clip marker from its clip, so from every use of it. Right-click a row for its color, the box with its name, color and note, going to it, or removing it.
+- **Click a row** to put that monitor's playhead on it. **Enter**, **F2** or a **double-click** on the name or note types in it there: Enter keeps it, as one undo step, and Esc leaves it as it was. Click the color to choose another. **Shift+click** or **Ctrl+click** chooses several rows. **Delete** removes the chosen markers, as one undo step: a clip marker from its clip, so from every use of it. Right-click a row for its color, the box with its name, color and note, going to it, or removing what is chosen.
 - **Ctrl+F5** adds a marker at the active monitor's playhead and opens its note here, ready to type.
 
 ## Markers

@@ -66,7 +66,7 @@ class Markers(registry.Panel):
         self.table.setHorizontalHeaderLabels(COLUMNS)
         self.table.verticalHeader().hide()
         self.table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
-        self.table.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.SingleSelection)
+        self.table.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.ExtendedSelection)
         self.table.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.DoubleClicked)
         self.table.horizontalHeader().setStretchLastSection(True)
         self.table.horizontalHeader().setSectionResizeMode(COLOUR, QtWidgets.QHeaderView.ResizeMode.Fixed)
@@ -137,7 +137,7 @@ class Markers(registry.Panel):
             text = " ".join((r.get("name", ""), r.get("note", ""), self.clips.get(r.get("clip"), ""))).lower()
             if all(w in text for w in words):
                 rows.append(r)
-        chosen = self.chosen()
+        chosen, current = {self.key(r) for r in self.chosen_all()}, self.chosen()
         self.rows = rows
         st = self.ctx.monitors[self.role]
         f = st.frame_flicks()
@@ -157,19 +157,33 @@ class Markers(registry.Panel):
                     elif c == NOTE and r.get("note"):
                         it.setToolTip(r["note"])
                     self.table.setItem(n, c, it)
-            if chosen is not None:
-                n = next((n for n, r in enumerate(rows) if r["id"] == chosen["id"] and r.get("item") == chosen.get("item")), None)
-                if n is not None:
-                    self.table.selectRow(n)
+            self.table.clearSelection()
+            S = QtCore.QItemSelectionModel.SelectionFlag
+            sel, model = self.table.selectionModel(), self.table.model()
+            for n, r in enumerate(rows):
+                if self.key(r) in chosen:
+                    sel.select(model.index(n, 0), S.Select | S.Rows)
+                    if current is not None and self.key(r) == self.key(current):
+                        sel.setCurrentIndex(model.index(n, 0), S.NoUpdate)
         finally:
             self.filling = False
         self.empty.setVisible(not rows)
         self.empty.setText(f"Nothing in the {self.role} monitor." if not any(self.shown) else
                            "No markers yet: F5 adds one at the playhead." if not self.all else "None match.")
 
+    @staticmethod
+    def key(r):
+        return (r["id"], r.get("item"))
+
     def chosen(self):
+        """The row the keys are on: the one typed in, edited or gone to."""
         n = self.table.currentRow()
         return self.rows[n] if 0 <= n < len(self.rows) else None
+
+    def chosen_all(self):
+        """Every chosen row, in the list's order."""
+        rows = getattr(self, "rows", [])
+        return [rows[n] for n in sorted({i.row() for i in self.table.selectedIndexes()}) if n < len(rows)]
 
     def row_of(self, mid):
         return next((n for n, r in enumerate(self.rows) if r["id"] == mid), None)
@@ -242,8 +256,10 @@ class Markers(registry.Panel):
         n = self.table.rowAt(pos.y())
         if n < 0:
             return self.ctx.panel_menu(at or self.table.viewport().mapToGlobal(pos))  # below the last marker
-        self.table.selectRow(n)
+        if n not in {i.row() for i in self.table.selectedIndexes()}:
+            self.table.selectRow(n)  # a click outside what is chosen chooses its row alone
         r = self.rows[n]
+        several = len({x["id"] for x in self.chosen_all()})
         m = M.Menu(self.ctx, "markers.row", r.get("name") or "Marker", help="panel/markers", thing=r, parent=self.table)
         m.command("markers.edit", "Type its name")
         m.do("Edit marker…", lambda: MR.edit(self.ctx.engine, self.table, r))
@@ -254,7 +270,7 @@ class Markers(registry.Panel):
         m.command("marker.previous")
         m.command("marker.add")
         m.sep()
-        m.command("markers.remove", "Remove marker")
+        m.command("markers.remove", f"Remove {several} markers" if several > 1 else "Remove marker")
         m.exec(at or self.table.viewport().mapToGlobal(pos))
 
     @registry.panel_action("markers.edit", "Type the name of the marker chosen in the Markers panel")
@@ -266,11 +282,19 @@ class Markers(registry.Panel):
             raise RuntimeError("choose a marker in the list")
         self.type_in(r["id"], NOTE if self.table.currentColumn() == NOTE else NAME)
 
-    @registry.panel_action("markers.remove", "Remove the marker chosen in the Markers panel")
+    @registry.panel_action("markers.remove", "Remove the markers chosen in the Markers panel")
     def remove_chosen(self):
-        """Remove the chosen marker: a clip marker from its clip (and every use of it), a
-        sequence marker from the sequence. One undo step."""
-        r = self.chosen()
-        if r is None:
+        """Remove the chosen markers: a clip marker from its clip (and every use of it), a
+        sequence marker from the sequence. One undo step for them all."""
+        ids = list(dict.fromkeys(r["id"] for r in self.chosen_all()))
+        if not ids:
             raise RuntimeError("choose a marker in the list")
-        self.ctx.engine.remove_annotation(r["id"], label="Remove marker")
+        first = min(i.row() for i in self.table.selectedIndexes())
+        self.ctx.engine.remove_annotation(ids if len(ids) > 1 else ids[0], label=f"Remove {len(ids)} markers" if len(ids) > 1 else "Remove marker")
+        # Gone from the list at once, the row that takes their place chosen: Delete held
+        # down removes the next, never one already removed.
+        gone = set(ids)
+        self.all = [r for r in self.all if r["id"] not in gone]
+        self.fill()
+        if self.rows:
+            self.table.selectRow(min(first, len(self.rows) - 1))

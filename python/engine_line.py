@@ -435,7 +435,7 @@ ACTIONS = {
     "marker.set_boss": ("interface", "selection", "The first half of a relative sync pair"),
     "marker.set_worker": ("engine", "SetRelativeSync", "The second half"),
     "markers.edit": ("engine", "SetMarker", "Type in the chosen marker's name, in its row (on the Note column"),
-    "markers.remove": ("engine", "RemoveAnnotation", "Remove the chosen marker"),
+    "markers.remove": ("engine", "RemoveAnnotation", "Remove the chosen markers"),
     "mask.auto_key": ("interface", "selection", "A change to the mask on the monitor keys it at the playhead (on by itself when it has keyframes)"),
     "mask.close": ("engine", "CommitMaskEdit", "The shape being drawn with the pen closed and kept (3 points at least)"),
     "mask.done": ("interface", "view", "The mask tools and the mask's points off the record monitor (a shape being drawn dropped)"),
