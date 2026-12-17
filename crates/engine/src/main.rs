@@ -66,6 +66,7 @@ mod client_window;
 mod analytics;
 mod scope;
 mod scenes;
+mod slates;
 mod script;
 mod super_tracks;
 mod server;

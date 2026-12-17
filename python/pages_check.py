@@ -1522,6 +1522,108 @@ def main():
         v.stack.setMaximumHeight(16777215)
         settle(0.3)
 
+        print("== slates: US, UK and the project's own pattern")
+        t36_ = e.scene_takes("36")["takes"]
+        one_, two_ = t36_[0]["clip"], t36_[1]["clip"]
+        was_names_ = {t["clip"]: t["name"] for t in t36_[:2]}
+        read_ = lambda: {t["clip"]: (t["setup"], t["short"]) for t in e.scene_takes("36")["takes"]}  # noqa: E731
+        slates_ = lambda: (e.project(header=True).get("props") or {}).get("editbrain.slates")  # noqa: E731
+        try:
+            e.set_property(one_, NAME, "2A_4_1 (synced)")
+            e.set_property(two_, NAME, "2A_4_3PU")
+            got_ = read_()
+            c.expect(got_[one_] == ("2A_4", "1") and got_[two_] == ("2A_4", "3PU"),
+                     f"a slate's takes are one setup, what follows in brackets not read, a pickup a take of it ({got_[one_]}, {got_[two_]})")
+            e.set_property(one_, NAME, "2A_4_1 B cam")
+            e.set_property(two_, NAME, "S36 T3b")
+            got_ = read_()
+            c.expect(got_[one_] == ("2A_4_1 B cam", "1") and got_[two_] == ("S36 T3b", "1") and slates_() is None, f"read the US way until the project says ({got_[one_]}, {got_[two_]})")
+            said_ = e.set_slates("uk")
+            got_ = read_()
+            c.expect(said_ == {"style": "uk", "pattern": ""} and slates_() == {"style": "uk", "pattern": ""} and got_[one_] == ("2A_4", "1"),
+                     f"SetSlates uk, kept in the project: scene, slate, take, whatever follows ({got_[one_]})")
+            e.set_slates("pattern", "S{scene} T{take}")
+            got_ = read_()
+            c.expect(got_[two_] == ("36", "3b") and got_[one_] == ("2A_4_1 B cam", "1"), f"the project's own pattern; a name it doesn't fit as before ({got_[two_]}, {got_[one_]})")
+            e.undo()
+            c.expect(slates_() == {"style": "uk", "pattern": ""} and read_()[one_] == ("2A_4", "1"), "one undo step: UK again")
+            refused_ = []
+            for style_, pattern_ in (("pattern", "{scene}"), ("pattern", "{scene}_{tk}"), ("french", "")):
+                try:
+                    e.set_slates(style_, pattern_)
+                except Exception as ex_:  # noqa: BLE001
+                    refused_.append(str(ex_))
+            c.expect(len(refused_) == 3 and "no {take}" in refused_[0] and "{tk}" in refused_[1] and slates_() == {"style": "uk", "pattern": ""}, f"a pattern or a style that can't be read is refused, saying why ({refused_})")
+            e.set_slates("")
+            c.expect(slates_() is None and read_()[one_] == ("2A_4_1 B cam", "1"), "set to nothing: the project's own taken off, the machine's default again")
+            e.set_preference("slates.default", "uk")
+            c.expect(read_()[one_] == ("2A_4", "1"), "the machine's default set to UK: a project that has not said goes by it")
+            e.set_slates("us")
+            c.expect(read_()[one_] == ("2A_4_1 B cam", "1"), "and the project's own over the machine's")
+        finally:
+            e.set_preference("slates.default", remove=True)
+            e.set_slates("")
+            for clip_, name_ in was_names_.items():
+                e.set_property(clip_, NAME, name_)
+            settle(0.4)
+
+        print("== a take's name against what its sound file says")
+        import struct
+        import wave
+
+        def recorded_(name_, scene_, take_):
+            """A second of sound as a production recorder writes it, told this scene and take (iXML), ingested: its media key."""
+            path_ = os.path.join(a.dir, name_)
+            with wave.open(path_, "wb") as w_:
+                w_.setnchannels(1)
+                w_.setsampwidth(2)
+                w_.setframerate(48000)
+                w_.writeframes(bytes(96000))
+            xml_ = f"<BWFXML><SCENE>{scene_}</SCENE><TAKE>{take_}</TAKE></BWFXML>".encode()
+            xml_ += b" " * (len(xml_) & 1)
+            with open(path_, "rb") as f_:
+                data_ = f_.read() + b"iXML" + struct.pack("<I", len(xml_)) + xml_
+            with open(path_, "wb") as f_:
+                f_.write(data_[:4] + struct.pack("<I", len(data_) - 8) + data_[8:])
+            done_ = e.wait_ingest(e.ingest(library_, [path_], transcribe=False), timeout=120)[0]
+            if done_["state"] != "done":
+                raise RuntimeError(f"{path_} not ingested: {done_['state']} {done_['note']}")
+            return f"{library_}#{done_['media']}"
+
+        same_ = e.add_clip("36C-1 (synced)", recorded_("rec1.wav", "36c", "01"))
+        other_ = e.add_clip("36C-2", recorded_("rec2.wav", "36D", "5"))
+        mute_ = e.add_clip("36C-3", media)
+        try:
+            d_ = e.slate_differences([same_, other_, mute_])
+            c.expect([x["clip"] for x in d_["differ"]] == [other_] and d_["differ"][0]["name_says"] == {"setup": "36C", "take": "2"} and d_["differ"][0]["sound_says"] == {"scene": "36D", "take": "5"}
+                     and d_["agree"] == 1 and d_["silent"] == 1,
+                     f"GetSlateDifferences: the take whose recorder was told another slate; one agrees however it is written, one has no file that says ({d_})")
+            sh.answers = ["sound"]
+            run("script.add_takes", scene="36", clips=[same_, other_, mute_])
+            settle(0.3)
+            read_ = lambda: {t["clip"]: (t["setup"], t["short"]) for t in e.scene_takes("36")["takes"]}  # noqa: E731
+            got_ = read_()
+            c.expect(not sh.answers and got_[other_] == ("36D", "5") and got_[same_] == ("36C", "1") and got_[mute_] == ("36C", "3"),
+                     f"added to the scene, asked once: The sound files puts it in the recorder's setup and take, the others as named ({got_[other_]}, {got_[same_]}, {got_[mute_]})")
+            d_ = e.slate_differences([same_, other_, mute_])
+            c.expect(not d_["differ"] and d_["chosen"] == 1 and [x["clip"] for x in e.slate_differences([other_], again=True)["differ"]] == [other_], "chosen for, it is not asked about again unless told to")
+            e.undo()
+            c.expect(read_()[other_] == ("36C", "2"), "one undo step")
+            e.redo()
+            run("script.show_scene", scene="36")
+            settle(0.5)
+            sh.answers = ["name"]
+            run("page.slate_differences")
+            settle(0.3)
+            c.expect(not sh.answers and read_()[other_] == ("36C", "2"), f"the Page's ⋯ menu asks again: The names puts it back ({read_()[other_]})")
+            sh.answers = [None]
+            run("page.slate_differences")
+            c.expect(not sh.answers and read_()[other_] == ("36C", "2"), "Cancel leaves it")
+        finally:
+            sh.answers = []
+            e.remove_scene_takes("36", [same_, other_, mute_])
+            settle(0.4)
+
         print("== pictures of it")
         # The Page alone in its window, at a size to look at: the setups as they come in;
         # one expanded and one hidden; a setup's right-click, its menu drawn where it opens.

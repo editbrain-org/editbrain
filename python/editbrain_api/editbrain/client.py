@@ -954,6 +954,28 @@ class Engine:
         keep it."""
         return self.command(answer_ask=cmd.AnswerAsk(id=id, machine_id=machine_id, pid=pid, give=give))
 
+    def set_slates(self, style="", pattern=""):
+        """How the open project's clip names are read as slates (SetSlates), the same for
+        everyone in it: `style` "us" (36A-2: the setup is the scene and a letter), "uk"
+        (2A_4_1: scene, slate number, take) or "pattern" with `pattern` written with
+        {scene}, {setup}, {slate}, {take} and {any} ("{scene}_{slate}_{take}"); empty:
+        the project's own taken off, this machine's default (the preference
+        slates.default) again. One undo step. Returns {"style", "pattern"}."""
+        return json.loads(self.command(set_slates=cmd.SetSlates(style=style, pattern=pattern)).result_json)
+
+    def slate_differences(self, clips, again=False):
+        """Clips whose name and sound file say different slates (GetSlateDifferences):
+        {"differ": [{"clip", "name", "name_says": {"setup", "take"}, "sound_says":
+        {"scene", "take"}}], "agree", "silent", "chosen"}. A clip already chosen for
+        (set_slate_from) is left out unless `again`."""
+        return json.loads(self.query(slate_differences=ctl.GetSlateDifferences(clips=list(clips), again=again)).json)
+
+    def set_slate_from(self, clips, from_=""):
+        """Which of its name ("name") and its sound file ("sound") each of `clips` has
+        its slate read from (SetSlateFrom); empty takes the choice off. One undo step.
+        Returns the clips changed."""
+        return json.loads(self.command(set_slate_from=cmd.SetSlateFrom(clips=list(clips), **{"from": from_})).result_json)["set"]
+
     def set_idle_release(self, on, minutes):
         """The open project's idle release (SetIdleRelease), the same for everyone in it;
         status().idle_release says it, and who set it."""

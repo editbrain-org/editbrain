@@ -300,6 +300,7 @@ NOT_BUTTONS = {
     "page.load_script": "the Page's Load script button says it in words",
     "page.replace_script": "the Page's ⋯ menu (Load a script in place of this one), in words",
     "page.line_up_again": "the Page's ⋯ menu (Line up the takes again)",
+    "page.slate_differences": "the Page's ⋯ menu (Check take names against their sound files…)",
     "page.hide_without_dialogue": "the Page's Hide without dialogue switch says it in words; a tick box in its ⋯ menu",
     "page.mini_map": "the Page's Mini map switch says it in words; a tick box in its ⋯ menu",
     "page.only_covering": "a tick box in the Page's ⋯ menu and a right-click on a page of the script, naming the marked lines",

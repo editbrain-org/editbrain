@@ -36,6 +36,8 @@ class SettingsPanel(registry.Panel):
         self.w = ST.SettingsWindow(self.shell, embedded=True)
         self.shell.settings_window = self.w
         self.w.open()
+        import time
+        self.w.built_at = time.monotonic()  # read just now: the open that follows doesn't read again
         return self.w
 
     def close(self):

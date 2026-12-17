@@ -1190,6 +1190,26 @@ message ScriptInfo {
   string json = 1;  // as above
 }
 
+// GetSlateDifferences: clips whose name and sound file say different slates. A
+// production's recorder is told the scene and the take as it rolls and writes them in
+// each file (iXML's SCENE and TAKE, or the description's sSCENE= and sTAKE= lines);
+// each clip's is read from the first of its sound tracks' source files that says, and
+// set against its name as the project's slates read it (SetSlates). They agree when
+// the recorder's scene is the name's scene, setup or slate number however it is
+// punctuated, and the takes are the same number; a part the recorder was not told
+// does not disagree. A clip already chosen for (SetSlateFrom) is left out unless
+// `again`. json: {"differ": [{"clip", "name", "name_says": {"setup", "take"},
+// "sound_says": {"scene", "take"}}], "agree": how many agree, "silent": how many have
+// no sound file that says or that can be read now, "chosen": how many were left out}.
+message GetSlateDifferences {
+  repeated uint64 clips = 1;  // the clips
+  bool again = 2;  // those chosen for too
+}
+// GetSlateDifferences' answer.
+message SlateDifferences {
+  string json = 1;  // as above
+}
+
 // GetSceneTakes: a scene's takes as they are lined up with its lines (by the engine, as
 // LineUpTakes does). Read with a take whose line-up is not of what it now is (its
 // transcript changed where the engine was not told), it starts lining that up and
@@ -1964,6 +1984,7 @@ message Query {
     GetPauses pauses = 86;  // -> Pauses
     GetScript script = 87;  // -> ScriptInfo
     GetSceneTakes scene_takes = 88;  // -> SceneTakes
+    GetSlateDifferences slate_differences = 138;  // -> SlateDifferences
     GetSelections selections = 89;  // -> Selections
     SuggestTakes suggest_takes = 90;  // -> SuggestedTakes
     GetCharacters characters = 91;  // -> Characters
@@ -2698,6 +2719,7 @@ message QueryReply {
     Pauses pauses = 86;  // GetPauses
     ScriptInfo script = 87;  // GetScript
     SceneTakes scene_takes = 88;  // GetSceneTakes
+    SlateDifferences slate_differences = 138;  // GetSlateDifferences
     Selections selections = 89;  // GetSelections
     SuggestedTakes suggest_takes = 90;  // SuggestTakes
     Characters characters = 91;  // GetCharacters

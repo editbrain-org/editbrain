@@ -3204,9 +3204,18 @@ impl Controller {
 
     /// Apply a command; returns the id of what it created (editing commands) or 0, and
     /// any result it reports as JSON.
+    /// The slates in use set from the open project and this machine's default
+    /// (slates.rs), before anything reads a clip's name.
+    fn sync_slates(&self) {
+        let default = self.preferences.get(crate::slates::DEFAULT).get(crate::slates::DEFAULT).map(|v| v.trim().trim_matches('"').to_string()).unwrap_or_default();
+        let prop = self.editing.model().ok().and_then(|p| p.props.get(crate::slates::PROP)).and_then(|v| serde_json::to_string(v).ok()).unwrap_or_default();
+        crate::slates::of(&prop, &default);
+    }
+
     fn command(&mut self, c: v1::Command) -> Result<(u64, String)> {
         use command::Kind as K;
         let kind = c.kind.ok_or_else(|| anyhow!("command has no kind"))?;
+        self.sync_slates();
         // Someone at work here: idle release counts from now, and what was let go of for
         // being idle is taken back by the next change.
         self.lock.touched = Some(Instant::now());
@@ -4296,6 +4305,22 @@ impl Controller {
                 let kind = K::ApplyChanges(v1::ApplyChanges { label: "idle release".into(), changes_json: serde_json::to_string(&[timeline::Change::SetProp { target: 1, key: IDLE_RELEASE.into(), value: Some(value) }])? });
                 let media = &mut self.media;
                 self.editing.command(kind, &mut |p, applied, held| within_media(media, p, applied, held))?;
+            }
+            K::SetSlateFrom(r) => return self.set_slate_from(&r),
+            K::SetSlates(r) => {
+                let style = r.style.trim();
+                let value = if style.is_empty() {
+                    None
+                } else {
+                    let set = serde_json::json!({"style": style, "pattern": if style == "pattern" { r.pattern.trim() } else { "" }});
+                    crate::slates::parse(Some(&set), "us")?; // refused here, saying why
+                    Some(serde_json::from_value::<timeline::Value>(set)?)
+                };
+                let kind = K::ApplyChanges(v1::ApplyChanges { label: "slates".into(), changes_json: serde_json::to_string(&[timeline::Change::SetProp { target: 1, key: crate::slates::PROP.into(), value }])? });
+                let media = &mut self.media;
+                self.editing.command(kind, &mut |p, applied, held| within_media(media, p, applied, held))?;
+                self.sync_slates();
+                return Ok((0, serde_json::json!({"style": style, "pattern": if style == "pattern" { r.pattern.trim() } else { "" }}).to_string()));
             }
             K::RemovePerson(r) => {
                 let path = if r.path.is_empty() { self.editing.path().ok_or_else(|| anyhow!("no project is open: name one"))?.to_path_buf() } else { project_path(&r.path)? };
@@ -10811,6 +10836,7 @@ impl Controller {
     fn query(&mut self, q: v1::Query) -> Result<query_reply::Kind> {
         use query::Kind as Q;
         let kind = q.kind.ok_or_else(|| anyhow!("query has no kind"))?;
+        self.sync_slates();
         // What it names, read first (not for the frequent ones that name nothing).
         // Asking about clips by id: those a bin not read keeps are answered from its index
         // row, not read (a bin opened shows its clips kept in other bins).
@@ -10997,6 +11023,7 @@ impl Controller {
             Q::Playing(q) => query_reply::Kind::Playing(v1::Playing { json: self.playing_json(&q)?.to_string() }),
             Q::Script(q) => query_reply::Kind::Script(v1::ScriptInfo { json: self.script_json(&q)?.to_string() }),
             Q::SceneTakes(q) => query_reply::Kind::SceneTakes(v1::SceneTakes { json: self.scene_takes_json(&q)?.to_string() }),
+            Q::SlateDifferences(q) => query_reply::Kind::SlateDifferences(v1::SlateDifferences { json: self.slate_differences_json(&q)?.to_string() }),
             Q::Selections(q) => query_reply::Kind::Selections(v1::Selections { json: self.selections_json(&q)?.to_string() }),
             Q::SuggestTakes(q) => query_reply::Kind::SuggestTakes(v1::SuggestedTakes { json: self.suggest_takes(&q)?.to_string() }),
             Q::EditList(_) => {

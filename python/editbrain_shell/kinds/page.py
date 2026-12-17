@@ -154,6 +154,18 @@ class Page(registry.Panel):
         if not self.view.line_up_again():
             self.ctx.tip("No takes to line up in this scene")
 
+    @registry.panel_action("page.slate_differences", "Check take names against their sound files…")
+    def slate_differences(self):
+        """The scene's takes whose names say one slate and whose sound files another (the
+        scene and take the recorder was told as it rolled): listed, and asked whether
+        the Page goes by the names or the sound files for them. Asked by itself when
+        takes are added; this asks again, for those chosen before too."""
+        got = self.view.slate_differences()
+        if got is None:
+            self.ctx.tip("No takes in this scene")
+        elif not got["differ"]:
+            self.ctx.say("No take's name differs from its sound file" + (f" ({got['silent']} have no sound file that says a slate)" if got.get("silent") else ""))
+
     @registry.panel_action("page.take_thumbnails", "Show or hide the grid's thumbnails")
     def take_thumbnails(self):
         """A picture over each setup's columns in the grid, shown or hidden (a setting):

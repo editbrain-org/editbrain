@@ -28,8 +28,8 @@ two suites are one list; those that can't run on Windows yet are skipped, each w
   preferences.json): said in its log and the summary, and put back as they were (the
   library list too) before the next check, the engine started again on them. What the
   engine and the shell write of their own accord (OWN_CONF, OWN_PREFERENCES: recent
-  projects, measured speeds, the shell's published keys and layout) is not a change the
-  check is held to.
+  projects, measured speeds, the shell's published keys and layout, the version it last
+  started) is not a change the check is held to.
 
 Windows' Python reads and prints cp1252 unless told otherwise: the checks run with
 PYTHONUTF8=1, and Qt's offscreen platform with the system's fonts (QT_QPA_FONTDIR). Run it
@@ -467,10 +467,11 @@ def settled():
 # such a location marked read-only when the Avid converter finds it is an Avid folder. The
 # shell: its keys, actions and theme values published for anyone reading, its layout as it
 # was left, Trim shows' choice written as its default the first time it is asked, Help
-# marked as seen the first time it opens, and the found panel's view written each time
-# that panel is built. Generation: how long each service took, recorded by the engine.
+# marked as seen the first time it opens, the found panel's view written each time that
+# panel is built, and the version it last started (What's changed, whats_new.py, shown
+# once after an update). Generation: how long each service took, recorded by the engine.
 OWN_CONF = (b"recent_project ", b"copy_mb_s ", b"decode_busy_us ", b"decode_us ", b"measured_on ", b"location_read_mb_s ")
-OWN_PREFERENCES = {"shell.keys", "shell.actions", "shell.theme_values", "shell.layout", "timeline.trim_shows", "shell.help", "found.view", "gen.took"}
+OWN_PREFERENCES = {"shell.keys", "shell.actions", "shell.theme_values", "shell.layout", "timeline.trim_shows", "shell.help", "found.view", "gen.took", "shell.version_seen"}
 
 
 def held_to(snap):

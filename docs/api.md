@@ -502,6 +502,8 @@ The engine keeps them, so every interface and script shares them. Those with `sa
 | `LetGo` | Let go of a bin or sequence this engine holds |
 | `AskFor` | Ask whoever holds a bin or sequence to give it up; `Status.asks` says how it went |
 | `AnswerAsk` | Give up what someone asked for, or keep it |
+| `GetSlateDifferences`, `SetSlateFrom` | Clips whose name says one slate and whose sound file another (the scene and take the recorder was told), and which of the two each take's slate is read from: `sound` puts the take in the setup and gives it the take the recorder was told; `name` keeps its name's; empty takes the choice off. One undo step. |
+| `SetSlates` | How the open project's clip names are read as slates (scene, setup, take), the same for everyone in it: `us` (36A-2), `uk` (2A_4_1: scene, slate number, take) or `pattern` with the production's own (`{scene}_{slate}_{take}`); empty takes the project's own off, and the machine's default (the preference `slates.default`) holds again. |
 | `SetIdleRelease` | The open project's idle release, the same for everyone in it: on or off, and after how many minutes with no command locks are given up |
 | `RemovePerson` | Take someone off a project's people list; refused while they hold it |
 | `SetProjectFolder` | A named folder projects are kept in on this machine (an empty path removes it); always saved, listed by `GetProjects` |

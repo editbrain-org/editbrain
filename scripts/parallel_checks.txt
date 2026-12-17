@@ -43,7 +43,6 @@ gather
 gen_comfy
 gen_interface
 hand_moved
-help
 hyprland_place
 ingest_bin
 interchange

@@ -635,25 +635,11 @@ pub fn fixed(stretches: &[Stretch], rows: &Value) -> Vec<Stretch> {
     out
 }
 
-/// (scene, setup, take) from a take's name, as an assistant reads a slate: "36A-4b" is
-/// ("36", "36A", "4"); "A36-2" is ("A36", "A36", "2"); with an episode, "3-12G_2" is
-/// ("3-12", "3-12G", "2"); no slate: the name for each, take "".
+/// (scene, setup, take) from a take's name, as the project's slates are read
+/// (slates.rs): "36A-4b" is ("36", "36A", "4") where the setup is the scene and a
+/// letter; no slate: the name for each, take "".
 pub fn slate(name: &str) -> (String, String, String) {
-    use std::sync::LazyLock;
-    // An episode's first: "3-12G_2" is episode 3, scene 12, setup G, take 2. Read as a
-    // scene alone, every take of episode 3 would be in "this scene".
-    static EPISODE: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"^\s*(\d+)-([A-Za-z]?\d+)([A-Za-z]*)\s*[-_ ]\s*(\d+)").expect("the slate pattern"));
-    static PLAIN: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"^\s*([A-Za-z]?\d+)([A-Za-z]*)\s*[-_ ]\s*(\d+)").expect("the slate pattern"));
-    if let Some(m) = EPISODE.captures(name) {
-        let scene = format!("{}-{}", &m[1], m[2].to_uppercase());
-        return (scene.clone(), scene + &m[3].to_uppercase(), m[4].to_string());
-    }
-    if let Some(m) = PLAIN.captures(name) {
-        let scene = m[1].to_uppercase();
-        return (scene.clone(), scene + &m[2].to_uppercase(), m[3].to_string());
-    }
-    let n = name.trim().to_string();
-    (n.clone(), n, String::new())
+    crate::slates::current().read(name)
 }
 
 /// A scene as it sorts: by its number, then as written.
