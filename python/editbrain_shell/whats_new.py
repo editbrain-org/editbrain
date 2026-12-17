@@ -23,6 +23,19 @@ KEPT = 6  # the releases Help ▸ What's changed… goes back
 # Newest first: (version, [(what, in a sentence or two)]). Plain words, what a person
 # using it would notice; the release's page has the rest.
 CHANGES = [
+    ("0.1.4", [
+        ("Slates are the project's setting: US, UK or your own pattern",
+         "Settings ▸ Project ▸ Slates says how take names are read: 36A-2, 2A_4_1 (scene, slate, take, each slate a column on the Page), or a pattern of your own such as S{scene} T{take}. "
+         "Settings ▸ General ▸ Slates by default is for projects that have not said. An ending in brackets, as in 2A_4_1 (synced), no longer makes every take a setup of its own."),
+        ("A take's name against its sound file",
+         "When takes go onto the Page, those whose sound recorder was told another scene or take are listed, and you choose which the Page goes by: the names or the sound files."),
+        ("macOS: transcription sets up",
+         "Set it up in Settings ▸ Media and ingest failed on a Mac, asking for libraries only NVIDIA cards use."),
+        ("The Markers panel removes several markers at once",
+         "Shift+click or Ctrl+click chooses rows; Delete removes them all as one undo step."),
+        ("Settings opens sooner",
+         "Its first opening took over a second. Save and send on a bug note no longer holds editbrain while the picture is written."),
+    ]),
     ("0.1.3", [
         ("Windows: an ingest no longer stops with a Unicode error",
          "A status line holding a character Windows' own character set lacks ended whatever said it, a dropped file's ingest among them."),
