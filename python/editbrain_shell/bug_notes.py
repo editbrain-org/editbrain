@@ -274,11 +274,19 @@ def note_bug(ctx, text=None):
         sh.note_saving.join()  # a script finds the picture there when this returns
     sh.say(f"Bug note saved: {path}")
     if not scripted and send_after:
-        from . import bug_send
-        if sh.note_saving is not None:
-            sh.note_saving.join()  # its picture there for the Send box to offer
-        bug_send.review(sh, path)
+        _send_when_saved(sh, path)
     return path
+
+
+def _send_when_saved(sh, path):
+    """The Send box on the note once its picture is written, for the box to offer; the
+    shell carries on meanwhile (a large screen's picture takes over a second)."""
+    saving = getattr(sh, "note_saving", None)
+    if saving is not None and saving.is_alive():
+        QtCore.QTimer.singleShot(50, lambda: _send_when_saved(sh, path))
+        return
+    from . import bug_send
+    bug_send.review(sh, path)
 
 
 @action("help.bug_notes", "Open the bug notes folder")

@@ -144,6 +144,21 @@ def main():
         c.expect("(help.context)" in text and "bug notes check: a line said" in text and "RuntimeError: the bin had nowhere to go" in text and "(help.note_bug)" not in text.split("## Chosen")[0],
                  "what led up to it, without the note's own command")
         c.expect("## shell.log" in text and "error: Traceback" in text.split("## shell.log")[1] and "## engine.log" in text, "the ends of both logs")
+        # Save and send: the Send box waits for the picture; the shell does not.
+        from editbrain_shell import bug_send
+        slow = threading.Thread(target=time.sleep, args=(0.4,))
+        opened, real_review, real_saving = [], bug_send.review, sh.note_saving
+        bug_send.review = lambda _sh, folder: opened.append((folder, slow.is_alive()))
+        try:
+            sh.note_saving = slow
+            slow.start()
+            t0 = time.perf_counter()
+            bug_notes._send_when_saved(sh, path)
+            asked = (time.perf_counter() - t0) * 1000
+            settle(0.8)
+        finally:
+            bug_send.review, sh.note_saving = real_review, real_saving
+        c.expect(asked < 50 and opened == [(path, False)], f"Save and send: the Send box opens once the picture is written, the shell not held meanwhile ({asked:.0f} ms, {opened})")
         shot = os.path.join(path, "screenshot.png") if path else ""
         if getattr(sh, "note_saving", None) is not None:
             sh.note_saving.join()  # the picture is written on a thread

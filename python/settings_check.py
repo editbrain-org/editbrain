@@ -149,9 +149,12 @@ def main():
         print("== opening it")
         c.expect(sh.keymap.get("anywhere", {}).get("ctrl+,") == "shell.settings", "Ctrl+, opens it")
         c.expect(any(n == "shell.settings" and q.parent().title() == "&Edit" for q, n in sh.menu_items), "and Edit > Settings…")
+        t0 = time.perf_counter()
         A.run(A.Context(sh, None), {"action": "shell.settings", "args": {}})
+        first = (time.perf_counter() - t0) * 1e3
         settle(0.5)
         w = sh.settings_window
+        c.expect(first < 800, f"first opened in {first:.0f} ms (within 800: an area's rows are made as it is shown)")
         c.expect(w is not None and w.isVisible() and [w.areas.item(i).text() for i in range(w.areas.count())] == ST.AREAS,
                  "the window, with the board's areas")
         errors = [r.error for r in w.rows if r.error]

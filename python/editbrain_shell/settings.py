@@ -13,6 +13,7 @@ the shell reads or writes, or a field of the engine's settings, that no row reac
 
 import os
 import sys
+import time
 from dataclasses import dataclass, field
 
 from PySide6 import QtCore, QtGui, QtWidgets
@@ -1611,7 +1612,9 @@ class SettingsWindow(QtWidgets.QWidget):
         self.scroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         page = QtWidgets.QWidget()
         self.page = QtWidgets.QVBoxLayout(page)
-        self.heads, self.rows = {}, []
+        # An area's rows are made when it is first shown, the rest a little at a time
+        # after (all 173 at once held the shell about a second as Settings first opened).
+        self.heads, self.slots, self.made = {}, {}, {}
         for area in AREAS:
             h = QtWidgets.QLabel(area)
             hf = h.font()
@@ -1620,11 +1623,13 @@ class SettingsWindow(QtWidgets.QWidget):
             h.setFont(hf)
             self.heads[area] = h
             self.page.addWidget(h)
-            for s in settings():
-                if s.area == area:
-                    r = Row(self, s)
-                    self.rows.append(r)
-                    self.page.addWidget(r)
+            slot = QtWidgets.QVBoxLayout()
+            slot.setContentsMargins(0, 0, 0, 0)
+            self.slots[area] = slot
+            self.page.addLayout(slot)
+        self.make(AREAS[0])
+        self.making = QtCore.QTimer(self, interval=40, timeout=self.make_next)
+        self.making.start()
         self.empty = QtWidgets.QLabel("No setting matches.")
         self.page.addWidget(self.empty)
         self.page.addStretch(1)
@@ -1643,16 +1648,60 @@ class SettingsWindow(QtWidgets.QWidget):
     def ctx(self):
         return A.Context(self.shell, None)
 
+    def make(self, area, read=False):
+        """The rows of `area`, made if they are not yet (with `read`, showing their values)."""
+        if area in self.made:
+            return self.made[area]
+        rows = self.made[area] = []
+        for s in settings():
+            if s.area == area:
+                r = Row(self, s)
+                r.hide()
+                rows.append(r)
+                self.slots[area].addWidget(r)
+        if read:
+            ctx = self.ctx()
+            try:
+                ctx.engine = PreferencesRead(ctx.engine)
+            except Exception:  # noqa: BLE001  (the engine gone: each row says so)
+                pass
+            for r in rows:
+                r.refresh(ctx)
+        return rows
+
+    def make_next(self):
+        """One more area's rows, while the shell is free: all are there soon after opening."""
+        area = next((a for a in AREAS if a not in self.made), None)
+        if area is None:
+            self.making.stop()
+            return
+        self.make(area, read=True)
+
+    def rows_made(self):
+        return [r for a in AREAS for r in self.made.get(a, ())]
+
+    @property
+    def rows(self):
+        """Every row, in the areas' order (those not made yet are made now)."""
+        for a in AREAS:
+            self.make(a, read=True)
+        return self.rows_made()
+
     def open(self, area=None, find=None):
         # Every row's value from one read of the preferences, not a call to the engine
         # each (119 rows took about 280 ms that way).
-        ctx = self.ctx()
-        try:
-            ctx.engine = PreferencesRead(ctx.engine)
-        except Exception:  # noqa: BLE001  (the engine gone: each row says so)
-            pass
-        for r in self.rows:
-            r.refresh(ctx)
+        # Opened as it is built (the panel's build says when, then Settings…'s own open
+        # comes at once): read once.
+        just_read = time.monotonic() - getattr(self, "built_at", -10.0) < 1.0
+        self.built_at = -10.0  # that one open alone
+        if not just_read:
+            ctx = self.ctx()
+            try:
+                ctx.engine = PreferencesRead(ctx.engine)
+            except Exception:  # noqa: BLE001  (the engine gone: each row says so)
+                pass
+            for r in self.rows_made():
+                r.refresh(ctx)
         if find is not None:
             self.find.setText(find)
         if area in AREAS:
@@ -1672,9 +1721,10 @@ class SettingsWindow(QtWidgets.QWidget):
         area = AREAS[max(self.areas.currentRow(), 0)]
         for i in range(self.areas.count()):
             self.areas.item(i).setForeground(self.palette().color(QtGui.QPalette.ColorRole.Text))
+        self.make(area, read=True)
         for a, h in self.heads.items():
             h.setVisible(a == area)
-        for r in self.rows:
+        for r in self.rows_made():
             r.setVisible(r.s.area == area)
         self.empty.hide()
         self.scroll.verticalScrollBar().setValue(0)
@@ -1700,13 +1750,13 @@ class SettingsWindow(QtWidgets.QWidget):
         if not self.isVisible():
             return
         if ev.HasField("preference"):
-            for r in self.rows:
+            for r in self.rows_made():
                 if ev.preference.key in r.s.keys and not r.setting:
                     r.refresh()
         elif ev.HasField("status"):
             ctx = self.ctx()
             ctx._status = ev.status  # one status for every row, not a query each
-            for r in self.rows:
+            for r in self.rows_made():
                 if getattr(r.s.get, "from_status", False) and not r.setting:
                     r.refresh(ctx, only_changed=True)
 
@@ -1807,6 +1857,7 @@ def _update_models(ctx):
 
 
 _tools_size = {}  # a tools folder's size, added up once (some 27,000 files): {folder: bytes}
+TRANSCRIBER_ROW = "Transcriber"  # the row that says the size
 
 
 LONG_GOP = "media.long_gop_helper"
@@ -1843,17 +1894,36 @@ def _transcriber_summary(ctx):
     folder, why = W.transcription_tools(ctx.engine)
     if not folder:
         return f"Not set up: {why}"
+    where = folder.replace(os.path.expanduser("~"), "~")
     size = _tools_size.get(folder)
     if size is None:
-        size = 0
-        for root, _, files in os.walk(folder):
-            for f in files:
-                try:
-                    size += os.path.getsize(os.path.join(root, f))
-                except OSError:
-                    pass
-        _tools_size[folder] = size
-    return f"Ready: {folder.replace(os.path.expanduser('~'), '~')} · {size / 1e9:.1f} GB"
+        # Added up on a thread, the row saying it when it is known: some 27,000 files,
+        # over 100 ms of the shell standing still when Settings first opened.
+        _tools_size[folder] = -1
+        shell, app = ctx.shell, QtWidgets.QApplication.instance()
+
+        def known():
+            w = getattr(shell, "settings_window", None)
+            for r in getattr(w, "rows", ()):
+                if r.s.title == TRANSCRIBER_ROW:
+                    r.refresh(only_changed=True)
+
+        def add_up():
+            size = 0
+            for root, _, files in os.walk(folder):
+                for f in files:
+                    try:
+                        size += os.path.getsize(os.path.join(root, f))
+                    except OSError:
+                        pass
+            if _tools_size.get(folder) == -1:
+                _tools_size[folder] = size
+                if app is not None:
+                    QtCore.QTimer.singleShot(0, app, known)
+        import threading
+        threading.Thread(target=add_up, name="tools size", daemon=True).start()
+        return f"Ready: {where}"
+    return f"Ready: {where}" if size < 0 else f"Ready: {where} · {size / 1e9:.1f} GB"
 
 
 def _transcriber_setup(ctx):

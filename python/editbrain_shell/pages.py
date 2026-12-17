@@ -229,11 +229,14 @@ def bring_in_action(ctx, path="", text="", how=""):
         path = CH.file(ctx.shell, "Load the script", filters=SCRIPT_FILES)
         if not path:
             return None
+    ctx.shell.doing = "Reading the script…"  # a long one takes seconds: the busy notice says what
     try:
         got = bring_in(ctx.engine, path=path or None, text=text or None, how=how)
     except Exception as e:  # noqa: BLE001
         ctx.shell.say(f"The script couldn't be read: {e}")
         return None
+    finally:
+        ctx.shell.doing = None
     n = got["scenes"]
     extra = f"; {got['scanned']} scanned page{'s' if got['scanned'] != 1 else ''} read from their pictures" if got.get("scanned") else ""
     if got["added"]:
