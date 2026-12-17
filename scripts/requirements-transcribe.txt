@@ -8,8 +8,9 @@ ctranslate2==4.8.3
 torch==2.10.0
 torchaudio==2.10.0
 onnxruntime==1.31.0
-nvidia-cublas-cu12
-nvidia-cudnn-cu12==9.*
+# NVIDIA's libraries for whisper on its cards: none for macOS.
+nvidia-cublas-cu12; sys_platform != "darwin"
+nvidia-cudnn-cu12==9.*; sys_platform != "darwin"
 numpy
 # Who speaks (speaker diarization): SpeechBrain's voice embeddings, clustered with SciPy.
 # Its model (about 90 MB) downloads into the models folder on first use.
