@@ -1,11 +1,11 @@
 [package]
 name = "api"
-version = "0.1.4"
+version = "0.1.5"
 edition = "2024"
 license.workspace = true
 
 [dependencies]
-media = { version = "0.1.4", path = "../media" }
+media = { version = "0.1.5", path = "../media" }
 prost = "0.14.4"
 
 [build-dependencies]
