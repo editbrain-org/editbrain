@@ -48,17 +48,19 @@ MAC = sys.platform == "darwin"
 APP_ID = "org.editbrain.editbrain"
 NOTES = "https://github.com/editbrain-org/editbrain/releases/tag/v{version}"
 
-# FFmpeg's builds are BtbN's (GPL, shared, every codec library inside its own), which keeps
-# only the last days' by date: when these are gone, take the newest of the same branch
-# from https://github.com/BtbN/FFmpeg-Builds/releases and put its name and SHA-256 here,
-# and the commit in docs/dependencies.md.
-FFMPEG = "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-22-12-36/ffmpeg-n9.0.2-61-gd59078794d-"
+# FFmpeg's builds are BtbN's (GPL, shared, every codec library inside its own). It keeps
+# a day's builds for about two weeks and each month's last for two years, so the pin is a
+# month's last: a download that is still there when the next release is made. To move it,
+# take a month's last build of the same branch from
+# https://github.com/BtbN/FFmpeg-Builds/releases and put its name and SHA-256 here, and
+# the commit in docs/dependencies.md.
+FFMPEG = "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-10-31-12-59/ffmpeg-n9.0.2-39-g7adfbe40dc-"
 PYTHON = "https://github.com/astral-sh/python-build-standalone/releases/download/20261110/cpython-3.12.16+20261110-"
 UV = "https://github.com/astral-sh/uv/releases/download/0.13.7/uv-"
 NUGET = "https://api.nuget.org/v3-flatcontainer/"
 PINS = {
-    "ffmpeg-linux": (FFMPEG + "linux64-gpl-shared-9.0.tar.xz", "502cd7736c4a9277b6536ad81d81ab0ae303c49c29bcde03a18ba541fc731573"),
-    "ffmpeg-windows": (FFMPEG + "win64-gpl-shared-9.0.zip", "2252457c99f0dad727ce791b63869bad4f9e3ae0e764b358d253a6db18c3d664"),
+    "ffmpeg-linux": (FFMPEG + "linux64-gpl-shared-9.0.tar.xz", "90a42a7d9689c031beacc3d03b139fd8243351d616988e8a74188df949fe5d08"),
+    "ffmpeg-windows": (FFMPEG + "win64-gpl-shared-9.0.zip", "1d9823c35c7a7e2f54d1438cf61030d6efabe3278de01c191309d1e828bb74df"),
     "python-linux": (PYTHON + "x86_64-unknown-linux-gnu-install_only_stripped.tar.gz", "6a9e62dad033790aef722dbd370e0ce76ce17b73627ba3ae679f537049350b39"),
     "python-windows": (PYTHON + "x86_64-pc-windows-msvc-install_only_stripped.tar.gz", "355ee61b8207b91574491b1c6dc9b0ebb4408fc56bfafe498f3ef439314b52dc"),
     "uv-linux": (UV + "x86_64-unknown-linux-gnu.tar.gz", "c5221ff41b7892bfc223543883600125f6a47fe845093e0f5bdff4f359196d83"),
