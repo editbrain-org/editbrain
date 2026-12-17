@@ -1522,6 +1522,51 @@ def main():
         v.stack.setMaximumHeight(16777215)
         settle(0.3)
 
+        print("== slates: US, UK and the project's own pattern")
+        t36_ = e.scene_takes("36")["takes"]
+        one_, two_ = t36_[0]["clip"], t36_[1]["clip"]
+        was_names_ = {t["clip"]: t["name"] for t in t36_[:2]}
+        read_ = lambda: {t["clip"]: (t["setup"], t["short"]) for t in e.scene_takes("36")["takes"]}  # noqa: E731
+        slates_ = lambda: (e.project(header=True).get("props") or {}).get("editbrain.slates")  # noqa: E731
+        try:
+            e.set_property(one_, NAME, "2A_4_1 (synced)")
+            e.set_property(two_, NAME, "2A_4_3PU")
+            got_ = read_()
+            c.expect(got_[one_] == ("2A_4", "1") and got_[two_] == ("2A_4", "3PU"),
+                     f"a slate's takes are one setup, what follows in brackets not read, a pickup a take of it ({got_[one_]}, {got_[two_]})")
+            e.set_property(one_, NAME, "2A_4_1 B cam")
+            e.set_property(two_, NAME, "S36 T3b")
+            got_ = read_()
+            c.expect(got_[one_] == ("2A_4_1 B cam", "1") and got_[two_] == ("S36 T3b", "1") and slates_() is None, f"read the US way until the project says ({got_[one_]}, {got_[two_]})")
+            said_ = e.set_slates("uk")
+            got_ = read_()
+            c.expect(said_ == {"style": "uk", "pattern": ""} and slates_() == {"style": "uk", "pattern": ""} and got_[one_] == ("2A_4", "1"),
+                     f"SetSlates uk, kept in the project: scene, slate, take, whatever follows ({got_[one_]})")
+            e.set_slates("pattern", "S{scene} T{take}")
+            got_ = read_()
+            c.expect(got_[two_] == ("36", "3b") and got_[one_] == ("2A_4_1 B cam", "1"), f"the project's own pattern; a name it doesn't fit as before ({got_[two_]}, {got_[one_]})")
+            e.undo()
+            c.expect(slates_() == {"style": "uk", "pattern": ""} and read_()[one_] == ("2A_4", "1"), "one undo step: UK again")
+            refused_ = []
+            for style_, pattern_ in (("pattern", "{scene}"), ("pattern", "{scene}_{tk}"), ("french", "")):
+                try:
+                    e.set_slates(style_, pattern_)
+                except Exception as ex_:  # noqa: BLE001
+                    refused_.append(str(ex_))
+            c.expect(len(refused_) == 3 and "no {take}" in refused_[0] and "{tk}" in refused_[1] and slates_() == {"style": "uk", "pattern": ""}, f"a pattern or a style that can't be read is refused, saying why ({refused_})")
+            e.set_slates("")
+            c.expect(slates_() is None and read_()[one_] == ("2A_4_1 B cam", "1"), "set to nothing: the project's own taken off, the machine's default again")
+            e.set_preference("slates.default", "uk")
+            c.expect(read_()[one_] == ("2A_4", "1"), "the machine's default set to UK: a project that has not said goes by it")
+            e.set_slates("us")
+            c.expect(read_()[one_] == ("2A_4_1 B cam", "1"), "and the project's own over the machine's")
+        finally:
+            e.set_preference("slates.default", remove=True)
+            e.set_slates("")
+            for clip_, name_ in was_names_.items():
+                e.set_property(clip_, NAME, name_)
+            settle(0.4)
+
         print("== pictures of it")
         # The Page alone in its window, at a size to look at: the setups as they come in;
         # one expanded and one hidden; a setup's right-click, its menu drawn where it opens.

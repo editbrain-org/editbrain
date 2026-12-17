@@ -288,6 +288,7 @@ message Command {
     MakeWaveforms make_waveforms = 410;  // make the waveforms files are missing, in the background
     SetTrackColor set_track_color = 411;  // a track's color, its lane's tracks with it
     ShowTakePlace show_take_place = 412;  // a take shown in the source monitor at about a place on its scene's page
+    SetSlates set_slates = 416;  // how the open project's clip names are read as slates: scene, setup and take
     DeleteTranscript delete_transcript = 132;  // delete media's transcripts
     EditList edit_list = 133;  // change the edit list (control.proto)
     MakeSequenceFromEditList make_sequence_from_edit_list = 134;  // a sequence of the edit list's rows
@@ -2673,6 +2674,27 @@ message AnswerAsk {
 message SetIdleRelease {
   bool on = 1;  // give up locks when idle
   uint32 minutes = 2;  // after how long with no command: 1 to 1440
+}
+
+// How the open project's clip names are read as slates, for the Page's setups, scenes,
+// performances and the sync map. A project setting, the same for everyone working in
+// it (the project's property editbrain.slates); a project that has not set it goes by
+// each machine's preference slates.default ("us" unless set). One undo step.
+//
+// - "us": the setup is the scene and a letter: "36A-4b" is scene 36, setup 36A, take 4;
+//   with an episode, "3-12G_2" is scene 3-12, setup 3-12G, take 2.
+// - "uk": slates are numbered on their own: "2A_4_1" is scene 2A, slate 4, take 1, its
+//   setup "2A_4". A name that is not three parts is read as "us".
+// - "pattern": the production's own, in `pattern`, written with {scene}, {setup} (a
+//   setup's letters), {slate} (a slate's number), {take} and {any} (anything, not
+//   kept), the rest standing for itself: "{scene}_{slate}_{take}", "S{scene} T{take}".
+//   It needs {take}, and {scene} or {slate}. A name it does not fit is read as "us".
+//
+// Whatever the style, what follows the slate in brackets ("(synced)") is not read.
+// result_json {"style", "pattern"} as now set.
+message SetSlates {
+  string style = 1;  // "us", "uk" or "pattern"; empty: the project's own taken off, the machine's default again
+  string pattern = 2;  // for "pattern"
 }
 
 // Take someone off a project's people list (GetPeople). Refused while they hold its

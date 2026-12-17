@@ -194,6 +194,29 @@ def _owner(ctx):
         return ""
 
 
+SLATE_STYLES = [("us", "US: 36A-2 is scene 36, setup A, take 2"), ("uk", "UK: 2A_4_1 is scene 2A, slate 4, take 1")]
+SLATE_STARTER = "{scene}_{slate}_{take}"  # the pattern "Its own pattern" starts from
+
+
+def _slates(ctx):
+    """The open project's own slates: {"style", "pattern"}, {} when it goes by the machine's."""
+    try:
+        p = ctx.engine.project(header=True)
+        return (p.get("props") or {}).get("editbrain.slates") or {} if p.get("open") else {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _put_slates(ctx, style=None, pattern=None):
+    if not ctx.engine.project(header=True).get("open"):
+        raise RuntimeError("open the project first: this is the project's own setting")
+    now = _slates(ctx)
+    style = now.get("style", "") if style is None else style
+    if pattern is None:
+        pattern = now.get("pattern") or SLATE_STARTER
+    ctx.engine.set_slates(style, pattern if style == "pattern" else "")
+
+
 def _color_management(ctx):
     """The open project's color management ("off" with no project open)."""
     try:
@@ -468,6 +491,10 @@ def _sett():
                 "toggle", keys=("shell.update_check",), default=True, script="SetPreference shell.update_check true|false", words="update updates new version release newer startup start website online"),
         Setting("General", "Your name", "Who you are, as a project's People list and its lock say it to others (\"open on edit1 (Sam)\"). First your full name as this computer has it.",
                 "text", script="SetUserName name", get=st(lambda s: s.user), put=lambda ctx, v: ctx.engine.set_user_name(v), words="user person people lock"),
+        Setting("General", "Slates by default", "How clip names are read as slates in a project that has not set its own (Project ▸ Slates). "
+                "US: 36A-2 is scene 36, setup A, take 2. UK: 2A_4_1 is scene 2A, slate 4, take 1.",
+                "choice", keys=("slates.default",), default="us", choices=SLATE_STYLES, script="SetPreference slates.default",
+                words="slate slates scene setup take name naming uk us american british default"),
         Setting("General", "Project folders", "Named folders projects are kept in on this machine. The Projects and libraries window lists the projects in them.",
                 "folders", engine=("project_folders", "recent_projects"), script="SetProjectFolder name path",
                 get=lambda ctx: ctx.engine.projects()["folders"], put=lambda ctx, kv: ctx.engine.set_project_folder(*kv)),
@@ -496,6 +523,19 @@ def _sett():
                 "(AI on your terms), deletes its media. Type a name to hand it on: its owner is asked first, anyone else needs the password, "
                 "and a project with no owner takes the first name given.",
                 "text", script="SetProjectOwner owner path password", get=_owner, put=_put_owner, words="owner owns delete media hand password project sharing"),
+        Setting("Project", "Slates", "How the open project's clip names are read as slates, for the Page's setups, scenes, performances and the sync map. "
+                "US: the setup is the scene and a letter. UK: slates are numbered on their own, each slate a column on the Page. Its own pattern: as the "
+                "next setting says. A project setting, the same for everyone working in it; until it is set the project goes by this machine's default "
+                "(General ▸ Slates by default). What follows a slate in brackets, as in 2A_4_1 (synced), is never read.",
+                "choice", script="SetSlates style pattern", choices=[("", "This machine's default"), *SLATE_STYLES, ("pattern", "Its own pattern")],
+                get=lambda ctx: _slates(ctx).get("style", ""), put=lambda ctx, v: _put_slates(ctx, style=v),
+                words="slate slates scene setup take name naming uk us american british pattern page"),
+        Setting("Project", "Slate pattern", "The project's own way of naming takes, for Slates set to Its own pattern. Write the name as it is, with {scene}, "
+                "{setup} (a setup's letters), {slate} (a slate's number) and {take} where they come, and {any} for a part to pass over: "
+                "{scene}_{slate}_{take} reads 2A_4_1, S{scene} T{take} reads S12 T3, {any}-{scene}{setup}-{take} reads KF-36A-2. It needs {take}, and "
+                "{scene} or {slate}. A name it doesn't fit is read the US way.",
+                "text", script="SetSlates style pattern", get=lambda ctx: _slates(ctx).get("pattern", ""), put=lambda ctx, v: _put_slates(ctx, style="pattern", pattern=v),
+                enabled=lambda ctx: _slates(ctx).get("style") == "pattern", words="slate slates pattern scene setup take name naming"),
         Setting("Project", "Color management", "Off: each sequence is composited in its own color (Rec. 709, or Rec. 2100 for HDR). ACES: every sequence of the project "
                 "is composited in ACEScct, each picture taken there from what it was recorded as, and shown, saved as pictures and rendered through the ACES output transform. "
                 "A project setting, the same for everyone working in it. Nothing in a sequence is rewritten, so turning it off gives back what was there.",
@@ -1086,7 +1126,7 @@ def settings():
 # Preferences and engine settings that are not settings: kept state, things published
 # for others to read, things measured.
 # Preferences only the engine reads (the file that reads each): rows of the window too.
-ENGINE_PREFERENCES = {W.PAD_IN: "crates/engine/src/edit_list.rs", W.PAD_OUT: "crates/engine/src/edit_list.rs", "media.cache_gb": "crates/engine/src/controller.rs",
+ENGINE_PREFERENCES = {W.PAD_IN: "crates/engine/src/edit_list.rs", W.PAD_OUT: "crates/engine/src/edit_list.rs", "media.cache_gb": "crates/engine/src/controller.rs", "slates.default": "crates/engine/src/slates.rs",
                       "transcript.speakers_from_script": "crates/engine/src/script_glue.rs",
                       "gen.spend_limit_usd": "crates/engine/src/generate.rs", "gen.spent": "crates/engine/src/generate.rs", "gen.ask_offsite": "crates/engine/src/generate.rs",
                       "gen.took": "crates/engine/src/generate.rs",

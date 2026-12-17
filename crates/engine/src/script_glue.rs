@@ -241,9 +241,17 @@ fn adds_to(old: &[Value], new: &[Value]) -> bool {
     !have.is_empty() && !come.is_empty() && !have.is_subset(&come)
 }
 
-/// (setup, take) from a take's name: "36A-2" is ("36A", "2"); no dash: (name, "1").
+/// (setup, take) from a take's name, for the Page's columns. Where the project's slates
+/// read it their own way (slates.rs: a slate's number, the production's pattern), by
+/// that. Else the take is the number the name ends with: "36A-2" is ("36A", "2"), and
+/// "2A_4_3PU (synced)" ("2A_4", "3PU"), what follows in brackets not read. No take's
+/// number: (name, "1").
 fn setup_of(name: &str) -> (String, String) {
-    static SETUP: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"^(.*\S)\s*[-_ ]\s*(\d+[A-Za-z]?)$").expect("the setup pattern"));
+    static SETUP: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"^(.*\S)\s*[-_ ]\s*(\d+[A-Za-z]{0,3})$").expect("the setup pattern"));
+    if let Some(own) = crate::slates::current().page(name) {
+        return own;
+    }
+    let name = crate::slates::slated_name(name);
     match SETUP.captures(name) {
         Some(m) => (m[1].to_string(), m[2].to_string()),
         None => (if name.is_empty() { "?".to_string() } else { name.to_string() }, "1".to_string()),
@@ -1343,6 +1351,9 @@ mod tests {
         assert_eq!(numbers, ["4", "16", "16A", "100", "A2"]);
         assert_eq!(setup_of("36A-2"), ("36A".to_string(), "2".to_string()));
         assert_eq!(setup_of("36 B 12a"), ("36 B".to_string(), "12a".to_string()));
+        assert_eq!(setup_of("2A_4_1 (synced)"), ("2A_4".to_string(), "1".to_string()));
+        assert_eq!(setup_of("2A_4_3PU"), ("2A_4".to_string(), "3PU".to_string()));
+        assert_eq!(setup_of("wild track (synced)"), ("wild track".to_string(), "1".to_string()));
         assert_eq!(setup_of("wild track"), ("wild track".to_string(), "1".to_string()));
         assert_eq!(setup_of(""), ("?".to_string(), "1".to_string()));
         assert_eq!(scene_key(&json!({"number": ""}), 2), "#3");

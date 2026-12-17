@@ -954,6 +954,15 @@ class Engine:
         keep it."""
         return self.command(answer_ask=cmd.AnswerAsk(id=id, machine_id=machine_id, pid=pid, give=give))
 
+    def set_slates(self, style="", pattern=""):
+        """How the open project's clip names are read as slates (SetSlates), the same for
+        everyone in it: `style` "us" (36A-2: the setup is the scene and a letter), "uk"
+        (2A_4_1: scene, slate number, take) or "pattern" with `pattern` written with
+        {scene}, {setup}, {slate}, {take} and {any} ("{scene}_{slate}_{take}"); empty:
+        the project's own taken off, this machine's default (the preference
+        slates.default) again. One undo step. Returns {"style", "pattern"}."""
+        return json.loads(self.command(set_slates=cmd.SetSlates(style=style, pattern=pattern)).result_json)
+
     def set_idle_release(self, on, minutes):
         """The open project's idle release (SetIdleRelease), the same for everyone in it;
         status().idle_release says it, and who set it."""
