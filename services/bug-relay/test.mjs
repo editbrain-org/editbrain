@@ -144,7 +144,7 @@ const full = {
   AI_MODEL: "a-model",
   AI: {
     run: async (model, input) => {
-      asked.push({ model, said: input.messages[1].content });
+      asked.push({ model, said: input.messages[1].content, told: input.messages[0].content });
       return { response: "Title: The bin goes blank after a relink\n\nThe bin shows nothing once media is relinked, says sam@example.com.\n\nTo repeat:\n1. Relink.\n\nReported on: editbrain 0.1.4, Linux." };
     },
   },
@@ -184,6 +184,8 @@ let d = mine.comments[0] || "";
 expect(r.ok && issues.length === n + 1 && mine.body.includes("SecretReel") && mine.body.includes("From: sam@example.com"), "the private issue is the whole note, as before");
 expect(asked.length === 1 && asked[0].model === "a-model", "the model is asked once, the one named");
 const given = asked[0].said;
+expect(/only when the note itself gives steps/.test(asked[0].told) && /left out whole/.test(asked[0].told) && /is a request, not a fault/.test(asked[0].told),
+  "the model is told to leave out steps, Expected and Actual the note does not state, and that a request is not a fault");
 expect(!/sam|Sam|MyFilm|SecretReel|edit1|edit2|192\.168|example\.com|\/home|Users|shell\.log|What led up|The keys were in|Picture:|a line of the log/.test(given),
   "what it is given has no name, path, address, project, log or picture line in it");
 expect(given.includes("<path>") && given.includes("<email>") && given.includes("<address>") && given.includes("- System: Linux-6.8") && given.includes("- Computer: Example Tower") && given.includes("- editbrain: 0.1.4"),

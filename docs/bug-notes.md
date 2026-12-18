@@ -87,8 +87,10 @@ The relay drafts it. For each new note it:
    picture. Email addresses, paths, network addresses and machine names become
    placeholders, and so does every other use of a name a path or the Project line gave
    away. The version, the system and the machine's make are kept.
-2. **Has a model rewrite it as an issue:** a title, what goes wrong, how to repeat it,
-   version and system. The model runs at the relay's own host (Workers AI), so the copy
+2. **Has a model rewrite it as an issue:** a title, what goes wrong or what is asked
+   for, version and system; steps to repeat it, what was expected and what happened only
+   where the note states them, since a model left to fill those in writes a fault into a
+   note that only asks for something. The model runs at the relay's own host (Workers AI), so the copy
    goes to no other company, and it is given only the scrubbed copy. What it answers is
    scrubbed again. With no model bound, or one that fails, the draft is the scrubbed copy.
 3. **Puts the draft on the private issue** as a comment, with the label `public draft`.
