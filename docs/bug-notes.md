@@ -182,10 +182,15 @@ For public issues, as well:
    App ID in `APP_ID` (`wrangler.toml`) and the key in by
    `npx wrangler secret put APP_KEY < the-file.pem`, and deploy. The two tokens are then
    unused and can be deleted, here and at GitHub.
-10. To mail senders the link: an account with a mail service that takes
-   `{from, to, subject, text}` as JSON with a bearer token; its address in `MAIL_URL` and
-   the sender's in `MAIL_FROM` (`wrangler.toml`), its token by `npx wrangler secret put
-   MAIL_TOKEN`. Left out, nobody is mailed.
+10. To mail senders the link, either of two. A mail host that speaks JMAP (Fastmail is
+   one): the address of its JMAP session in `MAIL_JMAP` (Fastmail's is
+   `https://api.fastmail.com/jmap/session`), the address to send from in `MAIL_FROM`,
+   which the account must have as a sending identity, and by `npx wrangler secret put
+   MAIL_TOKEN` an API token allowed to read and write mail and to submit it. The message
+   is made in Drafts, sent and moved to Sent, so the account keeps a copy. Or a mail
+   service that takes `{from, to, subject, text}` as JSON with a bearer token: its
+   address in `MAIL_URL`, with `MAIL_FROM` and `MAIL_TOKEN` as before. Left out, nobody
+   is mailed.
 
 ## Not built
 
