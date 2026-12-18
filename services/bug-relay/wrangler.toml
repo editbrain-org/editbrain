@@ -10,6 +10,19 @@ routes = [{ pattern = "editbrain.org/bug-notes*", zone_name = "editbrain.org" }]
 # The repository the notes are filed in: private, read only by the project.
 REPO = "editbrain-org/bug-notes"
 
+# A public issue is drafted from each note, and filed when the notes' issue is labeled
+# `publish` (docs/bug-notes.md, A public issue from a note). Until these are set, nothing
+# is drafted or published.
+# PUBLIC_REPO = "editbrain-org/editbrain"
+# AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+# To mail a sender their issue's link: a mail service taking {from, to, subject, text}.
+# MAIL_URL = ""
+# MAIL_FROM = ""
+
+# The model that rewrites a scrubbed note as an issue runs here, at the relay's own host.
+# [ai]
+# binding = "AI"
+
 # How often one address may post is counted here. Make the namespace
 # (`wrangler kv namespace create LIMITS`) and put its id in:
 # [[kv_namespaces]]

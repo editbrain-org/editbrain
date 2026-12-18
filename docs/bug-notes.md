@@ -46,8 +46,10 @@ Both start from the same box (`bug_send.SendBox`), on a note already saved.
 
 **Send to editbrain** posts the note to the relay at `https://editbrain.org/bug-notes`. No
 account is needed, which is the point: most editors have none on GitHub. An email address
-may be given for a question back; left empty, nobody can ask. What the relay files, only
-the project reads.
+may be given for a question back and for the link to the note's public issue; left empty,
+nobody can ask or tell. What the relay files, only the project reads. A description of
+the problem may go on the public issue list (A public issue from a note, below): never
+the note itself, and the box says so.
 
 **Open a GitHub issue** opens the browser on a new issue in the public repository, with the
 title and as much of the text as an address holds; the whole note is put on the clipboard
@@ -71,11 +73,52 @@ it. Sent, it is added to the note already there rather than filed again.
 A note someone typed, with no caught error in it, has no fingerprint, and is filed on its
 own. Finding the ones that are alike is done by whoever reads them.
 
+## A public issue from a note
+
+The public repository's issues are the list bugs are ranked on and contributions are made
+against, so a note that is a real bug has an issue there, filed before it is fixed; the
+fix names it. A note is never that issue: it holds a log, paths and a project's names, and
+was sent to be read by the project alone. The issue is written from it.
+
+The relay drafts it. For each new note it:
+
+1. **Scrubs a copy by fixed rules.** Everything under a heading goes whole (what led up to
+   it, what was chosen, the logs), and the lines naming the project, the panel and the
+   picture. Email addresses, paths, network addresses and machine names become
+   placeholders, and so does every other use of a name a path or the Project line gave
+   away. The version, the system and the machine's make are kept.
+2. **Has a model rewrite it as an issue:** a title, what goes wrong, how to repeat it,
+   version and system. The model runs at the relay's own host (Workers AI), so the copy
+   goes to no other company, and it is given only the scrubbed copy. What it answers is
+   scrubbed again. With no model bound, or one that fails, the draft is the scrubbed copy.
+3. **Puts the draft on the private issue** as a comment, with the label `public draft`.
+   GitHub's own notifications tell the project.
+
+Nothing is public yet. The rules cannot know a name someone typed in their own words (a
+film's title, a person's), and a model told to leave such things out may not: that is
+what the reading is for. The project reads the draft and changes the comment as it likes,
+then labels the issue:
+
+- **`publish`** files the draft, as it then stands, in the public repository. The two are
+  linked (the label `public-<number>` and a comment on the private issue), and the sender
+  is mailed the link if they gave an address and a mail service is set up; if none is, the
+  comment says an address was left.
+- **`skip`** keeps it private: a note nobody can repeat, a security problem until it is
+  fixed, anything its sender wants kept.
+
+A picture is never made public by the relay: the draft says one came, and whoever reads
+it adds it by hand if it shows nothing private. A caught error sent again, once its issue
+is public, is said there too: the version and the system, nothing else.
+
+The label reaches the relay as GitHub's webhook, signed with a secret both hold; a hook
+that is not signed, or is from another repository, does nothing, and the relay reads the
+issue again before filing, so a label taken back is honored.
+
 ## The relay
 
 `services/bug-relay/worker.js`: a small hosted function (a Cloudflare Worker) on
 editbrain.org. It exists so that no copy of editbrain holds a key to anything: the relay
-holds the one secret, a GitHub token for one repository.
+holds the secrets (the GitHub tokens, the hook's, the mail service's).
 
 - `POST /bug-notes` with `{version, build, title, text, fingerprint, email, picture?}`
   (the picture a PNG in base64). It files an issue labeled `bug note` in the repository
@@ -84,12 +127,13 @@ holds the one secret, a GitHub token for one repository.
   added to that issue as a comment. It answers `{ok, known}`, `known` being how many have
   sent it.
 - `GET /bug-notes?fingerprint=…` answers `{known}`.
+- `POST /bug-notes/hook` is GitHub's webhook of the notes' repository (above).
 - Refused, with why in `said`: an empty note, one over 200,000 characters, a picture over
   about 6.5 MB, and more than 12 notes in an hour from one address.
 - When GitHub can't be reached it says only that it could not file the note just now.
 
-`services/bug-relay/test.mjs` runs all of that against a stand-in for GitHub
-(`node test.mjs`); `python/bug_send_check.py` runs editbrain's side against a relay of its
+`services/bug-relay/test.mjs` runs all of that against stand-ins for GitHub, the model
+and the mail service (`node test.mjs`); `python/bug_send_check.py` runs editbrain's side against a relay of its
 own. Neither reaches the network.
 
 ## Setting the relay up
@@ -105,6 +149,21 @@ Done once, by whoever holds the project's accounts.
    (paste the token), then `npx wrangler deploy`.
 4. Try it: `curl "https://editbrain.org/bug-notes?fingerprint=000000000000"` answers
    `{"known":0}`.
+
+For public issues, as well:
+
+5. In the notes' repository make the labels `public draft`, `publish` and `skip`.
+6. Make a second fine-grained token for the public repository alone, with read and write
+   on Issues: `npx wrangler secret put PUBLIC_TOKEN`.
+7. Choose a long random secret: `npx wrangler secret put HOOK_SECRET`. In the notes'
+   repository add a webhook to `https://editbrain.org/bug-notes/hook`, content type
+   `application/json`, that secret, and the Issues events only.
+8. In `wrangler.toml` take the marks off `PUBLIC_REPO` and the `[ai]` binding, and name
+   the model in `AI_MODEL` (one of Workers AI's text models). `npx wrangler deploy`.
+9. To mail senders the link: an account with a mail service that takes
+   `{from, to, subject, text}` as JSON with a bearer token; its address in `MAIL_URL` and
+   the sender's in `MAIL_FROM` (`wrangler.toml`), its token by `npx wrangler secret put
+   MAIL_TOKEN`. Left out, nobody is mailed.
 
 ## Not built
 
