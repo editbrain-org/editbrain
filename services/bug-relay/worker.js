@@ -283,8 +283,45 @@ async function again(env, there, note) {
   await github(env, "POST", `/issues/${number}/comments`, { body: `Reported again, from editbrain ${note.version || "?"}${system ? ` on ${system[1]}` : ""}.` }, env.PUBLIC_REPO);
 }
 
+// Mail by JMAP (RFC 8621), which mail hosts such as Fastmail speak: the message is made
+// in Drafts, submitted, and moved to Sent, as a mail program would.
+async function jmapMail(env, to, subject, text) {
+  const headers = { authorization: `Bearer ${env.MAIL_TOKEN || ""}`, "content-type": "application/json" };
+  const call = async (url, calls) => {
+    const r = await fetch(url, { method: "POST", headers, body: JSON.stringify({ using: ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail", "urn:ietf:params:jmap:submission"], methodCalls: calls }) });
+    if (!r.ok) throw new Error(`the mail service answered ${r.status}`);
+    return (await r.json()).methodResponses || [];
+  };
+  const s = await fetch(env.MAIL_JMAP, { headers });
+  if (!s.ok) throw new Error(`the mail service answered ${s.status}`);
+  const session = await s.json();
+  const accountId = (session.primaryAccounts || {})["urn:ietf:params:jmap:submission"] || (session.primaryAccounts || {})["urn:ietf:params:jmap:mail"];
+  if (!accountId || !session.apiUrl) throw new Error("the mail service gave no account to send from");
+  const found = await call(session.apiUrl, [["Mailbox/get", { accountId, ids: null, properties: ["role"] }, "m"], ["Identity/get", { accountId, ids: null }, "i"]]);
+  const list = (tag) => ((found.find((x) => x[2] === tag && !/error/.test(x[0])) || [0, {}])[1].list || []);
+  const drafts = list("m").find((m) => m.role === "drafts");
+  const sent = list("m").find((m) => m.role === "sent");
+  const from = env.MAIL_FROM.toLowerCase();
+  // The identity for that very address, or one for its whole domain (*@domain).
+  const identity = list("i").find((i) => String(i.email).toLowerCase() === from) || list("i").find((i) => String(i.email).toLowerCase() === `*@${from.split("@")[1]}`);
+  if (!drafts || !identity) throw new Error(`the mail service has no ${drafts ? `sending identity for ${env.MAIL_FROM}` : "Drafts folder"}`);
+  const done = await call(session.apiUrl, [
+    ["Email/set", { accountId, create: { m: { mailboxIds: { [drafts.id]: true }, keywords: { $draft: true }, from: [{ name: "editbrain", email: env.MAIL_FROM }], to: [{ email: to }], subject, bodyValues: { b: { value: text } }, textBody: [{ partId: "b", type: "text/plain" }] } } }, "e"],
+    ["EmailSubmission/set", {
+      accountId,
+      create: { s: { emailId: "#m", identityId: identity.id } },
+      ...(sent ? { onSuccessUpdateEmail: { "#s": { [`mailboxIds/${drafts.id}`]: null, [`mailboxIds/${sent.id}`]: true, "keywords/$draft": null } } } : { onSuccessDestroyEmail: ["#s"] }),
+    }, "s"],
+  ]);
+  const made = done.find((x) => x[0] === "EmailSubmission/set");
+  if (!made || !made[1].created || !made[1].created.s) throw new Error("the mail service did not send it");
+  return true;
+}
+
 async function mail(env, to, subject, text) {
-  if (!env.MAIL_URL || !env.MAIL_FROM || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return false;
+  if (!env.MAIL_FROM || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return false;
+  if (env.MAIL_JMAP) return jmapMail(env, to, subject, text);
+  if (!env.MAIL_URL) return false;
   const r = await fetch(env.MAIL_URL, {
     method: "POST",
     headers: { authorization: `Bearer ${env.MAIL_TOKEN || ""}`, "content-type": "application/json" },

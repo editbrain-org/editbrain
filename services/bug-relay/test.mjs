@@ -18,12 +18,26 @@ const open_ = []; // the public one's
 const files = [];
 const calls = [];
 const mails = [];
+const jmap = { identities: [{ id: "id-1", email: "someone@example.org" }, { id: "id-2", email: "*@editbrain.example" }], made: [], sent: [] };
 const PRIVATE = "/repos/editbrain-org/bug-notes";
 const PUBLIC = "/repos/editbrain-org/editbrain";
 globalThis.fetch = async (url, init) => {
   const at = new URL(url);
   const body = init.body ? JSON.parse(init.body) : undefined;
   const ok = (v, status = 200) => new Response(JSON.stringify(v), { status });
+  if (at.host === "jmap.example") {
+    // A mail host speaking JMAP: its session, then what it holds, then the sending.
+    if (init.headers.authorization !== "Bearer ma1l") return ok({}, 401);
+    if (at.pathname === "/session") return ok({ apiUrl: "https://jmap.example/api", primaryAccounts: { "urn:ietf:params:jmap:mail": "acc", "urn:ietf:params:jmap:submission": "acc" } });
+    const answers = body.methodCalls.map(([name, args, tag]) => {
+      if (name === "Mailbox/get") return [name, { list: [{ id: "mb-in", role: "inbox" }, { id: "mb-dr", role: "drafts" }, { id: "mb-se", role: "sent" }] }, tag];
+      if (name === "Identity/get") return [name, { list: jmap.identities }, tag];
+      if (name === "Email/set") { jmap.made.push(args.create.m); return [name, { created: { m: { id: "e1" } } }, tag]; }
+      if (name === "EmailSubmission/set") { jmap.sent.push(args); return [name, { created: { s: { id: "s1" } } }, tag]; }
+      return ["error", { type: "unknownMethod" }, tag];
+    });
+    return ok({ methodResponses: answers });
+  }
   if (at.host === "mail.example") {
     mails.push({ ...body, token: init.headers.authorization });
     return ok({});
@@ -245,12 +259,31 @@ const caught = issues[n];
 caught.labels.push("publish");
 r = await (await hooked(labeled(caught.number, "publish"), { e: { ...full, MAIL_URL: "" } })).json();
 expect(r.did === "published" && open_.length === 2 && mails.length === 1 && caught.comments[caught.comments.length - 1].includes("was not mailed: send them the link"), "with no mail service set up nobody is mailed, and the private issue says the sender left an address");
+// A mail host that speaks JMAP in place of the plain service.
+const byJmap = { ...full, MAIL_URL: "", MAIL_JMAP: "https://jmap.example/session", MAIL_FROM: "notes@editbrain.example" };
+n = issues.length;
+await post({ version: "0.1.4", title: "the viewer froze", text: "# Bug note: the viewer froze\n\nit froze", email: "kim@example.com" }, "10.1.0.7", byJmap);
+const frozen = issues[n];
+frozen.labels.push("publish");
+r = await (await hooked(labeled(frozen.number, "publish"), { e: byJmap })).json();
+const letter = jmap.made[0] || {};
+const sending = jmap.sent[0] || {};
+expect(r.did === "published" && jmap.made.length === 1 && letter.to[0].email === "kim@example.com" && letter.from[0].email === "notes@editbrain.example" && letter.mailboxIds["mb-dr"] && letter.bodyValues.b.value.includes(`/issues/${open_.length}`) && frozen.comments[frozen.comments.length - 1].includes("was mailed the link"),
+  "with a JMAP mail host the sender is mailed the link, the message made in Drafts");
+expect(sending.create.s.emailId === "#m" && sending.create.s.identityId === "id-2" && sending.onSuccessUpdateEmail["#s"]["mailboxIds/mb-se"] === true && sending.onSuccessUpdateEmail["#s"]["mailboxIds/mb-dr"] === null,
+  "it is sent as the identity for the address's domain, and moved to Sent");
+jmap.identities = [{ id: "id-1", email: "someone@example.org" }];
+n = issues.length;
+await post({ version: "0.1.4", title: "the mixer hid", text: "# Bug note: the mixer hid\n\nit hid", email: "lee@example.com" }, "10.1.0.8", byJmap);
+issues[n].labels.push("publish");
+r = await (await hooked(labeled(issues[n].number, "publish"), { e: byJmap })).json();
+expect(r.did === "published" && jmap.made.length === 1 && issues[n].comments[issues[n].comments.length - 1].includes("was not mailed: send them the link"), "with no identity for the address nothing is sent, the issue is still filed, and the private issue says to send the link");
 await post({ version: "0.1.5", title: "the same error", text: "error ValueError: y for sam@example.com in /home/sam/x\n\n- System: Windows-11; Python 3.12.16\n- Project: Other (version 1, history step 1)", fingerprint: fp2 }, "10.1.0.4", full);
 expect(issues.length === n + 1 && open_[1].comments.length === 1 && open_[1].comments[0] === "Reported again, from editbrain 0.1.5 on Windows-11; Python 3.12.16.", "sent again, it is said on the public issue too: the version and system alone");
 n = issues.length;
 await post({ version: "0.1.5", title: "another error", text: "error KeyError: z", fingerprint: "111111111111" }, "10.1.0.5", full);
 await post({ version: "0.1.5", title: "another error", text: "error KeyError: z", fingerprint: "111111111111" }, "10.1.0.6", full);
-expect(open_.length === 2 && open_.every((o) => o.comments.length <= 1) && issues[n].comments.filter((c) => c.startsWith("<!-- public draft -->")).length === 1, "one not published says nothing in public when sent again, and is drafted once");
+expect(open_.length === 4 && open_.every((o) => o.comments.length <= 1) && issues[n].comments.filter((c) => c.startsWith("<!-- public draft -->")).length === 1, "one not published says nothing in public when sent again, and is drafted once");
 
 // A draft someone emptied, and an issue with none.
 n = issues.length;
@@ -258,10 +291,10 @@ await post({ version: "0.1.5", title: "to be emptied", text: "words enough to be
 issues[n].comments[0] = issues[n].comments[0].split("\n\n---\n\n")[0] + "\n\n---\n\n";
 issues[n].labels.push("publish");
 r = await (await hooked(labeled(issues[n].number, "publish"))).json();
-expect(r.did === "empty draft" && open_.length === 2 && issues[n].comments[issues[n].comments.length - 1].startsWith("Not published"), "a draft with no title or words is not filed, and the private issue says why");
+expect(r.did === "empty draft" && open_.length === 4 && issues[n].comments[issues[n].comments.length - 1].startsWith("Not published"), "a draft with no title or words is not filed, and the private issue says why");
 issues[0].labels.push("publish");
 r = await (await hooked(labeled(1, "publish"))).json();
-expect(r.did === "no draft" && open_.length === 2 && issues[0].comments[issues[0].comments.length - 1].startsWith("Not published"), "nor an issue with no draft");
+expect(r.did === "no draft" && open_.length === 4 && issues[0].comments[issues[0].comments.length - 1].startsWith("Not published"), "nor an issue with no draft");
 
 // ---- Said in a comment
 console.log("== publish and skip said in a comment");

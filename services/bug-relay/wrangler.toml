@@ -18,7 +18,9 @@ REPO = "editbrain-org/bug-notes"
 # The relay as a GitHub App (its private key by `wrangler secret put APP_KEY`), in place
 # of the tokens: what it files then notifies the project's people.
 # APP_ID = ""
-# To mail a sender their issue's link: a mail service taking {from, to, subject, text}.
+# To mail a sender their issue's link: a mail host's JMAP session address, or a mail
+# service taking {from, to, subject, text}.
+# MAIL_JMAP = ""
 # MAIL_URL = ""
 # MAIL_FROM = ""
 
