@@ -224,7 +224,13 @@ Use only what the note says. Do not guess, and do not add advice or a fix of you
 Leave out anything that says whose it is: names of people, machines, projects, films and files, addresses, paths. Keep placeholders such as <path> as they are.
 Answer with the issue alone, in Markdown, in this shape:
 the first line a title of at most 90 characters, with no "Title:" before it and no #;
-then a blank line; then what goes wrong; then "To repeat:" and numbered steps, if the note gives any; then "Expected:" and "Actual:", if the note says; then a last line "Reported on:" with the editbrain version and the system.`;
+then a blank line; then what goes wrong or what is asked for, in the note's own meaning;
+then "To repeat:" and numbered steps, only when the note itself gives steps;
+then "Expected:" and "Actual:", only when the note itself says what was expected and what happened instead;
+then a last line "Reported on:" with the editbrain version and the system.
+Put a blank line between the parts.
+Never work out a step, an Expected or an Actual from the rest of the note: a part the note does not state is left out whole, heading and all.
+A note that asks for something new or different is a request, not a fault: say what is asked, with no To repeat, Expected or Actual, and do not say that something fails unless the note says it does.`;
 
 // The scrubbed note as an issue: the model's words, or the note as it is when there is
 // no model or it fails. Scrubbed again, since a model may put back what it was not given.
