@@ -18,6 +18,14 @@
 // stands, in PUBLIC_REPO, links the two, and mails the sender the link if they gave an
 // address and mail is set up. Nothing is made public any other way, and a picture never.
 //
+// The same is said by a comment of the one word `publish` (or `skip`) on the private
+// issue, from someone of the project: a reply is easier than a label on a phone.
+//
+// The relay writes to GitHub as a GitHub App when APP_ID and APP_KEY are set (the app's
+// number and its private key, as GitHub gives it), and otherwise with the tokens below. As
+// an app what it files is not written by a person's account, so GitHub tells the project's
+// people of it: nobody is notified of what their own account did.
+//
 // Bound to it (wrangler.toml, and `wrangler secret put`): REPO ("owner/name"),
 // GITHUB_TOKEN (issues and contents, read and write, on that repository alone), and,
 // optionally: LIMITS (a KV namespace: without it nothing limits how often one address
@@ -34,11 +42,57 @@ const MOST_AN_HOUR = 12; // notes from one address
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
-async function github(env, method, path, body, repo = env.REPO, token = env.GITHUB_TOKEN) {
+// ---- Who the relay is to GitHub
+
+const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const der = (tag, ...parts) => {
+  const body = parts.flatMap((p) => [...p]);
+  const n = body.length;
+  const len = n < 128 ? [n] : n < 256 ? [0x81, n] : n < 65536 ? [0x82, n >> 8, n & 255] : [0x83, n >> 16, (n >> 8) & 255, n & 255];
+  return new Uint8Array([tag, ...len, ...body]);
+};
+
+// The app's private key, as GitHub gives it (PKCS#1, "BEGIN RSA PRIVATE KEY") or already
+// as PKCS#8 ("BEGIN PRIVATE KEY"), which is the one a Worker can sign with.
+async function appKey(pem) {
+  const text = String(pem).replace(/\\n/g, "\n");
+  const raw = Uint8Array.from(atob(text.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "")), (c) => c.charCodeAt(0));
+  const rsa = [0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00]; // rsaEncryption
+  const pkcs8 = /BEGIN RSA PRIVATE KEY/.test(text) ? der(0x30, [0x02, 0x01, 0x00], rsa, der(0x04, raw)) : raw;
+  return crypto.subtle.importKey("pkcs8", pkcs8, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+}
+
+const TOKENS = new Map(); // repo -> {token, until}: an app's token for a repository lasts an hour
+
+async function appToken(env, repo) {
+  const kept = TOKENS.get(repo);
+  if (kept && kept.until > Date.now() + 60_000) return kept.token;
+  const now = Math.floor(Date.now() / 1000);
+  const enc = (o) => b64url(new TextEncoder().encode(JSON.stringify(o)));
+  const head = `${enc({ alg: "RS256", typ: "JWT" })}.${enc({ iat: now - 60, exp: now + 540, iss: String(env.APP_ID) })}`;
+  const sig = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", await appKey(env.APP_KEY), new TextEncoder().encode(head)));
+  const as = { authorization: `Bearer ${head}.${b64url(sig)}`, accept: "application/vnd.github+json", "user-agent": "editbrain-bug-relay", "x-github-api-version": "2022-11-28" };
+  let r = await fetch(`https://api.github.com/repos/${repo}/installation`, { method: "GET", headers: as });
+  if (!r.ok) throw new Error(`GitHub answered ${r.status} when asked where the app is installed`);
+  const { id } = await r.json();
+  r = await fetch(`https://api.github.com/app/installations/${id}/access_tokens`, { method: "POST", headers: as });
+  if (!r.ok) throw new Error(`GitHub answered ${r.status} when asked for the app's token`);
+  const got = await r.json();
+  TOKENS.set(repo, { token: got.token, until: Date.parse(got.expires_at) || Date.now() + 3_000_000 });
+  return got.token;
+}
+
+// What the relay signs its calls about this repository with.
+async function tokenFor(env, repo) {
+  if (env.APP_ID && env.APP_KEY) return appToken(env, repo);
+  return repo === env.PUBLIC_REPO && repo !== env.REPO ? env.PUBLIC_TOKEN || env.GITHUB_TOKEN : env.GITHUB_TOKEN;
+}
+
+async function github(env, method, path, body, repo = env.REPO) {
   const r = await fetch(`https://api.github.com/repos/${repo}${path}`, {
     method,
     headers: {
-      authorization: `Bearer ${token}`,
+      authorization: `Bearer ${await tokenFor(env, repo)}`,
       accept: "application/vnd.github+json",
       "user-agent": "editbrain-bug-relay",
       "x-github-api-version": "2022-11-28",
@@ -197,7 +251,7 @@ async function draft(env, number, title, text, pictured) {
   const head = [
     DRAFT,
     `**Public draft** for ${env.PUBLIC_REPO}${by ? `, written by ${by} from the note with names, paths and its log taken out` : ": the note with names, paths and its log taken out (no model rewrote it)"}.`,
-    "Change this comment as you like, below the line: its first line is the title. Then label this issue `publish` to file it, or `skip` to keep the note private. Nothing is public until then.",
+    "Change this comment as you like, below the line: its first line is the title. Then label this issue `publish` to file it, or `skip` to keep the note private; a comment of that one word does the same. Nothing is public until then.",
     pictured ? "A picture came with the note. It is never made public: add it to the public issue by hand if it shows nothing private." : "",
   ];
   const body = head.filter(Boolean).join("\n\n") + RULE + `${first.trim().slice(0, 120)}\n\n${rest.join("\n").trim()}`;
@@ -220,7 +274,7 @@ async function again(env, there, note) {
   const number = publicOf(there);
   if (!number || !env.PUBLIC_REPO) return;
   const system = /^- System: (.+)$/m.exec(scrub(note.text));
-  await github(env, "POST", `/issues/${number}/comments`, { body: `Reported again, from editbrain ${note.version || "?"}${system ? ` on ${system[1]}` : ""}.` }, env.PUBLIC_REPO, env.PUBLIC_TOKEN || env.GITHUB_TOKEN);
+  await github(env, "POST", `/issues/${number}/comments`, { body: `Reported again, from editbrain ${note.version || "?"}${system ? ` on ${system[1]}` : ""}.` }, env.PUBLIC_REPO);
 }
 
 async function mail(env, to, subject, text) {
@@ -252,8 +306,7 @@ async function publish(env, issue) {
     await say("Not published: the draft needs a title on its first line below the `---`, and the issue's words under it.");
     return "empty draft";
   }
-  const token = env.PUBLIC_TOKEN || env.GITHUB_TOKEN;
-  const made = await github(env, "POST", "/issues", { title: title.slice(0, 200), body }, env.PUBLIC_REPO, token);
+  const made = await github(env, "POST", "/issues", { title: title.slice(0, 200), body }, env.PUBLIC_REPO);
   await github(env, "POST", `/issues/${issue.number}/labels`, { labels: [`public-${made.number}`] });
   const to = /^From: (\S+@\S+)$/m.exec(issue.body || "");
   let mailed = false;
@@ -290,12 +343,26 @@ async function hook(env, request) {
   } catch {
     return json({ ok: false, said: "could not be read" }, 400);
   }
-  const ours = sent.repository && sent.repository.full_name === env.REPO;
-  if (request.headers.get("x-github-event") !== "issues" || sent.action !== "labeled" || !ours || !sent.label || sent.label.name !== "publish") {
-    return json({ ok: true, did: "nothing to do" });
+  if (!sent.repository || sent.repository.full_name !== env.REPO || !sent.issue) return json({ ok: true, did: "nothing to do" });
+  const event = request.headers.get("x-github-event");
+  const number = sent.issue.number;
+  // Said in a comment: the one word, from a person of the project (not the relay's own).
+  if (event === "issue_comment" && sent.action === "created" && sent.comment) {
+    const word = String(sent.comment.body || "").trim().toLowerCase().replace(/[.!]$/, "");
+    const theirs = ["OWNER", "MEMBER", "COLLABORATOR"].includes(sent.comment.author_association) && (!sent.sender || sent.sender.type === "User");
+    if (!theirs || (word !== "publish" && word !== "skip")) return json({ ok: true, did: "nothing to do" });
+    if (word === "skip") {
+      await github(env, "POST", `/issues/${number}/labels`, { labels: ["skip"] });
+      return json({ ok: true, did: "skipped" });
+    }
+    // Filed first, labeled after: the label's own hook then finds it published.
+    const did = await publish(env, await github(env, "GET", `/issues/${number}`));
+    await github(env, "POST", `/issues/${number}/labels`, { labels: ["publish"] });
+    return json({ ok: true, did });
   }
+  if (event !== "issues" || sent.action !== "labeled" || !sent.label || sent.label.name !== "publish") return json({ ok: true, did: "nothing to do" });
   // The issue as it is now, not as the hook said: the label may have gone, or one been added.
-  const issue = await github(env, "GET", `/issues/${sent.issue.number}`);
+  const issue = await github(env, "GET", `/issues/${number}`);
   if (!(issue.labels || []).some((l) => l.name === "publish")) return json({ ok: true, did: "nothing to do" });
   return json({ ok: true, did: await publish(env, issue) });
 }

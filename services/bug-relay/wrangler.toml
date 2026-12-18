@@ -15,6 +15,9 @@ REPO = "editbrain-org/bug-notes"
 # is drafted or published.
 # PUBLIC_REPO = "editbrain-org/editbrain"
 # AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+# The relay as a GitHub App (its private key by `wrangler secret put APP_KEY`), in place
+# of the tokens: what it files then notifies the project's people.
+# APP_ID = ""
 # To mail a sender their issue's link: a mail service taking {from, to, subject, text}.
 # MAIL_URL = ""
 # MAIL_FROM = ""

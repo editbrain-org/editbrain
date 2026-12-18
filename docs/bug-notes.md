@@ -106,11 +106,15 @@ then labels the issue:
 - **`skip`** keeps it private: a note nobody can repeat, a security problem until it is
   fixed, anything its sender wants kept.
 
+A comment of the one word `publish` or `skip` on the private issue, from someone of the
+project, does what the label does: a reply is easier than a label on a phone, and can be
+made by answering the notification's mail.
+
 A picture is never made public by the relay: the draft says one came, and whoever reads
 it adds it by hand if it shows nothing private. A caught error sent again, once its issue
 is public, is said there too: the version and the system, nothing else.
 
-The label reaches the relay as GitHub's webhook, signed with a secret both hold; a hook
+The label or the comment reaches the relay as GitHub's webhook, signed with a secret both hold; a hook
 that is not signed, or is from another repository, does nothing, and the relay reads the
 issue again before filing, so a label taken back is honored.
 
@@ -128,6 +132,13 @@ holds the secrets (the GitHub tokens, the hook's, the mail service's).
   sent it.
 - `GET /bug-notes?fingerprint=…` answers `{known}`.
 - `POST /bug-notes/hook` is GitHub's webhook of the notes' repository (above).
+- **Who it is to GitHub.** With an app's number and private key (`APP_ID`, `APP_KEY`) the
+  relay writes as that GitHub App, asking GitHub for an hour's token for each repository
+  as it needs one. What an app files is not written by a person's account, which matters
+  twice: GitHub tells nobody of what their own account did, so notes filed with a
+  person's token never reach that person as notifications; and a published issue is the
+  project's, not one person's. Without them it uses the tokens (`GITHUB_TOKEN`,
+  `PUBLIC_TOKEN`).
 - Refused, with why in `said`: an empty note, one over 200,000 characters, a picture over
   about 6.5 MB, and more than 12 notes in an hour from one address.
 - When GitHub can't be reached it says only that it could not file the note just now.
@@ -157,10 +168,19 @@ For public issues, as well:
    on Issues: `npx wrangler secret put PUBLIC_TOKEN`.
 7. Choose a long random secret: `npx wrangler secret put HOOK_SECRET`. In the notes'
    repository add a webhook to `https://editbrain.org/bug-notes/hook`, content type
-   `application/json`, that secret, and the Issues events only.
+   `application/json`, that secret, and the Issues and Issue comments events only.
 8. In `wrangler.toml` take the marks off `PUBLIC_REPO` and the `[ai]` binding, and name
    the model in `AI_MODEL` (one of Workers AI's text models). `npx wrangler deploy`.
-9. To mail senders the link: an account with a mail service that takes
+9. To write as a GitHub App rather than with a person's tokens (so that the project's
+   people are notified): in the organization's settings, Developer settings ▸ GitHub Apps
+   ▸ New GitHub App. A name, any homepage address, Webhook not active; repository
+   permissions Issues and Contents, both read and write; installable only on this
+   account. Create it, note its App ID, and generate a private key (a `.pem` file is
+   downloaded). Install the app on the notes' repository and the public one. Then put the
+   App ID in `APP_ID` (`wrangler.toml`) and the key in by
+   `npx wrangler secret put APP_KEY < the-file.pem`, and deploy. The two tokens are then
+   unused and can be deleted, here and at GitHub.
+10. To mail senders the link: an account with a mail service that takes
    `{from, to, subject, text}` as JSON with a bearer token; its address in `MAIL_URL` and
    the sender's in `MAIL_FROM` (`wrangler.toml`), its token by `npx wrangler secret put
    MAIL_TOKEN`. Left out, nobody is mailed.

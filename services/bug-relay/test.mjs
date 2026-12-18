@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { webcrypto } from "node:crypto";
+import { webcrypto, generateKeyPairSync, verify } from "node:crypto";
 
 globalThis.crypto ??= webcrypto; // a Worker has it; an older Node does not
 
@@ -11,6 +11,8 @@ const dir = mkdtempSync(join(tmpdir(), "bug-relay-"));
 writeFileSync(join(dir, "worker.mjs"), readFileSync(new URL("./worker.js", import.meta.url)));
 const worker = (await import(join(dir, "worker.mjs"))).default;
 
+const appKeys = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const minted = [];
 const issues = []; // the notes' repository: {number, title, body, labels, comments: []}
 const open_ = []; // the public one's
 const files = [];
@@ -27,6 +29,16 @@ globalThis.fetch = async (url, init) => {
     return ok({});
   }
   calls.push([init.method, at.pathname, init.headers.authorization]);
+  if (/^\/repos\/[^/]+\/[^/]+\/installation$/.test(at.pathname) || /^\/app\/installations\/\d+\/access_tokens$/.test(at.pathname)) {
+    // The app's own calls: signed by its key, for nine minutes, in its number's name.
+    const [h, p, sig] = init.headers.authorization.replace("Bearer ", "").split(".");
+    const claims = JSON.parse(Buffer.from(p, "base64url").toString());
+    const good = verify("RSA-SHA256", Buffer.from(`${h}.${p}`), appKeys.publicKey, Buffer.from(sig, "base64url")) && claims.iss === "4242" && claims.exp - claims.iat <= 600;
+    if (!good) return ok({}, 401);
+    if (at.pathname.endsWith("/installation")) return ok({ id: at.pathname.includes("bug-notes") ? 7 : 8 });
+    minted.push(at.pathname);
+    return ok({ token: at.pathname.includes("/7/") ? "app-private" : "app-public", expires_at: new Date(Date.now() + 3_600_000).toISOString() }, 201);
+  }
   if (at.pathname.startsWith(PUBLIC + "/")) {
     const path = at.pathname.slice(PUBLIC.length);
     if (init.method === "POST" && path === "/issues") {
@@ -185,7 +197,7 @@ expect(!open_.length && !mails.length, "nothing is public yet, and nobody mailed
 n = issues.length;
 await post({ version: "0.1.4", title: "typed", text: "the thing in /home/sam/x fails every time I press it\n\n- editbrain: 0.1.4\n- Project: MyFilm (version 2, history step 1)" }, "10.1.0.2", { ...full, AI: { run: async () => { throw new Error("down"); } } });
 d = issues[n].comments[0] || "";
-expect(d.includes("no model rewrote it") && d.includes("\n\n---\n\ntyped\n\nthe thing in <path> fails") && !d.includes("MyFilm") && !d.includes("sam"), "with the model failing, the draft is the scrubbed note as it is");
+expect(d.includes("no model rewrote it") && d.includes("\n\n---\n\ntyped\n\nthe thing in <path> fails") && !d.includes("MyFilm") && !d.split("\n\n---\n\n")[1].includes("sam"), "with the model failing, the draft is the scrubbed note as it is");
 n = issues.length;
 await post({ version: "0.1.4", title: "typed again", text: "words enough to be a note" }, "10.1.0.2", { ...full, AI: undefined });
 expect((issues[n].comments[0] || "").includes("no model rewrote it"), "and with no model bound");
@@ -248,6 +260,47 @@ expect(r.did === "empty draft" && open_.length === 2 && issues[n].comments[issue
 issues[0].labels.push("publish");
 r = await (await hooked(labeled(1, "publish"))).json();
 expect(r.did === "no draft" && open_.length === 2 && issues[0].comments[issues[0].comments.length - 1].startsWith("Not published"), "nor an issue with no draft");
+
+// ---- Said in a comment
+console.log("== publish and skip said in a comment");
+const said = (number, body, by = {}) => ({ action: "created", issue: { number }, comment: { body, author_association: "MEMBER", ...by }, sender: { type: by.type || "User" }, repository: { full_name: "editbrain-org/bug-notes" } });
+n = issues.length;
+await post({ version: "0.1.5", title: "for a comment", text: "words enough to be a note" }, "10.1.0.8", full);
+let c1 = issues[n];
+let had = open_.length;
+r = await (await hooked(said(c1.number, "publish", { author_association: "NONE" }), { event: "issue_comment" })).json();
+expect(r.did === "nothing to do" && open_.length === had, "a comment of publish from someone not of the project does nothing");
+r = await (await hooked(said(c1.number, "publish", { type: "Bot" }), { event: "issue_comment" })).json();
+expect(r.did === "nothing to do" && open_.length === had, "nor one from a program");
+r = await (await hooked(said(c1.number, "I would publish this one"), { event: "issue_comment" })).json();
+expect(r.did === "nothing to do" && open_.length === had, "nor a comment that only has the word in it");
+r = await (await hooked(said(c1.number, " Publish.\n"), { event: "issue_comment" })).json();
+expect(r.did === "published" && open_.length === had + 1 && c1.labels.includes("publish") && c1.labels.some((l) => l.startsWith("public-")), "the one word from the project files the draft, and the issue is labeled as if by hand");
+r = await (await hooked(labeled(c1.number, "publish"))).json();
+expect(r.did === "nothing to do" && open_.length === had + 1, "the label's own hook, coming after, files nothing more");
+n = issues.length;
+await post({ version: "0.1.5", title: "to skip", text: "words enough to be a note" }, "10.1.0.9", full);
+r = await (await hooked(said(issues[n].number, "skip"), { event: "issue_comment" })).json();
+expect(r.did === "skipped" && issues[n].labels.includes("skip") && open_.length === had + 1, "the word skip labels it and files nothing");
+
+// ---- As a GitHub App
+console.log("== the relay as a GitHub App");
+const asApp = { ...full, GITHUB_TOKEN: "", PUBLIC_TOKEN: "", APP_ID: "4242", APP_KEY: appKeys.privateKey.export({ type: "pkcs1", format: "pem" }) };
+calls.length = 0;
+n = issues.length;
+r = await (await post({ version: "0.1.5", title: "as the app", text: "words enough to be a note" }, "10.1.0.10", asApp)).json();
+expect(r.ok && issues.length === n + 1 && issues[n].labels.includes("public draft"), "with the app's number and its key as GitHub gives it, a note is filed and drafted");
+expect(calls.filter((c) => c[1].startsWith(PRIVATE + "/issues")).every((c) => c[2] === "Bearer app-private") && minted.length === 1, "its calls carry the app's token for that repository, asked for once");
+issues[n].labels.push("publish");
+had = open_.length;
+r = await (await hooked(labeled(issues[n].number, "publish"), { e: asApp })).json();
+expect(r.did === "published" && open_.length === had + 1 && calls.some((c) => c[1] === PUBLIC + "/issues" && c[2] === "Bearer app-public") && minted.length === 2, "and the public issue is filed with the app's token for the public repository");
+r = await (await post({ version: "0.1.5", title: "as the app, PKCS#8", text: "words enough to be a note" }, "10.1.0.11", { ...asApp, APP_KEY: appKeys.privateKey.export({ type: "pkcs8", format: "pem" }).replace(/\n/g, "\\n") })).json();
+expect(r.ok && minted.length === 2, "the key in the other form, its line ends written out, serves too; the token is still good and not asked for again");
+const otherKey = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({ type: "pkcs1", format: "pem" });
+const res2 = await worker.fetch(new Request("https://editbrain.org/bug-notes?fingerprint=0123456789ab"), { ...asApp, REPO: "editbrain-org/other-notes", APP_KEY: otherKey }, ctx);
+expect(res2.status === 502, "a key that is not the app's is refused by GitHub, and said as GitHub failing");
+
 res = await worker.fetch(new Request("https://editbrain.org/bug-notes/hook"), full, ctx);
 expect(res.status === 405, "the hook is only posted to");
 
