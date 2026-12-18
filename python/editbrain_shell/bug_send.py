@@ -14,7 +14,9 @@ Two ways to send:
 
 - **Send to editbrain** posts it to the relay at editbrain.org (services/bug-relay), which
   files it where only the project reads it. No account is needed. An email address may be
-  given, for a question back.
+  given, for a question back and the link to its public issue. From the note the relay
+  drafts a description of the problem with names, paths, the log and the picture left
+  out, which the project may put on the public issue list (docs/bug-notes.md).
 - **Open a GitHub issue** opens the browser on a new issue in the public repository with
   the text filled in (as much as an address holds; all of it is put on the clipboard), for
   someone with an account there. What is filed that way anyone can read.
@@ -286,9 +288,9 @@ class SendBox(QtWidgets.QDialog):
         self.say_picture()
         row = QtWidgets.QHBoxLayout()
         row.setSpacing(int(t.size("space_2")))
-        row.addWidget(QtWidgets.QLabel("Email, for a question back (not needed)"))
+        row.addWidget(QtWidgets.QLabel("Email, for a question back or a link to follow it (not needed)"))
         self.email = QtWidgets.QLineEdit()
-        self.email.setPlaceholderText("Left empty, nobody can ask you about it")
+        self.email.setPlaceholderText("Left empty, nobody can ask you about it or tell you where it went")
         row.addWidget(self.email, 1)
         v.addLayout(row)
         self.state = QtWidgets.QLabel("")
@@ -308,7 +310,7 @@ class SendBox(QtWidgets.QDialog):
         self.issue.setToolTip("For someone with a GitHub account: a new issue in editbrain's repository with this text in it. Anyone can read what is filed there")
         buttons.addWidget(self.issue)
         self.send = C.Button(ctx, "Send to editbrain", kind="primary", on_click=self.send_it, key=False)
-        self.send.setToolTip("Posted to editbrain.org, which files it where only the project reads it. No account is needed")
+        self.send.setToolTip("Posted to editbrain.org, which files it where only the project reads it. The project may put a description of the problem on the public issue list, written without names, paths, the log or the picture. No account is needed")
         buttons.addWidget(self.send)
         v.addLayout(buttons)
         for b in (self.issue, self.send):
@@ -410,7 +412,8 @@ def send_bug_note(ctx, note=""):
     """Send a bug note that was saved (the newest not sent yet, or `note`, its folder):
     it is shown first as it will go, cleaned of the project's and clips' names and of
     every folder, and can be changed there. Send to editbrain posts it to editbrain.org,
-    where only the project reads it, with no account needed; Open a GitHub issue files it
+    where only the project reads it, with no account needed (a description of the problem,
+    with no names, paths, log or picture, may then be put on the public issue list); Open a GitHub issue files it
     yourself, in public; Save as a file… keeps it to send another way. The picture of the
     window goes only if Send the picture too is switched on. Nothing is sent without one of those buttons.
     A project can keep its notes on the machine: Settings ▸ Project."""
