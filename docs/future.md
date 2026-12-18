@@ -12,7 +12,7 @@ Two lists. **Open now** is the one list of what is still to do: a finished item 
   - Windows: the installer's own pages gone through by hand, its desktop shortcut, and what Windows says of the signed download (SmartScreen, while the publisher's reputation builds), with the download page saying what that warning looks like and how to go on; an install while a render is going.
   - An icon: the one in `packaging/` stands in for it.
 - [ ] One bug note sent by Open a GitHub issue ([bug-notes.md](bug-notes.md)); a note sent to editbrain has been.
-- [ ] The relay's public drafts ([bug-notes.md](bug-notes.md), A public issue from a note): a mail service chosen, or senders' links sent by hand. The two tokens the relay falls back to taken away, the app being enough.
+- [ ] The relay's public drafts ([bug-notes.md](bug-notes.md), A public issue from a note): the two tokens the relay falls back to taken away, the app being enough.
 - [ ] The project put to a fiscal host, which holds the project's money and pays its bills, so none of it is anyone's own income and the books are public. When the host has taken it on: the Sponsor button's file (`.github/FUNDING.yml`) and a short Supporting editbrain section in the README and on the website, saying what it costs to keep going and that sponsorship covers those costs.
 - [ ] Windows and Linux in one shared project on LucidLink, the Windows machine with a media drive of its own ([windows.md](windows.md), Sharing a project with Linux: what to set up first). The project's library is copied to that drive beforehand: its clips are offline there until it is, and a machine with none of it makes a library of its own when it ingests.
 
