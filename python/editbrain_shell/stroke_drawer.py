@@ -107,7 +107,7 @@ class StrokeDrawers:
         have painted items: opened if any is closed, else closed."""
         tracks = [t for t in self.drawer_tracks(track) if self.painted_items(t)]
         if not tracks:
-            self.ctx.say("Nothing is painted on these tracks: paint on the monitor first (Picture ▸ Paint)")
+            self.ctx.say(TX.tr("Nothing is painted on these tracks: paint on the monitor first (Picture ▸ Paint)"))
             return
         opening = any(not self.stroke_drawer_of(t) for t in tracks)
         for t in tracks:
@@ -130,7 +130,7 @@ class StrokeDrawers:
     def remove_strokes(self):
         """The strokes chosen in the paint drawers taken off their items, as one undo step."""
         if not self.paint_chosen:
-            self.ctx.say("Choose a stroke in a paint drawer first")
+            self.ctx.say(TX.tr("Choose a stroke in a paint drawer first"))
             return False
         (iid, sid), *more = sorted(self.paint_chosen)
         self.ctx.engine.remove_stroke(iid, sid, label="Remove strokes", also=more)

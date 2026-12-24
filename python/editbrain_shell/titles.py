@@ -494,7 +494,7 @@ def new(ctx, text=None):
     sh, e = ctx.shell, ctx.engine
     host = _bin_host(sh)
     if host is None or host.instance is None:
-        raise RuntimeError("open a bin to make the title in")
+        raise RuntimeError(TX.tr("open a bin to make the title in"))
     rec = ctx.monitor("record")
     got = e.new_title(text, bin=host.instance.bin)
     if not got["item"]:
@@ -518,9 +518,9 @@ def edit_title(ctx, target=0, monitor=None):
     target = int(target)
     info = e.title(target)
     if "matte" in info["title"]:
-        raise RuntimeError("a delivery matte: change it with Sequence ▸ Delivery matte")
+        raise RuntimeError(TX.tr("a delivery matte: change it with Sequence ▸ Delivery matte"))
     if "bars" in info["title"] or "leader" in info["title"]:
-        raise RuntimeError("bars and leaders are as they are: nothing to edit")
+        raise RuntimeError(TX.tr("bars and leaders are as they are: nothing to edit"))
     if "fill" in info["title"]:  # a color clip: the Color box
         from . import generated
         return generated.change(ctx, target, info)
@@ -633,7 +633,7 @@ def matte(ctx, aspect="2.39"):
     bin = host.instance.bin if host is not None and host.instance is not None else 0
     got = ctx.engine.delivery_matte(aspect, bin=bin)
     if not aspect:
-        ctx.shell.say("Delivery matte taken off")
+        ctx.shell.say(TX.tr("Delivery matte taken off"))
         return None
     ctx.shell.say(f"Delivery matte: {aspect}, over the whole sequence on a track of its own" if got["made"] else f"Delivery matte: {aspect}")
     return got["item"]

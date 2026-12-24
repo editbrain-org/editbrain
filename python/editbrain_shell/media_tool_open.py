@@ -9,6 +9,7 @@ import sys
 from PySide6 import QtCore
 
 from editbrain import runtime
+from editbrain import text as TX
 
 from .actions import action
 
@@ -49,9 +50,9 @@ def open_tool(ctx):
     moved between drives and libraries. Its Work tab's jobs (transcribing, faces and
     proxies for a whole library) wait while editbrain is open."""
     if is_open():
-        ctx.shell.say("The media tool is open already")
+        ctx.shell.say(TX.tr("The media tool is open already"))
         return False
     if not start():
-        raise RuntimeError("the media tool couldn't be started")
-    ctx.shell.say("Starting the media tool")
+        raise RuntimeError(TX.tr("the media tool couldn't be started"))
+    ctx.shell.say(TX.tr("Starting the media tool"))
     return True

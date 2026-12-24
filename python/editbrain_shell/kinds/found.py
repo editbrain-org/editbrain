@@ -77,11 +77,11 @@ class Found(registry.Panel):
         lay = QtWidgets.QVBoxLayout(root)
         lay.setContentsMargins(sp, sp, sp, sp)
         lay.setSpacing(sp)
-        self.banner = CT.Banner(self.ctx, "", "These takes are here only while this panel is open. Keep as a bin makes a bin of them.", "info", closable=True)
+        self.banner = CT.Banner(self.ctx, "", TX.tr("These takes are here only while this panel is open. Keep as a bin makes a bin of them."), "info", closable=True)
         lay.addWidget(self.banner)
         self.views = QtWidgets.QStackedWidget()
         self.list = Takes()
-        self.list.setHeaderLabels(["Take", "Shot", "Who", "In", "Length", "Matches"])
+        self.list.setHeaderLabels([TX.tr("Take"), TX.tr("Shot"), TX.tr("Who"), "In", TX.tr("Length"), TX.tr("Matches")])
         self.list.setRootIsDecorated(False)
         self.list.setUniformRowHeights(True)
         self.list.setAlternatingRowColors(True)
@@ -115,9 +115,9 @@ class Found(registry.Panel):
         self.count = CT.dim(QtWidgets.QLabel(""))
         self.count.setMinimumWidth(1)
         foot.addWidget(self.count, 1)
-        self.lay_button = CT.Button(self.ctx, "Lay out in a sequence", command="found.lay_out", key=False)
+        self.lay_button = CT.Button(self.ctx, TX.tr("Lay out in a sequence"), command="found.lay_out", key=False)
         foot.addWidget(self.lay_button)
-        self.keep_button = CT.Button(self.ctx, "Keep as a bin", kind="primary", command="found.keep", key=False)
+        self.keep_button = CT.Button(self.ctx, TX.tr("Keep as a bin"), kind="primary", command="found.keep", key=False)
         foot.addWidget(self.keep_button)
         lay.addLayout(foot)
         self.pictures = QtCore.QTimer(singleShot=True, interval=400)
@@ -127,7 +127,7 @@ class Found(registry.Panel):
         return root
 
     def header(self):
-        self.view_seg = CT.Segmented(self.ctx, [("list", "List"), ("frames", "Frames")], self.view, self.set_view)
+        self.view_seg = CT.Segmented(self.ctx, [("list", TX.tr("List")), ("frames", TX.tr("Frames"))], self.view, self.set_view)
         return self.view_seg
 
     def set_view(self, v):
@@ -317,7 +317,7 @@ class Found(registry.Panel):
         host = sh.widgets.get(sh.last_focused.get("bin")) or next((h for p, h in sh.widgets.items() if p.startswith("bin-")), None)
         try:
             if host is None or host.instance is None:
-                raise RuntimeError("open a bin to make the sequence in")
+                raise RuntimeError(TX.tr("open a bin to make the sequence in"))
             made = A.asked(A.Context(sh, self.ctx.panel), lambda **choices: e.lay_out_shots(takes, self.got["label"], bin=host.instance.bin, **choices))
             if made is None:
                 return None

@@ -11,6 +11,7 @@ import os
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from . import actions as AC
 from . import activity
 from . import controls as C
@@ -27,7 +28,7 @@ def pause(ctx, paused=None):
     e = ctx.engine
     now = e.status().ingest_paused if paused is None else not paused
     e.pause_ingest(not now)
-    ctx.shell.say("Ingest resumed" if now else "Ingest paused: the files ingesting finish, no other starts")
+    ctx.shell.say(TX.tr("Ingest resumed") if now else TX.tr("Ingest paused: the files ingesting finish, no other starts"))
 
 
 @action("ingest.cancel", "Cancel ingest")
@@ -36,7 +37,7 @@ def cancel(ctx):
     stop, nothing kept of them (one ingesting again keeps the one there). One file is
     canceled from its row's right-click in its bin."""
     n = ctx.engine.cancel_ingest()
-    ctx.shell.say(f"Canceled {n} ingest job{'s' if n != 1 else ''}" if n else "No ingest job to cancel")
+    ctx.shell.say(f"Canceled {n} ingest job{'s' if n != 1 else ''}" if n else TX.tr("No ingest job to cancel"))
 
 
 @action("ingest.carry_on", "Carry on ingesting")
@@ -44,7 +45,7 @@ def carry_on(ctx):
     """Carry on with the files an ingest left waiting when it stopped part way (editbrain
     or its engine closed): listed as left waiting, they start only when asked."""
     n = ctx.engine.carry_on_ingest()
-    ctx.shell.say(f"Carrying on with {n} file{'s' if n != 1 else ''} left waiting from before" if n else "Nothing is waiting from before")
+    ctx.shell.say(f"Carrying on with {n} file{'s' if n != 1 else ''} left waiting from before" if n else TX.tr("Nothing is waiting from before"))
 
 
 @action("ingest.fast_track", "Fast-track: I'm not editing")
@@ -116,26 +117,26 @@ class Popup(QtWidgets.QFrame):
         lay.setContentsMargins(m, m, m, m)
         lay.setSpacing(t.size("space_3"))
         top = QtWidgets.QHBoxLayout()
-        title = QtWidgets.QLabel("Jobs")
+        title = QtWidgets.QLabel(TX.tr("Jobs"))
         C.strong(title)
         top.addWidget(title)
         top.addStretch(1)
-        self.media = C.Button(self.ctx, "Show project media", kind="ghost", on_click=self.show_media, key=False)
+        self.media = C.Button(self.ctx, TX.tr("Show project media"), kind="ghost", on_click=self.show_media, key=False)
         C.link(self.media, t)
         top.addWidget(self.media)
         lay.addLayout(top)
         self.body = QtWidgets.QVBoxLayout()
         self.body.setSpacing(t.size("space_3"))
         lay.addLayout(self.body)
-        self.none = QtWidgets.QLabel("Nothing is going on")
+        self.none = QtWidgets.QLabel(TX.tr("Nothing is going on"))
         C.dim(self.none)
         lay.addWidget(self.none)
         foot = QtWidgets.QHBoxLayout()
         foot.setSpacing(t.size("space_2"))
-        self.pause = C.Button(self.ctx, "Pause", command="ingest.pause", key=False)
-        self.cancel = C.Button(self.ctx, "Cancel", kind="danger", command="ingest.cancel", key=False)
-        self.carry = C.Button(self.ctx, "Carry on", command="ingest.carry_on", key=False)
-        self.fast = C.Toggle(self.ctx, "Fast-track: I'm not editing", False, self.fast_changed)
+        self.pause = C.Button(self.ctx, TX.tr("Pause"), command="ingest.pause", key=False)
+        self.cancel = C.Button(self.ctx, TX.tr("Cancel"), kind="danger", command="ingest.cancel", key=False)
+        self.carry = C.Button(self.ctx, TX.tr("Carry on"), command="ingest.carry_on", key=False)
+        self.fast = C.Toggle(self.ctx, TX.tr("Fast-track: I'm not editing"), False, self.fast_changed)
         foot.addWidget(self.pause)
         foot.addWidget(self.cancel)
         foot.addWidget(self.carry)
@@ -196,7 +197,7 @@ class Popup(QtWidgets.QFrame):
             self.body.addWidget(box)
             self.groups.append(box)
         self.none.setVisible(not groups)
-        self.pause.setText("Resume" if st.ingest_paused else "Pause")
+        self.pause.setText(TX.tr("Resume") if st.ingest_paused else TX.tr("Pause"))
         self.carry.setVisible(any(j.state == "waiting" for j in st.ingest))
         self.fast.blockSignals(True)
         self.fast.setChecked(st.ingest_fast_track)

@@ -44,7 +44,7 @@ class Screening(QtWidgets.QWidget):
     def __init__(self, shell, which):
         super().__init__(None, QtCore.Qt.WindowType.Window | QtCore.Qt.WindowType.FramelessWindowHint)
         self.shell, self.which = shell, which
-        self.setWindowTitle("editbrain: full-screen playback")
+        self.setWindowTitle(TX.tr("editbrain: full-screen playback"))
         pal = self.palette()
         pal.setColor(QtGui.QPalette.ColorRole.Window, QtGui.QColor("black"))
         self.setPalette(pal)

@@ -31,6 +31,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
 from editbrain.client import Engine
+from editbrain import text as TX
 from editbrain_shell import multicam as MC
 from editbrain_shell.overflow import FlowLayout
 
@@ -95,23 +96,23 @@ class Sync(registry.Panel):
             b.clicked.connect(lambda _=False, k=key: self.run_step(k))
             self.steps[key] = b
             top.addWidget(b)
-        self.wave = QtWidgets.QPushButton("Sync by waveform and group")
-        self.wave.setToolTip("The four steps in one, on the clips chosen in the table (else all listed): looked at, given devices and roles, "
-                             "lined up by their sound and made into multicam groups, one undo step")
+        self.wave = QtWidgets.QPushButton(TX.tr("Sync by waveform and group"))
+        self.wave.setToolTip(TX.tr("The four steps in one, on the clips chosen in the table (else all listed): looked at, given devices and roles, "
+                             "lined up by their sound and made into multicam groups, one undo step"))
         self.wave.clicked.connect(lambda: self.run_step("wave"))
         self.steps["wave"] = self.wave
         top.addWidget(self.wave)
-        self.take = QtWidgets.QPushButton("Use the chosen clips")
-        self.take.setToolTip("Work on the clips chosen in a bin, or every clip of the bins chosen in the Bins panel")
+        self.take = QtWidgets.QPushButton(TX.tr("Use the chosen clips"))
+        self.take.setToolTip(TX.tr("Work on the clips chosen in a bin, or every clip of the bins chosen in the Bins panel"))
         self.take.clicked.connect(self.take_chosen)
         top.addWidget(self.take)
-        self.stop = QtWidgets.QPushButton("Cancel")
-        self.stop.setToolTip("Stop looking at the clips: nothing has changed")
+        self.stop = QtWidgets.QPushButton(TX.tr("Cancel"))
+        self.stop.setToolTip(TX.tr("Stop looking at the clips: nothing has changed"))
         self.stop.clicked.connect(self.cancel)
         self.stop.setEnabled(False)
         top.addWidget(self.stop)
-        by_eye = QtWidgets.QPushButton("Sync mode…")
-        by_eye.setToolTip("Sync picture and sound by eye and ear, one clip after another")
+        by_eye = QtWidgets.QPushButton(TX.tr("Sync mode…"))
+        by_eye.setToolTip(TX.tr("Sync picture and sound by eye and ear, one clip after another"))
         by_eye.clicked.connect(lambda: self.ctx.run("sync.mode"))
         top.addWidget(by_eye)
         outer.addLayout(top)
@@ -121,7 +122,7 @@ class Sync(registry.Panel):
         ll.setContentsMargins(0, 0, 0, 0)
         ll.addWidget(QtWidgets.QLabel("<b>What needs your eye</b>"))
         self.items = QtWidgets.QTreeWidget()
-        self.items.setHeaderLabels(["", "What", "What to do"])
+        self.items.setHeaderLabels(["", TX.tr("What"), TX.tr("What to do")])
         self.items.setRootIsDecorated(False)
         self.items.setWordWrap(True)
         ll.addWidget(self.items, 1)
@@ -132,7 +133,7 @@ class Sync(registry.Panel):
         self.heading = QtWidgets.QLabel("<b>On the clock</b>")
         rl.addWidget(self.heading)
         self.table = QtWidgets.QTreeWidget()
-        self.table.setHeaderLabels(["Clip", "Device", "Starts", "Drift", "Sure", "How"])
+        self.table.setHeaderLabels([TX.tr("Clip"), TX.tr("Device"), TX.tr("Starts"), TX.tr("Drift"), TX.tr("Sure"), TX.tr("How")])
         self.table.setRootIsDecorated(False)
         self.table.setSortingEnabled(True)
         self.table.sortByColumn(0, QtCore.Qt.SortOrder.AscendingOrder)  # take order
@@ -140,12 +141,12 @@ class Sync(registry.Panel):
         self.table.itemSelectionChanged.connect(self.enable)
         rl.addWidget(self.table, 1)
         row = FlowLayout()
-        note = QtWidgets.QLabel("Choose a clip to slip it by hand and lock it; every use of it follows. Locked clips stay put when you sync again.")
+        note = QtWidgets.QLabel(TX.tr("Choose a clip to slip it by hand and lock it; every use of it follows. Locked clips stay put when you sync again."))
         note.setWordWrap(True)
         row.addWidget(note, 1)
-        self.slip = QtWidgets.QPushButton("Slip…")
-        self.lock = QtWidgets.QPushButton("Lock")
-        self.undo = QtWidgets.QPushButton("Undo the last step")
+        self.slip = QtWidgets.QPushButton(TX.tr("Slip…"))
+        self.lock = QtWidgets.QPushButton(TX.tr("Lock"))
+        self.undo = QtWidgets.QPushButton(TX.tr("Undo the last step"))
         self.slip.clicked.connect(self.do_slip)
         self.lock.clicked.connect(self.do_lock)
         self.undo.clicked.connect(self.do_undo)
@@ -177,7 +178,7 @@ class Sync(registry.Panel):
         clip of the bins (and folders) chosen in the Bins panel."""
         clips = MC.chosen_in_bins(self.ctx._shell)
         if not clips:
-            self.status.setText("Choose clips in a bin, or bins in the Bins panel, first.")
+            self.status.setText(TX.tr("Choose clips in a bin, or bins in the Bins panel, first."))
             return
         self.set_clips(clips)
         self.status.setText(f"Working on {len(clips):,} chosen clip{'s' if len(clips) != 1 else ''}.")
@@ -216,14 +217,14 @@ class Sync(registry.Panel):
             return
         if not self.clips and self.every is None:
             self.count_every()
-            self.status.setText("Counting the project's clips: try again in a moment.")
+            self.status.setText(TX.tr("Counting the project's clips: try again in a moment."))
             return
         e = self.ctx.engine
         clips = self.ids()
         if key == "wave" and self.chosen():
             clips = self.chosen()  # the group chosen in the table
         if not clips:
-            self.status.setText("No clips to work on: choose clips in a bin, then Use the chosen clips.")
+            self.status.setText(TX.tr("No clips to work on: choose clips in a bin, then Use the chosen clips."))
             return
         if len(clips) > MANY and (not self.clips or key == "wave"):
             # Never the whole of a big project without a word (or a huge group in one go).
@@ -389,7 +390,7 @@ class Sync(registry.Panel):
         for c in range(3):
             self.items.resizeColumnToContents(c)
         if not (self.report or {}).get("items"):
-            self.items.addTopLevelItem(QtWidgets.QTreeWidgetItem(["", "Nothing needs a look.", ""]))
+            self.items.addTopLevelItem(QtWidgets.QTreeWidgetItem(["", TX.tr("Nothing needs a look."), ""]))
 
     def fill(self):
         """The table from the sync map: each clip's place on the clock, its device, and how
@@ -460,7 +461,7 @@ class Sync(registry.Panel):
         self.slip.setEnabled(len(rows) == 1)
         self.lock.setEnabled(bool(rows))
         locked = rows and all(r.data(1, QtCore.Qt.ItemDataRole.UserRole) for r in rows)
-        self.lock.setText("Let go" if locked else "Lock")
+        self.lock.setText(TX.tr("Let go") if locked else TX.tr("Lock"))
 
     def do_slip(self):
         clip = self.chosen()[0]
@@ -478,7 +479,7 @@ class Sync(registry.Panel):
             return
         try:
             self.ctx.engine.slip_source(clip, round(frames * SEC * den / num), lock=True)
-            self.status.setText("Slipped and locked: every use of it follows (one undo step).")
+            self.status.setText(TX.tr("Slipped and locked: every use of it follows (one undo step)."))
         except Exception as ex:  # noqa: BLE001
             self.status.setText(str(ex))
         self.fill()
@@ -495,7 +496,7 @@ class Sync(registry.Panel):
     def do_undo(self):
         try:
             self.ctx.engine.undo()
-            self.status.setText("The last step undone.")
+            self.status.setText(TX.tr("The last step undone."))
         except Exception as ex:  # noqa: BLE001
             self.status.setText(str(ex))
         self.fill()

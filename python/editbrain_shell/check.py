@@ -19,6 +19,7 @@ import time
 import traceback
 
 from editbrain import registry
+from editbrain import text as TX
 
 # Each event a panel is sent takes less than this, on average, or the shell keeps up
 # with 30 playhead updates a second across many panels only just.
@@ -63,7 +64,7 @@ class Shell:
         self.said.append(text)
 
     def open_panel(self, panel, next_to=None):
-        raise RuntimeError("the checker opens no other panels: try opening it in the shell")
+        raise RuntimeError(TX.tr("the checker opens no other panels: try opening it in the shell"))
 
     def say(self, text):
         self.said.append(text)

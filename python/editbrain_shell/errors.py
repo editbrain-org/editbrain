@@ -14,6 +14,7 @@ import traceback
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import runtime
+from editbrain import text as TX
 from . import trail
 from .actions import action
 
@@ -89,7 +90,7 @@ class Notice(QtWidgets.QFrame):
         self.setObjectName("errorNotice")
         lay = QtWidgets.QVBoxLayout(self)
         lay.setContentsMargins(10, 8, 10, 8)
-        self.title = QtWidgets.QLabel("Something went wrong")
+        self.title = QtWidgets.QLabel(TX.tr("Something went wrong"))
         f = self.title.font()
         f.setBold(True)
         self.title.setFont(f)
@@ -101,13 +102,13 @@ class Notice(QtWidgets.QFrame):
         lay.addWidget(self.text)
         row = QtWidgets.QHBoxLayout()
         row.addStretch(1)
-        self.note_button = QtWidgets.QPushButton("Note it as a bug…")
-        self.note_button.setToolTip("A bug note of this error, with what led up to it: saved here, and sent only if you say so")
+        self.note_button = QtWidgets.QPushButton(TX.tr("Note it as a bug…"))
+        self.note_button.setToolTip(TX.tr("A bug note of this error, with what led up to it: saved here, and sent only if you say so"))
         self.note_button.clicked.connect(self.note_it)
         row.addWidget(self.note_button)
-        self.open_button = QtWidgets.QPushButton("Open the log")
+        self.open_button = QtWidgets.QPushButton(TX.tr("Open the log"))
         self.open_button.clicked.connect(open_log)
-        self.dismiss_button = QtWidgets.QPushButton("Dismiss")
+        self.dismiss_button = QtWidgets.QPushButton(TX.tr("Dismiss"))
         self.dismiss_button.clicked.connect(self.hide)
         row.addWidget(self.open_button)
         row.addWidget(self.dismiss_button)

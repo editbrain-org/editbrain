@@ -212,14 +212,14 @@ class View:
             r = QtCore.QRectF(self.owner.canvas.header_w(), 0, w, self.owner.canvas.ruler_h())
             p.fillRect(r, t.color("window"))
             p.setPen(t.color("text_dim"))
-            p.drawText(r.adjusted(8, 0, 0, 0), int(QtCore.Qt.AlignmentFlag.AlignVCenter), "Scene grouping, same size: the scenes' order, no times")
+            p.drawText(r.adjusted(8, 0, 0, 0), int(QtCore.Qt.AlignmentFlag.AlignVCenter), TX.tr("Scene grouping, same size: the scenes' order, no times"))
             for tr, top, lh in o.canvas.lanes():
                 if locked(tr) and lh > 0:
                     lr = QtCore.QRectF(self.owner.canvas.header_w(), top, w, lh)
                     p.fillRect(lr, t.color("lane"))
                     p.fillRect(lr, QtGui.QBrush(t.color("text_dim", 40), QtCore.Qt.BrushStyle.BDiagPattern))
                     p.setPen(t.color("text_dim"))
-                    p.drawText(lr.adjusted(8, 0, 0, 0), int(QtCore.Qt.AlignmentFlag.AlignVCenter), "Locked: stays where it is")
+                    p.drawText(lr.adjusted(8, 0, 0, 0), int(QtCore.Qt.AlignmentFlag.AlignVCenter), TX.tr("Locked: stays where it is"))
         lane_of = {tr["id"]: (top, lh) for tr, top, lh in lanes}
         for tr, top, lh in lanes:
             p.fillRect(QtCore.QRectF(self.owner.canvas.header_w(), top, w, lh), t.color("lane"))
@@ -413,7 +413,7 @@ class View:
         try:
             order, p = self.planned(unit, to)
         except Exception as ex:  # noqa: BLE001
-            self.owner.say_notice("Couldn't move the scene", str(ex), tone="warn")
+            self.owner.say_notice(TX.tr("Couldn't move the scene"), str(ex), tone="warn")
             return
         self.asking = {"unit": unit, "to": to, "order": order, "answers": {}, "plan": p, "clash": None}
         self.next_question()
@@ -453,7 +453,7 @@ class View:
             a["order"], a["plan"] = self.planned(a["unit"], a["to"], a["answers"])
         except Exception as ex:  # noqa: BLE001
             self.put_back()
-            self.owner.say_notice("Couldn't move the scene", str(ex), tone="warn")
+            self.owner.say_notice(TX.tr("Couldn't move the scene"), str(ex), tone="warn")
             return
         self.next_question()
 
@@ -469,7 +469,7 @@ class View:
             given = [(item, edge, *ans) for (item, edge), ans in a["answers"].items()]
             o.ctx.engine.move_scene(a["to"], unit=a["unit"], answers=given, sequence=o.sequence)
         except Exception as ex:  # noqa: BLE001
-            o.say_notice("Couldn't move the scene", str(ex), tone="warn")
+            o.say_notice(TX.tr("Couldn't move the scene"), str(ex), tone="warn")
         self.chosen = {a["order"].index(a["unit"])}
         self.forget()
         o.canvas.update()
@@ -483,7 +483,7 @@ class View:
         try:
             o.ctx.engine.name_scene(name, scene=g["key"], sequence=o.sequence)
         except Exception as ex:  # noqa: BLE001
-            o.say_notice("Couldn't group the scene", str(ex), tone="warn")
+            o.say_notice(TX.tr("Couldn't group the scene"), str(ex), tone="warn")
         self.chosen.clear()
 
     def join(self, units):
@@ -495,7 +495,7 @@ class View:
         try:
             o.ctx.engine.join_scenes(keys, sequence=o.sequence)
         except Exception as ex:  # noqa: BLE001
-            o.say_notice("Couldn't group the scene", str(ex), tone="warn")
+            o.say_notice(TX.tr("Couldn't group the scene"), str(ex), tone="warn")
         self.chosen.clear()
 
     def split(self, unit, piece):
@@ -504,7 +504,7 @@ class View:
         try:
             o.ctx.engine.split_scene(piece, sequence=o.sequence)
         except Exception as ex:  # noqa: BLE001
-            o.say_notice("Couldn't split the scene", str(ex), tone="warn")
+            o.say_notice(TX.tr("Couldn't split the scene"), str(ex), tone="warn")
 
     def keep_own(self, unit):
         o = self.owner

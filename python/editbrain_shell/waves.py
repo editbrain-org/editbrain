@@ -6,6 +6,7 @@ the timeline's and the monitor's both: Alt+= taller, Alt+- shorter, Alt+0 as the
 
 import json
 
+from editbrain import text as TX
 from .actions import action
 
 # The times across the picture Alt+] and Alt+[ step through, in seconds.
@@ -55,7 +56,7 @@ def set_waveform(ctx, on=None, seconds=None, height=None, monitor="source"):
 def toggle_waveform(ctx, monitor="source"):
     """Show the source monitor's clip's sound over the bottom of its picture, or hide it."""
     w = set_waveform(ctx, on=not waveform_of(ctx, monitor)["on"], monitor=monitor)
-    ctx.shell.say("Waveform shown" if w["on"] else "Waveform hidden")
+    ctx.shell.say(TX.tr("Waveform shown") if w["on"] else TX.tr("Waveform hidden"))
     return w
 
 
@@ -184,7 +185,7 @@ def _chosen_step(ctx, got, up=None, whole=False):
                 said.append(f"{t.get('name', 'the track')}: the clip at the playhead {moved:g}×")
     if not said:
         if not any(its for t, its in tracks if not _by_track(inst, t)) and not any(_by_track(inst, t) for t, _ in tracks):
-            raise RuntimeError("no clip under the playhead on the selected sound tracks")
+            raise RuntimeError(TX.tr("no clip under the playhead on the selected sound tracks"))
         raise RuntimeError(f"{'those waveforms are' if len(tracks) > 1 else 'that waveform is'} as {'tall' if up else 'short'} as they go")
     tz = {k: v for k, v in by_track.items() if v != every}
     track_of = {str(it["id"]): str(t["id"]) for t in inst.tracks for it in t.get("items", [])}
@@ -215,7 +216,7 @@ def set_wave_zoom(ctx, zoom=1):
         ctx.engine.set_preference(ZOOM, remove=True)
     else:
         ctx.engine.set_preference(ZOOM, z)
-    ctx.shell.say("Waveforms as loud as they are" if z == 1 else f"Waveforms {z:g}× taller")
+    ctx.shell.say(TX.tr("Waveforms as loud as they are") if z == 1 else f"Waveforms {z:g}× taller")
     return z
 
 
@@ -228,7 +229,7 @@ def _one_track(ctx, track):
         t = next((t for t in getattr(inst, "tracks", []) if t["id"] == track and t["kind"] == "Audio"), None)
         if t is not None:
             return inst, inst.sequence, [(t, list(t.get("items", [])))]
-    raise RuntimeError("no sound track of that id in an open timeline")
+    raise RuntimeError(TX.tr("no sound track of that id in an open timeline"))
 
 
 def _zoom_step(ctx, up, track=0):

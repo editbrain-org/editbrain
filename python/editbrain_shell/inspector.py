@@ -218,7 +218,7 @@ def linear_blend(ctx):
     default): a setting of the sequence."""
     seq = ctx.shell.monitor_states["record"].sequence
     if not seq:
-        raise RuntimeError("No sequence in the record monitor")
+        raise RuntimeError(TX.tr("No sequence in the record monitor"))
     on = not ctx.engine.compositing(seq)["linear"]
     ctx.engine.set_compositing(seq, {"linear": on}, label="Blend in linear light" if on else "Blend on gamma-encoded values")
     p = panel(ctx.shell)
@@ -285,7 +285,7 @@ def reset_mask(ctx):
 def _one(ctx):
     p, items = _items(ctx)
     if len(items) != 1:
-        raise RuntimeError("Choose one picture item to change its mask")
+        raise RuntimeError(TX.tr("Choose one picture item to change its mask"))
     return p, items[0]
 
 
@@ -334,7 +334,7 @@ def _draw(kind):
             m.pen_kind = kind
             m.set_tool("pen")
         ctx.shell.say(f"Click the {kind}'s points on the record monitor; drag to pull a point's handles; click the first again, or Enter, to close it"
-                      if kind == "spline" else "Click the polygon's corners on the record monitor; click the first again, or Enter, to close it")
+                      if kind == "spline" else TX.tr("Click the polygon's corners on the record monitor; click the first again, or Enter, to close it"))
     title, run.__doc__ = DRAWN[kind]
     action("inspector.draw_mask" if kind == "spline" else "inspector.draw_polygon", title)(run)
 
@@ -364,7 +364,7 @@ def add_mask_track(ctx):
     tracks = sorted((t for t in ctx.engine.timeline(seq)["tracks"] if t["kind"] == "Video"), key=lambda t: int(t["label"][1:] or 0)) if seq else []
     k = next((i for i, t in enumerate(tracks) if t["id"] == info.get("track")), None)
     if k is None or k + 1 >= len(tracks):
-        raise RuntimeError("No picture track above this item's to use as its matte")
+        raise RuntimeError(TX.tr("No picture track above this item's to use as its matte"))
     sid = ctx.engine.add_matte_source(item, kind="track", track=tracks[k + 1]["id"], mode="alpha", label="Add track matte")
     return _added(ctx, p, item, sid)
 
@@ -383,7 +383,7 @@ def add_mask_auto(ctx):
     m = getattr(ctx.shell, "mask_show", None)
     if m is not None:
         m.set_tool("auto")
-    ctx.shell.say("Click the object on the record monitor (Alt-click what isn't it), then Propagate")
+    ctx.shell.say(TX.tr("Click the object on the record monitor (Alt-click what isn't it), then Propagate"))
     return sid
 
 
@@ -393,7 +393,7 @@ def _chosen_auto(ctx):
     ms = getattr(p, "mask_stack", None)
     s = ms.source() if ms is not None else None
     if s is None or s["kind"] != "auto":
-        raise RuntimeError("Choose an automatic mask in the Inspector first")
+        raise RuntimeError(TX.tr("Choose an automatic mask in the Inspector first"))
     return p, item, s
 
 
@@ -427,7 +427,7 @@ def remove_mask_source(ctx):
     ms = getattr(p, "mask_stack", None)
     sid = ms.chosen if ms is not None else 0
     if not sid:
-        raise RuntimeError("Choose a mask in the Inspector first")
+        raise RuntimeError(TX.tr("Choose a mask in the Inspector first"))
     MS.done(ctx)
     ctx.engine.remove_matte_source(item, sid, label="Remove mask shape")
     if ms is not None:
@@ -443,7 +443,7 @@ def show_matte_track(ctx, on=None):
     p, items = _items(ctx)
     m = p.values.get("matte_track")
     if not m:
-        raise RuntimeError("The Inspector's items take no track matte" if m == 0 else "The Inspector's items take their mattes from different tracks")
+        raise RuntimeError(TX.tr("The Inspector's items take no track matte") if m == 0 else TX.tr("The Inspector's items take their mattes from different tracks"))
     if on is None:
         on = not ctx.engine.compositing(m)["matte_shown"]
     ctx.engine.set_compositing(m, {"matte_shown": bool(on)}, label="Show the matte track" if on else "Matte track not shown")

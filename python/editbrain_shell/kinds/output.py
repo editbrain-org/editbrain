@@ -61,14 +61,14 @@ class Output(registry.Panel):
         self.seq_label = QtWidgets.QLabel()
         top.addWidget(self.seq_label, 1)
         self.range = QtWidgets.QComboBox()
-        self.range.addItem("Marks, else whole", "auto")
-        self.range.addItem("Whole sequence", "whole")
+        self.range.addItem(TX.tr("Marks, else whole"), "auto")
+        self.range.addItem(TX.tr("Whole sequence"), "whole")
         self.range.setFocusPolicy(QtCore.Qt.FocusPolicy.ClickFocus)
         self.range.currentIndexChanged.connect(self.changed)
         top.addWidget(self.range)
-        self.tracks = QtWidgets.QComboBox(toolTip="Every track as cut, or leaving out the muted tracks and those a solo leaves out, as you hear it")
-        self.tracks.addItem("Every track", "all")
-        self.tracks.addItem("As muted and soloed", "as_heard")
+        self.tracks = QtWidgets.QComboBox(toolTip=TX.tr("Every track as cut, or leaving out the muted tracks and those a solo leaves out, as you hear it"))
+        self.tracks.addItem(TX.tr("Every track"), "all")
+        self.tracks.addItem(TX.tr("As muted and soloed"), "as_heard")
         self.tracks.setFocusPolicy(QtCore.Qt.FocusPolicy.ClickFocus)
         self.tracks.currentIndexChanged.connect(self.changed)
         top.addWidget(self.tracks)
@@ -110,7 +110,7 @@ class Output(registry.Panel):
         self.size_row = QtWidgets.QWidget()
         self.size_row.setLayout(sz)
         sz.setContentsMargins(0, 0, 0, 0)
-        f.addRow("Size", self.size_row)
+        f.addRow(TX.tr("Size"), self.size_row)
         self.reframe = QtWidgets.QComboBox()
         self.reframe.setFocusPolicy(QtCore.Qt.FocusPolicy.ClickFocus)
         for k, t in REFRAMES:
@@ -119,7 +119,7 @@ class Output(registry.Panel):
         self.offset = QtWidgets.QSlider(QtCore.Qt.Orientation.Horizontal)
         self.offset.setRange(-100, 100)
         self.offset.setFocusPolicy(QtCore.Qt.FocusPolicy.ClickFocus)
-        self.offset.setToolTip("Where the crop sits: left or top, center, right or bottom")
+        self.offset.setToolTip(TX.tr("Where the crop sits: left or top, center, right or bottom"))
         self.offset.valueChanged.connect(self.changed)
         rf = QtWidgets.QHBoxLayout()
         rf.setContentsMargins(0, 0, 0, 0)
@@ -127,15 +127,15 @@ class Output(registry.Panel):
         rf.addWidget(self.offset, 1)
         self.reframe_row = QtWidgets.QWidget()
         self.reframe_row.setLayout(rf)
-        f.addRow("Reframe", self.reframe_row)
+        f.addRow(TX.tr("Reframe"), self.reframe_row)
         self.reframe_label = f.labelForField(self.reframe_row)
         # Captions: left out, burned in, or an
         # SCC beside the file; which caption track.
         cap = QtWidgets.QHBoxLayout()
         cap.setContentsMargins(0, 0, 0, 0)
-        self.captions = H.tag(CT.Segmented(self.ctx, [("none", "None"), ("burn", "Burn in"), ("beside", "Beside it")], "none",
+        self.captions = H.tag(CT.Segmented(self.ctx, [("none", TX.tr("None")), ("burn", TX.tr("Burn in")), ("beside", TX.tr("Beside it"))], "none",
                                            on_change=lambda _k: self.changed()), "output.render")
-        self.captions.setToolTip("Caption tracks are left out unless burned onto the picture, or written beside the file as SCC")
+        self.captions.setToolTip(TX.tr("Caption tracks are left out unless burned onto the picture, or written beside the file as SCC"))
         cap.addWidget(self.captions)
         self.caption_track = CT.Button(self.ctx, "", key=False, on_click=self.caption_menu)
         self.caption_track.value = ""
@@ -143,18 +143,18 @@ class Output(registry.Panel):
         cap.addStretch(1)
         self.captions_row = QtWidgets.QWidget()
         self.captions_row.setLayout(cap)
-        f.addRow("Captions", self.captions_row)
+        f.addRow(TX.tr("Captions"), self.captions_row)
         self.captions_label = f.labelForField(self.captions_row)
         # The file name: the default as text, to be typed over. It follows the sequence
         # and the preset until it is changed, and again once it is emptied or rendered.
         self.name = H.tag(QtWidgets.QLineEdit(), "output.render")
-        self.name.setToolTip("The file the render makes, in the output folder. Type over it to name the render; emptied, it is named after the sequence and the preset again")
+        self.name.setToolTip(TX.tr("The file the render makes, in the output folder. Type over it to name the render; emptied, it is named after the sequence and the preset again"))
         # Clicked to type in: the keys go to the presets when the panel is shown.
         self.name.setFocusPolicy(QtCore.Qt.FocusPolicy.ClickFocus)
         self.name.returnPressed.connect(self.render_chosen)
         self.name.textChanged.connect(self.name_changed)
         self.name.editingFinished.connect(self.name_done)
-        f.addRow("File name", self.name)
+        f.addRow(TX.tr("File name"), self.name)
         fold = QtWidgets.QHBoxLayout()
         fold.setContentsMargins(0, 0, 0, 0)
         self.folder = QtWidgets.QLabel()
@@ -162,19 +162,19 @@ class Output(registry.Panel):
         fold.addWidget(self.folder, 1)
         fb = QtWidgets.QPushButton("…")
         fb.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
-        fb.setToolTip("Choose the output folder")
+        fb.setToolTip(TX.tr("Choose the output folder"))
         fb.clicked.connect(self.choose_folder)
         fold.addWidget(fb)
-        f.addRow("Folder", fold)
+        f.addRow(TX.tr("Folder"), fold)
         self.warn = QtWidgets.QLabel()
         self.warn.setWordWrap(True)
         f.addRow(self.warn)
         buttons = QtWidgets.QHBoxLayout()
-        self.save_b = H.tag(QtWidgets.QPushButton("Save as my preset…"), "output.save_preset")
+        self.save_b = H.tag(QtWidgets.QPushButton(TX.tr("Save as my preset…")), "output.save_preset")
         self.save_b.clicked.connect(lambda: self.ctx.run("output.save_preset", **self.save_args()) or self.fill_presets())
-        self.delete_b = H.tag(QtWidgets.QPushButton("Delete"), "output.delete_chosen")
+        self.delete_b = H.tag(QtWidgets.QPushButton(TX.tr("Delete")), "output.delete_chosen")
         self.delete_b.clicked.connect(self.delete_preset)
-        self.render_b = H.tag(QtWidgets.QPushButton("Render"), "output.render_chosen")
+        self.render_b = H.tag(QtWidgets.QPushButton(TX.tr("Render")), "output.render_chosen")
         self.render_b.setProperty("kind", "primary")  # the one primary (docs/design-guide.md)
         self.delete_b.setProperty("kind", "ghost")
         self.render_b.setDefault(True)
@@ -188,13 +188,13 @@ class Output(registry.Panel):
         lay.addLayout(split, 3)
 
         q = QtWidgets.QHBoxLayout()
-        q.addWidget(QtWidgets.QLabel("Queue"))
+        q.addWidget(QtWidgets.QLabel(TX.tr("Queue")))
         # Background / Take over: segmented (docs/design-guide.md).
-        self.queue_mode = CT.Segmented(self.ctx, [("background", "Background"), ("takeover", "Take over")], "background",
+        self.queue_mode = CT.Segmented(self.ctx, [("background", TX.tr("Background")), ("takeover", TX.tr("Take over"))], "background",
                                        on_change=lambda m: self.set_takeover(m == "takeover"))
         self.background, self.takeover = self.queue_mode.buttons["background"], self.queue_mode.buttons["takeover"]
-        self.background.setToolTip("Lowest priority, held still while the picture moves")
-        self.takeover.setToolTip("Full speed, never held; editing goes on")
+        self.background.setToolTip(TX.tr("Lowest priority, held still while the picture moves"))
+        self.takeover.setToolTip(TX.tr("Full speed, never held; editing goes on"))
         q.addWidget(self.queue_mode)
         q.addStretch(1)
         for text, fn, name in (("Cancel", self.cancel_chosen, "output.cancel_render"), ("Show", self.show_chosen, "output.show_render"),
@@ -205,7 +205,7 @@ class Output(registry.Panel):
             q.addWidget(b)
         lay.addLayout(q)
         self.queue = QtWidgets.QTreeWidget()
-        self.queue.setHeaderLabels(["Render", "Progress", "Note"])
+        self.queue.setHeaderLabels([TX.tr("Render"), TX.tr("Progress"), TX.tr("Note")])
         self.queue.setRootIsDecorated(False)
         self.queue.setUniformRowHeights(True)
         self.queue.header().setStretchLastSection(True)
@@ -251,7 +251,7 @@ class Output(registry.Panel):
             g.setFont(0, bold)
             self.presets.addTopLevelItem(g)
             if not ps:
-                none = QtWidgets.QTreeWidgetItem(["   (none yet: Save as my preset…)" if group == "Mine" else "   (none)"])
+                none = QtWidgets.QTreeWidgetItem([TX.tr("   (none yet: Save as my preset…)") if group == "Mine" else "   (none)"])
                 none.setFlags(QtCore.Qt.ItemFlag.ItemIsEnabled)
                 self.presets.addTopLevelItem(none)
             for p in ps:
@@ -358,7 +358,7 @@ class Output(registry.Panel):
         p, seq = self.chosen_preset(), self.seq
         self.follow_name(p, seq)
         if seq is None:
-            self.seq_label.setText("No sequence in the record monitor")
+            self.seq_label.setText(TX.tr("No sequence in the record monitor"))
         else:
             w = f"{seq['size'][0]}×{seq['size'][1]}" if seq["size"] else "no size of its own"
             fps = seq["rate"][0] / seq["rate"][1]
@@ -375,7 +375,7 @@ class Output(registry.Panel):
         self.save_b.setEnabled(p is not None)
         self.render_b.setEnabled(bool(p and seq))
         if p is None:
-            self.what.setText("Choose a preset")
+            self.what.setText(TX.tr("Choose a preset"))
             return
         v = p.get("video")
         codec = (v["codec"] if v else "no picture") + ", " + p["audio"]["codec"] + (f" {p['audio']['bitrate']}" if p["audio"].get("bitrate") else "")
@@ -601,7 +601,7 @@ class Output(registry.Panel):
 
     def choose_folder(self):
         from editbrain_shell import choosers as CH
-        d = CH.folder(self.ctx._shell, "Where renders go", self.output_folder, over=self.folder)
+        d = CH.folder(self.ctx._shell, TX.tr("Where renders go"), self.output_folder, over=self.folder)
         if d:
             self.ctx.engine.set_output(folder=d)
 

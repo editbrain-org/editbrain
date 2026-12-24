@@ -12,6 +12,7 @@ import os
 
 from PySide6 import QtWidgets
 
+from editbrain import text as TX
 from .actions import action
 
 PANEL = "output"
@@ -154,7 +155,7 @@ def render(ctx, preset=None, size=None, reframe=None, offset=None, range=None, n
     e = ctx.engine
     seq = sequence or ctx.monitor("record").sequence
     if not seq:
-        raise RuntimeError("load a sequence in the record monitor")
+        raise RuntimeError(TX.tr("load a sequence in the record monitor"))
     given = {k: v for k, v in dict(preset=preset, size=size, reframe=reframe, offset=offset, range=range, tracks=tracks, captions=captions,
                                     caption_track=caption_track).items() if v is not None}
     s = {**last(e), **given}
@@ -197,7 +198,7 @@ def render_again(ctx):
     with, without opening the Output panel."""
     if not ctx.engine.preferences(LAST).get(LAST):
         show(ctx)
-        raise RuntimeError("nothing rendered yet: choose a preset and Render")
+        raise RuntimeError(TX.tr("nothing rendered yet: choose a preset and Render"))
     return render(ctx)
 
 
@@ -211,12 +212,12 @@ def save_preset(ctx, name=None, preset=None, size=None):
     if base is None:
         raise RuntimeError(f"no render preset {preset or s['preset']!r}")
     if name is None:
-        name, ok = QtWidgets.QInputDialog.getText(ctx.shell.windows[0], "Save as my preset", "Name:", text=f"{base['name']} mine")
+        name, ok = QtWidgets.QInputDialog.getText(ctx.shell.windows[0], TX.tr("Save as my preset"), TX.tr("Name:"), text=f"{base['name']} mine")
         if not ok:
             return None
     name = name.strip()
     if not name:
-        raise RuntimeError("a preset needs a name")
+        raise RuntimeError(TX.tr("a preset needs a name"))
     json_ = {k: v for k, v in base.items() if k != "builtin"}
     if size:
         json_["size"] = [even(size[0]), even(size[1])]

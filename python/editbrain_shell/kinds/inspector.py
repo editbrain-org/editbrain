@@ -608,7 +608,7 @@ class Inspector(registry.Panel):
             tl = C.timeline_panel(self.ctx._shell)
             pictures = [t for t in (tl.tracks if tl is not None else []) if t["kind"] == "Video"]
             if any(c["matte_track"] for c in comps):
-                note("a track matte")
+                note(TX.tr("a track matte"))
             elif len(pictures) < 2:
                 return False, "Needs another picture track to take a matte from"
         else:
@@ -684,10 +684,10 @@ class Inspector(registry.Panel):
         self.what = QtWidgets.QLabel()
         self.what.setWordWrap(True)
         bar.addWidget(self.what, 1)
-        self.colour = H.tag(CT.Button(self.ctx, "Color", kind="ghost", command="colour.window", key=False), "colour.window")
-        self.colour.setToolTip("Correct it in the Color tab")
-        self.copy_button = H.tag(CT.Button(self.ctx, "Copy", kind="ghost", command="inspector.copy_settings"), "inspector.copy_settings")
-        self.paste_button = H.tag(CT.Button(self.ctx, "Paste…", kind="ghost", command="inspector.paste_settings_choose"), "inspector.paste_settings_choose")
+        self.colour = H.tag(CT.Button(self.ctx, TX.tr("Color"), kind="ghost", command="colour.window", key=False), "colour.window")
+        self.colour.setToolTip(TX.tr("Correct it in the Color tab"))
+        self.copy_button = H.tag(CT.Button(self.ctx, TX.tr("Copy"), kind="ghost", command="inspector.copy_settings"), "inspector.copy_settings")
+        self.paste_button = H.tag(CT.Button(self.ctx, TX.tr("Paste…"), kind="ghost", command="inspector.paste_settings_choose"), "inspector.paste_settings_choose")
         for b in (self.colour, self.copy_button, self.paste_button):
             b.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
             bar.addWidget(b, 0, QtCore.Qt.AlignmentFlag.AlignTop)
@@ -714,12 +714,12 @@ class Inspector(registry.Panel):
         self.label_w = max(fm.horizontalAdvance(t) for t in ("Shadow opacity", "Border opacity", "Crop Bottom", "Position X")) + 8
         self.unit_w = fm.horizontalAdvance("px") + 6
 
-        self.linear = CT.Toggle(self.ctx, "Linear light")
-        self.linear.setToolTip("Blend the sequence's layers in linear light (a setting of the sequence)")
+        self.linear = CT.Toggle(self.ctx, TX.tr("Linear light"))
+        self.linear.setToolTip(TX.tr("Blend the sequence's layers in linear light (a setting of the sequence)"))
         self.linear.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
         self.linear.clicked.connect(lambda _on: self.ctx.run("inspector.linear_blend"))
         H.tag(self.linear, "inspector.linear_blend")
-        add = H.tag(CT.Button(self.ctx, "+ Add effect", kind="ghost"), "panel/inspector")
+        add = H.tag(CT.Button(self.ctx, TX.tr("+ Add effect"), kind="ghost"), "panel/inspector")
         add.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
         add.clicked.connect(lambda: self.effects_menu(add.mapToGlobal(QtCore.QPoint(0, add.height()))))
         self.add_effect = add
@@ -801,7 +801,7 @@ class Inspector(registry.Panel):
         r = self.add_row(grid, r, "x", "Position X", num("position x", -100000, 100000, 1, 0, 0, lambda v, l: self.set_pair("position", 0, v, l), "pixels"), -1920, 1920, "px")
         r = self.add_row(grid, r, "y", "Position Y", num("position y", -100000, 100000, 1, 0, 0, lambda v, l: self.set_pair("position", 1, v, l), "pixels"), -1080, 1080, "px")
         r = self.add_row(grid, r, "scale_x", "Scale X", num("scale", 0.1, 10000, 0.5, 100, 1, lambda v, l: self.set_scale(0, v, l), "percent"), 0, 400, "%")
-        r = self.add_row(grid, r, "scale_y", "Scale Y", num("scale height", 0.1, 10000, 0.5, 100, 1, lambda v, l: self.set_scale(1, v, l), "percent"), 0, 400, "%")
+        r = self.add_row(grid, r, "scale_y", "Scale Y", num(TX.tr("scale height"), 0.1, 10000, 0.5, 100, 1, lambda v, l: self.set_scale(1, v, l), "percent"), 0, 400, "%")
         self.uniform = H.tag(QtWidgets.QToolButton(), "inspector.lock_scale")
         self.uniform.setCheckable(True)
         self.uniform.setChecked(self.scale_locked)
@@ -811,9 +811,9 @@ class Inspector(registry.Panel):
         self.uniform.clicked.connect(lambda on: self.ctx.run("inspector.lock_scale", on=on))
         self.lock_icons()
         grid.addWidget(self.uniform, r - 2, 4, 2, 1)
-        r = self.add_row(grid, r, "rotation", "Rotation", num("rotation", -36000, 36000, 0.5, 0, 1, lambda v, l: self.change({"rotation": v}, l), "degrees clockwise"), -180, 180, "°")
-        r = self.add_row(grid, r, "anchor_x", "Anchor X", num("anchor x", -100000, 100000, 1, 0, 0, lambda v, l: self.set_pair("anchor", 0, v, l), "pixels from the center"), -960, 960, "px")
-        r = self.add_row(grid, r, "anchor_y", "Anchor Y", num("anchor y", -100000, 100000, 1, 0, 0, lambda v, l: self.set_pair("anchor", 1, v, l), "pixels from the center"), -540, 540, "px")
+        r = self.add_row(grid, r, "rotation", TX.tr("Rotation"), num("rotation", -36000, 36000, 0.5, 0, 1, lambda v, l: self.change({"rotation": v}, l), TX.tr("degrees clockwise")), -180, 180, "°")
+        r = self.add_row(grid, r, "anchor_x", "Anchor X", num("anchor x", -100000, 100000, 1, 0, 0, lambda v, l: self.set_pair("anchor", 0, v, l), TX.tr("pixels from the center")), -960, 960, "px")
+        r = self.add_row(grid, r, "anchor_y", "Anchor Y", num("anchor y", -100000, 100000, 1, 0, 0, lambda v, l: self.set_pair("anchor", 1, v, l), TX.tr("pixels from the center")), -540, 540, "px")
         flips = QtWidgets.QHBoxLayout()
         self.flips = []
         for text, name in (("↔ Flip", "inspector.flip_horizontal"), ("↕ Flop", "inspector.flip_vertical")):
@@ -825,11 +825,11 @@ class Inspector(registry.Panel):
             self.flips.append(b)
             flips.addWidget(b)
         flips.addStretch(1)
-        grid.addWidget(QtWidgets.QLabel("Flip"), r, 0)
+        grid.addWidget(QtWidgets.QLabel(TX.tr("Flip")), r, 0)
         grid.addLayout(flips, r, 1, 1, 4)
         r += 1
         for i, side in enumerate(("left", "right", "top", "bottom")):
-            r = self.add_row(grid, r, f"crop_{side}", f"Crop {side.title()}", num(f"crop {side}", 0, 99, 0.2, 0, 1, lambda v, l, i=i: self.set_crop(i, v, l), "percent of the picture", 0.5), 0, 50, "%")
+            r = self.add_row(grid, r, f"crop_{side}", f"Crop {side.title()}", num(f"crop {side}", 0, 99, 0.2, 0, 1, lambda v, l, i=i: self.set_crop(i, v, l), TX.tr("percent of the picture"), 0.5), 0, 50, "%")
         return w
 
     def make_mask(self):
@@ -859,17 +859,17 @@ class Inspector(registry.Panel):
     def make_matte(self):
         w = QtWidgets.QWidget()
         grid = self.new_grid(w)
-        grid.addWidget(QtWidgets.QLabel("From"), 0, 0)
+        grid.addWidget(QtWidgets.QLabel(TX.tr("From")), 0, 0)
         matte_row = QtWidgets.QHBoxLayout()
         # Filled with the sequence's picture tracks as it shows its items (show_matte).
         self.matte_track = choice([(0, "None")], lambda v: self.change({"matte_track": v}, "Track matte" if v else "No track matte"), "panel/inspector")
-        self.matte_track.setToolTip("A picture track whose picture, drawn alone, keeps this one where it says; that track is then not shown itself")
+        self.matte_track.setToolTip(TX.tr("A picture track whose picture, drawn alone, keeps this one where it says; that track is then not shown itself"))
         matte_row.addWidget(self.matte_track)
         self.matte_mode = choice(I.MATTES, lambda v: self.change({"matte": v}, "Track matte read by"), "panel/inspector")
-        self.matte_mode.setToolTip("Read by its alpha (where it has a picture) or its brightness, or the opposite")
+        self.matte_mode.setToolTip(TX.tr("Read by its alpha (where it has a picture) or its brightness, or the opposite"))
         matte_row.addWidget(self.matte_mode)
-        self.matte_show = H.tag(QtWidgets.QCheckBox("Show it too"), "panel/inspector")
-        self.matte_show.setToolTip("Show the matte track's own picture as well as using it as the matte")
+        self.matte_show = H.tag(QtWidgets.QCheckBox(TX.tr("Show it too")), "panel/inspector")
+        self.matte_show.setToolTip(TX.tr("Show the matte track's own picture as well as using it as the matte"))
         self.matte_show.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
         self.matte_show.clicked.connect(lambda on: self.ctx.run("inspector.show_matte_track", on=on))
         matte_row.addWidget(self.matte_show)
@@ -880,7 +880,7 @@ class Inspector(registry.Panel):
     def make_frame(self):
         w = QtWidgets.QWidget()
         grid, r, num = self.new_grid(w), 0, self.num
-        r = self.add_row(grid, r, "corner_radius", "Corners", num("corner radius", 0, 10000, 0.5, 0, 1, lambda v, l: self.change({"corner_radius": v}, l), "radius in pixels"), 0, 100, "px")
+        r = self.add_row(grid, r, "corner_radius", TX.tr("Corners"), num(TX.tr("corner radius"), 0, 10000, 0.5, 0, 1, lambda v, l: self.change({"corner_radius": v}, l), TX.tr("radius in pixels")), 0, 100, "px")
         self.switches, self.swatches, self.places = {}, {}, None
         for part, title in (("border", "Border"), ("shadow", "Drop shadow")):
             b = H.tag(QtWidgets.QCheckBox(title), "panel/inspector")
@@ -897,28 +897,28 @@ class Inspector(registry.Panel):
             grid.addWidget(sw, r, 2, 1, 2)
             r += 1
             if part == "border":
-                r = self.add_row(grid, r, "border_width", "Width", num("border width", 0, 1000, 0.25, 4, 1, lambda v, l: self.change({"border_width": v}, l), "pixels"), 0, 50, "px")
-                r = self.add_row(grid, r, "border_opacity", "Border opacity", num("border opacity", 0, 100, 0.5, 100, 1, lambda v, l: self.change({"border_opacity": round(v / 100, 4)}, l), "percent"), 0, 100, "%")
-                grid.addWidget(QtWidgets.QLabel("Place"), r, 0)
+                r = self.add_row(grid, r, "border_width", TX.tr("Width"), num(TX.tr("border width"), 0, 1000, 0.25, 4, 1, lambda v, l: self.change({"border_width": v}, l), "pixels"), 0, 50, "px")
+                r = self.add_row(grid, r, "border_opacity", TX.tr("Border opacity"), num(TX.tr("border opacity"), 0, 100, 0.5, 100, 1, lambda v, l: self.change({"border_opacity": round(v / 100, 4)}, l), "percent"), 0, 100, "%")
+                grid.addWidget(QtWidgets.QLabel(TX.tr("Place")), r, 0)
                 self.places = choice(I.PLACES, lambda v: self.change({"border_place": v}, "Border place"), "panel/inspector")
                 grid.addWidget(self.places, r, 1, 1, 4)
                 r += 1
             else:
-                r = self.add_row(grid, r, "shadow_opacity", "Shadow opacity", num("shadow opacity", 0, 100, 0.5, 60, 1, lambda v, l: self.change({"shadow_opacity": round(v / 100, 4)}, l), "percent"), 0, 100, "%")
-                r = self.add_row(grid, r, "shadow_distance", "Distance", num("shadow distance", 0, 10000, 0.25, 10, 1, lambda v, l: self.change({"shadow_distance": v}, l), "pixels"), 0, 100, "px")
-                r = self.add_row(grid, r, "shadow_angle", "Angle", num("shadow angle", -36000, 36000, 0.5, 45, 1, lambda v, l: self.change({"shadow_angle": v}, l), "degrees clockwise from the right"), -180, 180, "°")
-                r = self.add_row(grid, r, "shadow_softness", "Softness", num("shadow softness", 0, 1000, 0.25, 12, 1, lambda v, l: self.change({"shadow_softness": v}, l), "pixels"), 0, 100, "px")
+                r = self.add_row(grid, r, "shadow_opacity", TX.tr("Shadow opacity"), num(TX.tr("shadow opacity"), 0, 100, 0.5, 60, 1, lambda v, l: self.change({"shadow_opacity": round(v / 100, 4)}, l), "percent"), 0, 100, "%")
+                r = self.add_row(grid, r, "shadow_distance", TX.tr("Distance"), num(TX.tr("shadow distance"), 0, 10000, 0.25, 10, 1, lambda v, l: self.change({"shadow_distance": v}, l), "pixels"), 0, 100, "px")
+                r = self.add_row(grid, r, "shadow_angle", TX.tr("Angle"), num(TX.tr("shadow angle"), -36000, 36000, 0.5, 45, 1, lambda v, l: self.change({"shadow_angle": v}, l), TX.tr("degrees clockwise from the right")), -180, 180, "°")
+                r = self.add_row(grid, r, "shadow_softness", TX.tr("Softness"), num(TX.tr("shadow softness"), 0, 1000, 0.25, 12, 1, lambda v, l: self.change({"shadow_softness": v}, l), "pixels"), 0, 100, "px")
         return w
 
     def make_compositing(self):
         w = QtWidgets.QWidget()
         grid = self.new_grid(w)
-        r = self.add_row(grid, 0, "opacity", "Opacity", self.num("opacity", 0, 100, 0.5, 100, 1, lambda v, l: self.change({"opacity": round(v / 100, 4)}, l), "percent"), 0, 100, "%")
-        grid.addWidget(QtWidgets.QLabel("Blend"), r, 0)
+        r = self.add_row(grid, 0, "opacity", TX.tr("Opacity"), self.num("opacity", 0, 100, 0.5, 100, 1, lambda v, l: self.change({"opacity": round(v / 100, 4)}, l), "percent"), 0, 100, "%")
+        grid.addWidget(QtWidgets.QLabel(TX.tr("Blend")), r, 0)
         self.blend = choice(I.BLENDS, lambda v: self.change({"blend": v}, "Blend mode"), "panel/inspector")
         grid.addWidget(self.blend, r, 1, 1, 4)
         r += 1
-        grid.addWidget(QtWidgets.QLabel("Alpha"), r, 0)
+        grid.addWidget(QtWidgets.QLabel(TX.tr("Alpha")), r, 0)
         self.alpha = choice(I.ALPHAS, lambda v: self.change({"alpha": v}, "Alpha"), "panel/inspector")
         grid.addWidget(self.alpha, r, 1, 1, 4)
         return w
@@ -999,22 +999,22 @@ class Inspector(registry.Panel):
         SU = self.load_su()
         w = QtWidgets.QWidget()
         grid, r = self.new_grid(w), 0
-        grid.addWidget(QtWidgets.QLabel("Speed"), r, 0)
+        grid.addWidget(QtWidgets.QLabel(TX.tr("Speed")), r, 0)
         self.speed_field = CT.NumberField(self.ctx, 100.0, 0.01, SU.MOST, 2, "%", on_change=lambda v, final: self.set_speed_pct(v), width=96)
         H.tag(self.speed_field, "speed.box")
         grid.addWidget(self.speed_field, r, 1, 1, 2)
         r += 1
-        self.speed_back = CT.Toggle(self.ctx, "Backwards", False, lambda on: None if self.filling else self.ctx.run("speed.backwards"))
+        self.speed_back = CT.Toggle(self.ctx, TX.tr("Backwards"), False, lambda on: None if self.filling else self.ctx.run("speed.backwards"))
         H.tag(self.speed_back, "speed.backwards")
         grid.addWidget(self.speed_back, r, 1, 1, 4)
         r += 1
-        grid.addWidget(QtWidgets.QLabel("Frames"), r, 0)
+        grid.addWidget(QtWidgets.QLabel(TX.tr("Frames")), r, 0)
         self.speed_frames = [CT.Segmented(self.ctx, part, None, on_change=lambda k: self.set_speed_part(frames=k)) for part in (SU.FRAMES[:2], SU.FRAMES[2:])]
         grid.addWidget(self.speed_frames[0], r, 1, 1, 4)
         r += 1
         grid.addWidget(self.speed_frames[1], r, 1, 1, 4)
         r += 1
-        grid.addWidget(QtWidgets.QLabel("Sound"), r, 0)
+        grid.addWidget(QtWidgets.QLabel(TX.tr("Sound")), r, 0)
         self.speed_sound = CT.Segmented(self.ctx, SU.SOUNDS, None, on_change=lambda k: self.set_speed_part(sound=k))
         grid.addWidget(self.speed_sound, r, 1, 1, 4)
         r += 1
@@ -1023,7 +1023,7 @@ class Inspector(registry.Panel):
         grid.addWidget(self.speed_note, r, 0, 1, 6)
         r += 1
         # Named in words: as the header's icon it had no drawing and showed as "Ba".
-        self.speed_off = H.tag(CT.Button(self.ctx, "Remove speed effect", kind="ghost", key=False), "speed.normal")
+        self.speed_off = H.tag(CT.Button(self.ctx, TX.tr("Remove speed effect"), kind="ghost", key=False), "speed.normal")
         self.speed_off.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
         self.speed_off.clicked.connect(lambda: self.ctx.run("speed.normal"))
         grid.addWidget(self.speed_off, r, 1, 1, 4, QtCore.Qt.AlignmentFlag.AlignLeft)
@@ -1053,17 +1053,17 @@ class Inspector(registry.Panel):
         cb.setContentsMargins(0, 0, 0, 0)
         cb.setSpacing(int(self.ctx.theme.size("space_2")))
         top = QtWidgets.QHBoxLayout()
-        top.addWidget(CT.dim(QtWidgets.QLabel("Style")))
+        top.addWidget(CT.dim(QtWidgets.QLabel(TX.tr("Style"))))
         self.caption_style = CT.Button(self.ctx, "", key=False, on_click=self.caption_style_menu)
         top.addWidget(self.caption_style, 1)
         cb.addLayout(top)
         place = QtWidgets.QHBoxLayout()
-        place.addWidget(CT.dim(QtWidgets.QLabel("Place")))
+        place.addWidget(CT.dim(QtWidgets.QLabel(TX.tr("Place"))))
         self.caption_x = CT.NumberField(self.ctx, 50, 0, 100, 1, "%", on_change=lambda v, f: f and self.set_caption_place(0, v), width=72)
         self.caption_y = CT.NumberField(self.ctx, 90, 0, 100, 1, "%", on_change=lambda v, f: f and self.set_caption_place(1, v), width=72)
         place.addWidget(self.caption_x)
         place.addWidget(self.caption_y)
-        self.caption_reset = CT.Button(self.ctx, "Its style's place", kind="ghost", key=False, on_click=lambda: self.set_caption_place(None, None))
+        self.caption_reset = CT.Button(self.ctx, TX.tr("Its style's place"), kind="ghost", key=False, on_click=lambda: self.set_caption_place(None, None))
         place.addWidget(self.caption_reset)
         place.addStretch(1)
         cb.addLayout(place)
@@ -1082,10 +1082,10 @@ class Inspector(registry.Panel):
         self.insert_list.setVisible(one is not None)
         if one is not None:
             self.insert_list.show_for(one["id"], rows=self.IU.rows_of(self.ctx.engine, one.get("props")))
-            self.insert_note.setText("Processed in the clip's own time, before its level and fades: a trim doesn't change the sound.")
+            self.insert_note.setText(TX.tr("Processed in the clip's own time, before its level and fades: a trim doesn't change the sound."))
         else:
-            self.insert_note.setText("Choose one sound clip to see its inserts (its track's are on its strip in the Mixer)."
-                                     if not sound else "Several sound clips are chosen: choose one to see its inserts.")
+            self.insert_note.setText(TX.tr("Choose one sound clip to see its inserts (its track's are on its strip in the Mixer).")
+                                     if not sound else TX.tr("Several sound clips are chosen: choose one to see its inserts."))
 
     def find_caption(self):
         """The one caption cue chosen in the timeline (GetCaptions' row), else None."""
@@ -1119,8 +1119,8 @@ class Inspector(registry.Panel):
         self.caption_x.set_value(x * 100)
         self.caption_y.set_value(y * 100)
         self.caption_reset.setEnabled(bool(c.get("position")))
-        self.caption_note.setText("The bottom center of its lines, across and down the frame. Drag it on the record monitor too; "
-                                  "inside 10% to 90% is title-safe.")
+        self.caption_note.setText(TX.tr("The bottom center of its lines, across and down the frame. Drag it on the record monitor too; "
+                                  "inside 10% to 90% is title-safe."))
 
     def caption_style_menu(self):
         c = self.caption
@@ -1271,8 +1271,8 @@ class Inspector(registry.Panel):
         self.what.setVisible(bool(text))
         shown = any(f.applies for f in self.folds.values())
         self.nothing.setVisible(not text and not shown)
-        self.nothing.setText("Choose a clip in the timeline, or park the record monitor on a picture in the sequence: "
-                             "only the sections that apply to it show here.")
+        self.nothing.setText(TX.tr("Choose a clip in the timeline, or park the record monitor on a picture in the sequence: "
+                             "only the sections that apply to it show here."))
 
     def show_values(self):
         on = bool(self.infos)
@@ -1344,7 +1344,7 @@ class Inspector(registry.Panel):
             tracks = sorted((t for t in tl if t["kind"] == "Video"), key=lambda t: -int(t["label"][1:] or 0))
         b = self.matte_track
         b.clear()
-        b.addItem("None", 0)
+        b.addItem(TX.tr("None"), 0)
         for t in tracks:
             if t["id"] not in own:
                 b.addItem(t["label"] + (f"  {t['name']}" if t.get("name") and t["name"] != t["label"] else ""), t["id"])
@@ -1404,12 +1404,12 @@ class Inspector(registry.Panel):
         grid = self.new_grid(self.fx_box)
         r = 0
         if shape == "differ":
-            note = QtWidgets.QLabel("The chosen items have different effects: Remove all effects, or Paste settings to give them the same.")
+            note = QtWidgets.QLabel(TX.tr("The chosen items have different effects: Remove all effects, or Paste settings to give them the same."))
             note.setWordWrap(True)
             grid.addWidget(note, 0, 0, 1, 5)
             return
         if not shape:
-            note = QtWidgets.QLabel("None: + Add effect puts one on, done after the correction and before the Transform.")
+            note = QtWidgets.QLabel(TX.tr("None: + Add effect puts one on, done after the correction and before the Transform."))
             note.setWordWrap(True)
             grid.addWidget(note, 0, 0, 1, 5)
             return
@@ -1450,7 +1450,7 @@ class Inspector(registry.Panel):
                 grid.addWidget(kc, r, 5, QtCore.Qt.AlignmentFlag.AlignLeft)
                 r += 1
             if kind == "blur":
-                grid.addWidget(QtWidgets.QLabel("Direction"), r, 0)
+                grid.addWidget(QtWidgets.QLabel(TX.tr("Direction")), r, 0)
                 combo = choice(I.DIRECTIONS, lambda v, n=n: self.effect_set(n, {"direction": v}, "Blur direction"), "panel/inspector")
                 self.fx_fields[(n, "direction")] = combo
                 grid.addWidget(combo, r, 1, 1, 4)
@@ -1713,7 +1713,7 @@ class Inspector(registry.Panel):
     def lock_icons(self):
         on = self.locked()
         self.uniform.setIcon(QtGui.QIcon(icons.pixmap("inspector.lock_scale", 18, self.ctx.theme, ratio=self.uniform.devicePixelRatioF(), on=on)))
-        self.uniform.setToolTip("Scale X and Y locked together: click to unlock" if on else "Scale X and Y each their own: click to lock them together")
+        self.uniform.setToolTip(TX.tr("Scale X and Y locked together: click to unlock") if on else TX.tr("Scale X and Y each their own: click to lock them together"))
 
     def show_swatch(self, part, rgb):
         sw = self.swatches[part]

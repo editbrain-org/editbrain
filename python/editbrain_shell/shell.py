@@ -491,19 +491,19 @@ class Group(QtWidgets.QTabWidget):
         # Over the bins in a window with no tool strip: the way back to them.
         self.bins_button = QtWidgets.QToolButton(text="Bins")
         self.bins_button.setAutoRaise(True)
-        self.bins_button.setToolTip("Show the bins again (Esc in a tool)")
+        self.bins_button.setToolTip(TX.tr("Show the bins again (Esc in a tool)"))
         self.bins_button.setProperty("editbrain_help", "shell.show_bins")
         self.bins_button.clicked.connect(lambda: shell.show_bins())
         self.bins_button.hide()
         cl.addWidget(self.bins_button)
         self.fold = CT.IconButton(A.Context(shell, None), "shell.fold_panel", on_click=self.fold_me)
-        self.fold.setToolTip("Fold these tabs to a strip (click the strip to open them again)")
+        self.fold.setToolTip(TX.tr("Fold these tabs to a strip (click the strip to open them again)"))
         cl.addWidget(self.fold)
         self.more = QtWidgets.QToolButton(text="⋯")
         self.more.setAutoRaise(True)
         self.more.setObjectName("panel_more")
         self.more.setFixedSize(int(t.size("icon_button")), int(t.size("icon_button")))
-        self.more.setToolTip("This panel's menu (its right-click)")
+        self.more.setToolTip(TX.tr("This panel's menu (its right-click)"))
         self.more.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
         self.more.clicked.connect(self.more_menu)
         cl.addWidget(self.more)
@@ -1765,7 +1765,7 @@ class Shell:
         # once, on the open project, and the notice goes when they have drawn (started).
         after = None
         if not os.environ.get(CHECKING) or os.environ.get(START_AS_USER) == "1":
-            _busy_notice.say("Starting editbrain…", at=self.middle_of(saved if not problem else None), step="start")
+            _busy_notice.say(TX.tr("Starting editbrain…"), at=self.middle_of(saved if not problem else None), step="start")
             self.inventory()
             after = self.open_at_start(saved if not problem else None)
             if self.quitting:
@@ -1774,7 +1774,7 @@ class Shell:
                 # which Quit ends, has not started.
                 _busy_notice.ready()
                 raise SystemExit(0)
-        _busy_notice.say("Building the windows…", step="windows")
+        _busy_notice.say(TX.tr("Building the windows…"), step="windows")
         self.apply(saved if not problem else self.my_default(), place=True)
         self.force_save = True  # what was built, for anyone reading
         self.timer.start()
@@ -1894,7 +1894,7 @@ class Shell:
         try:
             if self.engine.project(header=True).get("open"):
                 return
-            _busy_notice.say("Reading projects and libraries…", step="inventory")
+            _busy_notice.say(TX.tr("Reading projects and libraries…"), step="inventory")
             found = self.engine.projects()
             libs = self.engine.libraries()
             n, m = len(found.get("projects") or found.get("recent") or []), len(libs)
@@ -3367,7 +3367,7 @@ class Shell:
 
     def rename_page(self, window, page):
         w = self.windows[window]
-        name, ok = QtWidgets.QInputDialog.getText(w, "Rename page", "Name:", text=w.pages.tabText(page))
+        name, ok = QtWidgets.QInputDialog.getText(w, TX.tr("Rename page"), TX.tr("Name:"), text=w.pages.tabText(page))
         if ok:
             w.titles[page] = name
             w.pages.setTabText(page, name or L.page_title({"root": snapshot(w.stack.widget(page))}))
@@ -3705,14 +3705,14 @@ class Shell:
     def make_default_layout(self, forget=False):
         if forget:
             self.engine.set_preference(MY_DEFAULT, remove=True)
-            self.say("Default layout: the factory one again")
+            self.say(TX.tr("Default layout: the factory one again"))
             return
         self.engine.set_preference(MY_DEFAULT, L.lasting(self.snapshot()))
-        self.say("Default layout: this one, from now on")
+        self.say(TX.tr("Default layout: this one, from now on"))
 
     def save_as(self, name=None):
         if name is None:
-            name, ok = QtWidgets.QInputDialog.getText(self.windows[0], "Save layout", "Name:")
+            name, ok = QtWidgets.QInputDialog.getText(self.windows[0], TX.tr("Save layout"), TX.tr("Name:"))
             if not ok or not name:
                 return
         named = self.engine.preferences(LAYOUTS).get(LAYOUTS, {})
@@ -3744,7 +3744,7 @@ class Shell:
 
     def save_keymap_as(self, name=None):
         if name is None:
-            name, ok = QtWidgets.QInputDialog.getText(self.windows[0], "Save keymap", "Name:")
+            name, ok = QtWidgets.QInputDialog.getText(self.windows[0], TX.tr("Save keymap"), TX.tr("Name:"))
             if not ok or not name:
                 return
         named = self.named(KEYMAPS)
@@ -4022,7 +4022,7 @@ class Shell:
         lib = os.path.basename(waiting[0].library)
         choice = self.ask(f"{n} file{'s' if n != 1 else ''} were left waiting to ingest into {lib} when an ingest stopped part way "
                           f"(editbrain or its engine closed while it went). They start only if you say so.",
-                          {"carry": "Carry on ingesting", "show": "Show them"})
+                          {"carry": TX.tr("Carry on ingesting"), "show": TX.tr("Show them")})
         if choice == "carry":
             self.engine.carry_on_ingest()
             self.say(f"Carrying on with {n} file{'s' if n != 1 else ''} left waiting from before (Window ▸ Jobs)")
@@ -4072,7 +4072,7 @@ class Shell:
                 self.quit_waiting = QtCore.QTimer(interval=1000)
                 self.quit_waiting.timeout.connect(lambda: None if any(self.still_going()) else self.quit())
                 self.quit_waiting.start()
-                self.say("Quitting once they finish (Quit again quits now, leaving them going)")
+                self.say(TX.tr("Quitting once they finish (Quit again quits now, leaving them going)"))
                 return False
             if choice == "cancel":
                 for r in renders:
@@ -4179,7 +4179,7 @@ def fold_panel(ctx, panel=None, folded=None):
     sh = ctx.shell
     pid = panel or sh.panel_under_pointer() or sh.focused
     if pid not in sh.widgets:
-        sh.say("No panel to fold")
+        sh.say(TX.tr("No panel to fold"))
         return False
     g = sh.group_of(pid)
     now = sh.fold_of(g) is not None
@@ -4198,7 +4198,7 @@ def fold_bins(ctx, folded=None):
     is, what is beside it taking its width, or open it again (folded: true or false, else
     the other way): shell.fold_panel of the Bins panel."""
     if "bins" not in ctx.shell.widgets:
-        ctx.shell.say("The Bins panel is closed")
+        ctx.shell.say(TX.tr("The Bins panel is closed"))
         return False
     return fold_panel(ctx, panel="bins", folded=folded)
 

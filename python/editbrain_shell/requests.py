@@ -18,6 +18,7 @@ import uuid
 from PySide6 import QtCore, QtWidgets
 
 from editbrain import runtime
+from editbrain import text as TX
 
 from . import actions as A
 from .actions import action
@@ -117,9 +118,9 @@ def restart(ctx):
     open again."""
     sh = ctx.shell
     if sh.playing:
-        raise RuntimeError("playing: stop first (the monitors close and open again)")
+        raise RuntimeError(TX.tr("playing: stop first (the monitors close and open again)"))
     if sh.relaunch is None:
-        raise RuntimeError("this shell can't start itself again (it runs inside something else)")
+        raise RuntimeError(TX.tr("this shell can't start itself again (it runs inside something else)"))
     QtCore.QTimer.singleShot(0, lambda: sh.quit(relaunch=True))
     return "starting again"
 

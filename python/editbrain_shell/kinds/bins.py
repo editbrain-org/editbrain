@@ -424,7 +424,7 @@ class Bins(registry.Panel):
         h.setContentsMargins(0, 0, 0, 0)
         h.setSpacing(int(ctx.theme.size("space_1")))
         self.find = QtWidgets.QLineEdit()
-        self.find.setPlaceholderText("Find a bin")
+        self.find.setPlaceholderText(TX.tr("Find a bin"))
         self.find.setClearButtonEnabled(True)
         self.find.setFixedWidth(140)
         self.find.textChanged.connect(self.filter)
@@ -555,7 +555,7 @@ class Bins(registry.Panel):
         if n:  # how many are hidden, at the foot, never chosen
             note = QtWidgets.QTreeWidgetItem(self.tree, [f"{n} bin{'s' if n != 1 else ''} hidden (Bin ▸ View ▸ Show all bins)"])
             note.setFlags(QtCore.Qt.ItemFlag.NoItemFlags)
-            note.setToolTip(0, "Bins you hid, bins someone else made (with Hide bins I didn't make on), and bins their makers hide from others. Show all bins shows them, dimmed.")
+            note.setToolTip(0, TX.tr("Bins you hid, bins someone else made (with Hide bins I didn't make on), and bins their makers hide from others. Show all bins shows them, dimmed."))
             f = note.font(0)
             f.setItalic(True)
             note.setFont(0, f)
@@ -705,7 +705,7 @@ class Bins(registry.Panel):
         """Open the chosen bin and ingest files into it (asked for, or `paths`)."""
         bins = [i for i in self.chosen() if self.objects.get(i, {}).get("kind") == BIN]
         if len(bins) != 1:
-            self.ctx.say("Choose one bin to ingest into")
+            self.ctx.say(TX.tr("Choose one bin to ingest into"))
             return
         host = self.open_bin(bins[0])
         if host is not None:
@@ -779,7 +779,7 @@ class Bins(registry.Panel):
         in the project, so it follows you to every machine."""
         on = not self.view.get("show_all")
         if self.set_view(show_all=on):
-            self.ctx.say("All bins shown: hidden ones dimmed" if on else "Hidden bins hidden again")
+            self.ctx.say(TX.tr("All bins shown: hidden ones dimmed") if on else TX.tr("Hidden bins hidden again"))
 
     @registry.panel_action("bins.clear_came_back", "Clear the brought-back marks")
     def clear_came_back(self):
@@ -788,7 +788,7 @@ class Bins(registry.Panel):
         e = self.ctx.engine
         marked = [oid for oid, o in self.objects.items() if o["props"].get(CAME_BACK)]
         if not marked:
-            return self.ctx.say("No bin is marked as brought back")
+            return self.ctx.say(TX.tr("No bin is marked as brought back"))
         e.set_properties([(oid, CAME_BACK, None) for oid in marked], label="clear brought-back marks")
         self.ctx.say(f"{len(marked)} bin{'s' if len(marked) != 1 else ''} no longer marked as brought back")
 
@@ -798,7 +798,7 @@ class Bins(registry.Panel):
         who made them are everyone's, so they stay); again to show them. Your view only."""
         on = not self.view.get("not_mine")
         if self.set_view(not_mine=on):
-            self.ctx.say("Bins you didn't make hidden" if on else "Bins you didn't make shown")
+            self.ctx.say(TX.tr("Bins you didn't make hidden") if on else TX.tr("Bins you didn't make shown"))
 
     @registry.panel_action("bins.hide", "Hide from my view")
     def hide(self):
@@ -1542,7 +1542,7 @@ class FrameView(QtWidgets.QAbstractScrollArea):
         elif r["kind"] not in CLIPS or r["id"] in self.errors:
             p.setPen(t.color("text_dim"))
             above = pic.adjusted(0, 0, 0, -self.map_height(pic)) if r["kind"] == "sequence" else pic
-            p.drawText(above, QtCore.Qt.AlignmentFlag.AlignCenter, "sequence" if r["kind"] not in CLIPS else "offline" if "offline" in self.errors[r["id"]] else "no picture")
+            p.drawText(above, QtCore.Qt.AlignmentFlag.AlignCenter, "sequence" if r["kind"] not in CLIPS else "offline" if "offline" in self.errors[r["id"]] else TX.tr("no picture"))
         else:
             self.draw_coming(p, r, pic, label)
         if r["kind"] == "sequence":
@@ -1810,7 +1810,7 @@ class FrameView(QtWidgets.QAbstractScrollArea):
                 sz = img.size().scaled(body.size().toSize(), QtCore.Qt.AspectRatioMode.KeepAspectRatio)
                 p.drawImage(QtCore.QRectF(body.center().x() - sz.width() / 2, body.center().y() - sz.height() / 2, sz.width(), sz.height()), img)
             else:
-                p.drawText(body, A.AlignCenter, "no picture")
+                p.drawText(body, A.AlignCenter, TX.tr("no picture"))
             label = props.get(NAME) or "image"
         else:
             p.drawText(body.adjusted(6, 4, -6, -4), A.AlignLeft | A.AlignTop | QtCore.Qt.TextFlag.TextWordWrap, json.dumps(props)[:300])
@@ -2521,8 +2521,8 @@ class Bin(registry.Panel):
         bar = QtWidgets.QToolBar()
         bar.setIconSize(QtCore.QSize(14, 14))
         group = QtGui.QActionGroup(bar)
-        self.as_list = bar.addAction("List", lambda: self.show_as("list"))
-        self.as_frames = bar.addAction("Frames", lambda: self.show_as("frames"))
+        self.as_list = bar.addAction(TX.tr("List"), lambda: self.show_as("list"))
+        self.as_frames = bar.addAction(TX.tr("Frames"), lambda: self.show_as("frames"))
         for a, name in ((self.as_list, "bin.show_list"), (self.as_frames, "bin.show_frames")):
             a.setCheckable(True)
             group.addAction(a)
@@ -2530,12 +2530,12 @@ class Bin(registry.Panel):
         self.slider = QtWidgets.QSlider(QtCore.Qt.Orientation.Horizontal)
         self.slider.setRange(80, 480)
         self.slider.setFixedWidth(140)
-        self.slider.setToolTip("Frame size")
+        self.slider.setToolTip(TX.tr("Frame size"))
         self.slider.valueChanged.connect(self.set_frame_width)
         self.slider_action = bar.addWidget(self.slider)
-        self.map_action = bar.addAction("Map", self.toggle_map)
+        self.map_action = bar.addAction(TX.tr("Map"), self.toggle_map)
         self.map_action.setCheckable(True)
-        self.map_action.setToolTip("The bin map: every frame in small, the part in view marked (all bins)")
+        self.map_action.setToolTip(TX.tr("The bin map: every frame in small, the part in view marked (all bins)"))
         H.tag(bar.widgetForAction(self.map_action), "bin.toggle_map")
         w = QtWidgets.QWidget()
         lay = QtWidgets.QVBoxLayout(w)
@@ -2589,7 +2589,7 @@ class Bin(registry.Panel):
         elif st is None and self.freed_by is not None:
             name = self.freed_by.name
             self.banner.say("yours", f"{self.freed_by.user} closed {name}: it's free to edit",
-                            [("Open for editing", lambda: self.ctx.run("sharing.open_for_editing", oid=self.bin))], theme=th)
+                            [(TX.tr("Open for editing"), lambda: self.ctx.run("sharing.open_for_editing", oid=self.bin))], theme=th)
         else:
             self.freed_by = None
             self.banner.dismiss()
@@ -2614,19 +2614,19 @@ class Bin(registry.Panel):
         h = QtWidgets.QHBoxLayout(w)
         h.setContentsMargins(0, 0, 0, 0)
         h.setSpacing(int(ctx.theme.size("space_1")))
-        self.mode_seg = CT.Segmented(ctx, [("list", "List"), ("frames", "Frames")], self.view.get(MODE) or "list", on_change=self.show_as)
+        self.mode_seg = CT.Segmented(ctx, [("list", TX.tr("List")), ("frames", TX.tr("Frames"))], self.view.get(MODE) or "list", on_change=self.show_as)
         H.tag(self.mode_seg.buttons["list"], "bin.show_list")
         H.tag(self.mode_seg.buttons["frames"], "bin.show_frames")
         h.addWidget(self.mode_seg)
         self.slider = CT.Slider(ctx, 80, 480, 160, default=160, decimals=0, step=8, on_change=lambda v, _final: self.set_frame_width(v))
         self.slider.setFixedWidth(110)
-        self.slider.setToolTip("Frame size")
+        self.slider.setToolTip(TX.tr("Frame size"))
         h.addWidget(self.slider)
         self.map_button = CT.IconButton(ctx, "bin.toggle_map", checkable=True, on_click=lambda _on: self.toggle_map())
         h.addWidget(self.map_button)
         h.addSpacing(int(ctx.theme.size("space_2")))
-        self.sort_button = CT.Button(ctx, "Sort", kind="ghost", on_click=lambda: self.bar_menu("sort"), menu=True)
-        self.arrange_button = CT.Button(ctx, "Arrange", kind="ghost", on_click=lambda: self.bar_menu("arrange"), menu=True)
+        self.sort_button = CT.Button(ctx, TX.tr("Sort"), kind="ghost", on_click=lambda: self.bar_menu("sort"), menu=True)
+        self.arrange_button = CT.Button(ctx, TX.tr("Arrange"), kind="ghost", on_click=lambda: self.bar_menu("arrange"), menu=True)
         for b in (self.sort_button, self.arrange_button):
             b.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
             h.addWidget(b)
@@ -2721,7 +2721,7 @@ class Bin(registry.Panel):
 
     def pick_clip_colour(self, clips):
         first = colour_of(self.by_id.get(clips[0], {"props": {}, "kind": CLIP}), self.default_colour)
-        c = QtWidgets.QColorDialog.getColor(first or QtGui.QColor(self.default_colour), self.table, "Clip color")
+        c = QtWidgets.QColorDialog.getColor(first or QtGui.QColor(self.default_colour), self.table, TX.tr("Clip color"))
         if c.isValid():
             self.clip_colour(c.name(), clips)
 
@@ -2733,7 +2733,7 @@ class Bin(registry.Panel):
         and in the Color column. One undo step."""
         clips = [int(c) for c in clips] if clips else [i for i in self.chosen() if self.by_id.get(i, {}).get("kind") in CLIPS]
         if not clips:
-            raise RuntimeError("choose clips to color")
+            raise RuntimeError(TX.tr("choose clips to color"))
         if colour is None:  # run from a menu or the palette: asked for
             return self.pick_clip_colour(clips)
         if colour and colour != NO_COLOUR and not QtGui.QColor.isValidColorName(colour):
@@ -3334,7 +3334,7 @@ class Bin(registry.Panel):
             board = {"color": QtGui.QColor(color).name()}
         else:
             if clip is None or int(clip) not in st["ids"]:
-                raise RuntimeError("a billboard shows the frame of a clip in its own stack")
+                raise RuntimeError(TX.tr("a billboard shows the frame of a clip in its own stack"))
             board = {"clip": int(clip)}
         new = {**st, BB.BOARD: board}
         if text is not None:
@@ -3527,7 +3527,7 @@ class Bin(registry.Panel):
                 if rr is not None:
                     self.frames.ask_text(self.frames.label_rect(rr), "", lambda t: self.add_note(t, rid) if t else None, hint="A note")
                     return None
-            text, ok = QtWidgets.QInputDialog.getText(self.table, "Note", f"A note on {self.by_id[rid]['name']}:")
+            text, ok = QtWidgets.QInputDialog.getText(self.table, TX.tr("Note"), f"A note on {self.by_id[rid]['name']}:")
             if not ok:
                 return None
         text = text.strip()
@@ -3907,7 +3907,7 @@ class Bin(registry.Panel):
         """A new column of the project's own (a field) for every bin, to type into for each
         clip: scene, take, rating, anything."""
         if name is None:
-            name, ok = QtWidgets.QInputDialog.getText(self.table, "New field", "The field's name:")
+            name, ok = QtWidgets.QInputDialog.getText(self.table, TX.tr("New field"), TX.tr("The field's name:"))
             if not ok:
                 return None
         name = name.strip()
@@ -3947,7 +3947,7 @@ class Bin(registry.Panel):
         try:
             if r["kind"] == "sequence" and source:
                 if r["id"] == self.ctx.monitors["record"].sequence:
-                    raise RuntimeError("it is in the record monitor: a sequence can't be cut into itself")
+                    raise RuntimeError(TX.tr("it is in the record monitor: a sequence can't be cut into itself"))
                 e.set_monitor("source")
                 e.play_sequence(r["id"])
             elif r["kind"] == "sequence":
@@ -4237,7 +4237,7 @@ class Bin(registry.Panel):
             paths = CH.files(self.ctx._shell, "Ingest into the bin", over=self.table)
         paths = [p for p in paths or [] if p]
         if not paths:
-            self.ctx.say("Nothing ingested: no file was given")
+            self.ctx.say(TX.tr("Nothing ingested: no file was given"))
             return []
         lib = self.library()
         location = "" if lib else choose_location(self.ctx, self.table)  # the project's own library: made where?
@@ -4355,7 +4355,7 @@ def close_all_bins(ctx):
     sh = ctx.shell
     ids = open_bins(sh)
     if not ids:
-        sh.say("No bin is open")
+        sh.say(TX.tr("No bin is open"))
         return 0
     sh.close_bins(ids)
     sh.say(f"Closed {len(ids)} bin{'' if len(ids) == 1 else 's'}")

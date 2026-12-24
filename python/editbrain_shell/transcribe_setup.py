@@ -16,6 +16,7 @@ import threading
 from PySide6 import QtCore, QtWidgets
 
 from editbrain import runtime
+from editbrain import text as TX
 
 FOLDER = os.path.join(runtime.data_home(), "editbrain", "transcription")
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -78,7 +79,7 @@ def install(folder=FOLDER, on_step=None):
             GS._run(["uv", "python", "install", "3.12"], folder, log, "getting a Python for it", say)
             made = GS.python()
         if made is None:
-            raise RuntimeError("there is no Python 3.10 to 3.13 to make its environment with")
+            raise RuntimeError(TX.tr("there is no Python 3.10 to 3.13 to make its environment with"))
         GS._run([made, "-m", "venv", "venv"], folder, log, "making its Python environment", say)
     if not ready(folder):
         GS._run([py, "-m", "pip", "install", "--upgrade", "pip"], folder, log, "updating pip", say)
@@ -112,7 +113,7 @@ def start(shell, then=None):
                 return
             from editbrain_shell import words as W
             shell.engine.set_preference(W.TOOLS, FOLDER)
-            shell.say("Transcription is set up: files are transcribed as they come in")
+            shell.say(TX.tr("Transcription is set up: files are transcribed as they come in"))
             if callable(getattr(sig, "then", None)):
                 sig.then()
         sig.done.connect(finished)
@@ -134,14 +135,14 @@ def show_command(shell):
     """The command to install it by hand, with what to do: copy, paste in a terminal, wait
     for "installed"; editbrain finds it by itself after."""
     box = QtWidgets.QDialog(shell.windows[0])
-    box.setWindowTitle("Set up transcription yourself")
+    box.setWindowTitle(TX.tr("Set up transcription yourself"))
     box.setMinimumWidth(720)
     lay = QtWidgets.QVBoxLayout(box)
     steps = QtWidgets.QLabel(
-        "1. Copy the command below.\n"
+        TX.tr("1. Copy the command below.\n"
         "2. Paste it into a terminal and press Enter. It downloads about 6 GB and takes a few minutes.\n"
         "3. When it says \"editbrain transcription: installed\", you're done: editbrain finds it by itself, "
-        "and transcribes files as they come in (whisper fetches its model, about 3 GB, the first time).")
+        "and transcribes files as they come in (whisper fetches its model, about 3 GB, the first time)."))
     steps.setWordWrap(True)
     lay.addWidget(steps)
     text = QtWidgets.QPlainTextEdit(command())
@@ -150,10 +151,10 @@ def show_command(shell):
     lay.addWidget(text)
     row = QtWidgets.QHBoxLayout()
     row.addStretch(1)
-    copy = QtWidgets.QPushButton("Copy the command")
-    copy.clicked.connect(lambda: (QtWidgets.QApplication.clipboard().setText(command()), shell.say("The command is copied: paste it into a terminal")))
+    copy = QtWidgets.QPushButton(TX.tr("Copy the command"))
+    copy.clicked.connect(lambda: (QtWidgets.QApplication.clipboard().setText(command()), shell.say(TX.tr("The command is copied: paste it into a terminal"))))
     row.addWidget(copy)
-    close = QtWidgets.QPushButton("Close")
+    close = QtWidgets.QPushButton(TX.tr("Close"))
     close.clicked.connect(box.accept)
     row.addWidget(close)
     lay.addLayout(row)

@@ -34,6 +34,7 @@ import time
 import zipfile
 
 from editbrain import runtime
+from editbrain import text as TX
 
 FORMAT, VERSION = "editbrain interface", 1
 EXT = ".ebinterface"
@@ -135,7 +136,7 @@ class DefaultView:
 def safe_name(name):
     name = "".join(c if c.isalnum() or c in " -_.,()" else "-" for c in str(name)).strip(" .")
     if not name:
-        raise ValueError("a package needs a name")
+        raise ValueError(TX.tr("a package needs a name"))
     return name[:120]
 
 

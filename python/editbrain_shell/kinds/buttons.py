@@ -203,7 +203,7 @@ class Buttons(registry.Panel):
         left.setFixedWidth(190)
         lv = QtWidgets.QVBoxLayout(left)
         lv.setContentsMargins(8, 8, 8, 8)
-        self.find = QtWidgets.QLineEdit(placeholderText="Find")
+        self.find = QtWidgets.QLineEdit(placeholderText=TX.tr("Find"))
         self.find.setClearButtonEnabled(True)
         self.find.textChanged.connect(lambda _: self.fill())
         lv.addWidget(self.find)
@@ -241,7 +241,7 @@ class Buttons(registry.Panel):
         fh.addWidget(self.about, 1)
         # Add it to a bar: under what it does, going on to more lines when narrow.
         col = FlowLayout(spacing=4)
-        col.addWidget(CT.dim(QtWidgets.QLabel("Add it to")))
+        col.addWidget(CT.dim(QtWidgets.QLabel(TX.tr("Add it to"))))
         self.add_buttons = []
         for text, tip, fn in (("The top toolbar", "Add to the top toolbar", self.add_top), ("The side toolbar", "Add to the side toolbar", self.add_side),
                               ("The monitor buttons", "Add to the monitor buttons", self.add_monitors)):
@@ -320,7 +320,7 @@ class Buttons(registry.Panel):
         pm = I.pixmap(name, 36, self.ctx.theme, self.big.devicePixelRatioF()) if name and name not in BIT_TITLES else None
         self.big.setPixmap(pm if pm is not None else QtGui.QPixmap())
         if name is None:
-            self.about.setText("Nothing matches.")
+            self.about.setText(TX.tr("Nothing matches."))
             return
         a = A.ACTIONS.get(name)
         key = shell.key_text(name)

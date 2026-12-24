@@ -13,7 +13,7 @@ def with_alpha(ctx, clips):
     """Those of `clips` that have an alpha element; none: an error saying so."""
     have = [r["id"] for r in ctx.engine.clips(clips) if r.get("alpha")]
     if not have:
-        raise RuntimeError("no alpha element: the chosen clips' pictures are solid")
+        raise RuntimeError(TX.tr("no alpha element: the chosen clips' pictures are solid"))
     return have
 
 

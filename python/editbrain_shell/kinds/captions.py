@@ -44,14 +44,14 @@ class CaptionsPanel(registry.Panel):
         top = QtWidgets.QVBoxLayout()
         top.setContentsMargins(m, m, m, m)
         top.setSpacing(int(t.size("space_3")))
-        self.banner = CT.Banner(self.ctx, "", "", tone="warn", buttons=[("Show them", self.show_warned), ("Conform", "captions.conform", "primary", False)])
+        self.banner = CT.Banner(self.ctx, "", "", tone="warn", buttons=[(TX.tr("Show them"), self.show_warned), (TX.tr("Conform"), "captions.conform", "primary", False)])
         self.banner.title.setWordWrap(True)
         self.banner.text.setWordWrap(True)
         self.banner.text.setMinimumWidth(1)
         self.banner.text.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Preferred)
         top.addWidget(self.banner)
-        self.empty = CT.Banner(self.ctx, "No caption track", "Make cues from the transcript, or add a track to type or import them.", tone="info",
-                               buttons=[("New caption track", "captions.new_track", "secondary", False), ("Make captions…", "captions.make", "primary", False)])
+        self.empty = CT.Banner(self.ctx, TX.tr("No caption track"), TX.tr("Make cues from the transcript, or add a track to type or import them."), tone="info",
+                               buttons=[(TX.tr("New caption track"), "captions.new_track", "secondary", False), (TX.tr("Make captions…"), "captions.make", "primary", False)])
         self.empty.title.setWordWrap(True)
         self.empty.text.setWordWrap(True)
         self.empty.text.setMinimumWidth(1)
@@ -101,9 +101,9 @@ class CaptionsPanel(registry.Panel):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(int(self.ctx.theme.size("space_2")))
         self.track_b = CT.Button(self.ctx, "", kind="ghost", key=False, on_click=self.track_menu)
-        self.track_b.setToolTip("The caption track shown")
+        self.track_b.setToolTip(TX.tr("The caption track shown"))
         lay.addWidget(self.track_b)
-        self.which = CT.Segmented(self.ctx, [("all", "All"), ("warned", "Warnings")], "all", on_change=self.set_which)
+        self.which = CT.Segmented(self.ctx, [("all", TX.tr("All")), ("warned", TX.tr("Warnings"))], "all", on_change=self.set_which)
         lay.addWidget(self.which)
         self.show_header()
         return w
@@ -114,7 +114,7 @@ class CaptionsPanel(registry.Panel):
         t = next((t for t in self.tracks() if t["id"] == self.track), None)
         self.track_b.setText((CU.track_title(t) if t else "No caption track") + "  ▾")
         warned = sum(1 for c in self.rows if c["warnings"])
-        self.which.buttons["warned"].setText(f"Warnings {warned}" if warned else "Warnings")
+        self.which.buttons["warned"].setText(f"Warnings {warned}" if warned else TX.tr("Warnings"))
         self.which.set_value("warned" if self.only_warned else "all")
 
     def set_which(self, key):
@@ -215,9 +215,9 @@ class CaptionsPanel(registry.Panel):
         if has and (warned or self.report):
             if warned:
                 self.banner.set_text(f"{len(warned)} cue{'s' if len(warned) != 1 else ''} break{'' if len(warned) != 1 else 's'} {name}",
-                                     self.report[0] if self.report else "Conform fixes what it can without losing a word; what it can't is listed.")
+                                     self.report[0] if self.report else TX.tr("Conform fixes what it can without losing a word; what it can't is listed."))
             else:
-                self.banner.set_text("To look at", "; ".join(self.report[:2]))
+                self.banner.set_text(TX.tr("To look at"), "; ".join(self.report[:2]))
             self.banner.setVisible(True)
         else:
             self.banner.setVisible(False)
@@ -228,7 +228,7 @@ class CaptionsPanel(registry.Panel):
         except Exception:  # noqa: BLE001
             sname = style
         self.style_b.setText(f"Style: {sname}  ▾")
-        self.count.setText(f"{len(self.rows)} cues · {len(warned)} warned" if self.rows else "No cues yet")
+        self.count.setText(f"{len(self.rows)} cues · {len(warned)} warned" if self.rows else TX.tr("No cues yet"))
         self.show_header()
         self.list.relayout()
 
@@ -326,8 +326,8 @@ class CueEditor(QtWidgets.QWidget):
         lay.addWidget(self.text)
         row = O.OverflowRow()
         self.speaker = CT.Button(self.ctx, "", key=False, on_click=self.speaker_menu)
-        self.sound = H.tag(CT.Toggle(self.ctx, "Sound", False, lambda v: self.set(sound=bool(v))), "captions.set")
-        self.italic = H.tag(CT.Toggle(self.ctx, "Italic", False, lambda v: self.set(italic=bool(v))), "captions.set")
+        self.sound = H.tag(CT.Toggle(self.ctx, TX.tr("Sound"), False, lambda v: self.set(sound=bool(v))), "captions.set")
+        self.italic = H.tag(CT.Toggle(self.ctx, TX.tr("Italic"), False, lambda v: self.set(italic=bool(v))), "captions.set")
         self.chars = CT.dim(QtWidgets.QLabel())
         self.chars.setFont(self.ctx.theme.font("mono"))
         row.add(self.speaker)
@@ -397,7 +397,7 @@ class CueEditor(QtWidgets.QWidget):
         m.exec(self.speaker.mapToGlobal(QtCore.QPoint(0, self.speaker.height())))
 
     def new_speaker(self):
-        name, ok = QtWidgets.QInputDialog.getText(self, "New speaker", "Name:")
+        name, ok = QtWidgets.QInputDialog.getText(self, TX.tr("New speaker"), TX.tr("Name:"))
         if ok and name.strip():
             self.set(speaker=name.strip())
 

@@ -210,7 +210,7 @@ class Colour(registry.Panel):
         self.what.setWordWrap(True)
         outer.addWidget(self.what)
         # This use / Track in the header (docs/design-guide.md).
-        self.target_seg = CT.Segmented(self.ctx, [("item", "This use"), ("track", "Track")], self.mode(),
+        self.target_seg = CT.Segmented(self.ctx, [("item", TX.tr("This use")), ("track", TX.tr("Track"))], self.mode(),
                                        on_change=lambda m: self.ctx.run("colour.target_" + m))
         self.modes = dict(self.target_seg.buttons)
         for m, b in self.modes.items():
@@ -222,16 +222,16 @@ class Colour(registry.Panel):
         self.window_row = QtWidgets.QWidget()
         wr = QtWidgets.QHBoxLayout(self.window_row)
         wr.setContentsMargins(0, 0, 0, 0)
-        wr.addWidget(CT.dim(QtWidgets.QLabel("Window")))
+        wr.addWidget(CT.dim(QtWidgets.QLabel(TX.tr("Window"))))
         self.window = H.tag(QtWidgets.QComboBox(), "colour.window_shape")
         self.window.setFocusPolicy(QtCore.Qt.FocusPolicy.ClickFocus)
-        self.window.setToolTip("Keep this correction inside one of the item's mask shapes (the Inspector's Mask), another outside it; that shape then grades only")
+        self.window.setToolTip(TX.tr("Keep this correction inside one of the item's mask shapes (the Inspector's Mask), another outside it; that shape then grades only"))
         self.window.activated.connect(self.chose_window)
         wr.addWidget(self.window, 1)
-        self.side_seg = CT.Segmented(self.ctx, [("inside", "Inside"), ("outside", "Outside")], "inside", on_change=self.chose_side)
-        self.side_seg.setToolTip("Which correction the wheels are on: inside the window, or outside it (no look of its own)")
+        self.side_seg = CT.Segmented(self.ctx, [("inside", TX.tr("Inside")), ("outside", TX.tr("Outside"))], "inside", on_change=self.chose_side)
+        self.side_seg.setToolTip(TX.tr("Which correction the wheels are on: inside the window, or outside it (no look of its own)"))
         wr.addWidget(self.side_seg)
-        self.isolate_b = CT.Button(self.ctx, "Isolate", command="colour.isolate", key=False)
+        self.isolate_b = CT.Button(self.ctx, TX.tr("Isolate"), command="colour.isolate", key=False)
         wr.addWidget(self.isolate_b)
         outer.addWidget(self.window_row)
 
@@ -282,12 +282,12 @@ class Colour(registry.Panel):
         self.sections.add_to(lay)
 
         bottom = QtWidgets.QHBoxLayout()
-        bottom.addWidget(QtWidgets.QLabel("Look"))
+        bottom.addWidget(QtWidgets.QLabel(TX.tr("Look")))
         self.look = H.tag(QtWidgets.QComboBox(), "colour.import_look")
         self.look.setFocusPolicy(QtCore.Qt.FocusPolicy.ClickFocus)
         self.look.activated.connect(self.chose_look)
         bottom.addWidget(self.look, 1)
-        self.bypass = H.tag(CT.Toggle(self.ctx, "Bypass"), "colour.bypass")
+        self.bypass = H.tag(CT.Toggle(self.ctx, TX.tr("Bypass")), "colour.bypass")
         self.bypass.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
         self.bypass.clicked.connect(lambda: self.ctx.run("colour.bypass"))
         bottom.addWidget(self.bypass)
@@ -300,7 +300,7 @@ class Colour(registry.Panel):
             if name == "colour.copy_to_uses":
                 self.copy_b = b
         lay.addLayout(bottom)
-        self.look_note = CT.Banner(self.ctx, "Look made for Rec. 709", "In this ACES project it is applied to the picture as shown: what is brighter than white is lost.")
+        self.look_note = CT.Banner(self.ctx, TX.tr("Look made for Rec. 709"), TX.tr("In this ACES project it is applied to the picture as shown: what is brighter than white is lost."))
         self.look_note.hide()
         lay.addWidget(self.look_note)
         self.refresh()
@@ -418,7 +418,7 @@ class Colour(registry.Panel):
             self.target_seg.setEnabled(self.place is not None)
             self.sections.show()
             if self.place is None:
-                self.what.setText("Park the record monitor on a picture in the sequence, or choose one in the timeline.")
+                self.what.setText(TX.tr("Park the record monitor on a picture in the sequence, or choose one in the timeline."))
                 return
             p = self.place
             if self.mode() == "item":
@@ -443,14 +443,14 @@ class Colour(registry.Panel):
                 s.update()
                 n.setValue(v[name])
             self.look.clear()
-            self.look.addItem("None", None)
+            self.look.addItem(TX.tr("None"), None)
             for lut in self.info.get("luts", []):
                 self.look.addItem(lut, lut)
             if v.get("look") and self.look.findData(v["look"]) < 0:
                 self.look.addItem(f"{v['look']} (missing)", v["look"])
-            self.look.addItem("Import a LUT file…", C.IMPORT)
+            self.look.addItem(TX.tr("Import a LUT file…"), C.IMPORT)
             if v.get("look"):
-                self.look.addItem("What this look is for…", C.PURPOSE)
+                self.look.addItem(TX.tr("What this look is for…"), C.PURPOSE)
             self.look.setCurrentIndex(max(0, self.look.findData(v.get("look"))))
             # In an ACES project a look made for a screen's picture costs its highlights.
             made_for = (self.info.get("lut_purposes") or {}).get(v.get("look") or "", {}).get("takes", "")

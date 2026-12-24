@@ -6,6 +6,7 @@ than allowed. The work is stabilizing.py's and the engine's (SetStabilize)."""
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
 from editbrain_shell import keyframes as K
@@ -46,17 +47,17 @@ class StabilizeSection(QtWidgets.QWidget):
         bl = QtWidgets.QVBoxLayout(self.before)
         bl.setContentsMargins(0, 0, 0, 0)
         self.model = CT.Segmented(self.ctx, MODELS, "similarity")
-        self.model.setToolTip("Move: the camera only moved; Move, turn and scale: it turned and leaned too (most handheld shots)")
-        bl.addLayout(row("Motion", self.model))
+        self.model.setToolTip(TX.tr("Move: the camera only moved; Move, turn and scale: it turned and leaned too (most handheld shots)"))
+        bl.addLayout(row(TX.tr("Motion"), self.model))
         ar = QtWidgets.QHBoxLayout()
         ar.addStretch(1)
-        self.analyse_b = CT.Button(self.ctx, "Analyze", kind="primary", on_click=self.analyse, key=False)
+        self.analyse_b = CT.Button(self.ctx, TX.tr("Analyze"), kind="primary", on_click=self.analyse, key=False)
         H.tag(self.analyse_b, "stabilize.analyse")
         ar.addWidget(self.analyse_b)
         bl.addLayout(ar)
         lay.addWidget(self.before)
         # While a pass runs.
-        self.progress = CT.Banner(self.ctx, "Analyzing", "", tone="info", buttons=[("Stop", self.stop, "secondary", False)])
+        self.progress = CT.Banner(self.ctx, TX.tr("Analyzing"), "", tone="info", buttons=[(TX.tr("Stop"), self.stop, "secondary", False)])
         self.bar = self.progress.insert(QtWidgets.QProgressBar())
         self.bar.setTextVisible(False)
         self.bar.setFixedHeight(int(t.size("space_2")) + 2)
@@ -68,43 +69,43 @@ class StabilizeSection(QtWidgets.QWidget):
         al.setContentsMargins(0, 0, 0, 0)
         al.setSpacing(int(t.size("space_1")))
         self.on = CT.Toggle(self.ctx, "On", on_change=lambda v: self.set(label="Stabilize on" if v else "Stabilize off", on=v))
-        self.on.setToolTip("Off shows the shot as it was: before and after")
-        al.addLayout(row("Stabilize", self.on))
-        self.mode = CT.Segmented(self.ctx, [("smooth", "Smooth"), ("lock", "Lock")], "smooth", on_change=lambda k: self.set(label="Lock the shot" if k == "lock" else "Smooth the shot", mode=k))
-        self.mode.setToolTip("Smooth keeps the camera's own move and takes out the shake; Lock holds the shot still, as on a tripod")
-        al.addLayout(row("Mode", self.mode))
-        self.smooth = CT.ParamRow(self.ctx, "Smoothness", 1, 120, 30, unit="fr", decimals=0, on_change=lambda v, f: f and self.set(label="Smoothness", smoothness=float(v)))
-        self.smooth.setToolTip("How many frames the camera's path is smoothed over: more is steadier and needs more zoom")
+        self.on.setToolTip(TX.tr("Off shows the shot as it was: before and after"))
+        al.addLayout(row(TX.tr("Stabilize"), self.on))
+        self.mode = CT.Segmented(self.ctx, [("smooth", TX.tr("Smooth")), ("lock", TX.tr("Lock"))], "smooth", on_change=lambda k: self.set(label="Lock the shot" if k == "lock" else "Smooth the shot", mode=k))
+        self.mode.setToolTip(TX.tr("Smooth keeps the camera's own move and takes out the shake; Lock holds the shot still, as on a tripod"))
+        al.addLayout(row(TX.tr("Mode"), self.mode))
+        self.smooth = CT.ParamRow(self.ctx, TX.tr("Smoothness"), 1, 120, 30, unit="fr", decimals=0, on_change=lambda v, f: f and self.set(label="Smoothness", smoothness=float(v)))
+        self.smooth.setToolTip(TX.tr("How many frames the camera's path is smoothed over: more is steadier and needs more zoom"))
         al.addWidget(self.smooth)
         self.keys = KeyControls(owner, STRENGTH)
-        self.strength = CT.ParamRow(self.ctx, "Strength", 0, 100, 100, unit="%", decimals=0, keys=self.keys, on_change=lambda v, f: f and self.set_strength(v / 100))
-        self.strength.setToolTip("How much of the correction is used: keyframe it to steady only part of the shot")
+        self.strength = CT.ParamRow(self.ctx, TX.tr("Strength"), 0, 100, 100, unit="%", decimals=0, keys=self.keys, on_change=lambda v, f: f and self.set_strength(v / 100))
+        self.strength.setToolTip(TX.tr("How much of the correction is used: keyframe it to steady only part of the shot"))
         al.addWidget(self.strength)
         fr = QtWidgets.QHBoxLayout()
-        flab = CT.dim(QtWidgets.QLabel("Framing"))
+        flab = CT.dim(QtWidgets.QLabel(TX.tr("Framing")))
         flab.setMinimumWidth(96)
         fr.addWidget(flab)
-        self.framing = CT.Segmented(self.ctx, [("crop", "Crop"), ("none", "None")], "crop", on_change=lambda k: self.set(label="Framing", framing=k))
-        self.framing.setToolTip("Crop zooms in just enough to hide the edges the correction leaves; None shows them")
+        self.framing = CT.Segmented(self.ctx, [("crop", TX.tr("Crop")), ("none", TX.tr("None"))], "crop", on_change=lambda k: self.set(label="Framing", framing=k))
+        self.framing.setToolTip(TX.tr("Crop zooms in just enough to hide the edges the correction leaves; None shows them"))
         fr.addWidget(self.framing)
         self.zoom_note = CT.dim(QtWidgets.QLabel())
         fr.addWidget(self.zoom_note)
         fr.addStretch(1)
         al.addLayout(fr)
-        self.most = CT.ParamRow(self.ctx, "Most zoom", 100, 200, 110, unit="%", decimals=0, on_change=lambda v, f: f and self.set(label="Most zoom", max_zoom=v / 100))
-        self.most.setToolTip("The most Crop may zoom in; past it, some edges show")
+        self.most = CT.ParamRow(self.ctx, TX.tr("Most zoom"), 100, 200, 110, unit="%", decimals=0, on_change=lambda v, f: f and self.set(label="Most zoom", max_zoom=v / 100))
+        self.most.setToolTip(TX.tr("The most Crop may zoom in; past it, some edges show"))
         al.addWidget(self.most)
         mr = QtWidgets.QHBoxLayout()
-        mlab = CT.dim(QtWidgets.QLabel("Motion"))
+        mlab = CT.dim(QtWidgets.QLabel(TX.tr("Motion")))
         mlab.setMinimumWidth(96)
         mr.addWidget(mlab)
         self.model_note = CT.dim(QtWidgets.QLabel())
         mr.addWidget(self.model_note, 1)
-        self.again = CT.Button(self.ctx, "Analyze again", kind="ghost", on_click=self.analyse, key=False)
+        self.again = CT.Button(self.ctx, TX.tr("Analyze again"), kind="ghost", on_click=self.analyse, key=False)
         H.tag(self.again, "stabilize.analyse")
         mr.addWidget(self.again)
         al.addLayout(mr)
-        self.warn = CT.Banner(self.ctx, "More zoom needed", "", tone="warn")
+        self.warn = CT.Banner(self.ctx, TX.tr("More zoom needed"), "", tone="warn")
         self.warn.text.setWordWrap(True)
         al.addWidget(self.warn)
         lay.addWidget(self.after)
@@ -131,7 +132,7 @@ class StabilizeSection(QtWidgets.QWidget):
         self.filling = True
         try:
             if not self.item or not self.data.get("size"):
-                self.note.setText("Choose one picture item that plays a clip to stabilize it.")
+                self.note.setText(TX.tr("Choose one picture item that plays a clip to stabilize it."))
                 self.note.show()
                 for w in (self.before, self.progress, self.after):
                     w.hide()
@@ -139,7 +140,7 @@ class StabilizeSection(QtWidgets.QWidget):
             analysed = bool(self.data.get("analysed"))
             self.progress.setVisible(p is not None)
             if p is not None:
-                self.progress.set_text("Analyzing", f"frame {p['done']} of {p['total'] or '…'}" + (" · waiting while you play" if p["state"] == "held" else ""))
+                self.progress.set_text(TX.tr("Analyzing"), f"frame {p['done']} of {p['total'] or '…'}" + (" · waiting while you play" if p["state"] == "held" else ""))
                 self.bar.setMaximum(max(1, p["total"]))
                 self.bar.setValue(p["done"])
                 self.timer.start()
@@ -147,7 +148,7 @@ class StabilizeSection(QtWidgets.QWidget):
                 self.timer.stop()
             self.before.setVisible(not analysed and p is None)
             self.note.setVisible(not analysed)
-            self.note.setText("Not analyzed. Analyze finds how the camera moved over the clip, in the background (it waits while you play).")
+            self.note.setText(TX.tr("Not analyzed. Analyze finds how the camera moved over the clip, in the background (it waits while you play)."))
             self.after.setVisible(analysed)
             if s:
                 self.model.set_value(s["model"])
@@ -163,13 +164,13 @@ class StabilizeSection(QtWidgets.QWidget):
             self.most.set_value(s["max_zoom"] * 100)
             self.most.setEnabled(s["framing"] == "crop")
             z = self.data.get("zoom", 1.0)
-            self.zoom_note.setText(f"zoom {z * 100:.1f}%" if s["framing"] == "crop" else "edges show")
+            self.zoom_note.setText(f"zoom {z * 100:.1f}%" if s["framing"] == "crop" else TX.tr("edges show"))
             self.model_note.setText(dict(MODELS).get(s["model"], s["model"]) + " · analyzed")
             over = bool(self.data.get("over"))
             self.warn.setVisible(over)
             if over:
                 n = int(self.data.get("frames_over", 0))
-                self.warn.set_text("More zoom needed", f"The steadiest framing needs {self.data['need'] * 100:.0f}% zoom; at most {s['max_zoom'] * 100:.0f}% some edges show on {n} frame{'s' if n != 1 else ''}. "
+                self.warn.set_text(TX.tr("More zoom needed"), f"The steadiest framing needs {self.data['need'] * 100:.0f}% zoom; at most {s['max_zoom'] * 100:.0f}% some edges show on {n} frame{'s' if n != 1 else ''}. "
                                    "Raise Most zoom, lower Strength or Smoothness, or choose None.")
         finally:
             self.filling = False
@@ -206,7 +207,7 @@ class StabilizeSection(QtWidgets.QWidget):
             self.refresh()
             ST.follow(self.ctx._shell)
             return
-        self.progress.set_text("Analyzing", f"frame {p['done']} of {p['total'] or '…'}" + (" · waiting while you play" if p["state"] == "held" else ""))
+        self.progress.set_text(TX.tr("Analyzing"), f"frame {p['done']} of {p['total'] or '…'}" + (" · waiting while you play" if p["state"] == "held" else ""))
         self.bar.setMaximum(max(1, p["total"]))
         self.bar.setValue(p["done"])
 

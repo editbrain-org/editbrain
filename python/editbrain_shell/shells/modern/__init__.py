@@ -108,11 +108,11 @@ class TopRow(QtWidgets.QToolBar):
                 self.bar.addAction(q)
         self.bar.triggered.connect(self.chosen)
         self.a_bar = self.addWidget(self.bar)
-        self.pin = C.Button(ctx, "Pin", kind="ghost", on_click=self.toggle_pin, key=False)
-        self.pin.setToolTip("Keep the menus along the top")
+        self.pin = C.Button(ctx, TX.tr("Pin"), kind="ghost", on_click=self.toggle_pin, key=False)
+        self.pin.setToolTip(TX.tr("Keep the menus along the top"))
         self.a_pin = self.addWidget(self.pin)
-        self.menus = C.Button(ctx, "Menus", on_click=self.toggle, key=False)
-        self.menus.setToolTip("The menus, along the top")
+        self.menus = C.Button(ctx, TX.tr("Menus"), on_click=self.toggle, key=False)
+        self.menus.setToolTip(TX.tr("The menus, along the top"))
         self.addWidget(self.menus)
         window.windowTitleChanged.connect(self.titled)
         self.titled(window.windowTitle())
@@ -132,8 +132,8 @@ class TopRow(QtWidgets.QToolBar):
             a.setVisible(not on)
         self.a_bar.setVisible(on)
         self.a_pin.setVisible(on)
-        self.pin.setText("Unpin" if self.pinned else "Pin")
-        self.pin.setToolTip("Let the menus go after a command, as before" if self.pinned else "Keep the menus along the top")
+        self.pin.setText(TX.tr("Unpin") if self.pinned else TX.tr("Pin"))
+        self.pin.setToolTip(TX.tr("Let the menus go after a command, as before") if self.pinned else TX.tr("Keep the menus along the top"))
 
     def toggle(self):
         if self.showing() and not self.pinned:
@@ -327,7 +327,7 @@ class Edge(QtWidgets.QWidget):
         super().__init__(drawer)
         self.drawer = drawer
         self.setCursor(QtCore.Qt.CursorShape.SizeHorCursor)
-        self.setToolTip("Drag to make the drawer wider or narrower")
+        self.setToolTip(TX.tr("Drag to make the drawer wider or narrower"))
         self.from_x = None
 
     def paintEvent(self, _e):
@@ -385,9 +385,9 @@ class Drawer(QtWidgets.QWidget):
         m = int(shell.theme.size("space_2"))
         head.setContentsMargins(m, m, m, 0)
         head.addStretch(1)
-        self.pin = C.Button(C.ShellCtx(shell), "Pin", kind="ghost", key=False,
+        self.pin = C.Button(C.ShellCtx(shell), TX.tr("Pin"), kind="ghost", key=False,
                             on_click=lambda: A.run(A.Context(shell, shell.focused_panel()), {"action": "modern.pin", "args": {"tool": kind}}))
-        self.pin.setToolTip("Dock it where it is (beside the rail, or on the second screen), to stay while other drawers come and go")
+        self.pin.setToolTip(TX.tr("Dock it where it is (beside the rail, or on the second screen), to stay while other drawers come and go"))
         head.addWidget(self.pin)
         self.box.addLayout(head)
         self.edge = Edge(self)
@@ -962,7 +962,7 @@ class Modern(Face):
         w0 = lay["windows"][0]
         node = (w0.get("drawers") or {}).pop(kind, None)
         if d is None or node is None:
-            raise RuntimeError("nothing in that drawer to pin")
+            raise RuntimeError(TX.tr("nothing in that drawer to pin"))
         if d.far is not None and d.win().isVisible():
             g, k = d.far.geometry(), d.far.devicePixelRatio()
             w = min(d.current_width() + EDGE, g.width())
@@ -984,7 +984,7 @@ class Modern(Face):
         lay = shell.snapshot()
         ids = self.pinned(shell, kind)
         if not ids:
-            raise RuntimeError("it is in its drawer already")
+            raise RuntimeError(TX.tr("it is in its drawer already"))
         w0 = lay["windows"][0]
         drawers = w0.setdefault("drawers", {})
         for pid in ids:
@@ -1054,7 +1054,7 @@ def face_object():
     return FACES["modern"]
 
 
-A.NOT_IN_BAR["modern.pin_menu_bar"] = ("control", "shells/modern/__init__.py", "the Pin beside Modern's Menus button")
+A.NOT_IN_BAR["modern.pin_menu_bar"] = ("control", "shells/modern/__init__.py", "the Pin beside Modern's Menus button")  # not text
 I.NOT_BUTTONS["modern.pin_menu_bar"] = "the Pin beside Modern's Menus button, its own"  # not text
 
 
@@ -1073,7 +1073,7 @@ def unpin_tool(ctx, tool):
 
 
 for _n in ("modern.pin", "modern.unpin"):
-    A.NOT_IN_BAR[_n] = ("args", "", "takes a tool; a rail button's right-click and a drawer's Pin are its form")
+    A.NOT_IN_BAR[_n] = ("args", "", "takes a tool; a rail button's right-click and a drawer's Pin are its form")  # not text
     I.NOT_BUTTONS[_n] = "takes a tool: a drawer's Pin, and a rail button's right-click"  # not text
 
 

@@ -10,6 +10,7 @@ import html
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from . import about
 from . import controls as C
 from . import help as H
@@ -95,7 +96,7 @@ class WhatsNewBox(QtWidgets.QDialog):
         v = QtWidgets.QVBoxLayout(self)
         v.setContentsMargins(pad, pad, pad, pad)
         v.setSpacing(int(t.size("space_3")))
-        name = QtWidgets.QLabel("What's changed in editbrain")
+        name = QtWidgets.QLabel(TX.tr("What's changed in editbrain"))
         name.setFont(t.font("heading"))
         v.addWidget(name)
         inside = QtWidgets.QWidget()
@@ -127,13 +128,13 @@ class WhatsNewBox(QtWidgets.QDialog):
         v.addWidget(self.area, 1)
         row = QtWidgets.QHBoxLayout()
         self.url = NOTES.format(releases[0][0]) if releases else ""
-        self.page = C.Button(ctx, "Its release page", kind="ghost", on_click=lambda: open_page(self.url), key=False)
+        self.page = C.Button(ctx, TX.tr("Its release page"), kind="ghost", on_click=lambda: open_page(self.url), key=False)
         self.page.setToolTip(html.escape(self.url))
         self.page.setVisible(bool(self.url))
         H.tag(self.page, "help.whats_new")
         row.addWidget(self.page)
         row.addStretch(1)
-        close = C.Button(ctx, "Close", kind="primary", on_click=self.accept, key=False)
+        close = C.Button(ctx, TX.tr("Close"), kind="primary", on_click=self.accept, key=False)
         close.setDefault(True)
         row.addWidget(close)
         v.addLayout(row)

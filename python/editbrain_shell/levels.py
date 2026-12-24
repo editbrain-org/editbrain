@@ -9,6 +9,7 @@ lowers its sound everywhere it is used, before these."""
 
 import math
 
+from editbrain import text as TX
 from .actions import action
 
 PANEL = "mixer"
@@ -88,7 +89,7 @@ def mixer_window(ctx):
 def _mode(ctx, mode):
     p = panel(ctx.shell) or show_panel(ctx)
     if p is None:
-        raise RuntimeError("the Audio Mixer didn't open")
+        raise RuntimeError(TX.tr("the Audio Mixer didn't open"))
     p.ctx.set_args(mode=mode)
     p.refresh()
 

@@ -62,9 +62,9 @@ def make_missing(ctx, sequence=None, bin=None):
     if sequence is None and bin is None:
         sequence = e.status().sequence or None
     if not sequence and not bin:
-        raise RuntimeError("no sequence on the record monitor: load one, or right-click a bin")
+        raise RuntimeError(TX.tr("no sequence on the record monitor: load one, or right-click a bin"))
     e.make_proxies(sequence=int(sequence or 0), bin=int(bin or 0), missing=True)
-    ctx.shell.say("Making the missing proxies (the jobs at the right of the status bar show them coming)")
+    ctx.shell.say(TX.tr("Making the missing proxies (the jobs at the right of the status bar show them coming)"))
 
 
 def menu(ctx, m):

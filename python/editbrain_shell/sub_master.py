@@ -4,6 +4,7 @@ and offers of one (docs/help/panels/timeline.md, Sub-masters). The engine makes 
 
 from PySide6 import QtWidgets
 
+from editbrain import text as TX
 from . import controls as C
 
 PROP = "editbrain.sub_master"  # on a sub-master's item: {"name", "from", "to", "tracks", "made_of"}
@@ -19,7 +20,7 @@ class Box(QtWidgets.QDialog):
 
     def __init__(self, ctx, parent, name, what, tracks):
         super().__init__(parent)
-        self.setWindowTitle("Make sub-master")
+        self.setWindowTitle(TX.tr("Make sub-master"))
         s = ctx.theme.size
         lay = QtWidgets.QVBoxLayout(self)
         lay.setContentsMargins(s("space_5"), s("space_5"), s("space_5"), s("space_5"))
@@ -28,22 +29,22 @@ class Box(QtWidgets.QDialog):
         self.name = QtWidgets.QLineEdit(name)
         self.name.setMinimumWidth(320)
         form = QtWidgets.QFormLayout()
-        form.addRow("Name", self.name)
+        form.addRow(TX.tr("Name"), self.name)
         lay.addLayout(form)
         took = QtWidgets.QLabel(f"Takes the picture of {tracks}, the tracks turned on.")
         took.setWordWrap(True)
         lay.addWidget(took)
-        self.sound = C.Toggle(ctx, "Sound too, as a stereo mix", False, lambda _on: None)
+        self.sound = C.Toggle(ctx, TX.tr("Sound too, as a stereo mix"), False, lambda _on: None)
         lay.addWidget(self.sound)
         self.place = C.Segmented(ctx, PLACES, "cut", lambda _key: None)
         lay.addWidget(self.place)
-        note = C.dim(QtWidgets.QLabel("Made in the sequence's own format, in the project's library. What it is made from stays as it is under it, so it can be made again after a change."))
+        note = C.dim(QtWidgets.QLabel(TX.tr("Made in the sequence's own format, in the project's library. What it is made from stays as it is under it, so it can be made again after a change.")))
         note.setWordWrap(True)
         lay.addWidget(note)
         row = QtWidgets.QHBoxLayout()
         row.addStretch(1)
-        row.addWidget(C.Button(ctx, "Cancel", on_click=self.reject, key=False))
-        row.addWidget(C.Button(ctx, "Make", kind="primary", on_click=self.accept, key="Enter"))
+        row.addWidget(C.Button(ctx, TX.tr("Cancel"), on_click=self.reject, key=False))
+        row.addWidget(C.Button(ctx, TX.tr("Make"), kind="primary", on_click=self.accept, key="Enter"))
         lay.addLayout(row)
 
     def values(self):

@@ -99,7 +99,7 @@ class Lanes(QtWidgets.QWidget):
         names = self.names()
         if not names:
             p.setPen(t.color("text_dim"))
-            p.drawText(self.rect(), QtCore.Qt.AlignmentFlag.AlignCenter, "No performed controls yet")
+            p.drawText(self.rect(), QtCore.Qt.AlignmentFlag.AlignCenter, TX.tr("No performed controls yet"))
             return
         n, w = self.frames(), self.width()
         for row, name in enumerate(names):
@@ -174,7 +174,7 @@ class Swatch(QtWidgets.QToolButton):
         p.fillRect(self.rect().adjusted(2, 2, -2, -2), QtGui.QColor(self.colour))
 
     def choose(self):
-        c = QtWidgets.QColorDialog.getColor(QtGui.QColor(self.colour), self, "Color")
+        c = QtWidgets.QColorDialog.getColor(QtGui.QColor(self.colour), self, TX.tr("Color"))
         if c.isValid():
             self.set_colour(c.name())
             self.on_change()
@@ -197,7 +197,7 @@ class Particles(registry.Panel):
         outer = QtWidgets.QVBoxLayout(root)
         outer.setContentsMargins(sp, sp, sp, sp)
         outer.setSpacing(sp)
-        self.title = CT.dim(QtWidgets.QLabel("No particle clip under the playhead: Bin ▸ New ▸ Particles… makes one"))
+        self.title = CT.dim(QtWidgets.QLabel(TX.tr("No particle clip under the playhead: Bin ▸ New ▸ Particles… makes one")))
         self.title.setWordWrap(True)
         self.title.setMinimumWidth(1)
         outer.addWidget(self.title)
@@ -214,44 +214,44 @@ class Particles(registry.Panel):
         self.look.currentIndexChanged.connect(self.look_chosen)
         self.look.setContextMenuPolicy(QtCore.Qt.ContextMenuPolicy.CustomContextMenu)
         self.look.customContextMenuRequested.connect(self.look_menu)
-        form.addRow("Look", self.look)
+        form.addRow(TX.tr("Look"), self.look)
         self.sprite = QtWidgets.QComboBox()
         for k, t in (("dot", "Soft dots"), ("puff", "Smoke puffs"), ("star", "Stars"), ("flake", "Snowflakes"), ("leaf", "Leaves"), ("ring", "Rings"),
                      ("file", "A picture of your own…"), ("clip", "A clip's frames…")):
             self.sprite.addItem(t, k)
         self.sprite.activated.connect(lambda _i: self.changed("sprite"))
-        form.addRow("Sprite", self.sprite)
+        form.addRow(TX.tr("Sprite"), self.sprite)
         spr = QtWidgets.QWidget()
         sl = QtWidgets.QHBoxLayout(spr)
         sl.setContentsMargins(0, 0, 0, 0)
         self.spin = CT.NumberField(self.ctx, 0, -1080, 1080, 0, "°/s", on_change=lambda v, final: final and self.changed("spin"), width=80)
-        self.spin.setToolTip("How fast each sprite turns (degrees a second)")
-        self.tint = CT.Toggle(self.ctx, "Tinted", True, on_change=lambda _v: self.changed("tint"))
+        self.spin.setToolTip(TX.tr("How fast each sprite turns (degrees a second)"))
+        self.tint = CT.Toggle(self.ctx, TX.tr("Tinted"), True, on_change=lambda _v: self.changed("tint"))
         sl.addWidget(self.spin)
         sl.addWidget(self.tint)
         sl.addStretch(1)
         self.sprite_row = spr
-        form.addRow("Spin", spr)
+        form.addRow(TX.tr("Spin"), spr)
         self.source = QtWidgets.QComboBox()
         for k, t in FROM:
             self.source.addItem(t, k)
         self.source.currentIndexChanged.connect(lambda _i: self.changed("from"))
-        form.addRow("From", self.source)
+        form.addRow(TX.tr("From"), self.source)
         self.where = QtWidgets.QWidget()
         wl = QtWidgets.QHBoxLayout(self.where)
         wl.setContentsMargins(0, 0, 0, 0)
         self.px = CT.NumberField(self.ctx, 50, -50, 150, 1, "%", on_change=lambda v, final: final and self.changed("where"), width=64)
         self.py = CT.NumberField(self.ctx, 50, -50, 150, 1, "%", on_change=lambda v, final: final and self.changed("where"), width=64)
-        self.px.setToolTip("Across, a part of the frame's width from the left")
-        self.py.setToolTip("Down, a part of the frame's height from the top")
+        self.px.setToolTip(TX.tr("Across, a part of the frame's width from the left"))
+        self.py.setToolTip(TX.tr("Down, a part of the frame's height from the top"))
         wl.addWidget(self.px)
         wl.addWidget(self.py)
         wl.addStretch(1)
         form.addRow("At", self.where)
         self.track_box = QtWidgets.QComboBox()
-        self.track_box.setToolTip("A point tracked in the shot under the particle clip (the Tracking panel)")
+        self.track_box.setToolTip(TX.tr("A point tracked in the shot under the particle clip (the Tracking panel)"))
         self.track_box.currentIndexChanged.connect(lambda _i: self.changed("track"))
-        form.addRow("Point", self.track_box)
+        form.addRow(TX.tr("Point"), self.track_box)
         self.fields = {}
         for key, label, lo, hi, dec, unit in NUMS:
             f = CT.NumberField(self.ctx, 0, lo, hi, dec, unit, on_change=lambda v, final, k=key: final and self.changed(k), width=90)
@@ -260,27 +260,27 @@ class Particles(registry.Panel):
         cols = QtWidgets.QWidget()
         cl = QtWidgets.QHBoxLayout(cols)
         cl.setContentsMargins(0, 0, 0, 0)
-        self.c0 = Swatch("Its color when born", lambda: self.changed("colour"))
-        self.c1 = Swatch("Its color as it dies", lambda: self.changed("colour"))
+        self.c0 = Swatch(TX.tr("Its color when born"), lambda: self.changed("colour"))
+        self.c1 = Swatch(TX.tr("Its color as it dies"), lambda: self.changed("colour"))
         cl.addWidget(self.c0)
         cl.addWidget(self.c1)
         cl.addStretch(1)
-        form.addRow("Colors", cols)
-        self.shape = CT.Segmented(self.ctx, [("dot", "Dots"), ("streak", "Streaks")], "dot", on_change=lambda _v: self.changed("shape"))
-        form.addRow("Shape", self.shape)
-        self.glow = CT.Toggle(self.ctx, "Glowing (added to the picture)", True, on_change=lambda _v: self.changed("blend"))
+        form.addRow(TX.tr("Colors"), cols)
+        self.shape = CT.Segmented(self.ctx, [("dot", TX.tr("Dots")), ("streak", TX.tr("Streaks"))], "dot", on_change=lambda _v: self.changed("shape"))
+        form.addRow(TX.tr("Shape"), self.shape)
+        self.glow = CT.Toggle(self.ctx, TX.tr("Glowing (added to the picture)"), True, on_change=lambda _v: self.changed("blend"))
         form.addRow("", self.glow)
         head = QtWidgets.QLabel("SIMULATED")
         CT.heading(head, th)
         form.addRow(head)
-        self.kind = CT.Segmented(self.ctx, [("formula", "Formula"), ("sim", "Simulated")], "formula", on_change=lambda _v: self.changed("kind"))
-        self.kind.setToolTip("Formula: each frame worked out on its own. Simulated: carried from frame to frame (floors, pushing apart, pulling)")
-        form.addRow("Kind", self.kind)
+        self.kind = CT.Segmented(self.ctx, [("formula", TX.tr("Formula")), ("sim", TX.tr("Simulated"))], "formula", on_change=lambda _v: self.changed("kind"))
+        self.kind.setToolTip(TX.tr("Formula: each frame worked out on its own. Simulated: carried from frame to frame (floors, pushing apart, pulling)"))
+        form.addRow(TX.tr("Kind"), self.kind)
         self.floor_on = CT.Toggle(self.ctx, "A floor", False, on_change=lambda _v: self.changed("sim"))
         self.floor_at = CT.NumberField(self.ctx, 85, 0, 100, 0, "%", on_change=lambda v, final: final and self.changed("sim"), width=70)
-        self.floor_at.setToolTip("How far down the floor is, a part of the frame's height")
+        self.floor_at.setToolTip(TX.tr("How far down the floor is, a part of the frame's height"))
         self.bounce = CT.NumberField(self.ctx, 40, 0, 100, 0, "%", on_change=lambda v, final: final and self.changed("sim"), width=70)
-        self.bounce.setToolTip("How much they bounce off it")
+        self.bounce.setToolTip(TX.tr("How much they bounce off it"))
         fl = QtWidgets.QHBoxLayout()
         fl.setContentsMargins(0, 0, 0, 0)
         for w_ in (self.floor_on, self.floor_at, self.bounce):
@@ -288,21 +288,21 @@ class Particles(registry.Panel):
         fl.addStretch(1)
         self.floor_row = QtWidgets.QWidget()
         self.floor_row.setLayout(fl)
-        form.addRow("Floor", self.floor_row)
-        self.repel = CT.Toggle(self.ctx, "Push each other apart", False, on_change=lambda _v: self.changed("sim"))
+        form.addRow(TX.tr("Floor"), self.floor_row)
+        self.repel = CT.Toggle(self.ctx, TX.tr("Push each other apart"), False, on_change=lambda _v: self.changed("sim"))
         form.addRow("", self.repel)
-        self.attract = CT.Toggle(self.ctx, "Pulled to the middle", False, on_change=lambda _v: self.changed("sim"))
+        self.attract = CT.Toggle(self.ctx, TX.tr("Pulled to the middle"), False, on_change=lambda _v: self.changed("sim"))
         form.addRow("", self.attract)
         head = QtWidgets.QLabel("SOUND")
         CT.heading(head, th)
         form.addRow(head)
-        self.sound_from = CT.Segmented(self.ctx, [("heard", "The mix as heard"), ("all", "Every track")], "heard")
-        form.addRow("From", self.sound_from)
+        self.sound_from = CT.Segmented(self.ctx, [("heard", TX.tr("The mix as heard")), ("all", TX.tr("Every track"))], "heard")
+        form.addRow(TX.tr("From"), self.sound_from)
         srow = QtWidgets.QHBoxLayout()
-        self.listen = CT.Button(self.ctx, "Listen", kind="secondary", on_click=self.listen_now, key=False)
-        self.listen.setToolTip("Work out the sound under the particle clip, frame by frame, and keep it on the clip")
+        self.listen = CT.Button(self.ctx, TX.tr("Listen"), kind="secondary", on_click=self.listen_now, key=False)
+        self.listen.setToolTip(TX.tr("Work out the sound under the particle clip, frame by frame, and keep it on the clip"))
         srow.addWidget(self.listen)
-        self.heard = CT.dim(QtWidgets.QLabel("Not listened yet"))
+        self.heard = CT.dim(QtWidgets.QLabel(TX.tr("Not listened yet")))
         self.heard.setMinimumWidth(1)
         srow.addWidget(self.heard, 1)
         srow_w = QtWidgets.QWidget()
@@ -319,25 +319,25 @@ class Particles(registry.Panel):
         head = QtWidgets.QLabel("PERFORMING")
         CT.heading(head, th)
         form.addRow(head)
-        self.arm = CT.Toggle(self.ctx, "Record what I move", False, on_change=self.armed)
-        self.arm.setToolTip("Then play over the particle clip and move its controls: each move kept at its frame, the take kept when play stops")
+        self.arm = CT.Toggle(self.ctx, TX.tr("Record what I move"), False, on_change=self.armed)
+        self.arm.setToolTip(TX.tr("Then play over the particle clip and move its controls: each move kept at its frame, the take kept when play stops"))
         form.addRow("", self.arm)
         self.lanes = Lanes(self)
-        form.addRow("Lanes", self.lanes)
+        form.addRow(TX.tr("Lanes"), self.lanes)
         self.take = {}  # what this take has recorded: {control: {frame: value}}
         self.perf_frame = None
         self.was_playing = False
         self.takes = 0
         from editbrain_shell.overflow import FlowLayout
         row = FlowLayout(spacing=4)
-        self.seed_button = CT.Button(self.ctx, "Change seed", kind="secondary", on_click=self.new_seed, key=False)
-        self.seed_button.setToolTip("Throw them again: the same look, other particles")
-        self.burst_button = CT.Button(self.ctx, "Fire on this frame", kind="ghost", on_click=self.burst_here, key=False)
-        self.burst_button.setToolTip("A burst of particles on the frame shown (a muzzle flash, a hit)")
+        self.seed_button = CT.Button(self.ctx, TX.tr("Change seed"), kind="secondary", on_click=self.new_seed, key=False)
+        self.seed_button.setToolTip(TX.tr("Throw them again: the same look, other particles"))
+        self.burst_button = CT.Button(self.ctx, TX.tr("Fire on this frame"), kind="ghost", on_click=self.burst_here, key=False)
+        self.burst_button.setToolTip(TX.tr("A burst of particles on the frame shown (a muzzle flash, a hit)"))
         row.addWidget(self.seed_button)
         row.addWidget(self.burst_button)
-        self.bake_button = CT.Button(self.ctx, "Bake to media…", kind="ghost", on_click=self.bake_now, key=False)
-        self.bake_button.setToolTip("Write the particles out as media: ProRes 4444 with alpha, or DNxHR with a matte; the recipe beside")
+        self.bake_button = CT.Button(self.ctx, TX.tr("Bake to media…"), kind="ghost", on_click=self.bake_now, key=False)
+        self.bake_button.setToolTip(TX.tr("Write the particles out as media: ProRes 4444 with alpha, or DNxHR with a matte; the recipe beside"))
         row.addWidget(self.bake_button)
         outer.addLayout(row)
         H.tag(root, "panel/particles")
@@ -400,7 +400,7 @@ class Particles(registry.Panel):
             except Exception:  # noqa: BLE001
                 here = {"clip": 0, "doc": None, "name": ""}
         self.doc = copy.deepcopy(here["doc"]) if here["clip"] else None
-        self.title.setText(f"{here['name']}: particles" if here["clip"] else "No particle clip under the playhead: Bin ▸ New ▸ Particles… makes one")
+        self.title.setText(f"{here['name']}: particles" if here["clip"] else TX.tr("No particle clip under the playhead: Bin ▸ New ▸ Particles… makes one"))
         self.fill_tracks()
         self.fill()
         if hasattr(self, "lanes"):
@@ -420,7 +420,7 @@ class Particles(registry.Panel):
         for tid, name in ts:
             self.track_box.addItem(name, tid)
         if not ts:
-            self.track_box.addItem("No tracked points in the shot under it", 0)
+            self.track_box.addItem(TX.tr("No tracked points in the shot under it"), 0)
         self.filling = False
 
     def fill(self):
@@ -483,7 +483,7 @@ class Particles(registry.Panel):
                 f.setVisible(not music)
             snd = d.get("sound") or {}
             n = sum(1 for r in snd.get("frames") or [] if len(r) > 4 and r[4] >= 0.999)
-            self.heard.setText(f"Listened: {len(snd.get('frames') or [])} frames, {n} beats" if snd.get("frames") else "Not listened yet")
+            self.heard.setText(f"Listened: {len(snd.get('frames') or [])} frames, {n} beats" if snd.get("frames") else TX.tr("Not listened yet"))
             for w in (self.where, self.track_box, self.source, *self.fields.values(), *self.react.values()):
                 lab = self.form.labelForField(w)
                 if lab is not None:
@@ -556,7 +556,7 @@ class Particles(registry.Panel):
         if self.doc is None:
             return None
         if not name:
-            name, ok = QtWidgets.QInputDialog.getText(self.root, "Save as a look", "Name:")
+            name, ok = QtWidgets.QInputDialog.getText(self.root, TX.tr("Save as a look"), TX.tr("Name:"))
             if not ok or not name.strip():
                 return None
         kept = self.ctx.engine.save_particles_look(name, doc=self.doc)
@@ -616,14 +616,14 @@ class Particles(registry.Panel):
             if kind in ("file", "clip"):
                 from editbrain_shell import choosers
                 if kind == "file":
-                    path = choosers.file(self.ctx, "A picture for the particles", None, "Pictures (*.png)", over=self.root)
+                    path = choosers.file(self.ctx, TX.tr("A picture for the particles"), None, "Pictures (*.png)", over=self.root)
                 else:
-                    path = choosers.file(self.ctx, "A short clip for the particles", None, "Movies (*.mov *.mp4 *.mkv *.avi *.mxf)", over=self.root)
+                    path = choosers.file(self.ctx, TX.tr("A short clip for the particles"), None, "Movies (*.mov *.mp4 *.mkv *.avi *.mxf)", over=self.root)
                 if not path:
                     self.fill()
                     return
             self.doc = self.ctx.engine.set_particles_sprite(self.clip, kind, path=path)
-            self.ctx.say("Particles: sprite changed")
+            self.ctx.say(TX.tr("Particles: sprite changed"))
             self.fill()
             return
         elif what == "spin":
@@ -650,7 +650,7 @@ class Particles(registry.Panel):
         said) with no tracked point in the shot under the particle clip."""
         tid = self.track_box.currentData()
         if not tid or self.item is None or self.shot is None:
-            self.ctx.say("Particles: track a point in the shot under the particle clip first (Window ▸ Tools ▸ Tracking)")
+            self.ctx.say(TX.tr("Particles: track a point in the shot under the particle clip first (Window ▸ Tools ▸ Tracking)"))
             return False
         change.update({"from": "track", "track": tid})
         return True
@@ -659,24 +659,24 @@ class Particles(registry.Panel):
         """The sound under the particle clip worked out frame by frame and kept on it (the
         engine's ListenParticles, waited for)."""
         if self.doc is None or self.item is None:
-            self.ctx.say("Particles: listening needs the particle clip cut into the record monitor's sequence")
+            self.ctx.say(TX.tr("Particles: listening needs the particle clip cut into the record monitor's sequence"))
             return None
         it, _ = self.item
         e = self.ctx.engine
-        self.heard.setText("Listening…")
+        self.heard.setText(TX.tr("Listening…"))
         QtWidgets.QApplication.processEvents()
         row = e.wait_particles(e.listen_particles(item=it["id"], source=self.sound_from.value()), 300, tick=QtWidgets.QApplication.processEvents)
         if row["state"] != "done":
-            self.ctx.say("Particles: the sound couldn't be rendered")
+            self.ctx.say(TX.tr("Particles: the sound couldn't be rendered"))
             self.fill()
             return None
-        self.ctx.say("Particles: listened")
+        self.ctx.say(TX.tr("Particles: listened"))
         self.load()
         return next(iter(e.objects(ids=[row["particles"]])))["props"][P.PROP].get("sound")
 
     def armed(self, on):
         if on:
-            self.ctx.say("Particles: play over the particle clip and move its controls; the take is kept when play stops")
+            self.ctx.say(TX.tr("Particles: play over the particle clip and move its controls; the take is kept when play stops"))
 
     def keep_take(self):
         """This take onto the clip, one undo step: each control touched replaced over the
@@ -702,10 +702,10 @@ class Particles(registry.Panel):
         into the bin "Baked" with its recipe; with ProRes, it replaces the particle clip
         in the cut. Its files are left in `folder` if given."""
         if self.doc is None or self.item is None:
-            self.ctx.say("Particles: baking needs the particle clip cut into the record monitor's sequence")
+            self.ctx.say(TX.tr("Particles: baking needs the particle clip cut into the record monitor's sequence"))
             return None
         if getattr(self, "baking", False):  # the wait below lets the shell's events run
-            self.ctx.say("Particles: a bake is going already")
+            self.ctx.say(TX.tr("Particles: a bake is going already"))
             return None
         self.baking = True
         try:
@@ -723,7 +723,7 @@ class Particles(registry.Panel):
             form = self.ctx._shell.ask(ask["text"], dict(ask["choices"]))
             if not form:
                 return None
-        self.ctx.say("Particles: baking…")
+        self.ctx.say(TX.tr("Particles: baking…"))
         QtWidgets.QApplication.processEvents()
         job = e.bake_particles(item=item, form=form, folder=folder, cut_in=form == "prores")
         row = e.wait_particles(job["job"], tick=QtWidgets.QApplication.processEvents)

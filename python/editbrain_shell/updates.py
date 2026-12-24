@@ -17,6 +17,7 @@ import urllib.request
 
 from PySide6 import QtCore, QtGui
 
+from editbrain import text as TX
 from . import about
 from .actions import action
 
@@ -42,7 +43,7 @@ def read(text):
     except ValueError:
         got = None
     if not isinstance(got, dict) or not VERSION.fullmatch(str(got.get("version", ""))):
-        raise ValueError("what came back is not a release's file")
+        raise ValueError(TX.tr("what came back is not a release's file"))
     date, notes = str(got.get("date", "")), str(got.get("notes", ""))
     return {"version": got["version"],
             "date": date if re.fullmatch(r"\d{4}-\d{2}-\d{2}", date) else "",
@@ -131,7 +132,7 @@ def help_check_updates(ctx):
             sh.tell(text)
 
     if ask_website(sh, done):
-        sh.say("Asking editbrain.org for the newest release…")
+        sh.say(TX.tr("Asking editbrain.org for the newest release…"))
 
 
 def at_start(sh):

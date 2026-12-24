@@ -11,6 +11,7 @@ beside."""
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
 from .actions import action
 
 
@@ -37,8 +38,8 @@ def follow(sh, status):
                 sh.places_notice = None
             continue
         from . import controls as C
-        box = C.Banner(C.ShellCtx(sh), "Media not found on this machine", "in " + ", ".join(names), tone="warn",
-                       buttons=[("Say where…", "media.say_where", "primary", False)])
+        box = C.Banner(C.ShellCtx(sh), TX.tr("Media not found on this machine"), "in " + ", ".join(names), tone="warn",
+                       buttons=[(TX.tr("Say where…"), "media.say_where", "primary", False)])
         bar.setCornerWidget(box, QtCore.Qt.Corner.TopRightCorner)
         box.show()
         sh.places_notice = box
@@ -54,7 +55,7 @@ def say_where(ctx, places=None):
     e = ctx.engine
     names = unknown(ctx.shell)
     if not names:
-        ctx.shell.say("Every media location this project names is known here")
+        ctx.shell.say(TX.tr("Every media location this project names is known here"))
         return []
     said = []
     for name in names:

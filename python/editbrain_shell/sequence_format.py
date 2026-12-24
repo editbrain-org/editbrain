@@ -7,6 +7,7 @@ from fractions import Fraction
 
 from PySide6 import QtWidgets
 
+from editbrain import text as TX
 from .actions import fps
 
 CUSTOM = "Custom"
@@ -29,12 +30,12 @@ class FormatDialog(QtWidgets.QDialog):
         form = QtWidgets.QFormLayout(self)
         self.name = QtWidgets.QLineEdit(name)
         self.name.selectAll()
-        form.addRow("Name", self.name)
+        form.addRow(TX.tr("Name"), self.name)
         self.preset = QtWidgets.QComboBox()
         for p in self.presets:
             self.preset.addItem(f"{p['name']}  {p['size'][0]}×{p['size'][1]}", p["name"])
         self.preset.addItem(CUSTOM, CUSTOM)
-        form.addRow("Format", self.preset)
+        form.addRow(TX.tr("Format"), self.preset)
         sizes = QtWidgets.QHBoxLayout()
         self.width, self.height = QtWidgets.QSpinBox(), QtWidgets.QSpinBox()
         for b in (self.width, self.height):
@@ -44,22 +45,22 @@ class FormatDialog(QtWidgets.QDialog):
         sizes.addWidget(QtWidgets.QLabel("×"))
         sizes.addWidget(self.height)
         sizes.addStretch(1)
-        form.addRow("Size", sizes)
+        form.addRow(TX.tr("Size"), sizes)
         self.rate = QtWidgets.QComboBox()
-        form.addRow("Frame rate", self.rate)
+        form.addRow(TX.tr("Frame rate"), self.rate)
         if rate_fixed:
-            self.rate.setToolTip("The sequence has items: its rate changes only while it is empty")
+            self.rate.setToolTip(TX.tr("The sequence has items: its rate changes only while it is empty"))
         self.fit = QtWidgets.QComboBox()
         for k, label in FITS.items():
             self.fit.addItem(label, k)
         self.fit.setCurrentIndex(max(0, self.fit.findData(fit)))
-        form.addRow("Other sizes", self.fit)
+        form.addRow(TX.tr("Other sizes"), self.fit)
         self.color = QtWidgets.QComboBox()
         for k, label in COLORS.items():
             self.color.addItem(label, k)
         self.color.setCurrentIndex(max(0, self.color.findData(color)))
-        self.color.setToolTip("What the sequence is composited and rendered in. HDR keeps HDR footage's range; on an ordinary screen the monitors show it tone mapped")
-        form.addRow("Color", self.color)
+        self.color.setToolTip(TX.tr("What the sequence is composited and rendered in. HDR keeps HDR footage's range; on an ordinary screen the monitors show it tone mapped"))
+        form.addRow(TX.tr("Color"), self.color)
         self.problem = QtWidgets.QLabel()
         self.problem.setWordWrap(True)
         form.addRow(self.problem)

@@ -9,6 +9,7 @@ source's own time), "rate" [num, den], "text", "tracks" (the source tracks it br
 "V1", "A1"...; None: all of them)}."""
 
 from editbrain.client import FLICKS_PER_SECOND
+from editbrain import text as TX
 
 from . import words as W
 from .actions import action, reveal
@@ -100,12 +101,12 @@ def add(ctx):
         role = _active(ctx) if _active(ctx) in ("source", "record") else "record"
         st = ctx.shell.monitor_states[role]
         if not (st.sequence or st.target):
-            raise RuntimeError("choose words in the Transcript panel, or mark in and out on a monitor")
+            raise RuntimeError(TX.tr("choose words in the Transcript panel, or mark in and out on a monitor"))
         got = change(ctx.engine, op="add", **({"sequence": st.sequence} if st.sequence else {"clip": st.target}))
     show_panel(ctx)
     row = next(r for r in got["rows"] if r["id"] == got["added"][0])
     words = len(row["text"].split())
-    ctx.shell.say(f"Added to the edit list: {words} word{'s' if words != 1 else ''}" if words else "Added to the edit list")
+    ctx.shell.say(f"Added to the edit list: {words} word{'s' if words != 1 else ''}" if words else TX.tr("Added to the edit list"))
     return row["id"]
 
 
@@ -117,7 +118,7 @@ def make(ctx, name=None):
     e = ctx.engine
     list_rows = rows(e)
     if not list_rows:
-        raise RuntimeError("the edit list is empty: add lines to it first")
+        raise RuntimeError(TX.tr("the edit list is empty: add lines to it first"))
     if name is None:
         from PySide6 import QtWidgets
         taken = {s["name"] for s in e.sequence_names()}
@@ -125,7 +126,7 @@ def make(ctx, name=None):
         while f"Edit list {n}" in taken:
             n += 1
         win = QtWidgets.QApplication.activeWindow() or ctx.shell.windows[0]
-        name, ok = QtWidgets.QInputDialog.getText(win, "Make sequence", "The new sequence's name:", text=f"Edit list {n}")
+        name, ok = QtWidgets.QInputDialog.getText(win, TX.tr("Make sequence"), TX.tr("The new sequence's name:"), text=f"Edit list {n}")
         if not ok or not name.strip():
             return None
     sh = ctx.shell

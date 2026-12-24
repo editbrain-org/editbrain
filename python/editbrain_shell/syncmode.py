@@ -25,6 +25,7 @@ step a double-click or a key is, the monitors shown, and the bar.
 
 from PySide6 import QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as C
 
 from . import actions as A
@@ -64,7 +65,7 @@ def turn_on(ctx):
     was = sh.monitor_states["record"].sequence
     sh.sync_mode = {"seq": None, "rate": None, "picture": None, "pic_len": 0, "sound": None, "was": was}
     refresh(sh)
-    sh.say("Sync mode: double-click a clip with picture in a bin")
+    sh.say(TX.tr("Sync mode: double-click a clip with picture in a bin"))
 
 
 def turn_off(ctx):
@@ -124,7 +125,7 @@ def double_click(ctx, row):
                 e.set_monitor("source")
                 e.play_clip(clip)
                 m["sound_loaded"] = clip
-                sh.say("mark in at the sound's sync point, then double-click it again")
+                sh.say(TX.tr("mark in at the sound's sync point, then double-click it again"))
         else:
             return False
     except Exception as ex:  # noqa: BLE001
@@ -143,7 +144,7 @@ def place_picture(ctx, clip):
     if m["seq"] != had:
         e.play_sequence(m["seq"])
     e.seek_frame(0)
-    sh.say("mark in at the picture's sync point")
+    sh.say(TX.tr("mark in at the picture's sync point"))
 
 
 def drop_sound(ctx, clip):
@@ -155,7 +156,7 @@ def drop_sound(ctx, clip):
     m.pop("sound_loaded", None)
     e.set_monitor("record")
     e.seek_frame(got["at"] // frame_flicks(sh))
-    sh.say("slip the sound until it is right, then Enter")
+    sh.say(TX.tr("slip the sound until it is right, then Enter"))
 
 
 def slip(ctx, frames=0, quarter=0):
@@ -205,9 +206,9 @@ class Bar(C.Banner):
 
     def __init__(self, sh):
         super().__init__(C.ShellCtx(sh), "Sync mode", "", tone="warn",
-                         buttons=[("Make the synced clip", lambda: run(self.sh, finish), "primary", "Enter"),
-                                  ("Clear", lambda: run(self.sh, clear), "secondary", "Esc"),
-                                  ("Turn off Sync mode", lambda: run(self.sh, turn_off), "ghost", False)])
+                         buttons=[(TX.tr("Make the synced clip"), lambda: run(self.sh, finish), "primary", TX.tr("Enter")),
+                                  (TX.tr("Clear"), lambda: run(self.sh, clear), "secondary", TX.tr("Esc")),
+                                  (TX.tr("Turn off Sync mode"), lambda: run(self.sh, turn_off), "ghost", False)])
         self.sh = sh
         self.setObjectName("syncModeBar")
         self.done = self.buttons[0]
@@ -220,7 +221,7 @@ class Bar(C.Banner):
         m = state(self.sh)
         self.setVisible(m is not None)
         if m is not None:
-            self.set_text("Sync mode", step_text(m))
+            self.set_text(TX.tr("Sync mode"), step_text(m))
             self.done.setEnabled(bool(m.get("sound")))
 
 
@@ -258,16 +259,16 @@ def sound_tracks(ctx, clips=()):
     e = ctx.engine
     clips = list(clips)
     if not clips:
-        raise RuntimeError("choose a clip in a bin")
+        raise RuntimeError(TX.tr("choose a clip in a bin"))
     o = e.object(clips[0])
     tracks = [t for t in o["props"].get("editbrain.tracks") or [] if t["name"].startswith("A")]
     if not tracks:
-        raise RuntimeError("that clip has no sound")
+        raise RuntimeError(TX.tr("that clip has no sound"))
     levels = o["props"].get("editbrain.source_levels") or {}
     d = QtWidgets.QDialog(ctx.shell.windows[0] if getattr(ctx.shell, "windows", None) else None)
     d.setWindowTitle(f"Sound tracks that play · {o['props'].get('editbrain.name', '')}")
     lay = QtWidgets.QVBoxLayout(d)
-    lay.addWidget(QtWidgets.QLabel("Cuts of it from now on play the ticked tracks; the rest come in turned off.\nCuts already made keep theirs (Turn on in the timeline)."))
+    lay.addWidget(QtWidgets.QLabel(TX.tr("Cuts of it from now on play the ticked tracks; the rest come in turned off.\nCuts already made keep theirs (Turn on in the timeline).")))
     ticks = {}
     for t in tracks:
         label = t["name"] + (f"  ·  {t['label']}" if t.get("label") else "")

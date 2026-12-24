@@ -17,6 +17,7 @@ import math
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from . import controls as CT
 from . import help as H
 from .actions import action
@@ -199,7 +200,7 @@ class Pad(QtWidgets.QWidget):
         self.side = side
         self.setCursor(QtCore.Qt.CursorShape.CrossCursor)
         self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Fixed)
-        self.setToolTip("Where the sound sits: across is left to right, down is front to back. Drag (Shift: finely); double-click for the front, in the middle")
+        self.setToolTip(TX.tr("Where the sound sits: across is left to right, down is front to back. Drag (Shift: finely); double-click for the front, in the middle"))
 
     def sizeHint(self):
         return QtCore.QSize(self.side, self.side)
@@ -314,9 +315,9 @@ class Panner(QtWidgets.QFrame):
         self.pad.setFixedSize(side, side)
         lay.addWidget(self.pad, 0, QtCore.Qt.AlignmentFlag.AlignHCenter)
         self.holding = False  # a slider of its own is held (the mixer leaves its strip alone meanwhile)
-        self.centre = CT.ParamRow(ctx, "Center", 0, 100, 0, 0, "%", 0, on_change=lambda v, final: self.moved(center=v / 100), on_begin=lambda: self.hold("Center"), on_end=self.release)
-        self.lfe = CT.ParamRow(ctx, "LFE send", 0, 100, 0, 0, "%", 0, on_change=lambda v, final: self.moved(lfe=v / 100), on_begin=lambda: self.hold("LFE send"), on_end=self.release)
-        self.lfe.setToolTip("How much is also sent to the LFE channel; the sound's level in the other speakers is not changed")
+        self.centre = CT.ParamRow(ctx, TX.tr("Center"), 0, 100, 0, 0, "%", 0, on_change=lambda v, final: self.moved(center=v / 100), on_begin=lambda: self.hold("Center"), on_end=self.release)
+        self.lfe = CT.ParamRow(ctx, TX.tr("LFE send"), 0, 100, 0, 0, "%", 0, on_change=lambda v, final: self.moved(lfe=v / 100), on_begin=lambda: self.hold("LFE send"), on_end=self.release)
+        self.lfe.setToolTip(TX.tr("How much is also sent to the LFE channel; the sound's level in the other speakers is not changed"))
         lay.addWidget(self.centre)
         lay.addWidget(self.lfe)
         self.speakers = Speakers(ctx)
@@ -353,7 +354,7 @@ class Panner(QtWidgets.QFrame):
         self.centre.setEnabled(not why)
         self.centre.set_value(0 if why else round(center * 100))
         self.centre.setToolTip(f"Nothing reaches the center speaker here: {why}. It is set to {round(center * 100)}%, which shows again when the puck moves" if why
-                               else "How much of what sits between left and right comes from the center speaker: 0 is the left and right speakers alone")
+                               else TX.tr("How much of what sits between left and right comes from the center speaker: 0 is the left and right speakers alone"))
 
     def moved(self, **kw):
         self.owner.place(self.strip, **kw)
@@ -389,5 +390,5 @@ def speaker_test(ctx, channel=""):
         shell.speaker_testing = ""
         raise RuntimeError(f"Speaker test: {e}") from e
     shell.speaker_testing = want
-    shell.say(f"Speaker test: noise from the {LONG.get(want, want)} speaker; click it again to stop" if want else "Speaker test stopped")
+    shell.say(f"Speaker test: noise from the {LONG.get(want, want)} speaker; click it again to stop" if want else TX.tr("Speaker test stopped"))
     return want

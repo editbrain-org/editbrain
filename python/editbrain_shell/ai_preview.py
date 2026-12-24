@@ -10,6 +10,7 @@ them at once, unasked (Settings ▸ General)."""
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as C
 
 PREVIEW, ANSWER, KEEP = "ai.preview", "ai.preview_answer.", "ai.keep_previews"
@@ -24,7 +25,7 @@ class Bar(C.Banner):
 
     def __init__(self, shell):
         super().__init__(C.ShellCtx(shell), "", "", tone="info",
-                         buttons=[("Keep", lambda: answer(self.shell, "keep"), "primary", "Enter"), ("Drop", lambda: answer(self.shell, "drop"), "secondary", "Esc")])
+                         buttons=[(TX.tr("Keep"), lambda: answer(self.shell, "keep"), "primary", TX.tr("Enter")), (TX.tr("Drop"), lambda: answer(self.shell, "drop"), "secondary", TX.tr("Esc"))])
         self.shell = shell
         self.setObjectName("aiPreviewBar")
         self.keep, self.drop = self.buttons

@@ -3,6 +3,7 @@ montage, laying out effects, basic editing and seeing how footage is used. The s
 picture above the record picture down a side column; the canvas (canvas.py) beside
 them shows the record monitor's sequence."""
 
+from editbrain import text as TX
 from ... import layout as L
 from ... import actions as A
 from ...actions import action
@@ -68,7 +69,7 @@ def timeline_under(shell):
     return a is not None and b is not None and a[:2] == b[:2]
 
 
-A.NOT_IN_BAR["flow.timeline_under"] = ("control", "shells/flow/canvas.py", "Flow's Timeline switch, in the canvas's header")
+A.NOT_IN_BAR["flow.timeline_under"] = ("control", "shells/flow/canvas.py", "Flow's Timeline switch, in the canvas's header")  # not text
 
 
 @action("flow.timeline_under", "Show the timeline under the Flow canvas")
@@ -77,7 +78,7 @@ def show_timeline_under(ctx, on=None):
     (off, as Flow first has it); none given, the other way. Kept with Flow's layout."""
     sh = ctx.shell
     if "flow" not in sh.widgets:
-        raise RuntimeError("Flow's canvas isn't open")
+        raise RuntimeError(TX.tr("Flow's canvas isn't open"))
     now = timeline_under(sh)
     on = (not now) if on is None else bool(on)
     if on == now:

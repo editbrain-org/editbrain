@@ -219,7 +219,7 @@ class Readout(QtWidgets.QWidget):
         self.setAttribute(QtCore.Qt.WidgetAttribute.WA_OpaquePaintEvent)
         self.field = TimecodeField(self)
         self.setCursor(QtCore.Qt.CursorShape.IBeamCursor)
-        self.setToolTip("Click to type a timecode to go to (+ or - to go that far)")
+        self.setToolTip(TX.tr("Click to type a timecode to go to (+ or - to go that far)"))
 
     def mousePressEvent(self, e):
         if e.button() == QtCore.Qt.MouseButton.LeftButton and self.owner.state_().end:
@@ -909,10 +909,10 @@ class Monitor(registry.Panel):
             hd["angles"].setVisible(False)
             h.addWidget(hd["angles"])
             # And which angle its picture is, and which its sound: two lists.
-            hd["picture_of"] = C.Button(ctx, "Picture", on_click=lambda: self.angle_menu("picture"), menu=True)
-            hd["picture_of"].setToolTip("The angle the group shows here and an edit cuts in")
-            hd["sound_of"] = C.Button(ctx, "Sound", on_click=lambda: self.angle_menu("sound"), menu=True)
-            hd["sound_of"].setToolTip("The angle the group's sound comes from, here and in an edit: the picture's, or another")
+            hd["picture_of"] = C.Button(ctx, TX.tr("Picture"), on_click=lambda: self.angle_menu("picture"), menu=True)
+            hd["picture_of"].setToolTip(TX.tr("The angle the group shows here and an edit cuts in"))
+            hd["sound_of"] = C.Button(ctx, TX.tr("Sound"), on_click=lambda: self.angle_menu("sound"), menu=True)
+            hd["sound_of"].setToolTip(TX.tr("The angle the group's sound comes from, here and in an edit: the picture's, or another"))
             for k in ("picture_of", "sound_of"):
                 hd[k].setVisible(False)
                 h.addWidget(hd[k])
@@ -921,7 +921,7 @@ class Monitor(registry.Panel):
         if self.role == "record":
             hd["proxy"] = C.Segmented(ctx, [(mode, label) for mode, label in ProxyRow.BUTTONS], self.proxy_row.mode,
                                       on_change=lambda mode: self.ctx.run(ProxyRow.ACTION[mode]))
-            hd["proxy"].setToolTip("The playback picture: originals, Auto, proxies where made, or always half, a quarter, an eighth the size")
+            hd["proxy"].setToolTip(TX.tr("The playback picture: originals, Auto, proxies where made, or always half, a quarter, an eighth the size"))
             h.addWidget(hd["proxy"])
             h.addSpacing(int(ctx.theme.size("space_3")))
         if self.role == "record":
@@ -934,9 +934,9 @@ class Monitor(registry.Panel):
             ml.addWidget(hd["mask_tools"])
             ml.addSpacing(int(ctx.theme.size("space_2")))
             hd["mask_key"] = C.Toggle(ctx, "Auto-key", on_change=lambda on: self.ctx.run("mask.auto_key", on=on))
-            hd["mask_key"].setToolTip("A change keys the mask at the playhead; off, a change to a keyed setting moves its whole curve")
-            hd["mask_onion"] = C.Toggle(ctx, "Onion", on_change=lambda on: self.ctx.run("mask.onion", on=on))
-            hd["mask_onion"].setToolTip("The mask's outline at its keyframes either side, dimmed: orange before, green after")
+            hd["mask_key"].setToolTip(TX.tr("A change keys the mask at the playhead; off, a change to a keyed setting moves its whole curve"))
+            hd["mask_onion"] = C.Toggle(ctx, TX.tr("Onion"), on_change=lambda on: self.ctx.run("mask.onion", on=on))
+            hd["mask_onion"].setToolTip(TX.tr("The mask's outline at its keyframes either side, dimmed: orange before, green after"))
             for x in (hd["mask_key"], hd["mask_onion"]):
                 ml.addWidget(x)
             ml.addSpacing(int(ctx.theme.size("space_2")))
@@ -946,10 +946,10 @@ class Monitor(registry.Panel):
             al.setContentsMargins(0, 0, 0, 0)
             al.setSpacing(int(ctx.theme.size("space_1")))
             hd["auto_range"] = C.Segmented(ctx, MS.RANGES, "item", on_change=lambda k: self.ctx.run(f"mask.range_{k}"))
-            hd["auto_range"].setToolTip("What Propagate covers: the marks, the item, or the whole shot")
-            hd["auto_go"] = C.Button(ctx, "Propagate", kind="primary", command="mask.propagate", key=False)
-            hd["auto_go"].setToolTip("Follow the object through the range, in the background: from the newest clicked frame, both ways as far as the clicks either side")
-            hd["auto_stop"] = C.Button(ctx, "Stop", command="mask.stop_propagating", key=False)
+            hd["auto_range"].setToolTip(TX.tr("What Propagate covers: the marks, the item, or the whole shot"))
+            hd["auto_go"] = C.Button(ctx, TX.tr("Propagate"), kind="primary", command="mask.propagate", key=False)
+            hd["auto_go"].setToolTip(TX.tr("Follow the object through the range, in the background: from the newest clicked frame, both ways as far as the clicks either side"))
+            hd["auto_stop"] = C.Button(ctx, TX.tr("Stop"), command="mask.stop_propagating", key=False)
             hd["auto_note"] = C.dim(QtWidgets.QLabel())
             for x in (hd["auto_range"], hd["auto_go"], hd["auto_stop"], hd["auto_note"]):
                 al.addWidget(x)
@@ -957,7 +957,7 @@ class Monitor(registry.Panel):
             ml.addWidget(ag)
             ml.addSpacing(int(ctx.theme.size("space_2")))
             hd["mask_view"] = C.Segmented(ctx, MS.VIEWS, "composite", on_change=lambda k: self.ctx.run(f"mask.view_{k}"))
-            hd["mask_view"].setToolTip("The picture, its matte in black and white, or its matte over it (what it takes away red): on the monitor only")
+            hd["mask_view"].setToolTip(TX.tr("The picture, its matte in black and white, or its matte over it (what it takes away red): on the monitor only"))
             ml.addWidget(hd["mask_view"])
             mg.setVisible(False)
             h.addWidget(mg)
@@ -969,15 +969,15 @@ class Monitor(registry.Panel):
             pl.setContentsMargins(0, 0, 0, 0)
             pl.setSpacing(int(ctx.theme.size("space_1")))
             hd["paint_tools"] = C.Segmented(ctx, PT.TOOLS, "clone", on_change=lambda k: self.ctx.run(f"paint.tool_{k}"))
-            hd["paint_tools"].setToolTip("Drag on the picture to paint; Shift (or Hold) for the whole item; Alt-click sets Clone's source")
+            hd["paint_tools"].setToolTip(TX.tr("Drag on the picture to paint; Shift (or Hold) for the whole item; Alt-click sets Clone's source"))
             pl.addWidget(hd["paint_tools"])
-            hd["paint_hold"] = C.Toggle(ctx, "Hold", on_change=lambda on: self.ctx.run("paint.hold", on=on))
-            hd["paint_hold"].setToolTip("Strokes last the whole item, not only the frame they are painted on")
+            hd["paint_hold"] = C.Toggle(ctx, TX.tr("Hold"), on_change=lambda on: self.ctx.run("paint.hold", on=on))
+            hd["paint_hold"].setToolTip(TX.tr("Strokes last the whole item, not only the frame they are painted on"))
             pl.addWidget(hd["paint_hold"])
             hd["paint_note"] = C.dim(QtWidgets.QLabel())
             pl.addWidget(hd["paint_note"])
-            hd["paint_extend"] = C.Button(ctx, "Extend to here", command="paint.extend_here", key=False)
-            hd["paint_extend"].setToolTip("The chosen stroke made to reach this frame, either way")
+            hd["paint_extend"] = C.Button(ctx, TX.tr("Extend to here"), command="paint.extend_here", key=False)
+            hd["paint_extend"].setToolTip(TX.tr("The chosen stroke made to reach this frame, either way"))
             pl.addWidget(hd["paint_extend"])
             pg.setVisible(False)
             h.addWidget(pg)
@@ -985,7 +985,7 @@ class Monitor(registry.Panel):
         # Trim shows, while edit points are chosen in the timeline (docs/trim-spec.md).
         hd["trim"] = C.Segmented(ctx, [(k, label, f"trim.shows_{k}") for k, label in TV.CHOICES], TV.shows(ctx._shell),
                                  on_change=lambda k: self.ctx.run(f"trim.shows_{k}"))
-        hd["trim"].setToolTip("What the monitors show while edit points are chosen: both sides of the watched cut, the side being trimmed, or neither changed")
+        hd["trim"].setToolTip(TX.tr("What the monitors show while edit points are chosen: both sides of the watched cut, the side being trimmed, or neither changed"))
         hd["trim"].setVisible(bool(getattr(ctx._shell, "trim_followed", None) and ctx._shell.trim_followed[0]))
         h.addWidget(hd["trim"])
         h.addSpacing(int(ctx.theme.size("space_3")))
@@ -1050,7 +1050,7 @@ class Monitor(registry.Panel):
         auto_b = hd["mask_tools"].buttons.get("auto")
         if auto_b is not None:
             auto_b.setEnabled(ai)
-            auto_b.setToolTip("Auto mask: click the object for its matte, then Propagate" if ai else MS.AI_OFF)
+            auto_b.setToolTip(TX.tr("Auto mask: click the object for its matte, then Propagate") if ai else MS.AI_OFF)
         auto = ms.tool == "auto"
         hd["auto"].setVisible(auto)
         for key in ("mask_key", "mask_onion"):
@@ -1117,7 +1117,7 @@ class Monitor(registry.Panel):
             for i in ids:
                 if i in clips:
                     if self.role != "source":
-                        raise RuntimeError("a clip goes in the source monitor")
+                        raise RuntimeError(TX.tr("a clip goes in the source monitor"))
                     e.set_monitor("source")
                     e.play_clip(i, start_at=max(int(e.marks(i)[0] or 0), 0))  # at its mark in, if it has one
                     return True
@@ -1126,11 +1126,11 @@ class Monitor(registry.Panel):
                 except Exception:  # noqa: BLE001
                     continue
                 if self.role == "source" and i == self.ctx.monitors["record"].sequence:
-                    raise RuntimeError("it is in the record monitor: a sequence can't be cut into itself")
+                    raise RuntimeError(TX.tr("it is in the record monitor: a sequence can't be cut into itself"))
                 e.set_monitor(self.role)
                 e.play_sequence(i)
                 return True
-            raise RuntimeError("drop a clip or a sequence here")
+            raise RuntimeError(TX.tr("drop a clip or a sequence here"))
         except Exception as ex:  # noqa: BLE001
             self.ctx.tip(str(ex), self.body)
             return False
@@ -1200,7 +1200,7 @@ class Monitor(registry.Panel):
             if g is not None:
                 sound = MC.source_sound(sh)
                 hd["picture_of"].setText(f"Picture · {g[2]}")
-                hd["sound_of"].setText(f"Sound · {sound}" if sound else "Sound · follows picture")
+                hd["sound_of"].setText(f"Sound · {sound}" if sound else TX.tr("Sound · follows picture"))
         except RuntimeError:  # the header gone with a layout change
             pass
 

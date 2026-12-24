@@ -38,12 +38,12 @@ class Find(registry.Panel):
         v.setSpacing(int(t.size("space_2")))
         self.field = QtWidgets.QLineEdit()
         self.field.setObjectName("find_field")
-        self.field.setPlaceholderText("Words said, a clip's name, who is in the shot, a marker")
+        self.field.setPlaceholderText(TX.tr("Words said, a clip's name, who is in the shot, a marker"))
         self.field.setClearButtonEnabled(True)
         self.field.setProperty("editbrain_takes_keys", True)
         H.tag(self.field, "panel/find")
         v.addWidget(self.field)
-        self.said = C.dim(QtWidgets.QLabel("Type what to look for."))
+        self.said = C.dim(QtWidgets.QLabel(TX.tr("Type what to look for.")))
         self.said.setWordWrap(True)
         self.said.setMinimumWidth(1)
         v.addWidget(self.said)
@@ -85,7 +85,7 @@ class Find(registry.Panel):
         if not text:
             self.groups = []
             self.list.clear()
-            self.said.setText("Type what to look for.")
+            self.said.setText(TX.tr("Type what to look for."))
             return
         mine, path = self.asked, self.ctx.engine.path
         seq = self.ctx.monitors["record"].sequence or 0
@@ -113,7 +113,7 @@ class Find(registry.Panel):
             return
         self.groups = got
         n = sum(len(rows) for _, rows in got)
-        self.said.setText(f"{n} found" if n else "Nothing found.")
+        self.said.setText(f"{n} found" if n else TX.tr("Nothing found."))
         for title, rows in got:
             g = QtWidgets.QTreeWidgetItem([f"{title} · {len(rows)}"])
             g.setFlags(QtCore.Qt.ItemFlag.ItemIsEnabled)

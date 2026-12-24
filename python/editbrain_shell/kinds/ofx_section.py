@@ -28,15 +28,15 @@ class OfxSection(QtWidgets.QWidget):
         self.lay.setContentsMargins(0, 0, 0, 0)
         self.lay.setSpacing(int(t.size("space_1")))
         top = QtWidgets.QHBoxLayout()
-        self.add_b = CT.Button(self.ctx, "Add effect…", on_click=self.choose, key=False)
+        self.add_b = CT.Button(self.ctx, TX.tr("Add effect…"), on_click=self.choose, key=False)
         H.tag(self.add_b, "ofx.add")
         top.addWidget(self.add_b)
         top.addStretch(1)
-        self.scan_b = CT.Button(self.ctx, "Scan for plugins", kind="ghost", command="ofx.scan", key=False)
+        self.scan_b = CT.Button(self.ctx, TX.tr("Scan for plugins"), kind="ghost", command="ofx.scan", key=False)
         top.addWidget(self.scan_b)
         self.lay.addLayout(top)
-        self.state = CT.Banner(self.ctx, "Shows once rendered", "A plugin's effect is in every render and export. Playback shows it once this clip is rendered.", tone="info",
-                               buttons=[("Render now", "ofx.render", "secondary", False)])
+        self.state = CT.Banner(self.ctx, TX.tr("Shows once rendered"), TX.tr("A plugin's effect is in every render and export. Playback shows it once this clip is rendered."), tone="info",
+                               buttons=[(TX.tr("Render now"), "ofx.render", "secondary", False)])
         self.state.hide()
         self.lay.addWidget(self.state)
         self.note = CT.dim(QtWidgets.QLabel())
@@ -87,7 +87,7 @@ class OfxSection(QtWidgets.QWidget):
             fx = self.data.get("effects") or []
             self.add_b.setEnabled(bool(self.item))
             self.note.setVisible(not fx)
-            self.note.setText("Choose one picture clip." if not self.item else "No OpenFX effects on this clip.")
+            self.note.setText(TX.tr("Choose one picture clip.") if not self.item else TX.tr("No OpenFX effects on this clip."))
             waiting = bool(fx) and any(not e.get("off") for e in fx) and self.data.get("rendered") is False
             self.state.setVisible(waiting)
             (self.watch.start if waiting else self.watch.stop)()
@@ -121,11 +121,11 @@ class OfxSection(QtWidgets.QWidget):
         head.addStretch(1)
         on = CT.Toggle(self.ctx, "On", not e.get("off"), on_change=lambda v, n=n: self.change(n, off=not v))
         head.addWidget(on)
-        up = CT.Button(self.ctx, "Earlier", kind="ghost", on_click=lambda n=n: self.move(n, -1), key=False)
+        up = CT.Button(self.ctx, TX.tr("Earlier"), kind="ghost", on_click=lambda n=n: self.move(n, -1), key=False)
         up.setEnabled(n > 0)
-        up.setToolTip("Apply this effect before the one above it")
+        up.setToolTip(TX.tr("Apply this effect before the one above it"))
         head.addWidget(up)
-        head.addWidget(CT.Button(self.ctx, "Remove", kind="danger", on_click=lambda n=n: self.remove(n), key=False))
+        head.addWidget(CT.Button(self.ctx, TX.tr("Remove"), kind="danger", on_click=lambda n=n: self.remove(n), key=False))
         lay.addLayout(head)
         if e.get("second"):
             # The plugin's own name for the input, and what editbrain gives it.
@@ -133,7 +133,7 @@ class OfxSection(QtWidgets.QWidget):
             under.setWordWrap(True)
             lay.addWidget(under)
         if e.get("problem"):
-            lay.addWidget(CT.Banner(self.ctx, "This effect is left out", e["problem"], tone="warn"))
+            lay.addWidget(CT.Banner(self.ctx, TX.tr("This effect is left out"), e["problem"], tone="warn"))
         hidden = 0
         for p in (plugin or {}).get("params") or []:
             if p["kind"] not in SHOWN or p.get("hidden"):
@@ -233,7 +233,7 @@ class OfxSection(QtWidgets.QWidget):
     def add(self, plugin):
         """Add plugin `plugin` (its identifier) after the item's other effects."""
         if not self.item:
-            raise RuntimeError("Choose one picture clip to add an OpenFX effect to")
+            raise RuntimeError(TX.tr("Choose one picture clip to add an OpenFX effect to"))
         self.put(self.effects() + [{"plugin": plugin}], "Add an OpenFX effect")
         self.fill()
 

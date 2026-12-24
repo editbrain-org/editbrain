@@ -25,6 +25,7 @@ import time
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as C
 
 MAKING = "gen.making"
@@ -67,7 +68,7 @@ class Bar(C.Banner):
     rule 7)."""
 
     def __init__(self, shell):
-        super().__init__(C.ShellCtx(shell), "Generating", "", tone="info", buttons=[("Stop making", lambda: stop(self.shell), "secondary", False)])
+        super().__init__(C.ShellCtx(shell), "Generating", "", tone="info", buttons=[(TX.tr("Stop making"), lambda: stop(self.shell), "secondary", False)])
         self.shell = shell
         self.setObjectName("generatingBar")
         self.progress = self.insert(QtWidgets.QProgressBar())
@@ -108,7 +109,7 @@ def follow(shell, value):
             timer.timeout.connect(lambda: follow(shell, shell.generating) if shell.generating else timer.stop())
         timer.start()
     elif was and not shell.generating:
-        shell.say("The shot is in: editing goes on")
+        shell.say(TX.tr("The shot is in: editing goes on"))
 
 
 def hold_playback(shell):
@@ -145,12 +146,12 @@ class FastBar(C.Banner):
     banner: docs/design-guide.md, rule 7)."""
 
     def __init__(self, shell):
-        super().__init__(C.ShellCtx(shell), "Fast-track", "", tone="warn", buttons=[("Back to editing", lambda: stop_fast(self.shell), "primary", False)])
+        super().__init__(C.ShellCtx(shell), "Fast-track", "", tone="warn", buttons=[(TX.tr("Back to editing"), lambda: stop_fast(self.shell), "primary", False)])
         self.shell = shell
         self.setObjectName("fastTrackBar")
         self.text.setWordWrap(True)
         self.back = self.buttons[0]
-        self.back.setToolTip("Turn fast-track off: ingest carries on gently, playback and the timeline are back")
+        self.back.setToolTip(TX.tr("Turn fast-track off: ingest carries on gently, playback and the timeline are back"))
 
     def follow(self, left):
         more = f" · {left} file{'s' if left != 1 else ''} to go" if left else ""
@@ -187,7 +188,7 @@ def follow_fast(shell, status):
     grey(shell)
     if on:
         hold_playback(shell)
-        shell.say("Fast-tracking ingest: playback and the timeline wait until it's done")
+        shell.say(TX.tr("Fast-tracking ingest: playback and the timeline wait until it's done"))
     else:
         shell.say("Fast-track off: editing goes on" + ("" if any(j.state in ("queued", "running") for j in status.ingest) else " (the ingest is done)"))
 

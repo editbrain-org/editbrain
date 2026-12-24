@@ -43,7 +43,7 @@ class Markers(registry.Panel):
         self.what = QtWidgets.QLabel()
         lay.addWidget(self.what)
         top = FlowLayout()  # wraps when the panel is narrow
-        top.addWidget(QtWidgets.QLabel("Show"))
+        top.addWidget(QtWidgets.QLabel(TX.tr("Show")))
         self.show = QtWidgets.QComboBox()
         for key, text in SHOW:
             self.show.addItem(text, key)
@@ -51,7 +51,7 @@ class Markers(registry.Panel):
         self.show.currentIndexChanged.connect(self.show_changed)
         top.addWidget(self.show)
         self.find = QtWidgets.QLineEdit()
-        self.find.setPlaceholderText("Find in names, notes and clips")
+        self.find.setPlaceholderText(TX.tr("Find in names, notes and clips"))
         self.find.setClearButtonEnabled(True)
         self.find.textChanged.connect(self.fill)
         top.addWidget(self.find, 1)
@@ -170,7 +170,7 @@ class Markers(registry.Panel):
             self.filling = False
         self.empty.setVisible(not rows)
         self.empty.setText(f"Nothing in the {self.role} monitor." if not any(self.shown) else
-                           "No markers yet: F5 adds one at the playhead." if not self.all else "None match.")
+                           TX.tr("No markers yet: F5 adds one at the playhead.") if not self.all else TX.tr("None match."))
 
     @staticmethod
     def key(r):
@@ -280,7 +280,7 @@ class Markers(registry.Panel):
         Enter keeps it, Esc does not."""
         r = self.chosen()
         if r is None:
-            raise RuntimeError("choose a marker in the list")
+            raise RuntimeError(TX.tr("choose a marker in the list"))
         self.type_in(r["id"], NOTE if self.table.currentColumn() == NOTE else NAME)
 
     @registry.panel_action("markers.remove", "Remove the markers chosen in the Markers panel")
@@ -289,7 +289,7 @@ class Markers(registry.Panel):
         sequence marker from the sequence. One undo step for them all."""
         ids = list(dict.fromkeys(r["id"] for r in self.chosen_all()))
         if not ids:
-            raise RuntimeError("choose a marker in the list")
+            raise RuntimeError(TX.tr("choose a marker in the list"))
         first = min(i.row() for i in self.table.selectedIndexes())
         self.ctx.engine.remove_annotation(ids if len(ids) > 1 else ids[0], label=f"Remove {len(ids)} markers" if len(ids) > 1 else "Remove marker")
         # Gone from the list at once, the row that takes their place chosen: Delete held

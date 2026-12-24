@@ -273,7 +273,7 @@ def use_face(ctx, name):
     use(ctx.shell, name)
 
 
-A.NOT_IN_BAR["shell.use_face"] = ("args", "", "takes a name; Window ▸ Layouts lists each")
+A.NOT_IN_BAR["shell.use_face"] = ("args", "", "takes a name; Window ▸ Layouts lists each")  # not text
 I.NOT_BUTTONS["shell.use_face"] = "takes a name; switched from the menu only"  # not text
 
 

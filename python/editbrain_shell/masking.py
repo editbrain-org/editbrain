@@ -198,7 +198,7 @@ class Showing:
         d = self.drawn or {}
         frame = d.get("frame", -1)
         if frame is None or frame < 0:
-            self.sh.say("mask: the playhead isn't on this item")
+            self.sh.say(TX.tr("mask: the playhead isn't on this item"))
             return
         row = {} if new else row
         clicks = next((q["clicks"] for q in (row.get("auto") or {}).get("prompts") or [] if q["frame"] == frame), [])
@@ -209,7 +209,7 @@ class Showing:
         else:
             at = self.to_share(p)
             if at is None or not (0 <= at[0] <= 1 and 0 <= at[1] <= 1):
-                self.sh.say("mask: click on the picture")
+                self.sh.say(TX.tr("mask: click on the picture"))
                 return
             clicks.append([round(at[0], 5), round(at[1], 5), 0 if out else 1])
         model, memory = self.settings()
@@ -538,7 +538,7 @@ class Showing:
             return
         pts = (self.drawn or {}).get("points") or []
         if len(pts) < 3:
-            self.sh.say("mask: a shape needs 3 points")
+            self.sh.say(TX.tr("mask: a shape needs 3 points"))
             return
         self.finished(self.commit())
 
@@ -691,7 +691,7 @@ def show(sh, item, source):
 def current(ctx):
     m = getattr(ctx.shell, "mask_show", None)
     if m is None:
-        raise RuntimeError("choose a mask in the Inspector first")
+        raise RuntimeError(TX.tr("choose a mask in the Inspector first"))
     return m
 
 
@@ -716,7 +716,7 @@ def tool_auto(ctx):
     sh = ctx.shell
     m = getattr(sh, "mask_show", None)
     if m is None:
-        raise RuntimeError("choose the item's mask in the Inspector first (or Add ▾ Automatic mask)")
+        raise RuntimeError(TX.tr("choose the item's mask in the Inspector first (or Add ▾ Automatic mask)"))
     if not m.ai_on():
         raise RuntimeError(AI_OFF)
     m.set_tool("auto")

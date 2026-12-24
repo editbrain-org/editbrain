@@ -47,6 +47,7 @@ import zipfile
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from . import about, bug_notes
 from . import controls as C
 from .actions import action
@@ -247,7 +248,7 @@ class SendBox(QtWidgets.QDialog):
         self.shell, self.folder = shell, folder
         ctx = self.ctx = C.ShellCtx(shell)
         t = ctx.theme
-        self.setWindowTitle("Send a bug note")
+        self.setWindowTitle(TX.tr("Send a bug note"))
         raw, self.picture = read(folder)
         try:
             project = shell.engine.project(header=True).get("path") or ""
@@ -259,11 +260,11 @@ class SendBox(QtWidgets.QDialog):
         v = QtWidgets.QVBoxLayout(self)
         v.setContentsMargins(pad, pad, pad, pad)
         v.setSpacing(int(t.size("space_3")))
-        head = QtWidgets.QLabel("This is what will be sent")
+        head = QtWidgets.QLabel(TX.tr("This is what will be sent"))
         head.setFont(t.font("heading"))
         v.addWidget(head)
-        self.said = QtWidgets.QLabel("Names of the project, of the clips and bins on screen, and every folder have been taken out. Read it through, and change "
-                                     "anything you would rather not send: nothing goes until you press a button below.")
+        self.said = QtWidgets.QLabel(TX.tr("Names of the project, of the clips and bins on screen, and every folder have been taken out. Read it through, and change "
+                                     "anything you would rather not send: nothing goes until you press a button below."))
         self.said.setWordWrap(True)
         C.dim(self.said)
         v.addWidget(self.said)
@@ -276,9 +277,9 @@ class SendBox(QtWidgets.QDialog):
         # The picture: left out unless this is switched on, and said which it is.
         prow = QtWidgets.QHBoxLayout()
         prow.setSpacing(int(t.size("space_2")))
-        self.with_picture = C.Toggle(ctx, "Send the picture too", checked=False, on_change=lambda _on: self.say_picture())
+        self.with_picture = C.Toggle(ctx, TX.tr("Send the picture too"), checked=False, on_change=lambda _on: self.say_picture())
         self.with_picture.setEnabled(self.picture is not None)
-        self.with_picture.setToolTip("Off: the picture of the window stays on this machine. On: it is sent with the note")
+        self.with_picture.setToolTip(TX.tr("Off: the picture of the window stays on this machine. On: it is sent with the note"))
         prow.addWidget(self.with_picture)
         self.picture_said = QtWidgets.QLabel()
         self.picture_said.setWordWrap(True)
@@ -288,29 +289,29 @@ class SendBox(QtWidgets.QDialog):
         self.say_picture()
         row = QtWidgets.QHBoxLayout()
         row.setSpacing(int(t.size("space_2")))
-        row.addWidget(QtWidgets.QLabel("Email, for a question back or a link to follow it (not needed)"))
+        row.addWidget(QtWidgets.QLabel(TX.tr("Email, for a question back or a link to follow it (not needed)")))
         self.email = QtWidgets.QLineEdit()
-        self.email.setPlaceholderText("Left empty, nobody can ask you about it or tell you where it went")
+        self.email.setPlaceholderText(TX.tr("Left empty, nobody can ask you about it or tell you where it went"))
         row.addWidget(self.email, 1)
         v.addLayout(row)
         self.state = QtWidgets.QLabel("")
         self.state.setWordWrap(True)
         v.addWidget(self.state)
         if self.stay:
-            self.state.setText("This project keeps its bug notes on this machine (Settings ▸ Project): it can be saved as a file, not sent from here.")
+            self.state.setText(TX.tr("This project keeps its bug notes on this machine (Settings ▸ Project): it can be saved as a file, not sent from here."))
         buttons = QtWidgets.QHBoxLayout()
         buttons.setSpacing(int(t.size("space_2")))
-        self.cancel = C.Button(ctx, "Cancel", kind="secondary", on_click=self.reject, key=False)
+        self.cancel = C.Button(ctx, TX.tr("Cancel"), kind="secondary", on_click=self.reject, key=False)
         buttons.addWidget(self.cancel)
         buttons.addStretch(1)
-        self.save = C.Button(ctx, "Save as a file…", kind="secondary", on_click=self.save_file, key=False)
-        self.save.setToolTip("The note as it is shown here, as a .zip, to send some other way")
+        self.save = C.Button(ctx, TX.tr("Save as a file…"), kind="secondary", on_click=self.save_file, key=False)
+        self.save.setToolTip(TX.tr("The note as it is shown here, as a .zip, to send some other way"))
         buttons.addWidget(self.save)
-        self.issue = C.Button(ctx, "Open a GitHub issue", kind="secondary", on_click=self.open_issue, key=False)
-        self.issue.setToolTip("For someone with a GitHub account: a new issue in editbrain's repository with this text in it. Anyone can read what is filed there")
+        self.issue = C.Button(ctx, TX.tr("Open a GitHub issue"), kind="secondary", on_click=self.open_issue, key=False)
+        self.issue.setToolTip(TX.tr("For someone with a GitHub account: a new issue in editbrain's repository with this text in it. Anyone can read what is filed there"))
         buttons.addWidget(self.issue)
-        self.send = C.Button(ctx, "Send to editbrain", kind="primary", on_click=self.send_it, key=False)
-        self.send.setToolTip("Posted to editbrain.org, which files it where only the project reads it. The project may put a description of the problem on the public issue list, written without names, paths, the log or the picture. No account is needed")
+        self.send = C.Button(ctx, TX.tr("Send to editbrain"), kind="primary", on_click=self.send_it, key=False)
+        self.send.setToolTip(TX.tr("Posted to editbrain.org, which files it where only the project reads it. The project may put a description of the problem on the public issue list, written without names, paths, the log or the picture. No account is needed"))
         buttons.addWidget(self.send)
         v.addLayout(buttons)
         for b in (self.issue, self.send):
@@ -323,11 +324,11 @@ class SendBox(QtWidgets.QDialog):
 
     def say_picture(self):
         if self.picture is None:
-            self.picture_said.setText("No picture was kept with this note.")
+            self.picture_said.setText(TX.tr("No picture was kept with this note."))
         elif self.with_picture.isChecked():
-            self.picture_said.setText("The picture of the window will be sent. It shows what was on screen: your footage, your bins.")
+            self.picture_said.setText(TX.tr("The picture of the window will be sent. It shows what was on screen: your footage, your bins."))
         else:
-            self.picture_said.setText("Not sent: the picture of the window stays on this machine.")
+            self.picture_said.setText(TX.tr("Not sent: the picture of the window stays on this machine."))
 
     def body(self):
         return self.text.toPlainText()
@@ -355,7 +356,7 @@ class SendBox(QtWidgets.QDialog):
     def save_file(self):
         from . import choosers as CH
         name = "editbrain bug note " + os.path.basename(self.folder) + ".zip"
-        path = CH.file(self.shell, "Save the bug note", os.path.join(os.path.expanduser("~"), name), "Zip (*.zip)", save=True, over=self)
+        path = CH.file(self.shell, TX.tr("Save the bug note"), os.path.join(os.path.expanduser("~"), name), "Zip (*.zip)", save=True, over=self)
         if not path:
             return
         with open(path, "wb") as f:
@@ -366,8 +367,8 @@ class SendBox(QtWidgets.QDialog):
     def open_issue(self):
         QtWidgets.QApplication.clipboard().setText(self.body())
         QtGui.QDesktopServices.openUrl(QtCore.QUrl(issue_address(self.body())))
-        self.state.setText("A new issue is open in your browser, and the whole note is on the clipboard. The picture is not sent this way: "
-                           "Save as a file… and drag the .zip onto the issue if it is wanted.")
+        self.state.setText(TX.tr("A new issue is open in your browser, and the whole note is on the clipboard. The picture is not sent this way: "
+                           "Save as a file… and drag the .zip onto the issue if it is wanted."))
         mark_sent(self.folder, "a GitHub issue")
 
     def send_it(self):
@@ -375,7 +376,7 @@ class SendBox(QtWidgets.QDialog):
             return
         text, picture, email = self.body(), self.chosen_picture(), self.email.text()
         self.send.setEnabled(False)
-        self.state.setText("Sending…")
+        self.state.setText(TX.tr("Sending…"))
 
         def work():
             try:
@@ -420,6 +421,6 @@ def send_bug_note(ctx, note=""):
     sh = ctx.shell
     folder = note or next(iter(unsent()), "")
     if not folder or not os.path.isfile(os.path.join(folder, "note.md")):
-        sh.say("No bug note is waiting to be sent: Help ▸ Note a bug… writes one")
+        sh.say(TX.tr("No bug note is waiting to be sent: Help ▸ Note a bug… writes one"))
         return None
     return review(sh, folder)

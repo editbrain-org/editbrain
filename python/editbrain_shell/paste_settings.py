@@ -9,6 +9,7 @@ pastes the groups chosen last (at first, all the copy has); Paste settings… as
 
 from PySide6 import QtWidgets
 
+from editbrain import text as TX
 from . import correction as C
 from . import inspector as I
 from .actions import action
@@ -46,11 +47,11 @@ def copy_settings(ctx):
     elif not picked:
         p = C.place(sh)
         if p is None:
-            raise RuntimeError("Nothing to copy: choose one item in the timeline, or park the record monitor on a picture")
+            raise RuntimeError(TX.tr("Nothing to copy: choose one item in the timeline, or park the record monitor on a picture"))
         got = sh.engine.item_settings(p["item"])
         name = p["name"]
     else:
-        raise RuntimeError("Choose one item to copy its settings")
+        raise RuntimeError(TX.tr("Choose one item to copy its settings"))
     sh.copied_settings = {"name": name, "groups": got["groups"]}
     sh.say(f"Copied the settings of {name}")
 
@@ -58,7 +59,7 @@ def copy_settings(ctx):
 def _copied(sh):
     cp = getattr(sh, "copied_settings", None)
     if not cp:
-        raise RuntimeError("Nothing copied: Copy settings first (Ctrl+Alt+C)")
+        raise RuntimeError(TX.tr("Nothing copied: Copy settings first (Ctrl+Alt+C)"))
     return cp
 
 
@@ -68,7 +69,7 @@ def _targets(sh):
         return picked
     p = C.place(sh)
     if p is None:
-        raise RuntimeError("Nothing to paste onto: choose items in the timeline")
+        raise RuntimeError(TX.tr("Nothing to paste onto: choose items in the timeline"))
     return [({"id": p["item"]}, "Video")]
 
 
@@ -121,7 +122,7 @@ def ask_groups(sh, cp):
         return sh.answers.pop(0)
     last = getattr(sh, "last_paste_groups", None) or list(cp["groups"])
     d = QtWidgets.QDialog(QtWidgets.QApplication.activeWindow())
-    d.setWindowTitle("Paste settings")
+    d.setWindowTitle(TX.tr("Paste settings"))
     lay = QtWidgets.QVBoxLayout(d)
     n = len(_targets(sh))
     lay.addWidget(QtWidgets.QLabel(f"Paste the settings of <b>{cp['name']}</b> onto {n} item{'s' if n != 1 else ''}:"))
@@ -135,7 +136,7 @@ def ask_groups(sh, cp):
         boxes[key] = b
         lay.addWidget(b)
     buttons = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.StandardButton.Cancel)
-    buttons.addButton("Paste", QtWidgets.QDialogButtonBox.ButtonRole.AcceptRole)
+    buttons.addButton(TX.tr("Paste"), QtWidgets.QDialogButtonBox.ButtonRole.AcceptRole)
     buttons.accepted.connect(d.accept)
     buttons.rejected.connect(d.reject)
     lay.addWidget(buttons)

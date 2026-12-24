@@ -24,6 +24,7 @@ import time
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import runtime
+from editbrain import text as TX
 
 from . import controls as C
 from .actions import action
@@ -270,13 +271,13 @@ class BinsBox(QtWidgets.QDialog):
     def __init__(self, ctx, bins, chosen, parent):
         super().__init__(parent)
         t = ctx.theme
-        self.setWindowTitle("Bins to bring in")
+        self.setWindowTitle(TX.tr("Bins to bring in"))
         self.setMinimumSize(t.size("space_5") * 28, t.size("space_5") * 30)
         lay = QtWidgets.QVBoxLayout(self)
         pad = t.size("space_5")
         lay.setContentsMargins(pad, pad, pad, pad)
         self.find = QtWidgets.QLineEdit()
-        self.find.setPlaceholderText("Find a bin")
+        self.find.setPlaceholderText(TX.tr("Find a bin"))
         self.find.textChanged.connect(self.filter)
         lay.addWidget(self.find)
         self.list = QtWidgets.QListWidget()
@@ -286,14 +287,14 @@ class BinsBox(QtWidgets.QDialog):
             it.setCheckState(QtCore.Qt.CheckState.Checked if b in chosen else QtCore.Qt.CheckState.Unchecked)
             self.list.addItem(it)
         lay.addWidget(self.list, 1)
-        note = QtWidgets.QLabel("Each bin brings in the bins its clips and sequences need, whole.")
+        note = QtWidgets.QLabel(TX.tr("Each bin brings in the bins its clips and sequences need, whole."))
         note.setWordWrap(True)
         C.dim(note)
         lay.addWidget(note)
         row = QtWidgets.QHBoxLayout()
         row.addStretch(1)
-        cancel = C.Button(ctx, "Cancel", on_click=self.reject, key=False)
-        ok = C.Button(ctx, "Choose", kind="primary", on_click=self.accept, key=False)
+        cancel = C.Button(ctx, TX.tr("Cancel"), on_click=self.reject, key=False)
+        ok = C.Button(ctx, TX.tr("Choose"), kind="primary", on_click=self.accept, key=False)
         row.addWidget(cancel)
         row.addWidget(ok)
         lay.addLayout(row)
@@ -317,7 +318,7 @@ class ConvertBox(QtWidgets.QDialog):
         self.ctx, self.s = ctx, dict(settings)
         self.look, self.plan = None, None
         t = ctx.theme
-        self.setWindowTitle("Convert an Avid project")
+        self.setWindowTitle(TX.tr("Convert an Avid project"))
         self.setMinimumWidth(t.size("space_5") * 50)
         pad = t.size("space_5")
         form = QtWidgets.QFormLayout(self)
@@ -331,9 +332,9 @@ class ConvertBox(QtWidgets.QDialog):
             return row
 
         self.project = QtWidgets.QLineEdit(self.s.get("project", ""))
-        self.project.setPlaceholderText("The folder with its .avp and bins")
+        self.project.setPlaceholderText(TX.tr("The folder with its .avp and bins"))
         self.project.editingFinished.connect(self.project_changed)
-        form.addRow("Avid project", chooser_row(self.project, self.choose_project))
+        form.addRow(TX.tr("Avid project"), chooser_row(self.project, self.choose_project))
         self.roots = QtWidgets.QListWidget()
         self.roots.setMaximumHeight(t.size("header_h") * 6)
         self.roots.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.ExtendedSelection)
@@ -343,22 +344,22 @@ class ConvertBox(QtWidgets.QDialog):
         self.roots_said = QtWidgets.QLabel()
         C.dim(self.roots_said)
         rb.addWidget(self.roots_said, 1)
-        rb.addWidget(C.Button(ctx, "Add…", on_click=self.add_roots, key=False))
-        rb.addWidget(C.Button(ctx, "Remove", on_click=self.remove_roots, key=False))
+        rb.addWidget(C.Button(ctx, TX.tr("Add…"), on_click=self.add_roots, key=False))
+        rb.addWidget(C.Button(ctx, TX.tr("Remove"), on_click=self.remove_roots, key=False))
         roots_row.addLayout(rb)
-        form.addRow("Its media", roots_row)
+        form.addRow(TX.tr("Its media"), roots_row)
         what = QtWidgets.QHBoxLayout()
-        self.what = C.Segmented(ctx, [("whole", "Whole project"), ("bins", "Chosen bins")], self.s.get("what", "whole"), self.what_changed)
+        self.what = C.Segmented(ctx, [("whole", TX.tr("Whole project")), ("bins", TX.tr("Chosen bins"))], self.s.get("what", "whole"), self.what_changed)
         what.addWidget(self.what)
-        self.bins_button = C.Button(ctx, "Choose bins…", on_click=self.choose_bins, key=False)
+        self.bins_button = C.Button(ctx, TX.tr("Choose bins…"), on_click=self.choose_bins, key=False)
         what.addWidget(self.bins_button)
         self.bins_said = QtWidgets.QLabel()
         C.dim(self.bins_said)
         what.addWidget(self.bins_said, 1)
-        form.addRow("Bring in", what)
+        form.addRow(TX.tr("Bring in"), what)
 
         self.name = QtWidgets.QLineEdit(self.s.get("name", ""))
-        self.name.setPlaceholderText("Its name")
+        self.name.setPlaceholderText(TX.tr("Its name"))
         # Room for a name whatever the folder beside it is called: a long folder's name
         # is cut short in its box, never the project's name or the row's label.
         self.name.setMinimumWidth(t.size("space_5") * 8)
@@ -369,19 +370,19 @@ class ConvertBox(QtWidgets.QDialog):
         proj.addWidget(self.name, 1)
         proj.addWidget(QtWidgets.QLabel("in"))
         proj.addWidget(self.folder, 1)
-        proj.addWidget(C.Button(ctx, "Add a folder…", on_click=self.add_folder, key=False))
-        form.addRow("editbrain project", proj)
+        proj.addWidget(C.Button(ctx, TX.tr("Add a folder…"), on_click=self.add_folder, key=False))
+        form.addRow(TX.tr("editbrain project"), proj)
         self.location = QtWidgets.QComboBox()
         self.location.setSizeAdjustPolicy(QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.location.setMinimumContentsLength(12)
         lib = QtWidgets.QHBoxLayout()
         lib.addWidget(self.location, 1)
-        lib.addWidget(C.Button(ctx, "Add a place…", on_click=self.add_location, key=False))
-        form.addRow("Library", lib)
+        lib.addWidget(C.Button(ctx, TX.tr("Add a place…"), on_click=self.add_location, key=False))
+        form.addRow(TX.tr("Library"), lib)
 
         # Asked plainly, what each costs under it: a project whose media is used where it
         # is plays only while that media is connected, which nobody should learn away from it.
-        self.media = C.Segmented(ctx, [("link", "Use where it is"), ("copy", "Copy into the library")],
+        self.media = C.Segmented(ctx, [("link", TX.tr("Use where it is")), ("copy", TX.tr("Copy into the library"))],
                                  "copy" if self.s.get("copy") else "link", lambda _k: self.check())
         self.media_said = QtWidgets.QLabel()
         self.media_said.setWordWrap(True)
@@ -394,14 +395,14 @@ class ConvertBox(QtWidgets.QDialog):
         media.setSpacing(t.size("space_1"))
         media.addWidget(self.media, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
         media.addWidget(self.media_said)
-        form.addRow("Media files", media)
+        form.addRow(TX.tr("Media files"), media)
 
         toggles = QtWidgets.QHBoxLayout()
-        self.transcribe = C.Toggle(ctx, "Transcribe", self.s.get("transcribe", True), lambda _on: self.check())
-        self.faces = C.Toggle(ctx, "Find faces", self.s.get("faces", True), lambda _on: self.check())
+        self.transcribe = C.Toggle(ctx, TX.tr("Transcribe"), self.s.get("transcribe", True), lambda _on: self.check())
+        self.faces = C.Toggle(ctx, TX.tr("Find faces"), self.s.get("faces", True), lambda _on: self.check())
         toggles.addWidget(self.transcribe)
         toggles.addWidget(self.faces)
-        as_in = QtWidgets.QLabel("as the files come in")
+        as_in = QtWidgets.QLabel(TX.tr("as the files come in"))
         C.dim(as_in)
         toggles.addWidget(as_in)
         toggles.addStretch(1)
@@ -412,10 +413,10 @@ class ConvertBox(QtWidgets.QDialog):
         form.addRow(self.said)
         buttons = QtWidgets.QHBoxLayout()
         buttons.addStretch(1)
-        buttons.addWidget(C.Button(ctx, "Cancel", on_click=self.reject, key=False))
-        self.look_button = C.Button(ctx, "Look", on_click=self.start_look, key=False)
+        buttons.addWidget(C.Button(ctx, TX.tr("Cancel"), on_click=self.reject, key=False))
+        self.look_button = C.Button(ctx, TX.tr("Look"), on_click=self.start_look, key=False)
         buttons.addWidget(self.look_button)
-        self.convert_button = C.Button(ctx, "Convert", kind="primary", on_click=self.accept, key=False)
+        self.convert_button = C.Button(ctx, TX.tr("Convert"), kind="primary", on_click=self.accept, key=False)
         buttons.addWidget(self.convert_button)
         form.addRow(buttons)
 
@@ -459,7 +460,7 @@ class ConvertBox(QtWidgets.QDialog):
     def show_roots(self, roots):
         self.roots.clear()
         self.roots.addItems(roots)
-        self.roots_said.setText(f"{len(roots)} folder{'s' if len(roots) != 1 else ''} with {MEDIA_FOLDER}" if roots else "None found yet: add the folders its media is in")
+        self.roots_said.setText(f"{len(roots)} folder{'s' if len(roots) != 1 else ''} with {MEDIA_FOLDER}" if roots else TX.tr("None found yet: add the folders its media is in"))
         self.check()
 
     def media_cost(self, s, looked):
@@ -520,7 +521,7 @@ class ConvertBox(QtWidgets.QDialog):
                 self.said.setText(f"{p['files']:,} files · {p['bytes'] / 1e9:,.0f} GB {'copied into the library' if s.get('copy') else 'used where they are'} · {p['missing']} missing · "
                                   f"{p['clips']:,} clips, {p['sequences']} sequences in {p['bins']} bins")
         else:
-            self.said.setText("Look first: it reads what the conversion would bring in (the first time on these folders it reads every media file's header, which takes a while).")
+            self.said.setText(TX.tr("Look first: it reads what the conversion would bring in (the first time on these folders it reads every media file's header, which takes a while)."))
         looked = (bool(self.plan) and self.plan.get("for") == self.key(s)
                   and bool(self.plan.get("clips") or self.plan.get("sequences")))
         self.look_button.setEnabled(not bad and not (self.look and self.look.running()))
@@ -535,7 +536,7 @@ class ConvertBox(QtWidgets.QDialog):
 
     def choose_project(self):
         from . import choosers
-        got = choosers.folder(self.ctx, "The Avid project's folder", self.project.text() or "/mnt", over=self)
+        got = choosers.folder(self.ctx, TX.tr("The Avid project's folder"), self.project.text() or "/mnt", over=self)
         if got:
             self.project.setText(got)
             self.project_changed()
@@ -585,7 +586,7 @@ class ConvertBox(QtWidgets.QDialog):
 
     def add_location(self):
         from . import choosers
-        got = choosers.folder(self.ctx, "Where its library goes", "/mnt", over=self)
+        got = choosers.folder(self.ctx, TX.tr("Where its library goes"), "/mnt", over=self)
         if not got:
             return
         base = "".join(c if c.isalnum() or c in "-_." else "-" for c in os.path.basename(got.rstrip("/")) or "media")
@@ -671,7 +672,7 @@ def start(ctx, s, plan):
             stops = TSU.blockers()
             choice = shell.ask(f"The transcriber isn't set up on this machine ({why})."
                                + (f" It can't be installed now: {'; '.join(stops)}." if stops else f" editbrain can install it in {TSU.FOLDER} (about 6 GB)."),
-                               {**({} if stops else {"install": "Set it up and convert"}), "without": "Convert without transcribing"})
+                               {**({} if stops else {"install": TX.tr("Set it up and convert")}), "without": TX.tr("Convert without transcribing")})
             if choice is None:
                 return None
             if choice == "install":
@@ -682,7 +683,7 @@ def start(ctx, s, plan):
         from . import faces as F
         ok, why = F.ready()
         if not ok:
-            choice = shell.ask(f"Faces can't be found on this machine yet ({why}).", {"without": "Convert without finding faces"})
+            choice = shell.ask(f"Faces can't be found on this machine yet ({why}).", {"without": TX.tr("Convert without finding faces")})
             if choice is None:
                 return None
             s = {**s, "faces": False}

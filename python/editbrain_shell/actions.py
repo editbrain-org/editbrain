@@ -103,7 +103,7 @@ def run(ctx, binding):
     name, args = (binding, {}) if isinstance(binding, str) else (binding.get("action"), binding.get("args") or {})
     a = ACTIONS.get(name)
     if a is None:
-        ctx.shell.say(f"no action {name!r}")
+        ctx.shell.say(TX.tr("no action {name}", name=repr(name)))
         return
     trail.did("did", f"{a.title} ({name})" + (f" {args}" if args else ""))  # what led up to a bug note
     from editbrain_shell import generating
@@ -376,22 +376,22 @@ def keys_for(keymap, name):
 def check(keymap):
     """What is wrong with a keymap (its changes, or a whole one), or None."""
     if not isinstance(keymap, dict):
-        return "a keymap is an object of sections, or {\"changes\": sections}"
+        return TX.tr("a keymap is an object of sections, or {form}", form='{"changes": sections}')
     changes = "changes" in keymap
     if changes and keymap.get("base") not in (None, *PRESETS):
-        return f"base {keymap.get('base')!r} is not one of {', '.join(PRESETS)}"
+        return TX.tr("base {name} is not one of {names}", name=repr(keymap.get("base")), names=", ".join(PRESETS))
     sections = keymap["changes"] if changes else keymap
     if not isinstance(sections, dict):
-        return "changes is an object of sections"
+        return TX.tr("changes is an object of sections")
     for section, keys in sections.items():
         if not isinstance(keys, dict):
-            return f"section {section!r} is not an object of keys"
+            return TX.tr("section {section} is not an object of keys", section=repr(section))
         for k, b in keys.items():
             if b is None and changes:
                 continue  # unbound
             name = b if isinstance(b, str) else (b.get("action") if isinstance(b, dict) else None)
             if not isinstance(name, str):
-                return f"{section} {k}: a binding is an action's name or {{\"action\", \"args\"}}"
+                return TX.tr("{section} {key}: a binding is an action's name or {form}", section=section, key=k, form='{"action", "args"}')
     return None
 
 
@@ -435,7 +435,7 @@ def _target(m):
     """What a monitor's marks are kept on: its clip or its sequence."""
     t = m.clip or m.sequence
     if not t:
-        raise RuntimeError("nothing is loaded in the monitor")
+        raise RuntimeError(TX.tr("nothing is loaded in the monitor"))
     return t
 
 
@@ -458,7 +458,7 @@ def thumbnails_to_middle(ctx, bin=0, clips=None):
         inst = getattr(host, "instance", None)
         ids = [int(c) for c in inst.chosen()] if inst is not None and hasattr(inst, "chosen") else []
         if not ids:
-            raise RuntimeError("choose clips in a bin first")
+            raise RuntimeError(TX.tr("choose clips in a bin first"))
     kinds = {o["id"]: o["kind"] for o in e.objects(ids=ids)} if ids else {}
     ids = [i for i in ids if kinds.get(i) == "editbrain.clip"]  # sequences and sub-bins keep theirs
     done = []
@@ -470,7 +470,7 @@ def thumbnails_to_middle(ctx, bin=0, clips=None):
         middle = (length // 2) // frame * frame  # a whole frame
         e.set_thumbnail(c["id"], middle)
         done.append(c["id"])
-    ctx.shell.say(f"Bin frame set to the middle for {len(done)} clip{'s' if len(done) != 1 else ''}")
+    ctx.shell.say(TX.trn("Bin frame set to the middle for {n} clip", "Bin frame set to the middle for {n} clips", len(done)))
     return {"set": len(done), "clips": done}
 
 
@@ -589,7 +589,7 @@ def go_to_in(ctx):
     m = ctx.monitor()
     i, _ = ctx.engine.marks(_target(m))
     if i is None:
-        raise RuntimeError("no in mark")
+        raise RuntimeError(TX.tr("no in mark"))
     ctx.engine.seek_frame(i // _frame_flicks(m))
 
 
@@ -599,7 +599,7 @@ def go_to_out(ctx):
     m = ctx.monitor()
     _, o = ctx.engine.marks(_target(m))
     if o is None:
-        raise RuntimeError("no out mark")
+        raise RuntimeError(TX.tr("no out mark"))
     ctx.engine.seek_frame(max(-(-o // _frame_flicks(m)) - 1, 0))
 
 
@@ -612,7 +612,7 @@ def go_to_timecode(ctx, to, monitor=None):
     role = monitor or ("source" if ctx.monitor().monitor == 2 else "record")
     st = ctx.shell.monitor_states[role]
     if not st.end:
-        raise RuntimeError(f"nothing in the {role} monitor")
+        raise RuntimeError(TX.tr("nothing in the source monitor") if role == "source" else TX.tr("nothing in the record monitor"))
     frame = st.frame_of(to)
     if monitor and ctx.monitor().monitor != {"record": 1, "source": 2}[role]:
         ctx.engine.set_monitor(role)
@@ -634,7 +634,7 @@ def type_timecode(ctx, text="", monitor=None):
     host = next((h for h in ctx.shell.widgets.values() if h.panel["kind"] == "monitor" and h.panel.get("args", {}).get("monitor", "record") == role
                  and h.instance is not None and h.instance.readout.isVisible()), None)
     if host is None:
-        raise RuntimeError(f"the {role} monitor is not shown")
+        raise RuntimeError(TX.tr("the source monitor is not shown") if role == "source" else TX.tr("the record monitor is not shown"))
     host.instance.type_timecode(text)
 
 
@@ -649,7 +649,7 @@ def edits_every_track(ctx, on=None):
     now = ctx.engine.preferences(EDITS_EVERY_TRACK).get(EDITS_EVERY_TRACK) is True
     on = (not now) if on is None else bool(on)
     ctx.engine.set_preference(EDITS_EVERY_TRACK, on)
-    ctx.shell.say("Go to edit stops on every track" if on else "Go to edit stops on the tracks whose selectors are on")
+    ctx.shell.say(TX.tr("Go to edit stops on every track") if on else TX.tr("Go to edit stops on the tracks whose selectors are on"))
 
 
 def _edits(ctx, m):
@@ -657,7 +657,7 @@ def _edits(ctx, m):
     tracks whose selectors are on (every track, with none on, or with Go to edit set to
     stop on every track)."""
     if not m.sequence:
-        raise RuntimeError("edits are in a sequence: the record monitor has none")
+        raise RuntimeError(TX.tr("edits are in a sequence: the record monitor has none"))
     f = _frame_flicks(m)
     points = set()
     # On the tracks whose selectors are on; with none on, on every track (Go to
@@ -717,7 +717,7 @@ def asked(ctx, send):
         if what == "unpatched":
             how = ctx.shell.ask(r["text"], r["choices"])
         elif what == "match_first":
-            how = ctx.shell.ask(r["text"], {**r["choices"], "always_match": "Always match", "always_keep": "Always keep"})
+            how = ctx.shell.ask(r["text"], {**r["choices"], "always_match": TX.tr("Always match"), "always_keep": TX.tr("Always keep")})
             if how and how.startswith("always_"):
                 how = how[len("always_"):]
                 ctx.engine.set_preference(MATCH_FIRST, how)
@@ -728,7 +728,7 @@ def asked(ctx, send):
             what = "match_first"
         else:
             if r.get("matched"):
-                ctx.shell.say(f"the sequence is now {r['matched']}")
+                ctx.shell.say(TX.tr("the sequence is now {format}", format=r["matched"]))
             return r
         if how is None:
             return None
@@ -791,7 +791,7 @@ def _chosen_clip(ctx):
     host = sh.widgets.get(sh.last_focused.get("bin"))
     ids = host.instance.storyboard_order() if host is not None and host.instance is not None else []
     if not ids:
-        raise RuntimeError("load a clip in the source monitor, or choose one in a bin")
+        raise RuntimeError(TX.tr("load a clip in the source monitor, or choose one in a bin"))
     return ids[0]
 
 
@@ -802,8 +802,8 @@ def match_sequence_to_clip(ctx, clip=0):
     the sequence is empty."""
     rec = ctx.monitor("record")
     if not rec.sequence:
-        raise RuntimeError("load a sequence in the record monitor")
-    ctx.shell.say(f"the sequence is {ctx.engine.match_sequence(int(clip) or _chosen_clip(ctx), rec.sequence)['matched']}")
+        raise RuntimeError(TX.tr("load a sequence in the record monitor"))
+    ctx.shell.say(TX.tr("the sequence is {format}", format=ctx.engine.match_sequence(int(clip) or _chosen_clip(ctx), rec.sequence)["matched"]))
 
 
 @action("editbrain.new_sequence", "New sequence…")
@@ -816,11 +816,11 @@ def new_sequence(ctx, name=None, size=None, rate=None, fit=None, tracks=("V1", "
     sh = ctx.shell
     host = sh.widgets.get(sh.last_focused.get("bin")) or next((h for p, h in sh.widgets.items() if p.startswith("bin-")), None)
     if host is None or host.instance is None:
-        raise RuntimeError("open a bin to make the sequence in")
+        raise RuntimeError(TX.tr("open a bin to make the sequence in"))
     if size is None or rate is None:
         from .sequence_format import FormatDialog
         last = e.new_sequence_format()
-        d = FormatDialog(e, "New sequence", name or e.new_sequence_name(), last.get("size"), last.get("rate"), last.get("fit", "fit"), color=last.get("color", "rec709"))
+        d = FormatDialog(e, TX.tr("New sequence"), name or e.new_sequence_name(), last.get("size"), last.get("rate"), last.get("fit", "fit"), color=last.get("color", "rec709"))
         if not d.exec():
             return None
         name, size, rate, fit = d.values()
@@ -841,14 +841,14 @@ def sequence_settings(ctx, name=None, size=None, rate=None, fit=None, color=None
     nothing, the dialog asks."""
     rec = ctx.monitor("record")
     if not rec.sequence:
-        raise RuntimeError("load a sequence in the record monitor")
+        raise RuntimeError(TX.tr("load a sequence in the record monitor"))
     e, seq = ctx.engine, rec.sequence
     f = e.sequence_format(seq)
     s = e.sequence(seq)
     was = s["props"].get("editbrain.name") or s["name"]
     if name is None and size is None and rate is None and fit is None and color is None:
         from .sequence_format import FormatDialog
-        d = FormatDialog(e, "Sequence settings", was, f["size"], f["rate"], f["fit"], rate_fixed=not is_empty(e, seq), color=f["color"])
+        d = FormatDialog(e, TX.tr("Sequence settings"), was, f["size"], f["rate"], f["fit"], rate_fixed=not is_empty(e, seq), color=f["color"])
         if not d.exec():
             return
         name, size, rate, fit = d.values()
@@ -867,9 +867,9 @@ def storyboard(ctx, clips, kind, at=None, dropped=False):
     """Clips into the record monitor's sequence one after another, in the order given
     (the engine's Storyboard). Where the last ends, or None if a question was put away."""
     if not ctx.monitor("record").sequence:
-        raise RuntimeError("load a sequence in the record monitor")
+        raise RuntimeError(TX.tr("load a sequence in the record monitor"))
     if not clips:
-        raise RuntimeError("choose clips in a bin")
+        raise RuntimeError(TX.tr("choose clips in a bin"))
     r = asked(ctx, lambda **choices: ctx.engine.storyboard(clips, kind=kind, at=at, dropped=dropped, **choices))
     return r and r["end"]
 
@@ -885,11 +885,11 @@ def source_drop(ctx, at=0, kind="overwrite", track=0):
     src, rec = ctx.monitor("source"), ctx.monitor("record")
     got = src.clip or src.sequence
     if not got:
-        raise RuntimeError("load a clip or a sequence in the source monitor")
+        raise RuntimeError(TX.tr("load a clip or a sequence in the source monitor"))
     if not rec.sequence:
-        raise RuntimeError("load a sequence in the record monitor")
+        raise RuntimeError(TX.tr("load a sequence in the record monitor"))
     if got == rec.sequence:
-        raise RuntimeError("the source monitor has the record monitor's own sequence: load another")
+        raise RuntimeError(TX.tr("the source monitor has the record monitor's own sequence: load another"))
     e = ctx.engine
     if src.clip and not match_first(ctx, rec.sequence, src.clip):
         return None
@@ -901,7 +901,7 @@ def source_drop(ctx, at=0, kind="overwrite", track=0):
         e.cancel_drag()
         return None
     if not r.get("committed"):
-        raise RuntimeError(r.get("reason") or "it can't go there")
+        raise RuntimeError(r.get("reason") or TX.tr("it can't go there"))
     e.set_monitor("record")
     e.seek_frame((p["at"] + p["dur"]) // sequence_frame(e, rec.sequence))
     return p
@@ -941,7 +941,7 @@ def sync_point_overwrite(ctx):
     The same tracks as Overwrite; one undo step."""
     got = asked(ctx, lambda **choices: ctx.engine.edit_by_marks("sync", **choices))
     if got and got.get("short"):
-        ctx.shell.say("Sync point overwrite: the source ran out before the whole of it was filled")
+        ctx.shell.say(TX.tr("Sync point overwrite: the source ran out before the whole of it was filled"))
     return got
 
 
@@ -987,11 +987,11 @@ def add_edit(ctx):
     where you click."""
     rec = ctx.monitor("record")
     if not rec.sequence:
-        raise RuntimeError("load a sequence in the record monitor")
+        raise RuntimeError(TX.tr("load a sequence in the record monitor"))
     e = ctx.engine
     tracks = [t["id"] for t in _selected_tracks(e, rec.sequence)]
     if not tracks:
-        raise RuntimeError("select the tracks to add an edit to")
+        raise RuntimeError(TX.tr("select the tracks to add an edit to"))
     e.add_edit(tracks, rec.frame * _frame_flicks(rec), label="Add edit")
 
 
@@ -1001,7 +1001,7 @@ def join_edit(ctx):
     record monitor's playhead on the selected tracks back into one item each."""
     rec = ctx.monitor("record")
     if not rec.sequence:
-        raise RuntimeError("load a sequence in the record monitor")
+        raise RuntimeError(TX.tr("load a sequence in the record monitor"))
     e = ctx.engine
     tracks = [t["id"] for t in _selected_tracks(e, rec.sequence)]
     e.join_edit(tracks, rec.frame * _frame_flicks(rec), label="Join edit")
@@ -1082,7 +1082,7 @@ def undo(ctx):
     _drop_shown_keys(ctx.shell)
     said = ctx.engine.undo()
     if "(skipping " in said:
-        ctx.shell.say(f"Undid {said}")
+        ctx.shell.say(TX.tr("Undid {what}", what=said))
 
 
 @action("editbrain.redo", "Redo")
@@ -1187,7 +1187,7 @@ def _text_size(ctx, step):
     from . import panels as P
 
     if ctx.panel is None:
-        raise RuntimeError("focus a panel to size its text")
+        raise RuntimeError(TX.tr("focus a panel to size its text"))
     key = P.text_key(ctx.panel["kind"])
     sizes = dict(ctx.engine.preferences(P.TEXT_SIZE).get(P.TEXT_SIZE) or {})
     now = sizes.get(key, 100)
@@ -1196,13 +1196,14 @@ def _text_size(ctx, step):
     else:
         later = [s for s in P.TEXT_SIZES if (s > now if step > 0 else s < now)]
         if not later:
-            raise RuntimeError(f"the text in this panel is as {'large' if step > 0 else 'small'} as it goes ({now}%)")
+            raise RuntimeError(TX.tr("the text in this panel is as large as it goes ({size}%)", size=now) if step > 0
+                               else TX.tr("the text in this panel is as small as it goes ({size}%)", size=now))
         want = later[0] if step > 0 else later[-1]
     sizes.pop(key, None)
     if want != 100:
         sizes[key] = want
     ctx.engine.set_preference(P.TEXT_SIZE, sizes)
-    ctx.shell.say(f"text in the {key} panels at {want}%")
+    ctx.shell.say(TX.tr("text in the {kind} panels at {size}%", kind=key, size=want))
 
 
 @action("shell.text_larger", "Larger text")
@@ -1290,7 +1291,7 @@ def _use_preset(ctx, base):
     if sh.changes:
         name = f"My {PRESET_TITLES[BASE].split('-')[0]} keys"
         sh.save_keymap_as(name)
-        sh.say(f"The keys you had changed are kept as “{name}” (Edit ▸ Keymap ▸ Saved keymaps)")
+        sh.say(TX.tr("The keys you had changed are kept as “{name}” (Edit ▸ Keymap ▸ Saved keymaps)", name=name))
     sh.set_keymap(kept({}, base))
 
 
@@ -1326,14 +1327,14 @@ def export_keymap(ctx, path=None):
     sh = ctx.shell
     if path is None:
         from . import choosers as CH
-        path = CH.file(ctx, "Export keys", os.path.join(os.path.expanduser("~"), f"editbrain keys{KEYS_EXT}"), f"editbrain keys (*{KEYS_EXT})", save=True)
+        path = CH.file(ctx, TX.tr("Export keys"), os.path.join(os.path.expanduser("~"), f"editbrain keys{KEYS_EXT}"), TX.tr("editbrain keys (*{ext})", ext=KEYS_EXT), save=True)
         if not path:
             return None
         if not path.endswith(KEYS_EXT):
             path += KEYS_EXT
     with open(path, "w", encoding="utf-8") as f:
         json.dump({"editbrain": "keys", "version": 1, **kept(sh.changes), "saved": sh.named(sh.KEYMAPS)}, f, indent=1, sort_keys=True)
-    sh.say(f"Keys exported to {path}")
+    sh.say(TX.tr("Keys exported to {path}", path=path))
     return path
 
 
@@ -1347,25 +1348,25 @@ def import_keymap(ctx, path=None):
     sh = ctx.shell
     if path is None:
         from . import choosers as CH
-        path = CH.file(ctx, "Import keys", os.path.expanduser("~"), f"editbrain keys (*{KEYS_EXT});;All files (*)")
+        path = CH.file(ctx, TX.tr("Import keys"), os.path.expanduser("~"), TX.tr("editbrain keys (*{ext});;All files (*)", ext=KEYS_EXT))
         if not path:
             return None
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
     if not isinstance(data, dict) or data.get("editbrain") != "keys" or "changes" not in data:
-        raise ValueError(f"{os.path.basename(path)} is not a file of editbrain keys")
+        raise ValueError(TX.tr("{file} is not a file of editbrain keys", file=os.path.basename(path)))
     km = {k: data[k] for k in ("base", "changes") if k in data}
     saved = data.get("saved") if isinstance(data.get("saved"), dict) else {}
-    for name, one in [("the keys", km), *saved.items()]:
+    for name, one in [(TX.tr("the keys"), km), *saved.items()]:
         problem = check(one)
         if problem:
-            raise ValueError(f"{os.path.basename(path)}, {name}: {problem}")
+            raise ValueError(TX.tr("{file}, {keymap}: {problem}", file=os.path.basename(path), keymap=name, problem=problem))
     named = sh.named(sh.KEYMAPS)
     named["Before import"] = kept(sh.changes)
     named.update(saved)
     sh.engine.set_preference(sh.KEYMAPS, named)
     sh.set_keymap(km)
-    sh.say(f"Keys imported from {path}")
+    sh.say(TX.tr("Keys imported from {path}", path=path))
     return path
 
 
@@ -1423,7 +1424,7 @@ def go_to_record(ctx):
 #               words name
 #   "scripts"   for scripts and the Assistant only, the words saying why
 # The words say it to a person (a command's help page shows them).
-NOT_IN_BAR = {
+NOT_IN_BAR = {  # not text: where each command is offered, for the check
     "analytics.measure": ("settings", "System analytics", "buttons in Settings ▸ System analytics"),
     "analytics.show": ("settings", "System analytics", "buttons in Settings ▸ System analytics"),
     "audio.add_insert": ("menu", "inserts", "takes a chain and an effect: + Insert on a Mixer strip and + Add insert in the Inspector are its form"),
@@ -1716,7 +1717,7 @@ def show_plugin_panel(ctx, kind):
     panels lists each one loaded."""
     kinds = dict(plugin_panels())
     if kind not in kinds:
-        raise ValueError(f"no panel of kind {kind!r} from a panel file is loaded")
+        raise ValueError(TX.tr("no panel of kind {kind} from a panel file is loaded", kind=repr(kind)))
     reveal(ctx.shell, kind, kind, kinds[kind], {}, ("bins",))
 
 
@@ -1727,7 +1728,7 @@ def find_performances(ctx):
     reveal(ctx.shell, "performances", "performances", "Performances", {}, ("transcript", "editlist", "markers", "bins"))
     h = next((h for h in ctx.shell.widgets.values() if h.panel["kind"] == "performances" and h.instance is not None), None)
     if h is None:
-        raise RuntimeError("the Performances panel didn't open")
+        raise RuntimeError(TX.tr("the Performances panel didn't open"))
     return h.instance.find()
 
 

@@ -9,6 +9,7 @@ drive is offered, another can be chosen)."""
 import os
 
 from PySide6 import QtWidgets
+from editbrain import text as TX
 
 PROJECT_LIBRARY = "editbrain.library"  # the project's own library, in its view (the project is id 1)
 
@@ -50,9 +51,9 @@ def choose_location(ctx, parent):
         if offer:
             room = f"{offer['total'] / 1000 ** 3:,.0f} GB, {offer['free'] / 1000 ** 3:,.0f} GB free"
             choice = sh.ask(f"{FIRST_LOCATION}\n\nThe largest drive on this machine is {offer['drive']} ({room}).",
-                            {"use": f"Use {offer['path']}", "choose": "Choose another folder…"}, default="use")
+                            {"use": f"Use {offer['path']}", "choose": TX.tr("Choose another folder…")}, default="use")
         else:
-            choice = sh.ask(FIRST_LOCATION, {"choose": "Choose the folder…"}, default="choose")
+            choice = sh.ask(FIRST_LOCATION, {"choose": TX.tr("Choose the folder…")}, default="choose")
         d = ""
         if choice == "use":
             try:
@@ -62,9 +63,9 @@ def choose_location(ctx, parent):
                 ctx.say(f"{offer['path']} could not be made ({ex.strerror or ex}): choose a folder")
                 choice = "choose"
         if choice == "choose":
-            d = choosers.folder(ctx, "A folder for media (a media location)")
+            d = choosers.folder(ctx, TX.tr("A folder for media (a media location)"))
         if not d:
-            ctx.say("Nothing ingested: no folder for media was chosen")
+            ctx.say(TX.tr("Nothing ingested: no folder for media was chosen"))
             return None
         name = "".join(c if c.isalnum() or c in "-_." else "-" for c in os.path.basename(d.rstrip("/\\")) or "media")
         e.set_media_location(name, d)
@@ -114,7 +115,7 @@ def ask_originals(ctx, paths, plan=None):
     if setting == "copy" or (setting == "in_place" and inside):
         return setting == "copy"
     if setting == "in_place":  # set not to ask, and outside every location: copied, and said
-        ctx.say("Copied into the library as they are: outside every media location, files used where they are would be lost when their drive moves")
+        ctx.say(TX.tr("Copied into the library as they are: outside every media location, files used where they are would be lost when their drive moves"))
         return True
     k = (plan.get("kinds") or [{}])[0]
     what = k.get("what") or "these files"
@@ -129,13 +130,13 @@ def ask_originals(ctx, paths, plan=None):
     if plan.get("advice"):  # what System analytics measured of this machine
         text += " " + plan["advice"]
     if inside:
-        choice = ctx.ask(text, {"in_place": "Use where they are" if n != 1 else "Use where it is", "copy": "Copy as they are" if n != 1 else "Copy as it is"})
+        choice = ctx.ask(text, {"in_place": TX.tr("Use where they are") if n != 1 else TX.tr("Use where it is"), "copy": TX.tr("Copy as they are") if n != 1 else TX.tr("Copy as it is")})
     else:
         text += (" They are outside every media location: used where they are, the project would lose them when their drive moves or"
                  " another machine opens it. So they are copied into the library as they are." if n != 1 else
                  " It is outside every media location: used where it is, the project would lose it when its drive moves or"
                  " another machine opens it. So it is copied into the library as it is.")
-        choice = ctx.ask(text, {"copy": "Copy as they are" if n != 1 else "Copy as it is"})
+        choice = ctx.ask(text, {"copy": TX.tr("Copy as they are") if n != 1 else TX.tr("Copy as it is")})
     if choice is None:
         return None
     return choice == "copy"
@@ -153,8 +154,8 @@ def ask_there(ctx, send):
     names = ", ".join(os.path.basename(f) for f in there[:3]) + (f" and {len(there) - 3} more" if len(there) > 3 else "")
     one = len(there) == 1
     choice = ctx.ask(f"{names} {'is' if one else 'are'} in the library already.",
-                     {"use": "Use the one there" if one else "Use the ones there",
-                      "again": "Ingest it again, replacing it" if one else "Ingest them again, replacing them"})
+                     {"use": TX.tr("Use the one there") if one else TX.tr("Use the ones there"),
+                      "again": TX.tr("Ingest it again, replacing it") if one else TX.tr("Ingest them again, replacing them")})
     return send(there="again" if choice == "again" else "use")
 
 

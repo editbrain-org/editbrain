@@ -9,6 +9,7 @@ import os
 import copy
 import json
 
+from editbrain import text as TX
 from .actions import action
 
 PROP = "editbrain.titler"
@@ -115,7 +116,7 @@ def titler_import_file(ctx, path=""):
     is shared by every project that imports it."""
     if not path:
         from . import choosers as CH
-        path = CH.file(ctx.shell, "Import title file", filters="Title files (*.ebtitle)")
+        path = CH.file(ctx.shell, TX.tr("Import title file"), filters=TX.tr("Title files (*.ebtitle)"))
         if not path:
             return None
     sh = ctx.shell

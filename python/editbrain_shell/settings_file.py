@@ -29,6 +29,7 @@ from . import icons as I
 from . import settings as S
 from . import theme as T
 from editbrain import runtime
+from editbrain import text as TX
 from .actions import action
 
 EXT = ".ebsettings"
@@ -249,7 +250,7 @@ class ImportDialog(QtWidgets.QDialog):
 
     def __init__(self, parent, path, data, parts):
         super().__init__(parent)
-        self.setWindowTitle("Import settings")
+        self.setWindowTitle(TX.tr("Import settings"))
         lay = QtWidgets.QVBoxLayout(self)
         head = QtWidgets.QLabel(f"<b>{os.path.basename(path)}</b><br>Made {data.get('made', '?')} on {data.get('machine') or 'a machine'}."
                                 "<br>The ticked settings replace this machine's; the rest stay as they are. "
@@ -263,9 +264,9 @@ class ImportDialog(QtWidgets.QDialog):
             t.setChecked(True)
             self.ticks[name] = t
             lay.addWidget(t)
-        lay.addWidget(QtWidgets.QLabel("Your settings now are saved in a backup first."))
+        lay.addWidget(QtWidgets.QLabel(TX.tr("Your settings now are saved in a backup first.")))
         box = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.StandardButton.Cancel)
-        self.ok = box.addButton("Import", QtWidgets.QDialogButtonBox.ButtonRole.AcceptRole)
+        self.ok = box.addButton(TX.tr("Import"), QtWidgets.QDialogButtonBox.ButtonRole.AcceptRole)
         self.ok.clicked.connect(self.accept)
         box.rejected.connect(self.reject)
         lay.addWidget(box)
@@ -287,7 +288,7 @@ def export_settings(ctx, path=None):
     if path is None:
         start = os.path.join(os.path.expanduser("~"), f"editbrain settings{EXT}")
         from . import choosers as CH
-        path = CH.file(ctx, "Export settings", start, f"editbrain settings (*{EXT})", save=True, over=parent_of(ctx))
+        path = CH.file(ctx, TX.tr("Export settings"), start, f"editbrain settings (*{EXT})", save=True, over=parent_of(ctx))
         if not path:
             return None
         if not path.endswith(EXT):
@@ -305,7 +306,7 @@ def import_settings(ctx, path=None, only=None):
     asked)."""
     if path is None:
         from . import choosers as CH
-        path = CH.file(ctx, "Import settings", os.path.expanduser("~"), f"editbrain settings (*{EXT});;All files (*)", over=parent_of(ctx))
+        path = CH.file(ctx, TX.tr("Import settings"), os.path.expanduser("~"), f"editbrain settings (*{EXT});;All files (*)", over=parent_of(ctx))
         if not path:
             return None
     data = read(path)

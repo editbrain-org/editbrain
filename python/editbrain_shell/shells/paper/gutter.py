@@ -7,6 +7,7 @@ command it names, with its key."""
 from PySide6 import QtCore, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 
 from ... import controls as C
 
@@ -25,8 +26,8 @@ class Gutter(registry.Panel):
         m = int(ctx.theme.size("space_3"))
         v.setContentsMargins(m, m, m, m)
         v.setSpacing(int(ctx.theme.size("space_2")))
-        self.what = C.Segmented(ctx, [("picture", "Picture"), ("sound", "Sound")], {"picture", "sound"}, multi=True, on_change=self.set_what)
-        self.what.setToolTip("What an edit takes: the record tracks of picture, of sound, or both (the timeline's track selectors)")
+        self.what = C.Segmented(ctx, [("picture", TX.tr("Picture")), ("sound", TX.tr("Sound"))], {"picture", "sound"}, multi=True, on_change=self.set_what)
+        self.what.setToolTip(TX.tr("What an edit takes: the record tracks of picture, of sound, or both (the timeline's track selectors)"))
         v.addWidget(self.what)
         v.addSpacing(int(ctx.theme.size("space_3")))
         for text, command in (("Insert", "editbrain.splice_in"), ("Overwrite", "editbrain.overwrite")):

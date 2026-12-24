@@ -14,6 +14,7 @@ import time
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
 from .actions import action
 
 
@@ -40,14 +41,14 @@ class CacheWindow(QtWidgets.QDialog):
     def __init__(self, shell):
         super().__init__(shell.window if hasattr(shell, "window") else None)
         self.shell = shell
-        self.setWindowTitle("Render cache")
+        self.setWindowTitle(TX.tr("Render cache"))
         self.resize(820, 460)
         v = QtWidgets.QVBoxLayout(self)
         self.head = QtWidgets.QLabel()
         self.head.setWordWrap(True)
         v.addWidget(self.head)
         self.table = QtWidgets.QTreeWidget()
-        self.table.setHeaderLabels(["Project · sequence", "Claimed", "Recent", "Opened", ""])
+        self.table.setHeaderLabels(["Project · sequence", TX.tr("Claimed"), TX.tr("Recent"), TX.tr("Opened"), ""])
         self.table.setRootIsDecorated(False)
         self.table.setAlternatingRowColors(True)
         v.addWidget(self.table, 1)
@@ -55,14 +56,14 @@ class CacheWindow(QtWidgets.QDialog):
         self.foot.setWordWrap(True)
         v.addWidget(self.foot)
         row = QtWidgets.QHBoxLayout()
-        self.unused = QtWidgets.QPushButton("Delete unused renders")
+        self.unused = QtWidgets.QPushButton(TX.tr("Delete unused renders"))
         self.unused.clicked.connect(lambda: self.delete(recent=False))
-        self.all = QtWidgets.QPushButton("Delete everything unclaimed and recent")
+        self.all = QtWidgets.QPushButton(TX.tr("Delete everything unclaimed and recent"))
         self.all.clicked.connect(lambda: self.delete(recent=True))
         row.addWidget(self.unused)
         row.addWidget(self.all)
         row.addStretch(1)
-        close = QtWidgets.QPushButton("Close")
+        close = QtWidgets.QPushButton(TX.tr("Close"))
         close.clicked.connect(self.close)
         row.addWidget(close)
         v.addLayout(row)
@@ -89,8 +90,8 @@ class CacheWindow(QtWidgets.QDialog):
             opened = f"{when} · {who}" + (" · lapsed" if r["lapsed"] else " · kept" if r["kept"] and days > c["rules"]["lapse_days"] else "")
             it = QtWidgets.QTreeWidgetItem([name, gb(r["claimed"]) if r["claimed"] else "—", gb(r["recent"]) if r["recent"] else "—", opened, ""])
             self.table.addTopLevelItem(it)
-            b = QtWidgets.QPushButton("Delete")
-            b.setToolTip("Delete this sequence's renders (they play live again, and can be rendered again)")
+            b = QtWidgets.QPushButton(TX.tr("Delete"))
+            b.setToolTip(TX.tr("Delete this sequence's renders (they play live again, and can be rendered again)"))
             b.clicked.connect(lambda _=False, claim=r["claim"]: self.delete(claim=claim))
             self.table.setItemWidget(it, 4, b)
         for col in range(4):
@@ -124,12 +125,12 @@ def summary_from(c):
 def ask(shell, would, lines, parent=None):
     """The question before a big clean-up: True to delete."""
     box = QtWidgets.QMessageBox(parent or getattr(shell, "window", None))
-    box.setWindowTitle("Render cache")
+    box.setWindowTitle(TX.tr("Render cache"))
     box.setText(f"Delete {gb(would)} of renders?")
     box.setInformativeText("The cache is over its cap, or these are unused. No open cut uses them, and they can be rendered again.\n\n" + "\n".join(lines[:8]))
     delete = box.addButton(f"Delete {gb(would)}", QtWidgets.QMessageBox.ButtonRole.AcceptRole)
-    show = box.addButton("Show the cache", QtWidgets.QMessageBox.ButtonRole.ActionRole)
-    box.addButton("Not now", QtWidgets.QMessageBox.ButtonRole.RejectRole)
+    show = box.addButton(TX.tr("Show the cache"), QtWidgets.QMessageBox.ButtonRole.ActionRole)
+    box.addButton(TX.tr("Not now"), QtWidgets.QMessageBox.ButtonRole.RejectRole)
     box.exec()
     if box.clickedButton() is show:
         open_window(shell)

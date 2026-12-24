@@ -79,7 +79,7 @@ def adopt(ctx, library, sure=False):
     e = ctx.engine
     project = e.project(header=True).get("path")
     if not project:
-        raise RuntimeError("open the project to give it this library")
+        raise RuntimeError(TX.tr("open the project to give it this library"))
     name = os.path.splitext(os.path.basename(project))[0]
     if not sure and ctx.shell.ask(f"Make this library {name}'s own? New media ingested into {name} goes into it; the library it has now stays as it is.",
                                   {"adopt": "Make it the project's"}) != "adopt":
@@ -145,7 +145,7 @@ def fill_recent_menu(shell, menu):
         q.setToolTip(p)
         q.setData("project.open")
     if not paths:
-        menu.addAction("No other project opened lately").setEnabled(False)
+        menu.addAction(TX.tr("No other project opened lately")).setEnabled(False)
 
 
 def refresh(shell):
@@ -170,7 +170,7 @@ class Window(QtWidgets.QWidget):
         self.aside = _Aside()
         self.aside.read.connect(self.got)
         t = shell.theme
-        self.setWindowTitle("Projects and libraries")
+        self.setWindowTitle(TX.tr("Projects and libraries"))
         self.resize(720, 640)
         lay = QtWidgets.QVBoxLayout(self)
         m = int(t.size("space_4"))
@@ -178,12 +178,12 @@ class Window(QtWidgets.QWidget):
         lay.setSpacing(int(t.size("space_3")))
         top = QtWidgets.QHBoxLayout()
         top.setSpacing(int(t.size("space_2")))
-        top.addWidget(C.Button(self.ctx, "New…", command="project.new", key=False))
-        self.folders_b = C.Button(self.ctx, "Folders", on_click=self.folders_menu, key=False, menu=True)
+        top.addWidget(C.Button(self.ctx, TX.tr("New…"), command="project.new", key=False))
+        self.folders_b = C.Button(self.ctx, TX.tr("Folders"), on_click=self.folders_menu, key=False, menu=True)
         top.addWidget(self.folders_b)
         top.addStretch(1)
         more = C.Button(self.ctx, "⋯", kind="ghost", on_click=self.more_menu, key=False)
-        more.setToolTip("More")
+        more.setToolTip(TX.tr("More"))
         top.addWidget(more)
         lay.addLayout(top)
         self.tree = QtWidgets.QTreeWidget()
@@ -201,12 +201,12 @@ class Window(QtWidgets.QWidget):
         self.tree.setContextMenuPolicy(QtCore.Qt.ContextMenuPolicy.CustomContextMenu)
         self.tree.customContextMenuRequested.connect(self.row_menu)
         lay.addWidget(self.tree, 1)
-        self.hint = QtWidgets.QLabel("Right-click a project for Duplicate, Rename, Copy with media, Bring back, Move to Trash")
+        self.hint = QtWidgets.QLabel(TX.tr("Right-click a project for Duplicate, Rename, Copy with media, Bring back, Move to Trash"))
         C.dim(self.hint)
         foot = QtWidgets.QHBoxLayout()
         foot.addWidget(self.hint, 1)
-        close = C.Button(self.ctx, "Close", on_click=self.close, key=False)
-        self.open_b = C.Button(self.ctx, "Open", kind="primary", on_click=self.open_chosen, key="Enter")
+        close = C.Button(self.ctx, TX.tr("Close"), on_click=self.close, key=False)
+        self.open_b = C.Button(self.ctx, TX.tr("Open"), kind="primary", on_click=self.open_chosen, key="Enter")
         foot.addWidget(close)
         foot.addWidget(self.open_b)
         lay.addLayout(foot)
@@ -311,7 +311,7 @@ class Window(QtWidgets.QWidget):
             head.setExpanded(True)
             listed = sorted(by_folder.get(folder, []), key=lambda p: (not p.get("open"), -(p.get("modified") or 0)))
             if not listed:
-                QtWidgets.QTreeWidgetItem(head, ["No projects here yet"]).setForeground(0, t.color("text_dim"))
+                QtWidgets.QTreeWidgetItem(head, [TX.tr("No projects here yet")]).setForeground(0, t.color("text_dim"))
             for p in listed:
                 name = p["name"] + ("  · open" if p.get("open") else "") + (f"  · {p['lock']['user']} has it open" if (p.get("lock") or {}).get("user") and not p.get("open") else "")
                 it = QtWidgets.QTreeWidgetItem(head, [name, counts_words(p), when_words(p.get("modified"))])
@@ -329,15 +329,15 @@ class Window(QtWidgets.QWidget):
                 it.setForeground(2, t.color("text_dim"))
                 lib = p.get("library")
                 if lib:
-                    self.detail(it, "Its library", ", ".join(part_words(x) for x in lib.get("parts") or []) or lib.get("name") or lib["id"])
+                    self.detail(it, TX.tr("Its library"), ", ".join(part_words(x) for x in lib.get("parts") or []) or lib.get("name") or lib["id"])
                 else:
-                    self.detail(it, "Its library", "none yet: made when it first ingests", dim=True)
+                    self.detail(it, TX.tr("Its library"), TX.tr("none yet: made when it first ingests"), dim=True)
                 if p.get("outside"):
-                    self.detail(it, "Uses where it lies", ", ".join(f"{os.path.basename(o['place'].rstrip('/')) or o['place']} · {files_words(o['files'])}" for o in p["outside"]))
+                    self.detail(it, TX.tr("Uses where it lies"), ", ".join(f"{os.path.basename(o['place'].rstrip('/')) or o['place']} · {files_words(o['files'])}" for o in p["outside"]))
                 if p.get("uses"):
-                    self.detail(it, "Uses files of", ", ".join(f"{u.get('name') or u['id']} ({files_words(u['files'])}{'' if u.get('online', True) else ', not connected'})" for u in p["uses"]))
+                    self.detail(it, TX.tr("Uses files of"), ", ".join(f"{u.get('name') or u['id']} ({files_words(u['files'])}{'' if u.get('online', True) else ', not connected'})" for u in p["uses"]))
                 if p.get("shares_with"):
-                    self.detail(it, "Shares media with", ", ".join(f"{s['name']} ({files_words(s['files'])} of its library)" for s in p["shares_with"]))
+                    self.detail(it, TX.tr("Shares media with"), ", ".join(f"{s['name']} ({files_words(s['files'])} of its library)" for s in p["shares_with"]))
                 it.setExpanded(p["path"] in opened or (p.get("open") and not opened))
                 if p["path"] == chosen:
                     it.setSelected(True)

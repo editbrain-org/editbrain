@@ -233,19 +233,19 @@ class ProjectMedia(registry.Panel):
         for w in (self.name, self.parts, self.checked):
             words.addWidget(w)
         hl.addLayout(words, 1)
-        self.check = CT.Button(self.ctx, "Check files", on_click=self.check_files, key=False)
+        self.check = CT.Button(self.ctx, TX.tr("Check files"), on_click=self.check_files, key=False)
         hl.addWidget(self.check, 0, QtCore.Qt.AlignmentFlag.AlignTop)
         lay.addWidget(head)
-        self.none = CT.Banner(self.ctx, "No media yet", "Files ingested into this project's bins show here.", tone="info",
-                              buttons=[("Ingest files into the bin…", "bin.ingest", "secondary", False)])
+        self.none = CT.Banner(self.ctx, TX.tr("No media yet"), TX.tr("Files ingested into this project's bins show here."), tone="info",
+                              buttons=[(TX.tr("Ingest files into the bin…"), "bin.ingest", "secondary", False)])
         lay.addWidget(self.none)
         self.none.hide()
         # Files put in the library's folder by hand, and files it plays where they lie: said,
         # with taking or bringing them in offered (docs/design-guide.md, notices as Banners).
-        self.strays_bar = CT.Banner(self.ctx, "", "", tone="warn", buttons=[("Take them in…", "media.take_in", "primary")])
+        self.strays_bar = CT.Banner(self.ctx, "", "", tone="warn", buttons=[(TX.tr("Take them in…"), "media.take_in", "primary")])
         self.strays_bar.hide()
         lay.addWidget(self.strays_bar)
-        self.outside_bar = CT.Banner(self.ctx, "", "", tone="info", buttons=[("Bring into the library…", "media.bring_in", "secondary")])
+        self.outside_bar = CT.Banner(self.ctx, "", "", tone="info", buttons=[(TX.tr("Bring into the library…"), "media.bring_in", "secondary")])
         self.outside_bar.hide()
         lay.addWidget(self.outside_bar)
         lay.addWidget(self.work_band(m))
@@ -253,7 +253,7 @@ class ProjectMedia(registry.Panel):
         sl = QtWidgets.QHBoxLayout(self.show_bar)
         sl.setContentsMargins(m, 0, m, m)
         sl.setSpacing(int(t.size("space_3")))
-        show_label = QtWidgets.QLabel("Show")
+        show_label = QtWidgets.QLabel(TX.tr("Show"))
         CT.dim(show_label)
         sl.addWidget(show_label)
         self.showing = "all"
@@ -335,7 +335,7 @@ class ProjectMedia(registry.Panel):
         """Make every proxy the open project's picture files are missing (as listed here),
         at the size forced, else half, in the background; it pauses while the picture moves."""
         self.ctx.engine.make_proxies(project=True, missing=True)
-        self.ctx.say("Making the missing proxies of the project's files")
+        self.ctx.say(TX.tr("Making the missing proxies of the project's files"))
         self.again.start()
 
     @registry.panel_action("project_media.make_waveforms", "Make the missing waveforms of the project's files")
@@ -343,7 +343,7 @@ class ProjectMedia(registry.Panel):
         """Make every waveform the open project's files with sound are missing (as listed
         here), in the background; it waits while the picture moves."""
         n = self.ctx.engine.make_waveforms(project=True).get("queued", 0)
-        self.ctx.say(f"Making {n:,} waveform{'s' if n != 1 else ''}" if n else "Every file with sound has its waveform")
+        self.ctx.say(f"Making {n:,} waveform{'s' if n != 1 else ''}" if n else TX.tr("Every file with sound has its waveform"))
 
     @registry.panel_action("project_media.show", "Show only some of the files")
     def show_only(self, which="all"):
@@ -475,7 +475,7 @@ class ProjectMedia(registry.Panel):
     def show_files(self):
         s = self.summary
         lib = s.get("library")
-        self.name.setText(f"{s.get('name') or 'This project'}'s library" if lib else "No library yet")
+        self.name.setText(f"{s.get('name') or 'This project'}'s library" if lib else TX.tr("No library yet"))
         bits = []
         parts = s.get("parts") or []
         if parts:
@@ -622,7 +622,7 @@ class ProjectMedia(registry.Panel):
         pid = sh.last_focused.get("bin") or next((p for p in sh.widgets if p.startswith("bin-")), None)
         host = sh.widgets.get(pid) if pid else None
         if host is None or host.instance is None:
-            self.ctx.say("open a bin to make the clips in")
+            self.ctx.say(TX.tr("open a bin to make the clips in"))
             return []
         return host.instance.add_media(items)
 

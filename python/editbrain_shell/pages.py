@@ -227,7 +227,7 @@ def bring_in_action(ctx, path="", text="", how=""):
     tesseract is installed."""
     if not path and not text:
         from . import choosers as CH
-        path = CH.file(ctx.shell, "Load the script", filters=SCRIPT_FILES)
+        path = CH.file(ctx.shell, TX.tr("Load the script"), filters=SCRIPT_FILES)
         if not path:
             return None
     ctx.shell.doing = "Reading the script…"  # a long one takes seconds: the busy notice says what
@@ -287,7 +287,7 @@ def ask_slates(ctx, clips, again=False):
     text = (f"{'This take is' if one else f'These {len(differ)} takes are'} named differently from what the sound recorder was told as "
             f"{'it' if one else 'they'} rolled:\n\n{listed}\n\nWhich should the Page go by for {'it' if one else 'them'}? "
             "Cancel leaves the names for now and asks again from the Page's ⋯ menu.")
-    choice = ctx.shell.ask(text, {"name": "The names", "sound": "The sound files"})
+    choice = ctx.shell.ask(text, {"name": TX.tr("The names"), "sound": TX.tr("The sound files")})
     if choice:
         try:
             ctx.engine.set_slate_from([d["clip"] for d in differ], choice)
@@ -716,8 +716,8 @@ class PageView(QtWidgets.QWidget):
         self.scenes = QtWidgets.QComboBox()
         self.scenes.setEditable(True)
         self.scenes.setInsertPolicy(QtWidgets.QComboBox.InsertPolicy.NoInsert)
-        self.scenes.setToolTip("The scene shown: choose one, or type its number, where it is or who is in it")
-        self.scenes.lineEdit().setPlaceholderText("Scene…")
+        self.scenes.setToolTip(TX.tr("The scene shown: choose one, or type its number, where it is or who is in it"))
+        self.scenes.lineEdit().setPlaceholderText(TX.tr("Scene…"))
         self.scenes.completer().setFilterMode(QtCore.Qt.MatchFlag.MatchContains)
         self.scenes.completer().setCompletionMode(QtWidgets.QCompleter.CompletionMode.PopupCompletion)
         self.scenes.setSizeAdjustPolicy(QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
@@ -730,12 +730,12 @@ class PageView(QtWidgets.QWidget):
         bl.addWidget(self.info, 1)
 
         self.jump = QtWidgets.QComboBox()
-        self.jump.setToolTip("Go to a page")
+        self.jump.setToolTip(TX.tr("Go to a page"))
         self.jump.activated.connect(lambda i: self.go_to_page(self.jump.itemData(i)))
         bl.addWidget(self.jump)
         self.as_text = QtWidgets.QToolButton(text="Text", checkable=True, autoExclusive=True)
         self.as_print = QtWidgets.QToolButton(text="Original", checkable=True, autoExclusive=True)
-        self.as_print.setToolTip("The PDF's own pages, as printed")
+        self.as_print.setToolTip(TX.tr("The PDF's own pages, as printed"))
         self.as_text.clicked.connect(lambda: self.show_original(False))
         self.as_print.clicked.connect(lambda: self.show_original(True))
         # Text or Original, and Load script: into a » when the Page is narrow.
@@ -743,7 +743,7 @@ class PageView(QtWidgets.QWidget):
         self.bar_buttons.add(self.as_text)
         self.bar_buttons.add(self.as_print)
         self.load = QtWidgets.QToolButton(text="Load script…")
-        self.load.setToolTip("Load the script (PDF, Final Draft, Fountain): whole, a new draft of it, or more of it a file at a time (a scene's pages). Each scene keeps its takes")
+        self.load.setToolTip(TX.tr("Load the script (PDF, Final Draft, Fountain): whole, a new draft of it, or more of it a file at a time (a scene's pages). Each scene keeps its takes"))
         self.load.clicked.connect(lambda: self.bring_in())
         self.bar_buttons.add(self.load, gap=12)
         bl.addWidget(self.bar_buttons)
@@ -776,7 +776,7 @@ class PageView(QtWidgets.QWidget):
         self.hidden_button.hide()
         top.addWidget(self.hidden_button)
         self.add_takes = QtWidgets.QToolButton(text="+ Add takes…")
-        self.add_takes.setToolTip("Clips whose transcripts say this scene's lines: tick them to add them as takes (or drop clips on the Page)")
+        self.add_takes.setToolTip(TX.tr("Clips whose transcripts say this scene's lines: tick them to add them as takes (or drop clips on the Page)"))
         self.add_takes.clicked.connect(self.offer_takes)
         top.addWidget(self.add_takes)
         self.more = QtWidgets.QToolButton()
@@ -820,16 +820,16 @@ class PageView(QtWidgets.QWidget):
                                "Fountain. The Page then shows it a scene at a time.<br>Drop the file here, choose it, or paste the text below.")
         msg.setWordWrap(True)
         el.addWidget(msg)
-        b = QtWidgets.QPushButton("Load the script…")
+        b = QtWidgets.QPushButton(TX.tr("Load the script…"))
         b.clicked.connect(lambda: self.bring_in())
         row = QtWidgets.QHBoxLayout()
         row.addWidget(b)
         row.addStretch(1)
         el.addLayout(row)
         self.paste = QtWidgets.QPlainTextEdit()
-        self.paste.setPlaceholderText("…or paste the script here (laid out as printed, or Fountain), then Read it")
+        self.paste.setPlaceholderText(TX.tr("…or paste the script here (laid out as printed, or Fountain), then Read it"))
         el.addWidget(self.paste, 1)
-        rb = QtWidgets.QPushButton("Read it")
+        rb = QtWidgets.QPushButton(TX.tr("Read it"))
         rb.clicked.connect(lambda: self.bring_in(text=self.paste.toPlainText()))
         row2 = QtWidgets.QHBoxLayout()
         row2.addWidget(rb)
@@ -898,7 +898,7 @@ class PageView(QtWidgets.QWidget):
         self.scenes.blockSignals(False)
         self.takes = takes_of(self.engine(), self.script, self.key)
         n = len(self.takes)
-        self.info.setText(f"{n} take{'s' if n != 1 else ''}" if n else "no takes yet: drop clips here")
+        self.info.setText(f"{n} take{'s' if n != 1 else ''}" if n else TX.tr("no takes yet: drop clips here"))
         # The pages this scene is on, each whole: its other lines dimmed. Its own lines
         # carry their place in it ("_id"), for the passes saying each.
         pages = list(sc.get("pages") or [])
@@ -1435,7 +1435,7 @@ class PageView(QtWidgets.QWidget):
         pl.setContentsMargins(*[int(th.size("space_3"))] * 4)
         pl.setSpacing(int(th.size("space_2")))
         field = QtWidgets.QLineEdit()
-        field.setPlaceholderText("Find: setup, take or note")
+        field.setPlaceholderText(TX.tr("Find: setup, take or note"))
         field.setClearButtonEnabled(True)
         pl.addWidget(field)
         lst = QtWidgets.QListWidget()
@@ -1702,7 +1702,7 @@ class PageView(QtWidgets.QWidget):
         pl.setSpacing(int(th.size("space_2")))
         pl.addWidget(CT.dim(QtWidgets.QLabel(f"{take['name']} · pass {n} · {self.grid.pass_words(take, [p['n'] for p in take['passes'] or []].index(n))}")))
         field = QtWidgets.QLineEdit(self.notes_of_take(take).get(n, ""))
-        field.setPlaceholderText("Note")
+        field.setPlaceholderText(TX.tr("Note"))
         field.setMinimumWidth(int(th.size("row_h")) * 12)
         pl.addWidget(field)
 
@@ -1849,7 +1849,7 @@ class PageView(QtWidgets.QWidget):
         ctx = A.Context(self.owner.ctx._shell, None)
         rec = ctx.monitor("record")
         if not rec.sequence:
-            self.owner.ctx.say("Load a sequence in the record monitor to splice into")
+            self.owner.ctx.say(TX.tr("Load a sequence in the record monitor to splice into"))
             return False
         e = self.engine()
         at = rec.frame * A._frame_flicks(rec)
@@ -1926,11 +1926,11 @@ class PageView(QtWidgets.QWidget):
         # Tick all and Untick all at the left, the one primary at the right.
         foot = QtWidgets.QHBoxLayout()
         foot.setSpacing(int(th.size("space_2")))
-        pop.tick_all = CT.Button(ctx, "Tick all", kind="ghost", on_click=lambda: tick(True), key=False)
-        pop.tick_all.setToolTip("Tick every clip in the list")
-        pop.untick_all = CT.Button(ctx, "Untick all", kind="ghost", on_click=lambda: tick(False), key=False)
-        pop.untick_all.setToolTip("Untick every clip in the list")
-        add = CT.Button(ctx, "Add the ticked", kind="primary", on_click=go, key=False)
+        pop.tick_all = CT.Button(ctx, TX.tr("Tick all"), kind="ghost", on_click=lambda: tick(True), key=False)
+        pop.tick_all.setToolTip(TX.tr("Tick every clip in the list"))
+        pop.untick_all = CT.Button(ctx, TX.tr("Untick all"), kind="ghost", on_click=lambda: tick(False), key=False)
+        pop.untick_all.setToolTip(TX.tr("Untick every clip in the list"))
+        add = CT.Button(ctx, TX.tr("Add the ticked"), kind="primary", on_click=go, key=False)
         foot.addWidget(pop.tick_all)
         foot.addWidget(pop.untick_all)
         foot.addStretch(1)

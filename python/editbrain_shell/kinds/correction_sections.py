@@ -11,6 +11,7 @@ import math
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 from editbrain_shell import correction as C
 from editbrain_shell import help as H
@@ -103,7 +104,7 @@ class CurveEditor(QtWidgets.QWidget):
         self.setMinimumHeight(150)
         self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Expanding)
         self.setMouseTracking(True)
-        self.setToolTip("Click the line to add a point and drag it; right-click a point to remove it")
+        self.setToolTip(TX.tr("Click the line to add a point and drag it; right-click a point to remove it"))
         H.tag(self, "panel/colour")
 
     def points(self):
@@ -239,7 +240,7 @@ class RangesView(QtWidgets.QWidget):
         self.owner, self.drag = owner, None
         self.setFixedHeight(int(owner.ctx.theme.size("row_h")) * 4)
         self.setMouseTracking(True)
-        self.setToolTip("Drag a dashed line: where shadows give way to midtones, and midtones to highlights")
+        self.setToolTip(TX.tr("Drag a dashed line: where shadows give way to midtones, and midtones to highlights"))
         H.tag(self, "panel/colour")
 
     def area(self):
@@ -327,7 +328,7 @@ class Part:
         Slider, Wheel = owner.sections.Slider, owner.sections.Wheel
         self.owner, self.get, self.put, self.solo = owner, get, put, solo
         self.title = QtWidgets.QLabel(title)
-        self.s = CT.Lit(owner.ctx, "S", "solo", "Solo: the record monitor shows, in black and white, how much of each pixel this takes")
+        self.s = CT.Lit(owner.ctx, "S", "solo", TX.tr("Solo: the record monitor shows, in black and white, how much of each pixel this takes"))
         self.s.clicked.connect(lambda: owner.sections.toggle_solo(self.solo))
         self.wheel = Wheel(PartOwner(self), "offset")  # as the panel's Offset wheel: the same reach
         self.wheel.setMinimumSize(72, 72)
@@ -390,7 +391,7 @@ def part_grid(ctx, parts):
         g.addWidget(part.level, 2, col)
         for r, (name, _t, _range, _d) in enumerate(PART_ROWS, start=3):
             g.addWidget(part.rows[name], r, col)
-    g.addWidget(CT.dim(QtWidgets.QLabel("Level")), 2, 0)
+    g.addWidget(CT.dim(QtWidgets.QLabel(TX.tr("Level"))), 2, 0)
     for r, (_n, title, _range, _d) in enumerate(PART_ROWS, start=3):
         g.addWidget(CT.dim(QtWidgets.QLabel(title)), r, 0)
     return w
@@ -451,7 +452,7 @@ class Sections:
         sec.add(self.editor)
         row = QtWidgets.QHBoxLayout()
         row.addStretch(1)
-        self.reset_curve = CT.Button(self.ctx, "Reset this curve", kind="ghost", command="colour.reset_curve", key=False)
+        self.reset_curve = CT.Button(self.ctx, TX.tr("Reset this curve"), kind="ghost", command="colour.reset_curve", key=False)
         row.addWidget(self.reset_curve)
         sec.rows.addLayout(row)
 
@@ -507,17 +508,17 @@ class Sections:
         top = QtWidgets.QHBoxLayout()
         top.setSpacing(int(self.ctx.theme.size("space_2")))
         self.sec_seg = CT.Segmented(self.ctx, [(i, str(i + 1)) for i in range(SECONDARIES)], 0, on_change=self.chose_secondary)
-        self.sec_seg.setToolTip("The correction's secondaries: each picks a color and corrects it alone")
+        self.sec_seg.setToolTip(TX.tr("The correction's secondaries: each picks a color and corrects it alone"))
         top.addWidget(self.sec_seg)
-        self.pick_b = CT.Button(self.ctx, "Pick", command="colour.pick_secondary", key=False)
+        self.pick_b = CT.Button(self.ctx, TX.tr("Pick"), command="colour.pick_secondary", key=False)
         top.addWidget(self.pick_b)
-        self.add_b = CT.Button(self.ctx, "Add", command="colour.add_secondary", key=False)
+        self.add_b = CT.Button(self.ctx, TX.tr("Add"), command="colour.add_secondary", key=False)
         top.addWidget(self.add_b)
         top.addStretch(1)
-        self.remove_b = CT.Button(self.ctx, "Remove", kind="danger", command="colour.remove_secondary", key=False)
+        self.remove_b = CT.Button(self.ctx, TX.tr("Remove"), kind="danger", command="colour.remove_secondary", key=False)
         top.addWidget(self.remove_b)
         sec.rows.addLayout(top)
-        self.sec_none = CT.dim(QtWidgets.QLabel("None yet: Pick, then click a color on the record monitor."))
+        self.sec_none = CT.dim(QtWidgets.QLabel(TX.tr("None yet: Pick, then click a color on the record monitor.")))
         self.sec_none.setWordWrap(True)
         sec.add(self.sec_none)
         self.sec_form = QtWidgets.QWidget()
@@ -526,8 +527,8 @@ class Sections:
         form.setSpacing(int(self.ctx.theme.size("space_1")))
         switches = QtWidgets.QHBoxLayout()
         self.sec_on = CT.Toggle(self.ctx, "On", True, on_change=lambda on: self.put_secondary({"off": not on}, "Secondary on" if on else "Secondary off"))
-        self.sec_invert = CT.Toggle(self.ctx, "Invert", False, on_change=lambda on: self.put_secondary({"invert": bool(on)}, "Invert the secondary"))
-        self.sec_invert.setToolTip("Correct everything but what is picked")
+        self.sec_invert = CT.Toggle(self.ctx, TX.tr("Invert"), False, on_change=lambda on: self.put_secondary({"invert": bool(on)}, "Invert the secondary"))
+        self.sec_invert.setToolTip(TX.tr("Correct everything but what is picked"))
         switches.addWidget(self.sec_on)
         switches.addWidget(self.sec_invert)
         switches.addStretch(1)
@@ -614,7 +615,7 @@ class Sections:
     def remove_secondary(self):
         all_ = self.secondaries()
         if self.sel >= len(all_):
-            raise RuntimeError("There is no secondary to remove")
+            raise RuntimeError(TX.tr("There is no secondary to remove"))
         del all_[self.sel]
         if (self.owner.soloed() or ("", 0))[0] == "secondary":
             self.owner.solo(None)

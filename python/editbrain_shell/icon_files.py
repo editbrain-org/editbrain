@@ -7,6 +7,7 @@ import os
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from . import icons as I
 from .actions import action
 
@@ -88,7 +89,7 @@ class IconsWindow(QtWidgets.QDialog):
     def __init__(self, ctx):
         super().__init__(QtWidgets.QApplication.activeWindow())
         self.ctx = ctx
-        self.setWindowTitle("Icons")
+        self.setWindowTitle(TX.tr("Icons"))
         self.resize(640, 620)
         lay = QtWidgets.QVBoxLayout(self)
         head = QtWidgets.QLabel(
@@ -98,11 +99,11 @@ class IconsWindow(QtWidgets.QDialog):
         head.setWordWrap(True)
         head.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
         lay.addWidget(head)
-        self.find = QtWidgets.QLineEdit(placeholderText="Find an icon")
+        self.find = QtWidgets.QLineEdit(placeholderText=TX.tr("Find an icon"))
         self.find.textChanged.connect(self.fill)
         lay.addWidget(self.find)
         self.list = QtWidgets.QTreeWidget()
-        self.list.setHeaderLabels(["Icon", "Name", "Yours or built in", "Used by"])
+        self.list.setHeaderLabels([TX.tr("Icon"), TX.tr("Name"), TX.tr("Yours or built in"), TX.tr("Used by")])
         self.list.setRootIsDecorated(False)
         self.list.setIconSize(QtCore.QSize(24, 24))
         self.list.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.ExtendedSelection)
@@ -113,11 +114,11 @@ class IconsWindow(QtWidgets.QDialog):
             b = QtWidgets.QPushButton(text)
             b.clicked.connect(fn)
             row.addWidget(b)
-        self.back = QtWidgets.QPushButton("Use the built-in icon")
+        self.back = QtWidgets.QPushButton(TX.tr("Use the built-in icon"))
         self.back.clicked.connect(self.use_builtin)
         row.addWidget(self.back)
         row.addStretch(1)
-        close = QtWidgets.QPushButton("Close")
+        close = QtWidgets.QPushButton(TX.tr("Close"))
         close.clicked.connect(self.accept)
         row.addWidget(close)
         lay.addLayout(row)

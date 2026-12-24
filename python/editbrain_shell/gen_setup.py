@@ -17,6 +17,7 @@ import threading
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 
 from editbrain_shell.actions import action
@@ -33,7 +34,7 @@ class SetupWindow(QtWidgets.QDialog):
     def __init__(self, shell, plan=None, fits=None):
         super().__init__(shell.windows[0])
         self.shell = shell
-        self.setWindowTitle("Set up ComfyUI")
+        self.setWindowTitle(TX.tr("Set up ComfyUI"))
         self.setMinimumWidth(680)
         self.setModal(False)
         from editbrain_gen import setup as GS
@@ -43,7 +44,7 @@ class SetupWindow(QtWidgets.QDialog):
         self.fits = fits or SP.allowed(floor)
         lay = QtWidgets.QVBoxLayout(self)
         lay.setSpacing(12)
-        head = QtWidgets.QLabel("1 · What it found")
+        head = QtWidgets.QLabel(TX.tr("1 · What it found"))
         CT.strong(head)
         lay.addWidget(head)
         grid = QtWidgets.QGridLayout()
@@ -88,13 +89,13 @@ class SetupWindow(QtWidgets.QDialog):
             b.toggled.connect(self.explain)
             self.boxes[wf] = b
             lay.addWidget(b)
-        self.torch = QtWidgets.QCheckBox("Update PyTorch in the install found (some models need a newer one; it changes your install)")
+        self.torch = QtWidgets.QCheckBox(TX.tr("Update PyTorch in the install found (some models need a newer one; it changes your install)"))
         self.torch.setVisible(bool(self.plan.get("install")))
         self.torch.setChecked(False)
         self.torch.toggled.connect(self.explain)
         lay.addWidget(self.torch)
 
-        self.progress_head = QtWidgets.QLabel("2 · Installing (the box can close; it goes on)")
+        self.progress_head = QtWidgets.QLabel(TX.tr("2 · Installing (the box can close; it goes on)"))
         CT.strong(self.progress_head)
         self.progress_head.hide()
         lay.addWidget(self.progress_head)
@@ -110,7 +111,7 @@ class SetupWindow(QtWidgets.QDialog):
         self.total = QtWidgets.QLabel()
         CT.strong(self.total)
         foot.addWidget(self.total, 1)
-        close = QtWidgets.QPushButton("Close")
+        close = QtWidgets.QPushButton(TX.tr("Close"))
         close.clicked.connect(self.close)
         foot.addWidget(close)
         self.install = QtWidgets.QPushButton()
@@ -139,7 +140,7 @@ class SetupWindow(QtWidgets.QDialog):
         gb = GS.plan_size(self.plan["folder"], chosen, self.plan.get("install"), self.torch.isChecked())
         free = self.plan.get("free_gb", 0)
         self.total.setText(f"Downloads {gb:.1f} GB" + (f" · {free} GB free" if free else ""))
-        self.install.setText(f"Install {gb:.1f} GB" if gb else "Install")
+        self.install.setText(f"Install {gb:.1f} GB" if gb else TX.tr("Install"))
         can = not self.plan.get("blockers") and bool(chosen) and STATE["state"] != "running" and (not free or gb + 5 <= free)
         self.install.setEnabled(can)
         self.gb = gb
@@ -167,7 +168,7 @@ class SetupWindow(QtWidgets.QDialog):
             try:
                 GS.run(self.plan, chosen, torch_update=self.torch.isChecked(),
                        on_step=lambda name, frac: (STATE["steps"].append((name, frac)), signals.step.emit(name, frac)), engine=Engine(engine_socket))
-                STATE.update(state="done", said="ComfyUI is set up: AI ▸ Generate a shot… makes shots on this machine")
+                STATE.update(state="done", said=TX.tr("ComfyUI is set up: AI ▸ Generate a shot… makes shots on this machine"))
             except Exception as e:  # noqa: BLE001
                 STATE.update(state="failed", said=f"Set up ComfyUI stopped: {e} (it picks up where it stopped next time)")
             signals.ended.emit(STATE["said"])
@@ -234,13 +235,13 @@ def key_field(theme, hint, problem):
     field.setEchoMode(QtWidgets.QLineEdit.EchoMode.Password)
     row = QtWidgets.QHBoxLayout()
     row.addWidget(field, 1)
-    show = QtWidgets.QPushButton("Show")
+    show = QtWidgets.QPushButton(TX.tr("Show"))
     show.setCheckable(True)
     show.toggled.connect(lambda on: (field.setEchoMode(QtWidgets.QLineEdit.EchoMode.Normal if on else QtWidgets.QLineEdit.EchoMode.Password),
-                                     show.setText("Hide" if on else "Show")))
+                                     show.setText(TX.tr("Hide") if on else TX.tr("Show"))))
     row.addWidget(show)
-    paste = QtWidgets.QPushButton("Paste")
-    paste.setToolTip("Puts in what is on the clipboard")
+    paste = QtWidgets.QPushButton(TX.tr("Paste"))
+    paste.setToolTip(TX.tr("Puts in what is on the clipboard"))
     paste.clicked.connect(lambda: field.setText(QtWidgets.QApplication.clipboard().text().strip()))
     row.addWidget(paste)
     said = QtWidgets.QLabel()
@@ -279,14 +280,14 @@ class KeyRow(QtWidgets.QWidget):
         lay.addLayout(self.field.row)
         lay.addWidget(self.said)
         row = QtWidgets.QHBoxLayout()
-        keep = QtWidgets.QPushButton("Keep it")
+        keep = QtWidgets.QPushButton(TX.tr("Keep it"))
         keep.clicked.connect(self.keep)
         row.addWidget(keep)
-        self.test_b = QtWidgets.QPushButton("Test")
+        self.test_b = QtWidgets.QPushButton(TX.tr("Test"))
         self.test_b.setToolTip(f"Asks {v.title} whether it takes the key kept (its price list: free)")
         self.test_b.clicked.connect(self.test)
         row.addWidget(self.test_b)
-        self.forget_b = QtWidgets.QPushButton("Forget")
+        self.forget_b = QtWidgets.QPushButton(TX.tr("Forget"))
         self.forget_b.clicked.connect(self.forget)
         row.addWidget(self.forget_b)
         row.addStretch(1)
@@ -301,8 +302,8 @@ class KeyRow(QtWidgets.QWidget):
         self.command.setCursorPosition(0)
         self.command.setMinimumWidth(80)
         line.addWidget(self.command, 1)
-        copy = QtWidgets.QPushButton("Copy")
-        copy.clicked.connect(lambda: (QtWidgets.QApplication.clipboard().setText(v.store_command()), shell.say("The command is copied: run it in a terminal")))
+        copy = QtWidgets.QPushButton(TX.tr("Copy"))
+        copy.clicked.connect(lambda: (QtWidgets.QApplication.clipboard().setText(v.store_command()), shell.say(TX.tr("The command is copied: run it in a terminal"))))
         line.addWidget(copy)
         lay.addLayout(line)
         self.verdict = None  # what Test said last

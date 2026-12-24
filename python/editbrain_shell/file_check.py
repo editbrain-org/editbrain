@@ -14,6 +14,7 @@ import time
 
 from PySide6 import QtCore
 
+from editbrain import text as TX
 from .actions import action
 
 FOLLOW_MS = 200  # how often a check that is going is asked how far it has got
@@ -131,11 +132,11 @@ def check_files(ctx, library="", stop=False):
     checks = of(ctx.shell)
     if checks.busy():
         checks.stop()
-        ctx.shell.say("Check files: stopping")
+        ctx.shell.say(TX.tr("Check files: stopping"))
         return False
     if stop:
         return False
     parts = [library] if library else F.chosen_libraries(ctx)
     if not parts:
-        raise RuntimeError("open a project with a library first")
+        raise RuntimeError(TX.tr("open a project with a library first"))
     return checks.start(parts)

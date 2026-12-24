@@ -137,7 +137,7 @@ class Scopes(registry.Panel):
         """How many scopes, 1 to 4, in the header (docs/design-guide.md)."""
         from editbrain_shell import controls as CT
         self.count = CT.Segmented(self.ctx, [(n, str(n)) for n in (1, 2, 3, 4)], len(self.kinds()), on_change=self.set_count)
-        self.count.setToolTip("How many scopes")
+        self.count.setToolTip(TX.tr("How many scopes"))
         return self.count
 
     def more_menu(self, at):

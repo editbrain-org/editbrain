@@ -70,8 +70,8 @@ def _keys():
                                                                        k("num6", "6")])
     row(y + 3, 0, [("@shift", "Shift", 2.25)] + [k(c) for c in "zxcvbnm,./"] + [("@shift", "Shift", 2.75), 1.25, k("arrowup", "↑"), 1.25,
                                                                               k("num1", "1"), k("num2", "2"), k("num3", "3"), ("numenter", "Enter", 1, 2)])
-    row(y + 4, 0, [("@ctrl", "Ctrl", 1.25), ("@meta", "Super", 1.25), ("@alt", "Alt", 1.25), k("space", "Space", 6.25), ("@alt", "Alt", 1.25),
-                   ("@meta", "Super", 1.25), ("", "Menu", 1.25), ("@ctrl", "Ctrl", 1.25), 0.25, k("arrowleft", "←"), k("arrowdown", "↓"),
+    row(y + 4, 0, [("@ctrl", TX.tr("Ctrl"), 1.25), ("@meta", TX.tr("Super"), 1.25), ("@alt", TX.tr("Alt"), 1.25), k("space", "Space", 6.25), ("@alt", TX.tr("Alt"), 1.25),
+                   ("@meta", TX.tr("Super"), 1.25), ("", TX.tr("Menu"), 1.25), ("@ctrl", TX.tr("Ctrl"), 1.25), 0.25, k("arrowleft", "←"), k("arrowdown", "↓"),
                    k("arrowright", "→"), 0.25, ("num0", "0", 2), k("numdot", ".")])
     return out
 
@@ -372,8 +372,8 @@ class Keyboard(registry.Panel):
         v.setContentsMargins(4, 4, 4, 4)
         bar = FlowLayout()  # wraps when the panel is narrow
         # Keyboard / List in the header (docs/design-guide.md).
-        self.views = CT.Segmented(self.ctx, [("keyboard", "Keyboard"), ("list", "List")], "keyboard", on_change=self.show_view)
-        bar.addWidget(QtWidgets.QLabel("Keys for"))
+        self.views = CT.Segmented(self.ctx, [("keyboard", TX.tr("Keyboard")), ("list", TX.tr("List"))], "keyboard", on_change=self.show_view)
+        bar.addWidget(QtWidgets.QLabel(TX.tr("Keys for")))
         self.sections = QtWidgets.QComboBox()
         self.sections.currentIndexChanged.connect(lambda _: self.set_section(self.sections.currentData()))
         bar.addWidget(self.sections)
@@ -409,7 +409,7 @@ class Keyboard(registry.Panel):
         left = QtWidgets.QWidget()
         lv = QtWidgets.QVBoxLayout(left)
         lv.setContentsMargins(0, 0, 0, 0)
-        self.find = QtWidgets.QLineEdit(placeholderText="Find a command")
+        self.find = QtWidgets.QLineEdit(placeholderText=TX.tr("Find a command"))
         self.find.textChanged.connect(lambda _: self.fill_commands())
         lv.addWidget(self.find)
         self.commands = Commands()
@@ -434,15 +434,15 @@ class Keyboard(registry.Panel):
         lwv = QtWidgets.QVBoxLayout(lw)
         lwv.setContentsMargins(0, 0, 0, 0)
         fl = QtWidgets.QHBoxLayout()
-        self.search = QtWidgets.QLineEdit(placeholderText="Find by name or key")
+        self.search = QtWidgets.QLineEdit(placeholderText=TX.tr("Find by name or key"))
         self.search.textChanged.connect(lambda _: self.fill_list())
         fl.addWidget(self.search)
-        self.by_key = QtWidgets.QToolButton(text="⌨", toolTip="Press keys to find what is on them")
+        self.by_key = QtWidgets.QToolButton(text="⌨", toolTip=TX.tr("Press keys to find what is on them"))
         self.by_key.clicked.connect(lambda: self.catcher.catch("Press the keys to find…", self.find_key))
         fl.addWidget(self.by_key)
         lwv.addLayout(fl)
         self.table = QtWidgets.QTableWidget(0, 3)
-        self.table.setHorizontalHeaderLabels(["Command", "Keys for", "Key"])
+        self.table.setHorizontalHeaderLabels([TX.tr("Command"), TX.tr("Keys for"), TX.tr("Key")])
         self.table.horizontalHeader().setStretchLastSection(True)
         self.table.verticalHeader().hide()
         self.table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
@@ -611,7 +611,7 @@ class Keyboard(registry.Panel):
             self.fill_list()
 
     def chose(self, name):
-        self.info.setText(self.describe(name) if name else "Drag a command onto a key; drag a key off the keyboard to take it off.")
+        self.info.setText(self.describe(name) if name else TX.tr("Drag a command onto a key; drag a key off the keyboard to take it off."))
 
     def fill_commands(self):
         t = self.ctx.theme
@@ -661,7 +661,7 @@ class Keyboard(registry.Panel):
                 if j == 0:
                     it.setToolTip(f"{name}\n{self.docs.get(name, '')}".strip())
                 if j == 2 and s and k and (self.changes.get(s) or {}).get(k, ...) is not ...:
-                    it.setToolTip("Changed from the default")
+                    it.setToolTip(TX.tr("Changed from the default"))
                 self.table.setItem(i, j, it)
         self.table.resizeColumnToContents(0)
         self.table.resizeColumnToContents(1)
@@ -737,14 +737,14 @@ class Keyboard(registry.Panel):
 
     def fill_named(self, menu):
         menu.clear()
-        menu.addAction("Save keymap as…", lambda: self.ctx.run("shell.save_keymap_as"))
+        menu.addAction(TX.tr("Save keymap as…"), lambda: self.ctx.run("shell.save_keymap_as"))
         named = self.ctx.engine.preferences(A_KEYMAPS).get(A_KEYMAPS) or {}
         if named:
             menu.addSeparator()
         for n in sorted(named):
             menu.addAction(n, lambda n=n: self.ctx.run("shell.use_keymap", name=n))
         menu.addSeparator()
-        menu.addAction("Default keymap", lambda: self.ctx.run("shell.default_keymap"))
+        menu.addAction(TX.tr("Default keymap"), lambda: self.ctx.run("shell.default_keymap"))
 
     # Changing: each change is one step back and forth here, written to the engine.
 

@@ -7,6 +7,8 @@ Nothing of the speed's arithmetic is here.
 
 An item at 100% plays its clip one for one from its source in: that needs no asking."""
 
+from editbrain import text as TX
+
 SPEED = "editbrain.speed"  # the item property: {"rate": [num, den], "frames", "sound"}
 ITEM_KEYS = "editbrain.keys"  # an item property (its keyframes), not a preference
 KEPT_ITEMS = 512  # items whose answers are kept
@@ -88,7 +90,7 @@ def _ask(item, kind, values, e=None):
         got = (e or ENGINE).item_times(item["id"], start=item["start"], source_in=item["source_in"], **{ask: missing})
         answer = got[{"clip": "clip_at", "at": "at_clip", "frame": "at_frame"}[kind]]
         if answer is None:
-            raise RuntimeError("that item plays no picture file")
+            raise RuntimeError(TX.tr("that item plays no picture file"))
         kept.update(zip(missing, answer))
     return [kept[v] for v in values]
 

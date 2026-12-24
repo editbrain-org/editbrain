@@ -77,7 +77,7 @@ class Lanes(QtWidgets.QWidget):
         tl = self.strip.tl
         if not tl:
             p.setPen(t.color("text_dim"))
-            p.drawText(self.rect().adjusted(8, 0, 0, 0), int(QtCore.Qt.AlignmentFlag.AlignVCenter), "Open a sequence in the record monitor.")
+            p.drawText(self.rect().adjusted(8, 0, 0, 0), int(QtCore.Qt.AlignmentFlag.AlignVCenter), TX.tr("Open a sequence in the record monitor."))
             return
         # The lanes are a picture kept until the cut is read again, the strip resized or
         # the theme changed: the playhead moving over them draws only itself and the
@@ -173,7 +173,7 @@ class Strip(registry.Panel):
         h = QtWidgets.QHBoxLayout(w)
         h.setContentsMargins(0, 0, 0, 0)
         h.setSpacing(int(self.ctx.theme.size("space_2")))
-        h.addWidget(C.Button(self.ctx, "Full timeline", kind="ghost", command="paper.full_timeline"))
+        h.addWidget(C.Button(self.ctx, TX.tr("Full timeline"), kind="ghost", command="paper.full_timeline"))
         return w
 
     def read(self):
@@ -223,7 +223,7 @@ class Strip(registry.Panel):
         sh = self.ctx._shell
         tl = next((pid for pid, h in sh.widgets.items() if h.panel["kind"] == "timeline"), None)
         if tl is None:
-            raise RuntimeError("no timeline in this layout")
+            raise RuntimeError(TX.tr("no timeline in this layout"))
         sh.show_panel(tl)
 
     @registry.panel_action("paper.group_tracks", "Group the tracks into Picture, Dialogue and Music")
@@ -232,5 +232,5 @@ class Strip(registry.Panel):
         Dialogue (the sound tracks) and Music (sound tracks named Music, MX or Score), each
         of two or more; one undo step, the same super tracks as the timeline's."""
         if not self.tl:
-            raise RuntimeError("open a sequence in the record monitor first")
+            raise RuntimeError(TX.tr("open a sequence in the record monitor first"))
         self.ctx.engine.make_super_track(by_kind=True, sequence=self.seq)

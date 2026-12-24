@@ -52,7 +52,7 @@ class Label(QtWidgets.QWidget):
         f.setLetterSpacing(QtGui.QFont.SpacingType.PercentageSpacing, 130)
         self.setFont(f)
         self.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
-        self.setToolTip("Open the tool strip")
+        self.setToolTip(TX.tr("Open the tool strip"))
         fm = self.fontMetrics()
         self.setFixedSize(fm.height() + 6, fm.horizontalAdvance(self.TEXT) + 16)
 

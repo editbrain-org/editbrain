@@ -158,7 +158,7 @@ class Showing:
                 self.source = p
                 self.offset = None
                 self.draw_marks()
-                self.sh.say("Clone source set: paint where it copies to")
+                self.sh.say(TX.tr("Clone source set: paint where it copies to"))
                 return True
             if alt and self.tool == "colour":
                 self.pick_colour(p)
@@ -183,7 +183,7 @@ class Showing:
             elif self.offset is not None:
                 params["offset"] = list(self.offset)
             else:
-                self.sh.say("Alt-click where Clone copies from first")
+                self.sh.say(TX.tr("Alt-click where Clone copies from first"))
                 return
         bj = {k: b[k] for k in ("size", "hardness", "opacity", "spacing", "pressure")}
         try:
@@ -344,7 +344,7 @@ def show(sh, item):
 def current(ctx):
     m = getattr(ctx.shell, "paint_show", None)
     if m is None:
-        raise RuntimeError("Paint on the monitor first (Picture ▸ Paint)")
+        raise RuntimeError(TX.tr("Paint on the monitor first (Picture ▸ Paint)"))
     return m
 
 
@@ -352,7 +352,7 @@ def _item(ctx):
     from . import correction as C
     pl = C.place(ctx.shell)
     if pl is None:
-        raise RuntimeError("Nothing to paint: park the record monitor on a picture in the sequence")
+        raise RuntimeError(TX.tr("Nothing to paint: park the record monitor on a picture in the sequence"))
     return pl["item"]
 
 
@@ -400,7 +400,7 @@ def extend_here(ctx):
     from . import correction as C  # noqa: F401
     ids = chosen_strokes(ctx.shell)
     if not ids:
-        raise RuntimeError("Choose a stroke in the Inspector's Paint section first")
+        raise RuntimeError(TX.tr("Choose a stroke in the Inspector's Paint section first"))
     ctx.engine.set_stroke(item, ids[0], label="Extend the strokes to here", also=[(item, sid, {"extend_to": "playhead"}) for sid in ids[1:]], extend_to="playhead")
     inspector_follow(ctx.shell)
 

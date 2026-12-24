@@ -5,6 +5,7 @@ and the Assistant call them as they are."""
 
 import os
 
+from editbrain import text as TX
 from .actions import action
 
 
@@ -32,9 +33,9 @@ def export(ctx, sequence=0, path="", format="", start_timecode="", drop_frame=Fa
     carry."""
     seq = sequence or ctx.shell.monitor_states["record"].sequence
     if not seq:
-        raise RuntimeError("no sequence to send: put one in the record monitor, or give one")
+        raise RuntimeError(TX.tr("no sequence to send: put one in the record monitor, or give one"))
     if not path:
-        raise RuntimeError("say where to write it")
+        raise RuntimeError(TX.tr("say where to write it"))
     from editbrain_shell import dialogue_hooks
 
     def ask(choice=""):
@@ -60,7 +61,7 @@ def import_(ctx, path="", format="", rate=None, name="", bin=0, open=True):
     monitor. Returns the engine's answer: the sequence, how many placed, the clips missing
     and the report."""
     if not path:
-        raise RuntimeError("say which file to bring in")
+        raise RuntimeError(TX.tr("say which file to bring in"))
     got = ctx.engine.import_interchange(path, format=format, rate=tuple(rate) if rate else None, name=name, bin=bin)
     seq = got.get("sequence")
     if open and seq:

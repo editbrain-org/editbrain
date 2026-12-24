@@ -6,6 +6,7 @@ import inspect
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from . import actions as A
 
 
@@ -104,7 +105,7 @@ class Palette(QtWidgets.QFrame):
         """)
         lay = QtWidgets.QVBoxLayout(self)
         lay.setContentsMargins(6, 6, 6, 6)
-        self.edit = QtWidgets.QLineEdit(placeholderText="Type a command")
+        self.edit = QtWidgets.QLineEdit(placeholderText=TX.tr("Type a command"))
         self.list = QtWidgets.QListWidget()
         self.list.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
         self.list.setItemDelegate(KeyColumn(self.list))

@@ -224,7 +224,7 @@ class Script(QtWidgets.QWidget):
         if self.page.script is None:
             p.setPen(t.color("text_dim"))
             p.drawText(self.rect().adjusted(PAD, PAD, -PAD, -PAD), int(QtCore.Qt.TextFlag.TextWordWrap),
-                       "No script in this project: load it from the Page (the tool strip's Page), and the cut shows here beside it.")
+                       TX.tr("No script in this project: load it from the Page (the tool strip's Page), and the cut shows here beside it."))
             return
         for r, ln in self.rows:
             if "heading" in ln:
@@ -297,7 +297,7 @@ class CutPage(registry.Panel):
 
     def header(self):
         self.views = C.Segmented(self.ctx, VIEWS, self.view_name, on_change=self.set_view)
-        self.views.setToolTip("The cut as said, or against the script: lines not in the cut yet shown hatched")
+        self.views.setToolTip(TX.tr("The cut as said, or against the script: lines not in the cut yet shown hatched"))
         return self.views
 
     def set_view(self, name):
@@ -439,7 +439,7 @@ class CutPage(registry.Panel):
     def range_of_chosen(self):
         """(in, out) round the chosen words, padded as Mark in and out pad them."""
         if not self.chosen or not self.seq:
-            raise RuntimeError("choose words on the cut page first")
+            raise RuntimeError(TX.tr("choose words on the cut page first"))
         return W.bounds(self.ctx.engine, {"sequence": self.seq}, min(self.chosen), max(self.chosen))
 
     def more_menu(self, at):
@@ -491,7 +491,7 @@ class CutPage(registry.Panel):
 
     def try_removing(self, close):
         if self.preview is not None:
-            raise RuntimeError("keep or drop the change being tried first")
+            raise RuntimeError(TX.tr("keep or drop the change being tried first"))
         i, o = self.range_of_chosen()
         self.before = self.cut_data["timeline"]
         self.preview = {"in": i, "out": o, "close": close}
@@ -542,7 +542,7 @@ class CutPage(registry.Panel):
         if src is not None and src.trying is not None:
             src.nudge(edge, frames)
             return
-        raise RuntimeError("nothing is being tried: Take out, Lift or Try a reading first")
+        raise RuntimeError(TX.tr("nothing is being tried: Take out, Lift or Try a reading first"))
 
     @registry.panel_action("paper.start_earlier", "Start the change tried a frame earlier")
     def start_earlier(self):
@@ -593,7 +593,7 @@ class CutPage(registry.Panel):
     def show_banner(self, title, text, tone):
         self.close_banner()
         self.banner = C.Banner(self.ctx, title, text, tone=tone,
-                               buttons=[("Keep", self.keep, "primary"), ("Play again", self.play_again), ("Drop", self.drop)])
+                               buttons=[(TX.tr("Keep"), self.keep, "primary"), (TX.tr("Play again"), self.play_again), (TX.tr("Drop"), self.drop)])
         self.banner_box.addWidget(self.banner)
 
     def close_banner(self):
@@ -652,7 +652,7 @@ class CutPage(registry.Panel):
         self.mark()
         src = next((h.instance for h in self.ctx._shell.widgets.values() if h.panel["kind"] == "paper.source" and h.instance), None)
         if src is None:
-            raise RuntimeError("Paper's source page isn't open")
+            raise RuntimeError(TX.tr("Paper's source page isn't open"))
         src.find_readings()
 
     @registry.panel_action("paper.anchor", "Set an anchor at the chosen words")
@@ -660,7 +660,7 @@ class CutPage(registry.Panel):
         """A sequence marker on the first chosen word: it moves along as material goes in
         before it, and is found again like any marker (Mark ▸ Go to)."""
         if not self.chosen:
-            raise RuntimeError("choose words first")
+            raise RuntimeError(TX.tr("choose words first"))
         n = min(self.chosen)
         r = self.cut_data["rows"][n]
         self.ctx.engine.add_marker(self.seq, r["start"], colour="cyan", name=f"Anchor: {MD.text_of(self.cut_data, n)}", label="Set an anchor")

@@ -12,6 +12,7 @@ import os
 
 from PySide6 import QtWidgets
 
+from editbrain import text as TX
 from . import projects as P
 from .actions import action
 
@@ -29,7 +30,7 @@ def chosen_media(ctx):
     tab = PM.tab(ctx)
     keys = tab.chosen_keys() if tab is not None else []
     if not keys:
-        raise RuntimeError("choose files on the Project media tab")
+        raise RuntimeError(TX.tr("choose files on the Project media tab"))
     return keys
 
 
@@ -88,7 +89,7 @@ class DeleteDialog(QtWidgets.QDialog):
         lay.addWidget(head)
         self.ticks = {}
         if self.shared:
-            lay.addWidget(QtWidgets.QLabel("Also used by other projects: kept unless ticked"))
+            lay.addWidget(QtWidgets.QLabel(TX.tr("Also used by other projects: kept unless ticked")))
             for f in self.shared:
                 who = "; ".join(f"{o['name']} ({'cut in' if o['sequences'] else 'bins only'})" for o in f["others"])
                 t = QtWidgets.QCheckBox(f"{os.path.basename(f['path'])}: {who}")
@@ -104,7 +105,7 @@ class DeleteDialog(QtWidgets.QDialog):
         self.name.textChanged.connect(self.enable)
         lay.addWidget(self.name)
         box = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.StandardButton.Cancel)
-        self.ok = box.addButton("Move all to Trash", QtWidgets.QDialogButtonBox.ButtonRole.DestructiveRole)
+        self.ok = box.addButton(TX.tr("Move all to Trash"), QtWidgets.QDialogButtonBox.ButtonRole.DestructiveRole)
         self.ok.clicked.connect(self.accept)
         box.rejected.connect(self.reject)
         lay.addWidget(box)

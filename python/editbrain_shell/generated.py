@@ -101,7 +101,7 @@ class StopsBar(QtWidgets.QWidget):
         self.held = None  # (index, x at the press, at at the press)
         self.setFixedHeight(34)
         self.setMinimumWidth(240)
-        self.setToolTip("Click the bar to add a stop; drag one to move it, or down off the bar to take it away; double-click one for its color")
+        self.setToolTip(TX.tr("Click the bar to add a stop; drag one to move it, or down off the bar to take it away; double-click one for its color"))
 
     def bar(self):
         return QtCore.QRectF(STOP_W, 2, self.width() - 2 * STOP_W, 16)
@@ -190,7 +190,7 @@ class StopsBar(QtWidgets.QWidget):
         if i is None:
             return
         self.held = None
-        c = QtWidgets.QColorDialog.getColor(QtGui.QColor(f["stops"][i]["colour"]), self, "Stop color")
+        c = QtWidgets.QColorDialog.getColor(QtGui.QColor(f["stops"][i]["colour"]), self, TX.tr("Stop color"))
         if c.isValid():
             stops = [dict(s) for s in f["stops"]]
             stops[i]["colour"] = c.name()
@@ -232,21 +232,21 @@ class ColourEditor(QtWidgets.QWidget):
         self.stops = StopsBar(self)
         lay.addWidget(self.stops)
         form = QtWidgets.QFormLayout()
-        self.angle = self.number(-360, 360, 15, 0, "°", "angle", tip="0 left to right, 90 top to bottom")
-        form.addRow("Angle", self.angle)
+        self.angle = self.number(-360, 360, 15, 0, "°", "angle", tip=TX.tr("0 left to right, 90 top to bottom"))
+        form.addRow(TX.tr("Angle"), self.angle)
         self.cx = self.number(-1000, 1000, 5, 0, " %", "cx", scale=100)
         self.cy = self.number(-1000, 1000, 5, 0, " %", "cy", scale=100)
         centre = QtWidgets.QHBoxLayout()
         centre.addWidget(self.cx)
         centre.addWidget(self.cy)
-        form.addRow("Center", centre)
-        self.reach = self.number(1, 10000, 5, 0, " %", "radius", scale=100, tip="How far it reaches: 100% is half the frame's diagonal")
-        form.addRow("Reach", self.reach)
+        form.addRow(TX.tr("Center"), centre)
+        self.reach = self.number(1, 10000, 5, 0, " %", "radius", scale=100, tip=TX.tr("How far it reaches: 100% is half the frame's diagonal"))
+        form.addRow(TX.tr("Reach"), self.reach)
         self.rows = {"angle": self.angle, "centre": centre, "reach": self.reach}
         self.form = form
         lay.addLayout(form)
         quick = QtWidgets.QHBoxLayout()
-        quick.addWidget(QtWidgets.QLabel("Quick"))
+        quick.addWidget(QtWidgets.QLabel(TX.tr("Quick")))
         for name, hexa in QUICK:
             b = QtWidgets.QPushButton(name)
             pix = QtGui.QPixmap(12, 12)
@@ -370,23 +370,23 @@ class ColourDialog(QtWidgets.QDialog):
     def __init__(self, ctx, fill=None, name="", target=0, parent=None):
         super().__init__(parent or QtWidgets.QApplication.activeWindow())
         self.ctx, self.target, self.cut_in = ctx, target, False
-        self.setWindowTitle("Color" if not target else f"Color of {name}")
+        self.setWindowTitle(TX.tr("Color") if not target else f"Color of {name}")
         lay = QtWidgets.QVBoxLayout(self)
         self.editor = ColourEditor(fill, sequence_aspect(ctx))
         lay.addWidget(self.editor, 1)
         self.name = QtWidgets.QLineEdit(name)
         if not target:
             row = QtWidgets.QFormLayout()
-            row.addRow("Name", self.name)
+            row.addRow(TX.tr("Name"), self.name)
             lay.addLayout(row)
         buttons = QtWidgets.QDialogButtonBox()
         buttons.addButton(QtWidgets.QDialogButtonBox.StandardButton.Cancel)
         if target:
             buttons.addButton(QtWidgets.QDialogButtonBox.StandardButton.Ok)
         else:
-            buttons.addButton("Make", QtWidgets.QDialogButtonBox.ButtonRole.AcceptRole)
-            cut = buttons.addButton("Make + Cut In", QtWidgets.QDialogButtonBox.ButtonRole.AcceptRole)
-            cut.setToolTip("Also cut it in at the record monitor's playhead, 5 seconds, on the track the source's V1 is patched to")
+            buttons.addButton(TX.tr("Make"), QtWidgets.QDialogButtonBox.ButtonRole.AcceptRole)
+            cut = buttons.addButton(TX.tr("Make + Cut In"), QtWidgets.QDialogButtonBox.ButtonRole.AcceptRole)
+            cut.setToolTip(TX.tr("Also cut it in at the record monitor's playhead, 5 seconds, on the track the source's V1 is patched to"))
             cut.clicked.connect(lambda: setattr(self, "cut_in", True))
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)

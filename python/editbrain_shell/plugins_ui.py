@@ -129,7 +129,7 @@ def scan(ctx):
     background: each is tried in a process of its own, so one that crashes is listed as
     failed and skipped. Settings ▸ Plugins has the folders."""
     ctx.engine.scan_plugins()
-    IU.shell_of(ctx).say("Looking for plugins…")
+    IU.shell_of(ctx).say(TX.tr("Looking for plugins…"))
     _after_scan(ctx)
 
 
@@ -137,7 +137,7 @@ def scan(ctx):
 def scan_all(ctx):
     """Try every plugin file again, not only the new and changed ones."""
     ctx.engine.scan_plugins(all=True)
-    IU.shell_of(ctx).say("Looking at every plugin again…")
+    IU.shell_of(ctx).say(TX.tr("Looking at every plugin again…"))
     _after_scan(ctx)
 
 
@@ -146,7 +146,7 @@ def retry_failed(ctx):
     """Scan again each plugin file that failed (after updating it, say)."""
     failed = ctx.engine.plugins(brief=True)["failed"]
     if not failed:
-        IU.shell_of(ctx).say("No plugin failed its scan")
+        IU.shell_of(ctx).say(TX.tr("No plugin failed its scan"))
         return
     # One at a time: the engine runs one scan at once.
     todo = [f["path"] for f in failed]
@@ -371,16 +371,16 @@ class Chooser(QtWidgets.QFrame):
         m = int(t.size("space_3"))
         lay.setContentsMargins(m, m, m, m)
         lay.setSpacing(int(t.size("space_2")))
-        self.edit = QtWidgets.QLineEdit(placeholderText="Search effects and plugins")
+        self.edit = QtWidgets.QLineEdit(placeholderText=TX.tr("Search effects and plugins"))
         H.tag(self.edit, "audio.add_insert")
         lay.addWidget(self.edit)
         bar = QtWidgets.QHBoxLayout()
         self.formats = CT.Segmented(ctx, FORMATS, "all", on_change=self.set_format)
-        self.formats.setToolTip("Built-in effects, or plugins of one format")
+        self.formats.setToolTip(TX.tr("Built-in effects, or plugins of one format"))
         bar.addWidget(self.formats)
         bar.addStretch(1)
-        self.kind_b = CT.Button(ctx, "Every kind", kind="ghost", key=False)
-        self.kind_b.setToolTip("Only one kind of effect: EQ and filters, dynamics, reverb…")
+        self.kind_b = CT.Button(ctx, TX.tr("Every kind"), kind="ghost", key=False)
+        self.kind_b.setToolTip(TX.tr("Only one kind of effect: EQ and filters, dynamics, reverb…"))
         self.kind_b.clicked.connect(self.kind_menu)
         bar.addWidget(self.kind_b)
         lay.addLayout(bar)

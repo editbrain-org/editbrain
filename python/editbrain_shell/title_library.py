@@ -15,6 +15,7 @@ import time
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from .actions import FLICKS
 
 TILE = (192, 108)
@@ -144,7 +145,7 @@ class Library(QtWidgets.QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(6)
         self.search = QtWidgets.QLineEdit()
-        self.search.setPlaceholderText("Search presets")
+        self.search.setPlaceholderText(TX.tr("Search presets"))
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.fill)
         lay.addWidget(self.search)

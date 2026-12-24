@@ -128,7 +128,7 @@ def save_chain_preset(ctx, target=0, bus=""):
     insert to put on any chain."""
     if not target:
         return
-    name, ok = QtWidgets.QInputDialog.getText(ctx.shell.windows[0], "Save the chain as a preset", "Its name:")
+    name, ok = QtWidgets.QInputDialog.getText(ctx.shell.windows[0], TX.tr("Save the chain as a preset"), TX.tr("Its name:"))
     if ok and name.strip():
         ctx.engine.set_chain_preset(name.strip(), target, bus=bus)
         ctx.shell.say(f"Kept as the chain preset {name.strip()!r}")
@@ -144,7 +144,7 @@ def learn_noise(ctx, target=0, insert=""):
     views = ctx.engine.view(seq).get(seq, {}) if seq else {}
     a, b = views.get("editbrain.mark_in"), views.get("editbrain.mark_out")
     if a is None or b is None or b <= a:
-        ctx.shell.say("Mark In and Out round a second or more of room tone first")
+        ctx.shell.say(TX.tr("Mark In and Out round a second or more of room tone first"))
         return
     r = ctx.engine.learn_noise(target, insert, int(a), int(b))
     ctx.shell.say(f"Learned the noise from {r['seconds']:.1f} s")
@@ -332,7 +332,7 @@ class InsertList(QtWidgets.QWidget):
         self.rows = QtWidgets.QVBoxLayout()
         self.rows.setSpacing(self.lay.spacing())
         self.lay.addLayout(self.rows)
-        self.add = H.tag(CT.Button(ctx, "+ Add insert" if not compact else "+ Insert", kind="ghost", key=False), "audio.add_insert")
+        self.add = H.tag(CT.Button(ctx, TX.tr("+ Add insert") if not compact else "+ Insert", kind="ghost", key=False), "audio.add_insert")
         self.add.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
         self.add.clicked.connect(self.choose)
         self.lay.addWidget(self.add)
@@ -396,7 +396,7 @@ class InsertList(QtWidgets.QWidget):
         lay.setSpacing(self.ctx.theme.size("space_2"))
         on = CT.Toggle(self.ctx, "", r["on"], lambda v: self.ctx.run("audio.insert_on", **{"target": self.target, "bus": self.bus, "insert": r["id"], "on": v}))
         H.tag(on, "audio.insert_on")
-        on.setToolTip("On, or bypassed")
+        on.setToolTip(TX.tr("On, or bypassed"))
         lay.addWidget(on)
         name = QtWidgets.QLabel(r["name"] or r["kind"])
         name.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Preferred)
@@ -407,7 +407,7 @@ class InsertList(QtWidgets.QWidget):
             lat = CT.dim(QtWidgets.QLabel(str(r["latency"])))
             lat.setToolTip(f"{r['latency']} samples of latency, made up by reading ahead: nothing goes out of step")
             lay.addWidget(lat)
-        edit = H.tag(CT.Button(self.ctx, "Edit", kind="ghost", key=False), "audio.edit_insert")
+        edit = H.tag(CT.Button(self.ctx, TX.tr("Edit"), kind="ghost", key=False), "audio.edit_insert")
         edit.clicked.connect(lambda: self.ctx.run("audio.edit_insert", **{"target": self.target, "bus": self.bus, "insert": r["id"]}))
         lay.addWidget(edit)
         self.menu_for(w, r, i, n)
@@ -422,8 +422,8 @@ class InsertList(QtWidgets.QWidget):
         badge.setToolTip(f"A {fmt.upper()} plugin, in a process of its own")
         lay.insertWidget(lay.indexOf(edit) - (1 if r["latency"] else 0), badge)
         if r.get("gui") and not r.get("missing") and not r.get("stopped"):
-            win = H.tag(CT.Button(self.ctx, "Close window" if r.get("editor") else "Window", kind="ghost", key=False), "audio.plugin_window")
-            win.setToolTip("Its own window, floating over editbrain: changes made in it are kept, one undo step a drag")
+            win = H.tag(CT.Button(self.ctx, TX.tr("Close window") if r.get("editor") else TX.tr("Window"), kind="ghost", key=False), "audio.plugin_window")
+            win.setToolTip(TX.tr("Its own window, floating over editbrain: changes made in it are kept, one undo step a drag"))
             win.clicked.connect(lambda: self.ctx.run("audio.plugin_window", target=self.target, bus=self.bus, insert=r["id"]))
             lay.addWidget(win)
         box = QtWidgets.QWidget()
@@ -435,17 +435,17 @@ class InsertList(QtWidgets.QWidget):
         if r.get("stopped"):
             CT.tone(name, self.ctx.theme, "danger")
             b = CT.Banner(self.ctx, f"{r['name']} stopped working.", f"{PU.plain_why(r['stopped'])}: it is bypassed so the sound carries on, and its settings are kept.", tone="danger",
-                          buttons=[("Reload", lambda: self.ctx.run("audio.reload_insert", **where), "primary", False),
-                                   ("Remove it", lambda: self.ctx.run("audio.remove_insert", **where), "secondary", False)])
+                          buttons=[(TX.tr("Reload"), lambda: self.ctx.run("audio.reload_insert", **where), "primary", False),
+                                   (TX.tr("Remove it"), lambda: self.ctx.run("audio.remove_insert", **where), "secondary", False)])
             b.text.setWordWrap(True)
             b.setToolTip(r["stopped"])
             bl.addWidget(b)
         elif r.get("missing"):
             who = r["name"] if f"({fmt.upper()})" in r["name"] else f"{r['name']} ({fmt.upper()})"
             b = CT.Banner(self.ctx, f"{who} isn't on this machine.",
-                          "The sound plays without it. Its settings and state are kept in the project and come back when it is installed.", tone="warn",
-                          buttons=[("Scan again", lambda: self.ctx.run("plugins.scan"), "secondary", False),
-                                   ("Replace…", lambda: self.ctx.run("audio.replace_insert", **where), "secondary", False)])
+                          TX.tr("The sound plays without it. Its settings and state are kept in the project and come back when it is installed."), tone="warn",
+                          buttons=[(TX.tr("Scan again"), lambda: self.ctx.run("plugins.scan"), "secondary", False),
+                                   (TX.tr("Replace…"), lambda: self.ctx.run("audio.replace_insert", **where), "secondary", False)])
             b.text.setWordWrap(True)
             bl.addWidget(b)
         return box

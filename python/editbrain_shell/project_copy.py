@@ -23,6 +23,7 @@ import threading
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
 from . import controls as C
 from .actions import action
 
@@ -56,7 +57,7 @@ class CopyBox(QtWidgets.QDialog):
         self.plan = None  # the engine's dry run for the folder and kind shown
         self.rates = {}  # (a file to copy, the folder) -> MB/s, None while timed
         t = ctx.theme
-        self.setWindowTitle("Copy project and media" if media else "Copy project without media")
+        self.setWindowTitle(TX.tr("Copy project and media") if media else TX.tr("Copy project without media"))
         lay = QtWidgets.QVBoxLayout(self)
         m = int(t.size("space_5"))
         lay.setContentsMargins(m, m, m, m)
@@ -65,21 +66,21 @@ class CopyBox(QtWidgets.QDialog):
         form.setSpacing(int(t.size("space_3")))
         row = QtWidgets.QHBoxLayout()
         self.to = QtWidgets.QLineEdit(to)
-        self.to.setPlaceholderText("A folder on the drive it goes to")
+        self.to.setPlaceholderText(TX.tr("A folder on the drive it goes to"))
         self.to.setMinimumWidth(int(t.size("space_5")) * 20)
         self.to.textChanged.connect(lambda _t: self.look())
         row.addWidget(self.to, 1)
-        row.addWidget(C.Button(ctx, "Choose…", on_click=self.choose, key=False))
+        row.addWidget(C.Button(ctx, TX.tr("Choose…"), on_click=self.choose, key=False))
         form.addRow("To", row)
         self.kind = C.Segmented(ctx, KINDS, kind, lambda _k: self.look())
         held = QtWidgets.QHBoxLayout()
         held.addWidget(self.kind)
         held.addStretch(1)
-        form.addRow("This copy is", held)
+        form.addRow(TX.tr("This copy is"), held)
         # With media: all of it, or only what the sequences use, with handles.
         self.takes = C.Segmented(ctx, TAKES, "used" if used else "all", lambda _k: self.look())
         self.handles = C.NumberField(ctx, handles, lo=0, hi=1000, unit="frames", on_change=lambda _v, final: final and self.look(), width=int(t.size("space_5")) * 5)
-        self.handles_label = QtWidgets.QLabel("Handles")
+        self.handles_label = QtWidgets.QLabel(TX.tr("Handles"))
         C.dim(self.handles_label)
         if media:
             took = QtWidgets.QHBoxLayout()
@@ -89,11 +90,11 @@ class CopyBox(QtWidgets.QDialog):
             took.addWidget(self.handles_label)
             took.addWidget(self.handles)
             took.addStretch(1)
-            form.addRow("Media", took)
+            form.addRow(TX.tr("Media"), took)
         # A travel copy's timeline renders: left behind unless asked for.
-        self.renders = C.Toggle(ctx, "Take the timeline renders too", renders, lambda _on: self.look())
+        self.renders = C.Toggle(ctx, TX.tr("Take the timeline renders too"), renders, lambda _on: self.look())
         if media:
-            form.addRow("Renders", self.renders)
+            form.addRow(TX.tr("Renders"), self.renders)
         # Each wrapped line a row of its own, as wide as the window: a wrapped label
         # beside another control is given one line's height, and the rest is cut off.
         self.kind_said = QtWidgets.QLabel()
@@ -108,8 +109,8 @@ class CopyBox(QtWidgets.QDialog):
         lay.addWidget(self.said)
         foot = QtWidgets.QHBoxLayout()
         foot.addStretch(1)
-        foot.addWidget(C.Button(ctx, "Cancel", on_click=self.reject, key=False))
-        self.copy_button = C.Button(ctx, "Copy", kind="primary", on_click=self.accept, key=False)
+        foot.addWidget(C.Button(ctx, TX.tr("Cancel"), on_click=self.reject, key=False))
+        self.copy_button = C.Button(ctx, TX.tr("Copy"), kind="primary", on_click=self.accept, key=False)
         foot.addWidget(self.copy_button)
         lay.addLayout(foot)
         self.rate_timer = QtCore.QTimer(self)
@@ -119,7 +120,7 @@ class CopyBox(QtWidgets.QDialog):
 
     def choose(self):
         from . import choosers
-        got = choosers.folder(self.ctx, "The folder the project is copied into", self.to.text() or "/media", over=self)
+        got = choosers.folder(self.ctx, TX.tr("The folder the project is copied into"), self.to.text() or "/media", over=self)
         if got:
             self.to.setText(got)
 
@@ -145,16 +146,16 @@ class CopyBox(QtWidgets.QDialog):
     def show_plan(self):
         s, p = self.settings(), self.plan
         if p is None:
-            self.said.setText("Choose the folder it goes to." if not s["to"] else f"{s['to']} is not a folder here.")
+            self.said.setText(TX.tr("Choose the folder it goes to.") if not s["to"] else f"{s['to']} is not a folder here.")
             C.tone(self.said, self.ctx.theme, "text")
             self.copy_button.setEnabled(False)
             return
         up = p.get("update")
-        self.copy_button.setText("Update the copy" if up else "Copy")
+        self.copy_button.setText(TX.tr("Update the copy") if up else TX.tr("Copy"))
         if p.get("reading"):
             # Asked again until the bins are read (the engine reads them meanwhile).
-            self.said.setText("Reading the travel copy that is there, to see that nothing made in it would be lost…" if up
-                              else "Reading the project's bins to see what its sequences use…")
+            self.said.setText(TX.tr("Reading the travel copy that is there, to see that nothing made in it would be lost…") if up
+                              else TX.tr("Reading the project's bins to see what its sequences use…"))
             C.tone(self.said, self.ctx.theme, "text")
             self.copy_button.setEnabled(False)
             QtCore.QTimer.singleShot(1000, lambda: self.isVisible() and self.plan is p and self.look())
@@ -239,7 +240,7 @@ def copy_out(ctx, media, to=None, kind=None, used=False, handles=HANDLES, render
     shell = ctx.shell
     p = ctx.engine.project(header=True)
     if not p.get("open"):
-        raise RuntimeError("no project is open: open the project to copy")
+        raise RuntimeError(TX.tr("no project is open: open the project to copy"))
     if to is None or kind is None:
         box = CopyBox(ctx, media, to or "", kind or "travel", used, handles, renders)
         if box.exec() != QtWidgets.QDialog.DialogCode.Accepted:
@@ -247,7 +248,7 @@ def copy_out(ctx, media, to=None, kind=None, used=False, handles=HANDLES, render
         s = box.settings()
         to, kind, used, handles, renders = s["to"], s["kind"], s["used"], s["handles"], s["renders"]
     if kind not in ("travel", "replacement"):
-        raise RuntimeError("a copy is \"travel\" or \"replacement\"")
+        raise RuntimeError(TX.tr("a copy is \"travel\" or \"replacement\""))
     used = bool(used and media)
     got = ctx.engine.copy_project_out(to, media=media, travel=kind == "travel", used=used, handles=int(handles) if used else 0, renders=bool(renders and media))
     name = os.path.splitext(os.path.basename(got["project"]))[0]
@@ -381,7 +382,7 @@ class BackBox(QtWidgets.QDialog):
         self.ctx = ctx
         self.read = None  # the engine's answer for the file shown
         t = ctx.theme
-        self.setWindowTitle("Bring project back")
+        self.setWindowTitle(TX.tr("Bring project back"))
         lay = QtWidgets.QVBoxLayout(self)
         m = int(t.size("space_5"))
         lay.setContentsMargins(m, m, m, m)
@@ -390,12 +391,12 @@ class BackBox(QtWidgets.QDialog):
         form.setSpacing(int(t.size("space_3")))
         row = QtWidgets.QHBoxLayout()
         self.path = QtWidgets.QLineEdit(path)
-        self.path.setPlaceholderText("The travel copy's project file")
+        self.path.setPlaceholderText(TX.tr("The travel copy's project file"))
         self.path.setMinimumWidth(int(t.size("space_5")) * 20)
         self.path.editingFinished.connect(self.look)
         row.addWidget(self.path, 1)
-        row.addWidget(C.Button(ctx, "Choose…", on_click=self.choose, key=False))
-        form.addRow("From", row)
+        row.addWidget(C.Button(ctx, TX.tr("Choose…"), on_click=self.choose, key=False))
+        form.addRow(TX.tr("From"), row)
         lay.addLayout(form)
         self.said = QtWidgets.QLabel()
         self.said.setWordWrap(True)
@@ -407,7 +408,7 @@ class BackBox(QtWidgets.QDialog):
         mv = QtWidgets.QVBoxLayout(self.media)
         mv.setContentsMargins(0, 0, 0, 0)
         mv.setSpacing(int(t.size("space_2")))
-        self.move = C.Toggle(ctx, "Move the media ingested away home too", True, lambda _on: self.plan())
+        self.move = C.Toggle(ctx, TX.tr("Move the media ingested away home too"), True, lambda _on: self.plan())
         mv.addWidget(self.move)
         to = QtWidgets.QHBoxLayout()
         to.setSpacing(int(t.size("space_3")))
@@ -431,7 +432,7 @@ class BackBox(QtWidgets.QDialog):
         bv = QtWidgets.QVBoxLayout(self.beside)
         bv.setContentsMargins(0, 0, 0, 0)
         bv.setSpacing(int(t.size("space_2")))
-        self.renders = C.Toggle(ctx, "Copy the renders made away home too", True, lambda _on: self.say_renders())
+        self.renders = C.Toggle(ctx, TX.tr("Copy the renders made away home too"), True, lambda _on: self.say_renders())
         bv.addWidget(self.renders)
         self.renders_said = C.dim(QtWidgets.QLabel())
         self.renders_said.setWordWrap(True)
@@ -442,8 +443,8 @@ class BackBox(QtWidgets.QDialog):
         self.renders_there = None  # the read's "renders_beside"
         foot = QtWidgets.QHBoxLayout()
         foot.addStretch(1)
-        foot.addWidget(C.Button(ctx, "Cancel", on_click=self.reject, key=False))
-        self.bring = C.Button(ctx, "Bring back", kind="primary", on_click=self.accept, key=False)
+        foot.addWidget(C.Button(ctx, TX.tr("Cancel"), on_click=self.reject, key=False))
+        self.bring = C.Button(ctx, TX.tr("Bring back"), kind="primary", on_click=self.accept, key=False)
         foot.addWidget(self.bring)
         lay.addLayout(foot)
         self.timer = QtCore.QTimer(self)
@@ -454,7 +455,7 @@ class BackBox(QtWidgets.QDialog):
     def choose(self):
         from . import choosers
         from .projects import EXT
-        got = choosers.file(self.ctx, "The travel copy to bring back", self.path.text() or "/media", f"Projects (*{EXT})", over=self)
+        got = choosers.file(self.ctx, TX.tr("The travel copy to bring back"), self.path.text() or "/media", f"Projects (*{EXT})", over=self)
         if got:
             self.path.setText(got)
             self.look()
@@ -485,8 +486,8 @@ class BackBox(QtWidgets.QDialog):
             self.timer.stop()
         ok = state == "read" and (not (r.get("report") or {}).get("nothing") or bool(r.get("renders_beside")))
         self.only_renders = ok and bool((r.get("report") or {}).get("nothing"))
-        self.said.setText("Choose the travel copy: the project file on the drive that went away." if r is None
-                          else "Reading it…" if state == "reading"
+        self.said.setText(TX.tr("Choose the travel copy: the project file on the drive that went away.") if r is None
+                          else TX.tr("Reading it…") if state == "reading"
                           else back_text(r) if state == "read"
                           else f"It can't be brought back: {r.get('note', '')}.")
         C.tone(self.said, t, "error" if state == "failed" else "text")
@@ -527,7 +528,7 @@ class BackBox(QtWidgets.QDialog):
         self.where.setEnabled(on)
         self.where_label.setEnabled(on)
         if not on:
-            self.move_said.setText("It stays on the travel drive and plays from there while that is connected.")
+            self.move_said.setText(TX.tr("It stays on the travel drive and plays from there while that is connected."))
             C.tone(self.move_said, t, "text_dim")
             self.adjustSize()
             return
@@ -560,7 +561,7 @@ class BackBox(QtWidgets.QDialog):
     def say_renders(self):
         b = self.renders_there or {}
         self.renders_said.setText(f"{size_text(b.get('bytes', 0))}, {count(b.get('files', 0), 'file')}, to {b.get('to', '')}. Each file is checked as it is copied; what is on the travel drive is left there."
-                                  if self.renders.isChecked() else "They stay beside the travel project; what was rendered away is rendered again here.")
+                                  if self.renders.isChecked() else TX.tr("They stay beside the travel project; what was rendered away is rendered again here."))
         self.bring.setEnabled(self.read is not None and self.read.get("state") == "read" and (not getattr(self, "only_renders", False) or self.renders.isChecked()))
         self.adjustSize()
 
@@ -593,7 +594,7 @@ def bring_back(ctx, path=None, move_to=None, renders=False):
     import time
     e = ctx.engine
     if not e.project(header=True).get("open"):
-        raise RuntimeError("no project is open: open the project the copy was made from")
+        raise RuntimeError(TX.tr("no project is open: open the project the copy was made from"))
     if path is None:
         box = BackBox(ctx)
         if box.exec() != QtWidgets.QDialog.DialogCode.Accepted:
@@ -612,7 +613,7 @@ def bring_back(ctx, path=None, move_to=None, renders=False):
     beside = r.get("renders_beside") if renders else None
     nothing = (r.get("report") or {}).get("nothing")
     if nothing and not beside:
-        ctx.shell.say("Nothing to bring back: it is all here already")
+        ctx.shell.say(TX.tr("Nothing to bring back: it is all here already"))
         return r["report"]
     got = e.bring_project_back(path, renders=bool(beside), move_to=move_to or "")
     if got.get("renders_job"):

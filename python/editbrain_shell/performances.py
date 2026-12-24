@@ -14,6 +14,8 @@ up with the cut's reading by its sound. Here are the calls the panels make and t
 scopes' names as they show them.
 """
 
+from editbrain import text as TX
+
 F = 705_600_000  # flicks a second
 SCOPES = ("setup", "scene", "project")
 AS_WRITTEN = "as written"
@@ -106,7 +108,7 @@ def cut_in(engine, sequence, got, chosen, what="both", waveforms=True, head=HAND
     (CutReadings). One undo step; gives [{"name", "tracks", "by": "waveform" | "words",
     "match", "head", "tail"}]."""
     if not chosen:
-        raise ValueError("Choose the takes to cut in")
+        raise ValueError(TX.tr("Choose the takes to cut in"))
     return engine.cut_readings(chosen, sequence, what=what, waveforms=waveforms, head=int(head), tail=int(tail), marked=got)
 
 

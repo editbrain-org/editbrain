@@ -10,6 +10,7 @@ takes.
 """
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import pages as P
 
 
@@ -38,7 +39,7 @@ class Page(registry.Panel):
         lay = QtWidgets.QHBoxLayout(row)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(int(self.ctx.theme.size("space_2")))
-        label = QtWidgets.QLabel("Nearly")
+        label = QtWidgets.QLabel(TX.tr("Nearly"))
         CT.dim(label)
         tip = ("Nearly as written: a speech with at least this share of its words said as written (and few added) shows "
                "striped blue, not as said differently. Changing it lines nothing up again.")
@@ -48,16 +49,16 @@ class Page(registry.Panel):
                                            on_change=lambda v, final: final and self.view.set_nearly(v))
         self.nearly_field.setToolTip(tip)
         lay.addWidget(self.nearly_field)
-        self.thumbs_toggle = CT.Toggle(self.ctx, "Thumbnails", self.view.grid.thumbs, on_change=self.view.set_grid_thumbs)
-        self.thumbs_toggle.setToolTip("A picture over each setup's columns in the grid, to tell the angles apart: the take under the pointer, else the setup's first")
+        self.thumbs_toggle = CT.Toggle(self.ctx, TX.tr("Thumbnails"), self.view.grid.thumbs, on_change=self.view.set_grid_thumbs)
+        self.thumbs_toggle.setToolTip(TX.tr("A picture over each setup's columns in the grid, to tell the angles apart: the take under the pointer, else the setup's first"))
         lay.addWidget(self.thumbs_toggle)
-        self.silent_toggle = CT.Toggle(self.ctx, "Hide without dialogue", self.view.hide_silent, on_change=self.view.set_hide_silent)
-        self.silent_toggle.setToolTip("Hide setups with no dialogue on this page: a setup none of whose takes says a speech on the page being read "
-                                      "is not shown, following the page as it scrolls. The button over the grid counts those hidden and brings one back")
+        self.silent_toggle = CT.Toggle(self.ctx, TX.tr("Hide without dialogue"), self.view.hide_silent, on_change=self.view.set_hide_silent)
+        self.silent_toggle.setToolTip(TX.tr("Hide setups with no dialogue on this page: a setup none of whose takes says a speech on the page being read "
+                                      "is not shown, following the page as it scrolls. The button over the grid counts those hidden and brings one back"))
         lay.addWidget(self.silent_toggle)
-        self.map_toggle = CT.Toggle(self.ctx, "Mini map", self.view.mini_map, on_change=self.view.set_mini_map)
-        self.map_toggle.setToolTip("The whole scene at a glance in a strip at the grid's right: a mark wherever a setup says a line, a frame round "
-                                   "what is in view. Click or drag in it to go there")
+        self.map_toggle = CT.Toggle(self.ctx, TX.tr("Mini map"), self.view.mini_map, on_change=self.view.set_mini_map)
+        self.map_toggle.setToolTip(TX.tr("The whole scene at a glance in a strip at the grid's right: a mark wherever a setup says a line, a frame round "
+                                   "what is in view. Click or drag in it to go there"))
         lay.addWidget(self.map_toggle)
         return row
 
@@ -248,7 +249,7 @@ class Page(registry.Panel):
         lines no longer narrow them."""
         n = self.view.show_all_setups()
         self.set_toggle(getattr(self, "silent_toggle", None), False)
-        self.ctx.say(f"{n} setup{'s' if n != 1 else ''} shown again" if n else "No setup was hidden")
+        self.ctx.say(f"{n} setup{'s' if n != 1 else ''} shown again" if n else TX.tr("No setup was hidden"))
         return n
 
     @registry.panel_action("page.expand_setup", "Expand a setup to its takes, or collapse it")

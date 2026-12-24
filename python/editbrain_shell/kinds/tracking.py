@@ -168,7 +168,7 @@ class Tracking(registry.Panel):
         lay = QtWidgets.QVBoxLayout(root)
         lay.setContentsMargins(sp, sp, sp, sp)
         lay.setSpacing(sp)
-        self.title = CT.dim(QtWidgets.QLabel("No shot under the playhead"))
+        self.title = CT.dim(QtWidgets.QLabel(TX.tr("No shot under the playhead")))
         self.title.setWordWrap(True)
         self.title.setMinimumWidth(1)
         lay.addWidget(self.title)
@@ -183,11 +183,11 @@ class Tracking(registry.Panel):
         lay.addWidget(self.list)
         from editbrain_shell.overflow import FlowLayout
         row = FlowLayout(spacing=4)
-        self.back = CT.Button(self.ctx, "◀◀ Track back", on_click=lambda: self.track(-1), key=False)
+        self.back = CT.Button(self.ctx, TX.tr("◀◀ Track back"), on_click=lambda: self.track(-1), key=False)
         self.step_back = CT.Button(self.ctx, "◀ 1 frame", kind="ghost", on_click=lambda: self.step(-1), key=False)
         self.step_on = CT.Button(self.ctx, "1 frame ▶", kind="ghost", on_click=lambda: self.step(1), key=False)
-        self.forward = CT.Button(self.ctx, "Track forward ▶▶", kind="primary", on_click=lambda: self.track(1), key=False)
-        self.stop_button = CT.Button(self.ctx, "Stop", kind="secondary", on_click=self.stop, key=False)
+        self.forward = CT.Button(self.ctx, TX.tr("Track forward ▶▶"), kind="primary", on_click=lambda: self.track(1), key=False)
+        self.stop_button = CT.Button(self.ctx, TX.tr("Stop"), kind="secondary", on_click=self.stop, key=False)
         self.stop_button.hide()
         for b in (self.back, self.step_back, self.step_on, self.forward, self.stop_button):
             row.addWidget(b)
@@ -198,49 +198,49 @@ class Tracking(registry.Panel):
         self.graph = Graph(self)
         lay.addWidget(self.graph)
         add = FlowLayout(spacing=4)
-        self.add_button = CT.Button(self.ctx, "Add a point", kind="secondary", on_click=self.arm, key=False)
+        self.add_button = CT.Button(self.ctx, TX.tr("Add a point"), kind="secondary", on_click=self.arm, key=False)
         self.add_button.setCheckable(True)
-        self.add_button.setToolTip("Then click the picture where the point goes")
+        self.add_button.setToolTip(TX.tr("Then click the picture where the point goes"))
         add.addWidget(self.add_button)
-        self.plane_button = CT.Button(self.ctx, "Add a plane", kind="secondary", on_click=self.arm_plane, key=False)
-        self.plane_button.setToolTip("Then click its four corners on the picture, top left first, going round")
+        self.plane_button = CT.Button(self.ctx, TX.tr("Add a plane"), kind="secondary", on_click=self.arm_plane, key=False)
+        self.plane_button.setToolTip(TX.tr("Then click its four corners on the picture, top left first, going round"))
         add.addWidget(self.plane_button)
-        self.pin_button = CT.Button(self.ctx, "Pin a picture to it", kind="ghost", on_click=self.pin, key=False)
-        self.pin_button.setToolTip("The clip on the track above the shot put onto the chosen plane, frame by frame (a corner pin)")
+        self.pin_button = CT.Button(self.ctx, TX.tr("Pin a picture to it"), kind="ghost", on_click=self.pin, key=False)
+        self.pin_button.setToolTip(TX.tr("The clip on the track above the shot put onto the chosen plane, frame by frame (a corner pin)"))
         add.addWidget(self.pin_button)
-        self.inside_button = CT.Button(self.ctx, "Make inside the plane…", kind="secondary", on_click=self.make_inside, key=False)
-        self.inside_button.setToolTip("Repaint just the chosen plane, frame by frame, with what you say (a service: its price said first)")
+        self.inside_button = CT.Button(self.ctx, TX.tr("Make inside the plane…"), kind="secondary", on_click=self.make_inside, key=False)
+        self.inside_button.setToolTip(TX.tr("Repaint just the chosen plane, frame by frame, with what you say (a service: its price said first)"))
         add.addWidget(self.inside_button)
         self.inside_job = None
         self.back_from = _Back()
         self.back_from.got.connect(lambda fn: fn())
-        self.solve_button = CT.Button(self.ctx, "Solve the camera", kind="secondary", on_click=self.solve, key=False)
-        self.solve_button.setToolTip("Work out the shot's 3D camera from its frames here (COLMAP, on this machine)")
+        self.solve_button = CT.Button(self.ctx, TX.tr("Solve the camera"), kind="secondary", on_click=self.solve, key=False)
+        self.solve_button.setToolTip(TX.tr("Work out the shot's 3D camera from its frames here (COLMAP, on this machine)"))
         add.addWidget(self.solve_button)
-        self.files_button = CT.Button(self.ctx, "Show the files", kind="ghost", on_click=self.show_files, key=False)
-        self.files_button.setToolTip("The solve's folder: camera.json, points.ply, COLMAP text, Nuke .chan")
+        self.files_button = CT.Button(self.ctx, TX.tr("Show the files"), kind="ghost", on_click=self.show_files, key=False)
+        self.files_button.setToolTip(TX.tr("The solve's folder: camera.json, points.ply, COLMAP text, Nuke .chan"))
         self.files_button.hide()
         add.addWidget(self.files_button)
         self.solved_dir = ""
-        self.ref_button = CT.Button(self.ctx, "Pattern from this frame", kind="ghost", on_click=self.take_reference, key=False)
-        self.ref_button.setToolTip("Follow the pattern as it looks here (where the subject has changed); the next tracking uses it")
+        self.ref_button = CT.Button(self.ctx, TX.tr("Pattern from this frame"), kind="ghost", on_click=self.take_reference, key=False)
+        self.ref_button.setToolTip(TX.tr("Follow the pattern as it looks here (where the subject has changed); the next tracking uses it"))
         add.addWidget(self.ref_button)
-        self.else_toggle = CT.Toggle(self.ctx, "Track from elsewhere", False, on_change=self.set_elsewhere)
-        self.else_toggle.setToolTip("Then click a stand-in to follow where the point itself is hidden: the point is kept at the same distance from it")
+        self.else_toggle = CT.Toggle(self.ctx, TX.tr("Track from elsewhere"), False, on_change=self.set_elsewhere)
+        self.else_toggle.setToolTip(TX.tr("Then click a stand-in to follow where the point itself is hidden: the point is kept at the same distance from it"))
         add.addWidget(self.else_toggle)
-        self.learned_toggle = CT.Toggle(self.ctx, "Learned tracker", False, on_change=lambda _v: None)
-        self.learned_toggle.setToolTip("Track points with a learned model (BootsTAPIR, on this machine): it carries on through a hand passing in front, "
-                                       "blur or a change of light. Set up once with scripts/tracker_setup.sh")
+        self.learned_toggle = CT.Toggle(self.ctx, TX.tr("Learned tracker"), False, on_change=lambda _v: None)
+        self.learned_toggle.setToolTip(TX.tr("Track points with a learned model (BootsTAPIR, on this machine): it carries on through a hand passing in front, "
+                                       "blur or a change of light. Set up once with scripts/tracker_setup.sh"))
         add.addWidget(self.learned_toggle)
         lay.addLayout(add)
         sizes = FlowLayout(spacing=6)
-        sizes.addWidget(CT.dim(QtWidgets.QLabel("Pattern")))
+        sizes.addWidget(CT.dim(QtWidgets.QLabel(TX.tr("Pattern"))))
         self.pattern_field = CT.NumberField(self.ctx, self.pattern * 100, 1, 50, 1, "%", on_change=lambda v, final: self.set_size("pattern", v, final), width=70)
-        self.pattern_field.setToolTip("The pattern box's side, as a part of the picture's height: what is followed")
+        self.pattern_field.setToolTip(TX.tr("The pattern box's side, as a part of the picture's height: what is followed"))
         sizes.addWidget(self.pattern_field)
-        sizes.addWidget(CT.dim(QtWidgets.QLabel("Search")))
+        sizes.addWidget(CT.dim(QtWidgets.QLabel(TX.tr("Search"))))
         self.search_field = CT.NumberField(self.ctx, self.search * 100, 2, 100, 1, "%", on_change=lambda v, final: self.set_size("search", v, final), width=70)
-        self.search_field.setToolTip("The search box's side: how far the point may move in a frame")
+        self.search_field.setToolTip(TX.tr("The search box's side: how far the point may move in a frame"))
         sizes.addWidget(self.search_field)
         lay.addLayout(sizes)
         lay.addStretch(1)
@@ -295,7 +295,7 @@ class Tracking(registry.Panel):
         sh = self.shot
         tm = TR.current(self.ctx._shell)
         if sh is None:
-            self.title.setText("No shot under the playhead: stop on a clip in either monitor")
+            self.title.setText(TX.tr("No shot under the playhead: stop on a clip in either monitor"))
             if tm is not None:
                 tm.clear()
             self.graph.update()
@@ -439,7 +439,7 @@ class Tracking(registry.Panel):
         t = self.chosen_track()
         if t is None:
             return
-        name, ok = QtWidgets.QInputDialog.getText(self.root, "Rename the plane" if t["kind"] == PLANE else "Rename the point", "Name:", text=t["name"])
+        name, ok = QtWidgets.QInputDialog.getText(self.root, TX.tr("Rename the plane") if t["kind"] == PLANE else TX.tr("Rename the point"), TX.tr("Name:"), text=t["name"])
         if ok and name.strip():
             self.ctx.engine.set_property(t["track"], "editbrain.name", name.strip())
             self.load_tracks()
@@ -532,7 +532,7 @@ class Tracking(registry.Panel):
             return None
         gens = e.generators()
         if not any(v["name"] == "fal" and v["key_kept"] for v in gens["vendors"]):
-            self.ctx.say("Make inside the plane uses fal.ai: keep its key in Settings ▸ Generative AI ▸ Services elsewhere")
+            self.ctx.say(TX.tr("Make inside the plane uses fal.ai: keep its key in Settings ▸ Generative AI ▸ Services elsewhere"))
             return None
         model = gens["inside"]
         if prompt is None:
@@ -541,7 +541,7 @@ class Tracking(registry.Panel):
                 return None
         frames = [int(s[0]) for s in t["samples"] if sh["first"] <= s[0] <= sh["last"]]
         if len(frames) < 2:
-            self.ctx.say("Make inside the plane: track it over the shot first")
+            self.ctx.say(TX.tr("Make inside the plane: track it over the shot first"))
             return None
         first, last = min(frames), max(frames)
         most = model["frames"][1] / model["fps"]
@@ -554,7 +554,7 @@ class Tracking(registry.Panel):
                   "above_track": sh.get("number") or 0, "at": int(round(sh["to_seq"](first))) if sh.get("sequence") else 0}
         job = self.inside_job = {"state": "preparing", "stop": False}
         self.enable()
-        self.progress.setText("Making inside the plane: preparing the shot and its mask")
+        self.progress.setText(TX.tr("Making inside the plane: preparing the shot and its mask"))
         sock = getattr(e, "path", None)
 
         def engine():
@@ -706,11 +706,11 @@ class Tracking(registry.Panel):
             return
         p = self.at(t, sh["frame"])
         if p is None:
-            self.ctx.say("Place the point on this frame first: the stand-in keeps its distance from it")
+            self.ctx.say(TX.tr("Place the point on this frame first: the stand-in keeps its distance from it"))
             return
         self.offsets[t["track"]] = [p[0] - fx, p[1] - fy]
         self.reference[t["track"]] = sh["frame"]
-        self.ctx.say("Tracking follows the stand-in, the point kept at the same distance from it")
+        self.ctx.say(TX.tr("Tracking follows the stand-in, the point kept at the same distance from it"))
         TR.current(self.ctx._shell).draw()
 
     def set_size(self, which, v, final):
@@ -743,7 +743,7 @@ class Tracking(registry.Panel):
             h = self.at(t, frm)
             cs = self.corners_at(t, frm)
             if h is None or cs is None:
-                self.ctx.say("Track the plane from a frame it is on")
+                self.ctx.say(TX.tr("Track the plane from a frame it is on"))
                 return None
             try:
                 self.watching = self.ctx.engine.start_pass("plane", sh["clip"], frm, to, track=t["track"], params={"corners": [list(c) for c in cs], "base": h[:9]})
@@ -754,7 +754,7 @@ class Tracking(registry.Panel):
             return self.watching
         place = correct or self.start_place(t, frm)
         if place is None:
-            self.ctx.say("Place the point first: Add a point, then click the picture")
+            self.ctx.say(TX.tr("Place the point first: Add a point, then click the picture"))
             return None
         params = {"x": place[0], "y": place[1], "pattern": self.pattern, "search": self.search}
         off = self.offsets.get(t["track"])

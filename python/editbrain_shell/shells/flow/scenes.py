@@ -11,6 +11,7 @@ as much as it ran before, where its track has room)."""
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from ... import billboards as BB
 
 FOLDED = "flow.folded"  # the sequence's view value: [scene key], the scenes folded
@@ -29,7 +30,7 @@ class Outline(QtWidgets.QGraphicsPathItem):
         super().__init__()
         self.canvas, self.group = canvas, group
         self.label = QtWidgets.QGraphicsSimpleTextItem(self)
-        self.label.setToolTip("Close the scene into one card, to move it about the cut")
+        self.label.setToolTip(TX.tr("Close the scene into one card, to move it about the cut"))
         self.setZValue(-0.5)
 
     def lay(self, cards):

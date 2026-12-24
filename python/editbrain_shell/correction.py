@@ -139,7 +139,7 @@ def show_panel(ctx):
 def _shown(ctx):
     p = panel(ctx.shell) or show_panel(ctx)
     if p is None:
-        raise RuntimeError("the Color panel didn't open")
+        raise RuntimeError(TX.tr("the Color panel didn't open"))
     p.refresh()
     return p
 
@@ -148,7 +148,7 @@ def _target(ctx):
     p = _shown(ctx)
     t = p.target()
     if not t:
-        raise RuntimeError("Nothing to correct: park the record monitor on a picture in the sequence")
+        raise RuntimeError(TX.tr("Nothing to correct: park the record monitor on a picture in the sequence"))
     return p, t
 
 
@@ -212,7 +212,7 @@ def paste_correction(ctx):
     from . import paste_settings as PS
     cp = getattr(ctx.shell, "copied_correction", None)
     if not cp:
-        raise RuntimeError("Nothing copied: Copy the correction first")
+        raise RuntimeError(TX.tr("Nothing copied: Copy the correction first"))
     to = [it["id"] for it, kind in PS.chosen_items(ctx.shell) if kind == "Video"]
     if not to:
         p, t = _target(ctx)
@@ -231,7 +231,7 @@ def copy_to_uses(ctx):
     p, _ = _target(ctx)
     pl = p.place
     if not pl["clip"]:
-        raise RuntimeError("This item isn't a clip's use")
+        raise RuntimeError(TX.tr("This item isn't a clip's use"))
     tracks = ctx.engine.timeline(pl["sequence"]).get("tracks", [])
     others = [it["id"] for t in tracks if t["kind"] == "Video" for it in t["items"]
               if it["id"] != pl["item"] and isinstance(it.get("source"), dict) and it["source"].get("Clip", {}).get("clip") == pl["clip"]]
@@ -248,7 +248,7 @@ def look_library(ctx, p):
     project's own for an adjustment layer, which has no media."""
     clip = p.place["clip"]
     if not clip:
-        raise RuntimeError("A look goes on a clip's use: this item has no media")
+        raise RuntimeError(TX.tr("A look goes on a clip's use: this item has no media"))
     row = (ctx.engine.clips([clip]) or [{}])[0]
     return 0 if row.get("generated") == "adjustment" else clip
 
@@ -277,7 +277,7 @@ def import_look(ctx, path=None, made_for=None):
     clip = look_library(ctx, p)
     if path is None:
         from . import choosers as CH
-        path = CH.file(ctx, "Import a look", None, "LUTs (*.cube *.3dl)", over=QtWidgets.QApplication.activeWindow())
+        path = CH.file(ctx, TX.tr("Import a look"), None, "LUTs (*.cube *.3dl)", over=QtWidgets.QApplication.activeWindow())
         if not path:
             return
     if made_for is None:
@@ -295,7 +295,7 @@ def viewing_lut(ctx, on=None):
     is. The project's choice of LUT stays; renders never have it."""
     v = ctx.engine.color_management().get("viewing_lut") or {}
     if not v.get("name"):
-        raise RuntimeError("The project has no viewing LUT: choose one in Settings ▸ Project ▸ Viewing LUT")
+        raise RuntimeError(TX.tr("The project has no viewing LUT: choose one in Settings ▸ Project ▸ Viewing LUT"))
     on = (not v.get("on")) if on is None else bool(on)
     if on:
         ctx.engine.set_preference("color.viewing_lut_off", remove=True)
@@ -312,7 +312,7 @@ def look_purpose(ctx, made_for=None):
     p, _ = _target(ctx)
     name = ((p.info or {}).get("correction") or {}).get("look")
     if not name:
-        raise RuntimeError("This correction has no look")
+        raise RuntimeError(TX.tr("This correction has no look"))
     if made_for is None:
         made_for = ask_made_for(ctx, name, ((p.info or {}).get("lut_purposes") or {}).get(name, {}).get("takes", ""))
         if made_for is None:
@@ -370,7 +370,7 @@ def isolate(ctx):
     sh, e = ctx.shell, ctx.engine
     p = place(sh)
     if p is None:
-        raise RuntimeError("Park the record monitor on a picture in the sequence, or choose one in the timeline")
+        raise RuntimeError(TX.tr("Park the record monitor on a picture in the sequence, or choose one in the timeline"))
     made = e.isolate(p["item"])
     layer, sid = made["item"], made["source"]
     tl = timeline_panel(sh)
@@ -378,7 +378,7 @@ def isolate(ctx):
         tl.select([{"id": layer}])
     from . import masking as MS
     MS.show(sh, layer, sid)
-    sh.say("A window over the item: move and size its ellipse on the record monitor, then correct it in the Color panel")
+    sh.say(TX.tr("A window over the item: move and size its ellipse on the record monitor, then correct it in the Color panel"))
     return layer
 
 
@@ -400,7 +400,7 @@ def _solo(part):
         p, _t = _target(ctx)
         which = (part, int(secondary) or p.sections.sel + 1) if part == "secondary" else (part, 0)
         if part == "secondary" and which[1] > len(p.correction().get("secondaries") or []):
-            raise RuntimeError("The correction has no such secondary to solo")
+            raise RuntimeError(TX.tr("The correction has no such secondary to solo"))
         p.solo(None if p.soloed() == which else which)
     title, first = SOLOS[part]
     run.__doc__ = TX.sentences(first, TX.tr_later("Again turns it off. A way of looking: never saved, and not in renders."),
@@ -501,7 +501,7 @@ def pick_secondary(ctx):
         return
     p, t = _target(ctx)
     if p.place is None:
-        raise RuntimeError("Park the record monitor on the picture first")
+        raise RuntimeError(TX.tr("Park the record monitor on the picture first"))
     p.sections.build("secondaries")
     from . import keying as K
     from . import transforming as T
@@ -510,5 +510,5 @@ def pick_secondary(ctx):
     pic = T.picture(sh)
     if pic is not None:
         pic.setMouseTracking(True)
-    sh.say("Click a color on the record monitor, or drag a box over it; Esc stops")
+    sh.say(TX.tr("Click a color on the record monitor, or drag a box over it; Esc stops"))
 

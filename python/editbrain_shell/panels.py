@@ -21,6 +21,7 @@ from PySide6 import QtCore, QtWidgets
 
 from editbrain import runtime
 from editbrain import registry
+from editbrain import text as TX
 
 FLICKS = 705_600_000
 MARK_IN, MARK_OUT = "editbrain.mark_in", "editbrain.mark_out"
@@ -240,7 +241,7 @@ class ErrorView(QtWidgets.QWidget):
         head = QtWidgets.QHBoxLayout()
         title = QtWidgets.QLabel(f"{host.panel['title']}: {what}")
         title.setStyleSheet(f"color: {host.shell.theme.colors['error']}; font-weight: bold;")
-        again = QtWidgets.QPushButton("Reload")
+        again = QtWidgets.QPushButton(TX.tr("Reload"))
         again.clicked.connect(host.reload)
         head.addWidget(title, 1)
         head.addWidget(again)
@@ -363,8 +364,8 @@ class Host(QtWidgets.QWidget):
         if kind is None:
             failed = self.shell.kind_errors.get(self.panel["kind"])
             if failed:
-                return self.fail("its file did not load", failed)
-            return self.fail("no such panel kind", f"no panel kind {self.panel['kind']!r} is registered; the kinds are "
+                return self.fail(TX.tr("its file did not load"), failed)
+            return self.fail(TX.tr("no such panel kind"), f"no panel kind {self.panel['kind']!r} is registered; the kinds are "
                                                    f"{', '.join(sorted(registry.panels))}")
         t0 = time.perf_counter()
         try:
@@ -375,7 +376,7 @@ class Host(QtWidgets.QWidget):
             if state:
                 inst.restore(state)
         except Exception:  # noqa: BLE001  (shown in its place)
-            return self.fail("it failed to build", traceback.format_exc())
+            return self.fail(TX.tr("it failed to build"), traceback.format_exc())
         self.build_ms = (time.perf_counter() - t0) * 1e3
         self.instance, self.error = inst, None
         w.setFont(self.shell.panel_font(self.panel["kind"]))

@@ -631,7 +631,7 @@ class Bar(QtWidgets.QWidget):
                 sc["slots"][slot] = swapped
                 source.put(sc)
         if slots is None:
-            self.shell.say("This bar is full: give it more slots (right-click it)")
+            self.shell.say(TX.tr("This bar is full: give it more slots (right-click it)"))
             return False
         self.put({**c, "slots": slots})
         return True
@@ -710,11 +710,11 @@ class Bar(QtWidgets.QWidget):
         row = QtWidgets.QWidget()
         h = QtWidgets.QHBoxLayout(row)
         h.setContentsMargins(24, 4, 12, 4)
-        h.addWidget(QtWidgets.QLabel("Slots"))
+        h.addWidget(QtWidgets.QLabel(TX.tr("Slots")))
         across = QtWidgets.QSpinBox(minimum=1, maximum=MOST, value=c["across"])
         down = QtWidgets.QSpinBox(minimum=1, maximum=MOST, value=c["down"])
-        across.setAccessibleName("Slots across")
-        down.setAccessibleName("Slots down")
+        across.setAccessibleName(TX.tr("Slots across"))
+        down.setAccessibleName(TX.tr("Slots down"))
         h.addWidget(across)
         h.addWidget(QtWidgets.QLabel("×"))
         h.addWidget(down)

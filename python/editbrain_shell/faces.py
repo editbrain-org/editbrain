@@ -16,6 +16,7 @@ import time
 from PySide6 import QtCore
 
 from editbrain import runtime
+from editbrain import text as TX
 
 from .actions import action
 
@@ -231,7 +232,7 @@ def say_progress(shell):
             shell.say(f"Faces found in {j.finished:,} file{'s' if j.finished != 1 else ''}"
                       + (f"; {len(j.failed)} couldn't be read" if j.failed else ""))
         else:
-            shell.say("Every picture file's faces are found")
+            shell.say(TX.tr("Every picture file's faces are found"))
 
 
 def spoken(secs):
@@ -254,11 +255,11 @@ def find_faces(ctx, keys=None, again=False):
         keys = W.chosen_media(ctx)
     keys = list(keys)
     if not keys:
-        raise RuntimeError("choose clips in a bin, or files on the Project media tab")
+        raise RuntimeError(TX.tr("choose clips in a bin, or files on the Project media tab"))
     got = ctx.engine.find_faces(media=keys, again=again)
     jobs(ctx.shell).asked()
     n = got["queued"]
-    ctx.shell.say(f"Finding faces in {n} file{'s' if n != 1 else ''} in the background" if n else "Their faces are being found already")
+    ctx.shell.say(f"Finding faces in {n} file{'s' if n != 1 else ''} in the background" if n else TX.tr("Their faces are being found already"))
     return got
 
 
@@ -276,7 +277,7 @@ def find_faces_not_done(ctx):
     sound-only files are left out. Gives the engine's answer."""
     got = ctx.engine.find_faces()
     jobs(ctx.shell).asked()
-    ctx.shell.say("Finding faces in every picture file not done, in the background")
+    ctx.shell.say(TX.tr("Finding faces in every picture file not done, in the background"))
     return got
 
 
@@ -286,5 +287,5 @@ def find_all(ctx, again=False):
     already left unless `again`). Gives the engine's answer."""
     got = ctx.engine.find_faces(again=again)
     jobs(ctx.shell).asked()
-    ctx.shell.say("Finding faces in every take, in the background")
+    ctx.shell.say(TX.tr("Finding faces in every take, in the background"))
     return got

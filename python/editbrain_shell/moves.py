@@ -7,6 +7,7 @@ This asks where to, shows what would happen and asks first."""
 
 import os
 
+from editbrain import text as TX
 from . import deletes as D
 from . import project_media as PM
 from .actions import action
@@ -29,7 +30,7 @@ def move_to_library(ctx, keys=None, library=None, sure=False):
             if whole_of[l["id"]] not in here:
                 wholes.setdefault(whole_of[l["id"]], os.path.basename(l["path"].rstrip("/")))
         if not wholes:
-            raise RuntimeError("there is no other library to move them into")
+            raise RuntimeError(TX.tr("there is no other library to move them into"))
         own = own_library(e)
         names = sorted(wholes.items(), key=lambda kv: (kv[0] != own, kv[1].lower()))
         label = [f"{n} (the open project's)" if w == own else n for w, n in names]
@@ -74,7 +75,7 @@ def bring_in(ctx, library=None, sure=False):
     e = ctx.engine
     out = e.outside(library)
     if not out["files"]:
-        raise RuntimeError("every file of this library is in its own folder")
+        raise RuntimeError(TX.tr("every file of this library is in its own folder"))
     n = out["files"]
     text = (f"Copy {n} file{'s' if n != 1 else ''} into this library as {'they are' if n != 1 else 'it is'}?\n\n" + "\n".join(f"{p['folder']}: {p['files']}" for p in out["places"])
             + "\n\nNothing is encoded again and the originals are left where they are. Each copy takes its original's place, so every clip plays on.")

@@ -7,6 +7,7 @@ import os
 
 from PySide6 import QtWidgets
 
+from editbrain import text as TX
 from .actions import action
 
 
@@ -97,7 +98,7 @@ def gather(ctx):
     e = ctx.engine
     plan = e.gather_media(dry_run=True)
     if not plan["files"]:
-        ctx.shell.say("All of this project's media is in its own library")
+        ctx.shell.say(TX.tr("All of this project's media is in its own library"))
         return None
     got = e.gather_media(resume=bool(plan["ingest"]) and ask_resume(_Asking(ctx)))
     relinked, missing = got["relinked"], got["missing"]

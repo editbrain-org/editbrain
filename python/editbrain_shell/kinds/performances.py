@@ -83,11 +83,11 @@ class Performances(registry.Panel):
         self.banner = None
 
         head = QtWidgets.QHBoxLayout()
-        head.addWidget(CT.heading(QtWidgets.QLabel("Between the marks"), th), 1)
-        self.find_button = CT.Button(self.ctx, "Find", command="performances.find")
+        head.addWidget(CT.heading(QtWidgets.QLabel(TX.tr("Between the marks")), th), 1)
+        self.find_button = CT.Button(self.ctx, TX.tr("Find"), command="performances.find")
         head.addWidget(self.find_button)
         lay.addLayout(head)
-        self.words = QtWidgets.QLabel("Mark in and out round the words in the cut, then Find.")
+        self.words = QtWidgets.QLabel(TX.tr("Mark in and out round the words in the cut, then Find."))
         self.words.setWordWrap(True)
         self.words.setMinimumWidth(1)
         f = self.words.font()
@@ -99,13 +99,13 @@ class Performances(registry.Panel):
         self.where.setMinimumWidth(1)
         lay.addWidget(self.where)
 
-        lay.addWidget(CT.heading(QtWidgets.QLabel("Look in"), th))
+        lay.addWidget(CT.heading(QtWidgets.QLabel(TX.tr("Look in")), th))
         self.scope_slot = QtWidgets.QHBoxLayout()
         lay.addLayout(self.scope_slot)
         self.scope_seg = None
         self.make_scopes("", "")
-        self.close_toggle = CT.Toggle(self.ctx, "Close readings too", self.close_too, self.set_close)
-        self.camera_seg = CT.Segmented(self.ctx, [("both", "Both"), ("on", "On camera"), ("off", "Off camera")], self.camera, self.set_camera)
+        self.close_toggle = CT.Toggle(self.ctx, TX.tr("Close readings too"), self.close_too, self.set_close)
+        self.camera_seg = CT.Segmented(self.ctx, [("both", TX.tr("Both")), ("on", TX.tr("On camera")), ("off", TX.tr("Off camera"))], self.camera, self.set_camera)
         self.camera_seg.setToolTip(PF.CAMERA_TIP)
         lay.addWidget(self.camera_seg, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
         # The Characters panel's filters, here too (docs/characters-spec.md): the shot the
@@ -113,8 +113,8 @@ class Performances(registry.Panel):
         shot_row = QtWidgets.QHBoxLayout()
         shot_row.setSpacing(sp)
         self.shot_seg = CT.Segmented(self.ctx, [(k, CH.SHOT_SHORT[k]) for k in CH.SIZE_KEYS + ["two"]], self.shots, self.set_shots, multi=True)
-        self.shot_seg.setToolTip("Only readings said in these kinds of shot (none chosen: any): extreme close-up, close-up, medium close-up, medium, wide, "
-                                 "two-shot; a size and 2-shot together, a two-shot of that size. From the faces found (the Characters panel)")
+        self.shot_seg.setToolTip(TX.tr("Only readings said in these kinds of shot (none chosen: any): extreme close-up, close-up, medium close-up, medium, wide, "
+                                 "two-shot; a size and 2-shot together, a two-shot of that size. From the faces found (the Characters panel)"))
         shot_row.addWidget(self.shot_seg)
         shot_row.addStretch(1)
         lay.addLayout(shot_row)
@@ -122,16 +122,16 @@ class Performances(registry.Panel):
         # the panel wider than 400 px where the interface's font runs a little wide.
         who_row = QtWidgets.QHBoxLayout()
         who_row.setSpacing(sp)
-        who_row.addWidget(CT.dim(QtWidgets.QLabel("In the shot")))
+        who_row.addWidget(CT.dim(QtWidgets.QLabel(TX.tr("In the shot"))))
         self.who_box = QtWidgets.QComboBox()
-        self.who_box.setToolTip("Only readings with this character in the shot")
+        self.who_box.setToolTip(TX.tr("Only readings with this character in the shot"))
         self.who_box.activated.connect(lambda i: self.set_who(self.who_box.itemData(i)))
         who_row.addWidget(self.who_box)
         who_row.addStretch(1)
         lay.addLayout(who_row)
         self.fill_who()
-        self.close_toggle.setToolTip("Takes that say the words a little differently too: a word changed, added or left out "
-                                     "(six in ten of them at least, in order)")
+        self.close_toggle.setToolTip(TX.tr("Takes that say the words a little differently too: a word changed, added or left out "
+                                     "(six in ten of them at least, in order)"))
         lay.addWidget(self.close_toggle)
 
         self.count = CT.dim(QtWidgets.QLabel(""))
@@ -139,7 +139,7 @@ class Performances(registry.Panel):
         self.count.setMinimumWidth(1)
         lay.addWidget(self.count)
         self.list = QtWidgets.QTreeWidget()
-        self.list.setHeaderLabels(["Take", "Reading", "Length"])
+        self.list.setHeaderLabels([TX.tr("Take"), TX.tr("Reading"), TX.tr("Length")])
         self.list.setRootIsDecorated(False)
         self.list.setUniformRowHeights(True)
         self.list.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.SingleSelection)
@@ -156,15 +156,15 @@ class Performances(registry.Panel):
         H.tag(self.list, "panel/performances")
         lay.addWidget(self.list, 1)
 
-        self.what_seg = CT.Segmented(self.ctx, [("both", "Picture and sound"), ("picture", "Picture"), ("sound", "Sound")], self.what, self.set_what)
+        self.what_seg = CT.Segmented(self.ctx, [("both", TX.tr("Picture and sound")), ("picture", TX.tr("Picture")), ("sound", TX.tr("Sound"))], self.what, self.set_what)
         lay.addWidget(self.what_seg, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
         hand = QtWidgets.QHBoxLayout()
         hand.setSpacing(sp)
-        hand.addWidget(QtWidgets.QLabel("Handles"))
+        hand.addWidget(QtWidgets.QLabel(TX.tr("Handles")))
         self.head_field = CT.NumberField(self.ctx, self.head, 0, 240, 0, "fr", on_change=lambda v, final: final and self.set_handles(head=v), width=64)
-        self.head_field.setToolTip("Frames before each take's first word")
+        self.head_field.setToolTip(TX.tr("Frames before each take's first word"))
         self.tail_field = CT.NumberField(self.ctx, self.tail, 0, 240, 0, "fr", on_change=lambda v, final: final and self.set_handles(tail=v), width=64)
-        self.tail_field.setToolTip("Frames after each take's last word")
+        self.tail_field.setToolTip(TX.tr("Frames after each take's last word"))
         hand.addWidget(CT.dim(QtWidgets.QLabel("head")))
         hand.addWidget(self.head_field)
         hand.addWidget(CT.dim(QtWidgets.QLabel("tail")))
@@ -173,11 +173,11 @@ class Performances(registry.Panel):
         lay.addLayout(hand)
         roll = QtWidgets.QHBoxLayout()
         roll.setSpacing(sp)
-        roll.addWidget(QtWidgets.QLabel("Hear"))
+        roll.addWidget(QtWidgets.QLabel(TX.tr("Hear")))
         self.pre_field = CT.NumberField(self.ctx, self.pre_roll, 0, ROLL_MOST, 1, "s", on_change=lambda v, final: final and self.set_rolls(pre=v), width=64)
-        self.pre_field.setToolTip("Seconds of the take played before a reading's words when it is heard")
+        self.pre_field.setToolTip(TX.tr("Seconds of the take played before a reading's words when it is heard"))
         self.post_field = CT.NumberField(self.ctx, self.post_roll, 0, ROLL_MOST, 1, "s", on_change=lambda v, final: final and self.set_rolls(post=v), width=64)
-        self.post_field.setToolTip("Seconds of the take played after a reading's words when it is heard")
+        self.post_field.setToolTip(TX.tr("Seconds of the take played after a reading's words when it is heard"))
         roll.addWidget(CT.dim(QtWidgets.QLabel("before")))
         roll.addWidget(self.pre_field)
         roll.addWidget(CT.dim(QtWidgets.QLabel("after")))
@@ -185,14 +185,14 @@ class Performances(registry.Panel):
         roll.addStretch(1)
         lay.addLayout(roll)
         foot = QtWidgets.QHBoxLayout()
-        self.hear_button = CT.Button(self.ctx, "Hear", command="performances.hear")
+        self.hear_button = CT.Button(self.ctx, TX.tr("Hear"), command="performances.hear")
         foot.addWidget(self.hear_button)
         foot.addStretch(1)
-        self.cut_button = CT.Button(self.ctx, "Cut in, stacked", kind="primary", command="performances.cut_in")
+        self.cut_button = CT.Button(self.ctx, TX.tr("Cut in, stacked"), kind="primary", command="performances.cut_in")
         foot.addWidget(self.cut_button)
         lay.addLayout(foot)
-        note = CT.dim(QtWidgets.QLabel("At the in mark, each on tracks of its own above the cut, the best lowest, lined up with the cut by its "
-                                       "sound, its handles either side. One undo step."))
+        note = CT.dim(QtWidgets.QLabel(TX.tr("At the in mark, each on tracks of its own above the cut, the best lowest, lined up with the cut by its "
+                                       "sound, its handles either side. One undo step.")))
         note.setWordWrap(True)
         note.setMinimumWidth(1)
         lay.addWidget(note)
@@ -265,7 +265,7 @@ class Performances(registry.Panel):
             names = []
         self.who_box.blockSignals(True)
         self.who_box.clear()
-        self.who_box.addItem("Anyone", "")
+        self.who_box.addItem(TX.tr("Anyone"), "")
         for n in names:
             self.who_box.addItem(n, n)
         self.who_box.setCurrentIndex(max(0, self.who_box.findData(self.who)))
@@ -309,7 +309,7 @@ class Performances(registry.Panel):
         rec = self.ctx.monitors.get("record")
         seq = getattr(rec, "sequence", 0) if rec is not None else 0
         if not seq:
-            self.say("Load a sequence in the record monitor, and mark in and out round the words")
+            self.say(TX.tr("Load a sequence in the record monitor, and mark in and out round the words"))
             return False
         e = self.ctx.engine
         try:
@@ -328,7 +328,7 @@ class Performances(registry.Panel):
         if not quietly:  # a filter changed: the list stays as it is until the engine has answered
             self.list.clear()
             CT.working(self.count, self.ctx.theme)
-            self.count.setText("Reading the takes…")
+            self.count.setText(TX.tr("Reading the takes…"))
         self.look_timer.start()
         scope, close, mine = self.scope, self.close_too, self.search_n
         camera, shots, who = self.camera, list(self.shots), self.who
@@ -439,7 +439,7 @@ class Performances(registry.Panel):
 
     def chosen_changed(self):
         n = len(self.chosen())
-        self.cut_button.setText(TX.tr("Cut {n} in, stacked", n=n) if n else "Cut in, stacked")
+        self.cut_button.setText(TX.tr("Cut {n} in, stacked", n=n) if n else TX.tr("Cut in, stacked"))
         self.cut_button.setEnabled(bool(n))
         self.hear_button.setEnabled(bool(self.list.currentItem() and self.list.currentItem().data(0, QtCore.Qt.ItemDataRole.UserRole) is not None))
 

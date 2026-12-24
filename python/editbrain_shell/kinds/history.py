@@ -67,8 +67,8 @@ class History(registry.Panel):
         lay.setSpacing(s("space_2"))
         bar = QtWidgets.QHBoxLayout()
         bar.setSpacing(s("space_2"))
-        bar.addWidget(C.Button(self.ctx, "Undo", command="editbrain.undo"))
-        bar.addWidget(C.Button(self.ctx, "Redo", command="editbrain.redo"))
+        bar.addWidget(C.Button(self.ctx, TX.tr("Undo"), command="editbrain.undo"))
+        bar.addWidget(C.Button(self.ctx, TX.tr("Redo"), command="editbrain.redo"))
         bar.addStretch(1)
         lay.addLayout(bar)
         self.table = QtWidgets.QTableWidget(0, len(COLUMNS))
@@ -181,7 +181,7 @@ class History(registry.Panel):
             self.table.scrollToItem(self.table.item(at, 0))
         self.empty.setVisible(not self.rows)
         only = self.ctx.args.get("show") == "sequence"
-        self.empty.setText("No sequence in the record monitor." if only and not self.of else "No steps of this sequence yet." if only else "No steps yet: each edit made here is listed.")
+        self.empty.setText(TX.tr("No sequence in the record monitor.") if only and not self.of else TX.tr("No steps of this sequence yet.") if only else TX.tr("No steps yet: each edit made here is listed."))
 
     def step_of(self, n):
         """The number of the step in row `n` (0: the start)."""
@@ -222,5 +222,5 @@ class History(registry.Panel):
         after it stay for Redo until a new edit is made."""
         n = self.table.currentRow()
         if n < 0:
-            raise RuntimeError("choose a step in the list")
+            raise RuntimeError(TX.tr("choose a step in the list"))
         self.go(n)

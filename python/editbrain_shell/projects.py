@@ -12,6 +12,7 @@ import os
 
 from PySide6 import QtWidgets
 
+from editbrain import text as TX
 from .actions import action
 
 EXT = ".ebp"
@@ -23,7 +24,7 @@ def file_for(folder, name):
     (CheckFileName says why as it is typed)."""
     name = name.strip()
     if not name:
-        raise RuntimeError("a project's name can't be empty")
+        raise RuntimeError(TX.tr("a project's name can't be empty"))
     return os.path.join(folder, name if name.endswith(EXT) else name + EXT)
 
 
@@ -35,7 +36,7 @@ def chosen(ctx):
     """The project an action is about when it is given none: the open project."""
     p = ctx.engine.project(header=True)
     if not p.get("open"):
-        raise RuntimeError("no project is open: choose one in the Projects and libraries window")
+        raise RuntimeError(TX.tr("no project is open: choose one in the Projects and libraries window"))
     return p["path"]
 
 
@@ -96,7 +97,7 @@ def ask_folder(ctx, title, start=""):
         return new_folder(ctx, title, start)
     names = sorted(fs)
     there = next((n for n, p in fs.items() if start and os.path.abspath(start) == os.path.abspath(p)), names[0])
-    n, ok = QtWidgets.QInputDialog.getItem(ctx.shell.windows[0], title, "Project folder:", names + [ANOTHER], names.index(there), False)
+    n, ok = QtWidgets.QInputDialog.getItem(ctx.shell.windows[0], title, TX.tr("Project folder:"), names + [ANOTHER], names.index(there), False)
     if not ok:
         return None
     return new_folder(ctx, title, start or fs[there]) if n == ANOTHER else fs[n]
@@ -129,7 +130,7 @@ def ingest_media(ctx, paths=None):
     sh = ctx.shell
     h = sh.widgets.get(sh.last_focused.get("bin")) or next((h for p, h in sh.widgets.items() if p.startswith("bin-")), None)
     if h is None or h.instance is None:
-        raise RuntimeError("open a bin first: what is ingested becomes clips in a bin")
+        raise RuntimeError(TX.tr("open a bin first: what is ingested becomes clips in a bin"))
     return h.instance.ingest(paths=paths)
 
 
@@ -141,7 +142,7 @@ def new(ctx, name=None, folder=None):
     if folder in fs:
         folder = fs[folder]
     if name is None:
-        name = ask_name(ctx, "New project", "Name:")
+        name = ask_name(ctx, TX.tr("New project"), TX.tr("Name:"))
         if not name:
             return
     if folder is None:
@@ -175,7 +176,7 @@ def open_(ctx, path=None, name=None):
     of = next((p.get("backup_of") for p in ctx.engine.projects()["projects"] if p["path"] == path), None)
     if of:
         if name is None:
-            name = ask_name(ctx, "Open a backup", f"{name_of(path)} is the copy of {of} kept from before it was split into bins.\n"
+            name = ask_name(ctx, TX.tr("Open a backup"), f"{name_of(path)} is the copy of {of} kept from before it was split into bins.\n"
                             "To open it, it is copied as a project of its own. Its name:", f"{of} (restored)")
             if not name:
                 return
@@ -235,13 +236,13 @@ def save_as(ctx, name=None, folder=None):
     original stays as it was."""
     p = ctx.engine.project(header=True)
     if not p.get("open"):
-        raise RuntimeError("no project is open")
+        raise RuntimeError(TX.tr("no project is open"))
     here = os.path.dirname(p["path"])
     fs = folders(ctx)
     if folder in fs:
         folder = fs[folder]
     if name is None:
-        name = ask_name(ctx, "Save project as", "Name:", f"{name_of(p['path'])} copy")
+        name = ask_name(ctx, TX.tr("Save project as"), TX.tr("Name:"), f"{name_of(p['path'])} copy")
         if not name:
             return
     path = file_for(folder or here, name)
@@ -256,7 +257,7 @@ def duplicate(ctx, path=None, name=None):
     one), left closed."""
     path = path or chosen(ctx)
     if name is None:
-        name = ask_name(ctx, "Duplicate project", "Name of the copy:", f"{name_of(path)} copy")
+        name = ask_name(ctx, TX.tr("Duplicate project"), TX.tr("Name of the copy:"), f"{name_of(path)} copy")
         if not name:
             return
     to = file_for(os.path.dirname(path), name)
@@ -271,7 +272,7 @@ def rename(ctx, path=None, name=None):
     open one stays open."""
     path = path or chosen(ctx)
     if name is None:
-        name = ask_name(ctx, "Rename project", "Name:", name_of(path))
+        name = ask_name(ctx, TX.tr("Rename project"), TX.tr("Name:"), name_of(path))
         if not name or name == name_of(path):
             return
     to = file_for(os.path.dirname(path), name)
@@ -306,12 +307,12 @@ def add_folder(ctx, name=None, path=None):
     """A folder to keep projects in, by a name of its own (letters, digits, - _ .)."""
     if path is None:
         from . import choosers as CH
-        path = CH.folder(ctx, "A folder to keep projects in", os.path.expanduser("~"))
+        path = CH.folder(ctx, TX.tr("A folder to keep projects in"), os.path.expanduser("~"))
         if not path:
             return
     if name is None:
         guess = "".join(c if c.isalnum() or c in "-_." else "-" for c in os.path.basename(path.rstrip("/")) or "projects")
-        name = ask_name(ctx, "Project folder", "Its name:", guess)
+        name = ask_name(ctx, TX.tr("Project folder"), TX.tr("Its name:"), guess)
         if not name:
             return
     ctx.engine.set_project_folder(name, path)

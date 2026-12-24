@@ -4,6 +4,7 @@ clip's frames, which the engine finds from the item, with frames either side whe
 clip has them so the smoothing has room at its cuts), turn it on or off (before and after), Smooth or Lock.
 The settings themselves are the Inspector's Stabilize section (kinds/stabilize_section.py)."""
 
+from editbrain import text as TX
 from .actions import action
 
 
@@ -25,7 +26,7 @@ def _item(ctx):
     from . import inspector as I
     ch = I.chosen(ctx.shell)
     if not ch or ch.get("clip") or len(ch["items"]) != 1:
-        raise RuntimeError("Choose one picture item to stabilize (in the timeline, or park the record monitor on it)")
+        raise RuntimeError(TX.tr("Choose one picture item to stabilize (in the timeline, or park the record monitor on it)"))
     return ch["items"][0]
 
 
@@ -58,7 +59,7 @@ def toggle(ctx):
     item = _item(ctx)
     s = ctx.engine.stabilize(item).get("settings")
     if not s:
-        raise RuntimeError("Not analyzed: Analyze to stabilize first")
+        raise RuntimeError(TX.tr("Not analyzed: Analyze to stabilize first"))
     ctx.engine.set_stabilize(item, label="Stabilize off" if s["on"] else "Stabilize on", on=not s["on"])
     follow(ctx.shell)
 
@@ -70,7 +71,7 @@ def lock(ctx):
     item = _item(ctx)
     s = ctx.engine.stabilize(item).get("settings")
     if not s:
-        raise RuntimeError("Not analyzed: Analyze to stabilize first")
+        raise RuntimeError(TX.tr("Not analyzed: Analyze to stabilize first"))
     to = "smooth" if s["mode"] == "lock" else "lock"
     ctx.engine.set_stabilize(item, label="Lock the shot" if to == "lock" else "Smooth the shot", mode=to)
     follow(ctx.shell)

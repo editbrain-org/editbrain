@@ -50,7 +50,7 @@ def target(ctx, item=None):
     sh = shell_of(ctx)
     seq = sh.monitor_states["record"].sequence
     if not seq:
-        raise RuntimeError("no sequence in the record monitor")
+        raise RuntimeError(TX.tr("no sequence in the record monitor"))
     if item:
         return seq, item
     tl = COR.timeline_panel(sh)
@@ -60,10 +60,10 @@ def target(ctx, item=None):
         if len(chosen) == 1:
             return seq, chosen[0]["id"]
         if len(chosen) > 1:
-            raise RuntimeError("choose one picture clip: a shot is one clip")
+            raise RuntimeError(TX.tr("choose one picture clip: a shot is one clip"))
     p = COR.place(sh)
     if p is None:
-        raise RuntimeError("choose a picture clip in the timeline, or park on one")
+        raise RuntimeError(TX.tr("choose a picture clip in the timeline, or park on one"))
     return seq, p["item"]
 
 
@@ -238,7 +238,7 @@ def take(ctx, item=None, path=""):
     seq, item = target(ctx, item)
     r = row(ctx, seq, item)
     if r is None:
-        raise RuntimeError("that clip is not a shot sent out")
+        raise RuntimeError(TX.tr("that clip is not a shot sent out"))
     if not path and r["state"] != "back":
         raise RuntimeError(f"no result yet for {r['name']}: it is looked for in {r['folder']}/result")
     host = TI._bin_host(sh)
@@ -263,7 +263,7 @@ def keep_script(ctx, clip=None, path=""):
         from editbrain_shell.colour import clips_here
         clips = clips_here(ctx)
         if len(clips) != 1:
-            raise RuntimeError("choose one version of a shot (its clip in the bin, or its piece in the timeline)")
+            raise RuntimeError(TX.tr("choose one version of a shot (its clip in the bin, or its piece in the timeline)"))
         clip = clips[0]
     r = ctx.engine.keep_shot_script(int(clip), path=path)
     sh.say(f"{r['name']} is kept with this version, from {r['from']}")
@@ -274,7 +274,7 @@ def play(ctx, item, pick, what):
     seq, item = target(ctx, item)
     r = row(ctx, seq, item)
     if r is None:
-        raise RuntimeError("that clip is not a shot sent out")
+        raise RuntimeError(TX.tr("that clip is not a shot sent out"))
     n = pick(r)
     if n == r["playing"]:
         shell_of(ctx).say(f"{r['name']} already plays {what}")
@@ -357,10 +357,10 @@ def say(ctx):
     sh = shell_of(ctx)
     seq = sh.monitor_states["record"].sequence
     if not seq:
-        raise RuntimeError("no sequence in the record monitor")
+        raise RuntimeError(TX.tr("no sequence in the record monitor"))
     shots = ctx.engine.shots(seq)["shots"]
     if not shots:
-        sh.say("No shot of this sequence has been sent out")
+        sh.say(TX.tr("No shot of this sequence has been sent out"))
         return shots
 
     def one(s):
@@ -431,7 +431,7 @@ def open_script(ctx, clip=None, launch=True):
         from editbrain_shell.colour import clips_here
         clips = clips_here(ctx)
         if len(clips) != 1:
-            raise RuntimeError("choose one version of a shot (its clip in the bin, or its piece in the timeline)")
+            raise RuntimeError(TX.tr("choose one version of a shot (its clip in the bin, or its piece in the timeline)"))
         clip = clips[0]
     r = ctx.engine.write_shot_script(int(clip))
     app = APPS.get(r["app"], r["app"])

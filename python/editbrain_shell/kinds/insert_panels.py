@@ -60,7 +60,7 @@ class InsertPanel(registry.Panel):
         m = t.size("space_3")
         self.outer.setContentsMargins(m, m, m, m)
         self.outer.setSpacing(t.size("space_3"))
-        self.banner = CT.Banner(self.ctx, "No insert", "Edit an insert in the Mixer's strips or the Inspector to show its settings here.", tone="info")
+        self.banner = CT.Banner(self.ctx, TX.tr("No insert"), TX.tr("Edit an insert in the Mixer's strips or the Inspector to show its settings here."), tone="info")
         self.banner.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Maximum)
         self.outer.addWidget(self.banner, 0, QtCore.Qt.AlignmentFlag.AlignTop)
         bar = QtWidgets.QHBoxLayout()
@@ -237,7 +237,7 @@ class Spectrum(QtWidgets.QWidget):
         self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Expanding)
         H.tag(self, "audio.edit_insert")
         if eq:
-            self.setToolTip("Drag a band's handle: across for its frequency, up and down for its gain; the wheel over it for its Q")
+            self.setToolTip(TX.tr("Drag a band's handle: across for its frequency, up and down for its gain; the wheel over it for its Q"))
 
     def y_of(self, db):
         h = self.height()
@@ -363,7 +363,7 @@ class EqPanel(InsertPanel):
             g.setContentsMargins(0, 0, 0, 0)
             g.setSpacing(self.ctx.theme.size("space_1"))
             on = CT.Toggle(self.ctx, TX.tr("Band {n}", n=n), True, lambda v, n=n: self.set_params({f"b{n}.on": 1.0 if v else 0.0}, True, TX.tr("Band {n}", n=n)))
-            typ = CT.Button(self.ctx, "Peaking", kind="ghost", key=False)
+            typ = CT.Button(self.ctx, TX.tr("Peaking"), kind="ghost", key=False)
             typ.clicked.connect(lambda _=False, n=n, b=typ: self.type_menu(n, b))
             freq = CT.NumberField(self.ctx, 1000, LO_HZ, HI_HZ, 0, "Hz", on_change=lambda v, f, n=n: self.set_params({f"b{n}.freq": v}, f, TX.tr("Band {n}", n=n)), width=76)
             gain = CT.NumberField(self.ctx, 0, -30, 30, 1, "dB", on_change=lambda v, f, n=n: self.set_params({f"b{n}.gain": v}, f, TX.tr("Band {n}", n=n)), width=76)
@@ -372,7 +372,7 @@ class EqPanel(InsertPanel):
                 g.addWidget(w, r, 0)
             self.flow.addWidget(cell)
             self.cells[n] = (on, typ, freq, gain, q)
-        self.trim = CT.ParamRow(self.ctx, "Output", -30, 30, 0.0, 0.0, "dB", 1, on_change=lambda v, f: self.set_params({"output": v}, f, "EQ output"))
+        self.trim = CT.ParamRow(self.ctx, TX.tr("Output"), -30, 30, 0.0, 0.0, "dB", 1, on_change=lambda v, f: self.set_params({"output": v}, f, "EQ output"))
         self.body_lay.addWidget(self.trim)
 
     def wants_spectrum(self):
@@ -429,24 +429,24 @@ class NoisePanel(InsertPanel):
             r = CT.ParamRow(self.ctx, name, lo, hi, 0.0, None, unit, dec, on_change=lambda v, f, pid=pid, name=name: self.set_params({pid: v}, f, name))
             self.rows[pid] = r
             self.body_lay.addWidget(r)
-        self.body_lay.addWidget(CT.heading(QtWidgets.QLabel("Noise floor"), self.ctx.theme))
-        self.floor = CT.Segmented(self.ctx, [("tracked", "Tracked"), ("learned", "Learned")], "tracked",
+        self.body_lay.addWidget(CT.heading(QtWidgets.QLabel(TX.tr("Noise floor")), self.ctx.theme))
+        self.floor = CT.Segmented(self.ctx, [("tracked", TX.tr("Tracked")), ("learned", TX.tr("Learned"))], "tracked",
                                   on_change=lambda k: self.set_params({"mode": 1.0 if k == "learned" else 0.0}, True, "Noise floor"))
         self.body_lay.addWidget(self.floor)
         learn_row = QtWidgets.QHBoxLayout()
-        self.learn_note = CT.dim(QtWidgets.QLabel("Mark a second or more of room tone (noise alone), then learn: the floor is kept with this insert."))
+        self.learn_note = CT.dim(QtWidgets.QLabel(TX.tr("Mark a second or more of room tone (noise alone), then learn: the floor is kept with this insert.")))
         self.learn_note.setWordWrap(True)
         learn_row.addWidget(self.learn_note, 1)
-        self.learn = H.tag(CT.Button(self.ctx, "Learn from the marks", kind="primary", key=False), "audio.learn_noise")
+        self.learn = H.tag(CT.Button(self.ctx, TX.tr("Learn from the marks"), kind="primary", key=False), "audio.learn_noise")
         self.learn.clicked.connect(lambda: self.ctx.run("audio.learn_noise", **{"target": self.args()[0], "insert": self.args()[2]}))
         learn_row.addWidget(self.learn)
         self.body_lay.addLayout(learn_row)
-        self.body_lay.addWidget(CT.heading(QtWidgets.QLabel("Listen to"), self.ctx.theme))
-        self.listen = CT.Segmented(self.ctx, [("output", "Output"), ("removed", "What's removed")], "output",
+        self.body_lay.addWidget(CT.heading(QtWidgets.QLabel(TX.tr("Listen to")), self.ctx.theme))
+        self.listen = CT.Segmented(self.ctx, [("output", TX.tr("Output")), ("removed", "What's removed")], "output",
                                    on_change=lambda k: self.set_params({"listen": 1.0 if k == "removed" else 0.0}, True, "Listen to"))
         self.body_lay.addWidget(self.listen)
         self.view = Spectrum(self)
-        self.view.setToolTip("What goes in (gray) and what comes out (green), as it plays")
+        self.view.setToolTip(TX.tr("What goes in (gray) and what comes out (green), as it plays"))
         self.body_lay.addWidget(self.view, 1)
 
     def wants_spectrum(self):
@@ -458,8 +458,8 @@ class NoisePanel(InsertPanel):
         learned = self.value("mode") >= 0.5
         self.floor.set_value("learned" if learned else "tracked")
         kept = bool(self.row and self.row.get("state"))
-        self.learn_note.setText("A floor is learned and kept with this insert." if kept else
-                                "Mark a second or more of room tone (noise alone), then learn: the floor is kept with this insert.")
+        self.learn_note.setText(TX.tr("A floor is learned and kept with this insert.") if kept else
+                                TX.tr("Mark a second or more of room tone (noise alone), then learn: the floor is kept with this insert."))
         self.listen.set_value("removed" if self.value("listen") >= 0.5 else "output")
         # Only a clip's or a track's chain can learn (a bus has no one sound to learn from).
         self.learn.setEnabled(not self.args()[1])

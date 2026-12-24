@@ -19,6 +19,7 @@ import time
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from . import controls as C
 from . import errors
 from . import trail
@@ -200,34 +201,34 @@ class NoteBox(QtWidgets.QDialog):
         from . import help as H
         ctx = self.ctx = C.ShellCtx(shell)
         t = ctx.theme
-        self.setWindowTitle("Note a bug")
+        self.setWindowTitle(TX.tr("Note a bug"))
         pad = int(t.size("space_5"))
         v = QtWidgets.QVBoxLayout(self)
         v.setContentsMargins(pad, pad, pad, pad)
         v.setSpacing(int(t.size("space_3")))
-        head = QtWidgets.QLabel("What went wrong?")
+        head = QtWidgets.QLabel(TX.tr("What went wrong?"))
         head.setFont(t.font("heading"))
         v.addWidget(head)
         self.text = QtWidgets.QPlainTextEdit()
-        self.text.setPlaceholderText("What you did, what you expected, and what happened instead")
+        self.text.setPlaceholderText(TX.tr("What you did, what you expected, and what happened instead"))
         self.text.setTabChangesFocus(True)
         self.text.setMinimumHeight(int(t.size("row_h")) * 5)
         H.tag(self.text, "help.note_bug")
         v.addWidget(self.text, 1)
-        self.kept = QtWidgets.QLabel("Kept with it, on this machine: a picture of the window as it was, the last commands and edits, what is chosen, and the ends of both logs.")
+        self.kept = QtWidgets.QLabel(TX.tr("Kept with it, on this machine: a picture of the window as it was, the last commands and edits, what is chosen, and the ends of both logs."))
         self.kept.setWordWrap(True)
         C.dim(self.kept)
         v.addWidget(self.kept)
         row = QtWidgets.QHBoxLayout()
         row.setSpacing(int(t.size("space_2")))
         row.addStretch(1)
-        self.cancel = C.Button(ctx, "Cancel", kind="secondary", on_click=self.reject, key=False)
+        self.cancel = C.Button(ctx, TX.tr("Cancel"), kind="secondary", on_click=self.reject, key=False)
         row.addWidget(self.cancel)
-        self.and_send = C.Button(ctx, "Save and send…", kind="secondary", on_click=self.save_and_send, key=False)
-        self.and_send.setToolTip("Save the note, then see it as it would be sent: nothing goes until you say so there")
+        self.and_send = C.Button(ctx, TX.tr("Save and send…"), kind="secondary", on_click=self.save_and_send, key=False)
+        self.and_send.setToolTip(TX.tr("Save the note, then see it as it would be sent: nothing goes until you say so there"))
         row.addWidget(self.and_send)
-        self.save = C.Button(ctx, "Save note", kind="primary", on_click=self.accept, key=False)
-        self.save.setToolTip("Save the note (Ctrl+Enter)")
+        self.save = C.Button(ctx, TX.tr("Save note"), kind="primary", on_click=self.accept, key=False)
+        self.save.setToolTip(TX.tr("Save the note (Ctrl+Enter)"))
         H.tag(self.save, "help.note_bug")
         self.save.setDefault(True)
         row.addWidget(self.save)

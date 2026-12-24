@@ -136,9 +136,9 @@ class EditBox(QtWidgets.QDialog):
         self.note = QtWidgets.QPlainTextEdit(row.get("note", ""))
         self.note.setTabChangesFocus(True)
         self.note.setMinimumSize(320, 90)
-        form.addRow("Name", self.name)
-        form.addRow("Color", self.colour)
-        form.addRow("Note", self.note)
+        form.addRow(TX.tr("Name"), self.name)
+        form.addRow(TX.tr("Color"), self.colour)
+        form.addRow(TX.tr("Note"), self.note)
         ok = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.StandardButton.Ok | QtWidgets.QDialogButtonBox.StandardButton.Cancel)
         ok.accepted.connect(self.accept)
         ok.rejected.connect(self.reject)
@@ -199,7 +199,7 @@ def _monitor_target(ctx):
     """(monitor state, target id, is a clip, the playhead in the target's time)."""
     m = ctx.monitor()
     if not (m.clip or m.sequence):
-        raise RuntimeError("nothing is loaded in the monitor")
+        raise RuntimeError(TX.tr("nothing is loaded in the monitor"))
     at = m.frame * _frame_flicks(m)
     return m, (m.clip or m.sequence), bool(m.clip), at
 
@@ -217,7 +217,7 @@ def add_here(ctx, sequence_only=False):
     e = ctx.engine
     if is_clip:
         if sequence_only:
-            raise RuntimeError("a sequence marker goes in a sequence: the active monitor shows a clip")
+            raise RuntimeError(TX.tr("a sequence marker goes in a sequence: the active monitor shows a clip"))
         return e.add_marker(target, at, label="Add marker")
     hit = None if sequence_only else _clip_item_at(ctx, m.sequence, at)
     if hit is not None:
@@ -273,7 +273,7 @@ def _go(ctx, forward):
         frames = sorted(set(frames) | {pair["boss_at"] // f})
     want = [n for n in frames if n > m.frame] if forward else [n for n in frames if n < m.frame][::-1]
     if not want:
-        ctx.shell.say("no marker after the playhead" if forward else "no marker before the playhead")
+        ctx.shell.say(TX.tr("no marker after the playhead") if forward else TX.tr("no marker before the playhead"))
         return
     ctx.engine.seek_frame(want[0])
 
@@ -295,7 +295,7 @@ def set_boss_at(ctx, item, at):
     """Keep where the Boss goes, for Set Worker to tie it; the timeline draws it waiting."""
     ctx.shell.pending_boss = (item, at)
     _repaint_timelines(ctx)
-    ctx.shell.say("Boss set: now right-click the music track's header at its hit ▸ Set Worker here")
+    ctx.shell.say(TX.tr("Boss set: now right-click the music track's header at its hit ▸ Set Worker here"))
 
 
 def _repaint_timelines(ctx):
@@ -309,7 +309,7 @@ def _repaint_timelines(ctx):
 def clear_boss(ctx):
     """Forget a Boss set but not yet tied to a Worker."""
     if not getattr(ctx.shell, "pending_boss", None):
-        raise RuntimeError("no Boss is waiting for its Worker")
+        raise RuntimeError(TX.tr("no Boss is waiting for its Worker"))
     ctx.shell.pending_boss = None
     _repaint_timelines(ctx)
 
@@ -319,13 +319,13 @@ def set_worker_at(ctx, sequence, tracks, at):
     to the Boss kept by Set Boss."""
     boss = getattr(ctx.shell, "pending_boss", None)
     if not boss:
-        raise RuntimeError("set the Boss first: on the picture, at the action the music must hit")
+        raise RuntimeError(TX.tr("set the Boss first: on the picture, at the action the music must hit"))
     if not tracks:
-        raise RuntimeError("select the music's tracks for the Worker")
+        raise RuntimeError(TX.tr("select the music's tracks for the Worker"))
     ctx.engine.set_relative_sync(boss[0], boss[1], tracks[0], at, tracks[1:], label="Relative sync")
     ctx.shell.pending_boss = None
     _repaint_timelines(ctx)
-    ctx.shell.say("Relative sync: the Worker's tracks now slide with the Boss")
+    ctx.shell.say(TX.tr("Relative sync: the Worker's tracks now slide with the Boss"))
 
 
 @action("marker.set_boss", "Set Boss")
@@ -338,11 +338,11 @@ def set_boss(ctx, item=None, at=None):
         return
     rec = ctx.monitor("record")
     if not rec.sequence:
-        raise RuntimeError("load a sequence in the record monitor")
+        raise RuntimeError(TX.tr("load a sequence in the record monitor"))
     at = rec.frame * _frame_flicks(rec)
     hit = _clip_item_at(ctx, rec.sequence, at)
     if hit is None:
-        raise RuntimeError("no clip under the playhead on the selected tracks for the Boss")
+        raise RuntimeError(TX.tr("no clip under the playhead on the selected tracks for the Boss"))
     set_boss_at(ctx, hit[1]["id"], at)
 
 
@@ -353,7 +353,7 @@ def set_worker(ctx, tracks=None, at=None):
     as the picture is cut, and are never cut themselves. One pair to a sequence."""
     rec = ctx.monitor("record")
     if not rec.sequence:
-        raise RuntimeError("load a sequence in the record monitor")
+        raise RuntimeError(TX.tr("load a sequence in the record monitor"))
     at = rec.frame * _frame_flicks(rec) if at is None else at
     if tracks is None:
         boss = getattr(ctx.shell, "pending_boss", None)
@@ -369,5 +369,5 @@ def break_pair(ctx):
     ordinary tracks again. One undo step."""
     rec = ctx.monitor("record")
     if not rec.sequence:
-        raise RuntimeError("load a sequence in the record monitor")
+        raise RuntimeError(TX.tr("load a sequence in the record monitor"))
     ctx.engine.break_relative_sync(rec.sequence, label="Break relative sync")

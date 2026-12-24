@@ -3,6 +3,7 @@ media.md, Project media): Bin ▸ Project media opens it as a tab beside the bin
 only when asked; the panel is kinds/project_media.py. Its files and summary are the
 engine's GetProjectMedia."""
 
+from editbrain import text as TX
 from .actions import action
 
 PANEL = "project_media"
@@ -31,7 +32,7 @@ def library(ctx):
     t = tab(ctx)
     lib = (t.summary.get("library") if t is not None else None) or own_library(ctx.engine)
     if not lib:
-        raise RuntimeError("this project has no library yet: ingest something first")
+        raise RuntimeError(TX.tr("this project has no library yet: ingest something first"))
     return lib
 
 

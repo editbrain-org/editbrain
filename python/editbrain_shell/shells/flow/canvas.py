@@ -187,7 +187,7 @@ class Joint(QtWidgets.QGraphicsEllipseItem):
         self.setFlag(QtWidgets.QGraphicsItem.GraphicsItemFlag.ItemIsMovable, True)
         self.setFlag(QtWidgets.QGraphicsItem.GraphicsItemFlag.ItemSendsGeometryChanges, True)
         self.setCursor(QtCore.Qt.CursorShape.SizeAllCursor)
-        self.setToolTip("A joint in the thread: drag it to route the wire; Alt+double-click to take it away")
+        self.setToolTip(TX.tr("A joint in the thread: drag it to route the wire; Alt+double-click to take it away"))
 
     def itemChange(self, change, value):
         if change == QtWidgets.QGraphicsItem.GraphicsItemChange.ItemPositionHasChanged and not self.canvas.placing:
@@ -374,7 +374,7 @@ class Knot(QtWidgets.QGraphicsEllipseItem):
         self.canvas, self.card = canvas, card
         self.setZValue(2.5)
         self.setCursor(QtCore.Qt.CursorShape.OpenHandCursor)
-        self.setToolTip("Drag onto the thread between two other cards to move this one there in the cut")
+        self.setToolTip(TX.tr("Drag onto the thread between two other cards to move this one there in the cut"))
         self.pull = None
 
     def mousePressEvent(self, e):
@@ -486,7 +486,7 @@ class Uses(QtWidgets.QGraphicsObject):
             y += fm.height() + 4
         if self.looking:
             p.setPen(t.color("text_dim"))
-            p.drawText(QtCore.QRectF(28, y, self.W - 38, fm.height()), int(QtCore.Qt.AlignmentFlag.AlignVCenter), "Looking in the other sequences…")
+            p.drawText(QtCore.QRectF(28, y, self.W - 38, fm.height()), int(QtCore.Qt.AlignmentFlag.AlignVCenter), TX.tr("Looking in the other sequences…"))
 
 
 class Sound(QtWidgets.QGraphicsObject):
@@ -734,51 +734,51 @@ class Canvas(registry.Panel):
         h = QtWidgets.QHBoxLayout(w)
         h.setContentsMargins(0, 0, 0, 0)
         h.setSpacing(int(self.ctx.theme.size("space_2")))
-        label = QtWidgets.QLabel("Cards")
+        label = QtWidgets.QLabel(TX.tr("Cards"))
         C.dim(label)
         h.addWidget(label)
-        self.size_choice = C.Segmented(self.ctx, [("same", "Same size"), ("length", "By length")],
+        self.size_choice = C.Segmented(self.ctx, [("same", TX.tr("Same size")), ("length", TX.tr("By length"))],
                                        "length" if self.by_length else "same", self.set_size)
-        self.size_choice.setToolTip("Cards all one size, or each as wide as its piece is long")
+        self.size_choice.setToolTip(TX.tr("Cards all one size, or each as wide as its piece is long"))
         h.addWidget(self.size_choice)
-        label2 = QtWidgets.QLabel("Layers")
+        label2 = QtWidgets.QLabel(TX.tr("Layers"))
         C.dim(label2)
         h.addWidget(label2)
-        self.layer_choice = C.Segmented(self.ctx, [("stacked", "Stacked"), ("threads", "Threads")],
+        self.layer_choice = C.Segmented(self.ctx, [("stacked", TX.tr("Stacked")), ("threads", TX.tr("Threads"))],
                                         "threads" if self.threads else "stacked", self.set_layers)
-        self.layer_choice.setToolTip("Pictures over a shot as a badge on its card, or each track above as a thread of its own")
+        self.layer_choice.setToolTip(TX.tr("Pictures over a shot as a badge on its card, or each track above as a thread of its own"))
         h.addWidget(label2)
         h.addWidget(self.layer_choice)
-        label3 = QtWidgets.QLabel("Show")
+        label3 = QtWidgets.QLabel(TX.tr("Show"))
         C.dim(label3)
         h.addWidget(label3)
-        self.scope_choice = C.Segmented(self.ctx, [("shots", "Shots"), ("scenes", "Scenes")], "shots", self.set_scope)
-        self.scope_choice.setToolTip("Every card, or every scene closed into one card to move about the cut")
+        self.scope_choice = C.Segmented(self.ctx, [("shots", TX.tr("Shots")), ("scenes", TX.tr("Scenes"))], "shots", self.set_scope)
+        self.scope_choice.setToolTip(TX.tr("Every card, or every scene closed into one card to move about the cut"))
         h.addWidget(self.scope_choice)
-        self.arrange_button = C.Button(self.ctx, "Arrange", kind="ghost", on_click=self.arrange_from_header)
-        self.arrange_button.setToolTip("Line the chosen cards up, straighten them or tidy the whole cut; the cut stays as it is")
+        self.arrange_button = C.Button(self.ctx, TX.tr("Arrange"), kind="ghost", on_click=self.arrange_from_header)
+        self.arrange_button.setToolTip(TX.tr("Line the chosen cards up, straighten them or tidy the whole cut; the cut stays as it is"))
         h.addWidget(self.arrange_button)
         # Room before each switch: side by side at the row's own spacing, a switch read as
         # the word before it's ("Arrange ⬤ Wrap ○ Map").
         apart = int(self.ctx.theme.size("space_4"))
         h.addSpacing(apart)
-        self.wrap_toggle = C.Toggle(self.ctx, "Wrap", self.wrap, lambda on: self.ctx.run("flow.set_wrap", on=bool(on)))
-        self.wrap_toggle.setToolTip("Tidy wraps the cut at the canvas's edge, as lines of text; off, one long row (or column)")
+        self.wrap_toggle = C.Toggle(self.ctx, TX.tr("Wrap"), self.wrap, lambda on: self.ctx.run("flow.set_wrap", on=bool(on)))
+        self.wrap_toggle.setToolTip(TX.tr("Tidy wraps the cut at the canvas's edge, as lines of text; off, one long row (or column)"))
         h.addWidget(self.wrap_toggle)
         h.addSpacing(apart)
-        self.map_toggle = C.Toggle(self.ctx, "Map", MAPS.map_pref(self.ctx.engine)["on"], lambda on: self.ctx.run("flow.toggle_map"))
-        self.map_toggle.setToolTip("The canvas in small, over a corner: the part in view marked (every sequence)")
+        self.map_toggle = C.Toggle(self.ctx, TX.tr("Map"), MAPS.map_pref(self.ctx.engine)["on"], lambda on: self.ctx.run("flow.toggle_map"))
+        self.map_toggle.setToolTip(TX.tr("The canvas in small, over a corner: the part in view marked (every sequence)"))
         h.addWidget(self.map_toggle)
         h.addSpacing(apart)
-        self.timeline_toggle = C.Toggle(self.ctx, "Timeline", False, lambda on: self.ctx.run("flow.timeline_under", on=bool(on)))
-        self.timeline_toggle.setToolTip("The timeline under the canvas, on this page; off, on a page of its own")
+        self.timeline_toggle = C.Toggle(self.ctx, TX.tr("Timeline"), False, lambda on: self.ctx.run("flow.timeline_under", on=bool(on)))
+        self.timeline_toggle.setToolTip(TX.tr("The timeline under the canvas, on this page; off, on a page of its own"))
         h.addWidget(self.timeline_toggle)
         QtCore.QTimer.singleShot(0, self.show_timeline_choice)
         self.find = QtWidgets.QLineEdit()
-        self.find.setPlaceholderText("Find words, clips, people, markers")  # whole at the field's width; the tip says the rest
+        self.find.setPlaceholderText(TX.tr("Find words, clips, people, markers"))  # whole at the field's width; the tip says the rest
         self.find.setClearButtonEnabled(True)
         self.find.setFixedWidth(int(self.ctx.theme.size("control_h")) * 12)
-        self.find.setToolTip("Search words said, bins, people and shots, and markers and notes; drag a result onto the canvas")
+        self.find.setToolTip(TX.tr("Search words said, bins, people and shots, and markers and notes; drag a result onto the canvas"))
         self.find.returnPressed.connect(self.run_find)
         h.addWidget(self.find)
         return w
@@ -1077,7 +1077,7 @@ class Canvas(registry.Panel):
         into the working set as loose cards: each its marked stretch (the source
         monitor's marks), else the whole clip. Sequences are left out."""
         if not self.seq:
-            self.ctx.say("Flow: open a sequence in the record monitor first")
+            self.ctx.say(TX.tr("Flow: open a sequence in the record monitor first"))
             return
         e = self.ctx.engine
         clips = {c["id"]: c for c in e.clips(ids=ids) if "error" not in c}
@@ -1468,10 +1468,10 @@ class Canvas(registry.Panel):
         "scenes"), or every scene open, every card showing ("shots"); the cut tidied so,
         the wires too. Kept with the sequence; one Ctrl+Z on the canvas undoes both."""
         if not self.seq:
-            raise RuntimeError("open a sequence in the record monitor first")
+            raise RuntimeError(TX.tr("open a sequence in the record monitor first"))
         if how == "scenes" and not self.groups:
             self.show_scope()
-            raise RuntimeError("no scenes in this cut: the clips' names say none (group cards as a scene by hand)")
+            raise RuntimeError(TX.tr("no scenes in this cut: the clips' names say none (group cards as a scene by hand)"))
         before = self.last_state
         self.folded = {g["key"] for g in self.groups} if how == "scenes" else set()
         self.scope = how
@@ -1491,7 +1491,7 @@ class Canvas(registry.Panel):
         key = key[len("scene:"):] if key.startswith("scene:") else key
         g = next((g for g in self.groups if g["key"] == key), None)
         if g is None:
-            raise RuntimeError("no such scene in this cut")
+            raise RuntimeError(TX.tr("no such scene in this cut"))
         return g
 
     def scene_ids(self, g):
@@ -1513,7 +1513,7 @@ class Canvas(registry.Panel):
         the sequence, the same scene in the timeline's Scene grouping."""
         g = self.group_by_key(key)
         if name is None:
-            name = self.ctx._shell.type_in("Rename the scene", "The scene's name:")
+            name = self.ctx._shell.type_in(TX.tr("Rename the scene"), TX.tr("The scene's name:"))
         if not name or not name.strip() or name.strip() == g["name"]:
             return
         self.ctx.engine.name_scene(name.strip(), scene=g["key"], sequence=self.seq)
@@ -1580,7 +1580,7 @@ class Canvas(registry.Panel):
             board = {"color": QtGui.QColor(color).name()}
         else:
             if clip is None or int(clip) not in self.scene_ids(g):
-                raise RuntimeError("a billboard shows the picture of a shot in its own scene")
+                raise RuntimeError(TX.tr("a billboard shows the picture of a shot in its own scene"))
             board = {"clip": int(clip)}
         if text is not None and str(text).strip() != g["name"]:
             board["text"] = str(text).strip()
@@ -1644,7 +1644,7 @@ class Canvas(registry.Panel):
         else:
             card = self.unit(key)
             if card is None or card not in self.cards or card.entry["kind"] != "item":
-                raise RuntimeError("no such card in this cut")
+                raise RuntimeError(TX.tr("no such card in this cut"))
             g = self.group_of(self.cards.index(card))
             if g is None:
                 return None, card.entry["start"], card.entry["start"] + card.entry["dur"], ""
@@ -1692,9 +1692,9 @@ class Canvas(registry.Panel):
         card = self.unit(key)
         g = self.group_of(self.cards.index(card)) if card in self.cards else None
         if g is None:
-            raise RuntimeError("that card is in no scene")
+            raise RuntimeError(TX.tr("that card is in no scene"))
         if card.entry.get("id") == (self.scene_ids(g) or [None])[0]:
-            raise RuntimeError("split at a card after the scene's first")
+            raise RuntimeError(TX.tr("split at a card after the scene's first"))
         self.ctx.engine.split_scene(card.entry["id"], sequence=self.seq)
         self.read_timer.start()
 
@@ -1704,7 +1704,7 @@ class Canvas(registry.Panel):
         "shots taken in") kept as their own scene: one undo step."""
         g = self.group_by_key(key)
         if not g.get("borrowed"):
-            raise RuntimeError("the scene took in no other scene's shots")
+            raise RuntimeError(TX.tr("the scene took in no other scene's shots"))
         self.ctx.engine.keep_scene_shots(g["key"], sequence=self.seq)
         self.read_timer.start()
 
@@ -1714,8 +1714,8 @@ class Canvas(registry.Panel):
         names say no scene, or to group otherwise than they say. Kept with the sequence."""
         chosen = [c for c in self.cards if c.isSelected() and c.entry["kind"] == "item"]
         if not chosen:
-            raise RuntimeError("choose the cards to group first")
-        name = self.ctx._shell.type_in("Group as a scene", "The scene's name:")
+            raise RuntimeError(TX.tr("choose the cards to group first"))
+        name = self.ctx._shell.type_in(TX.tr("Group as a scene"), TX.tr("The scene's name:"))
         if not name:
             return
         self.group_named([c.entry["id"] for c in chosen], name.strip())
@@ -1730,7 +1730,7 @@ class Canvas(registry.Panel):
         without a slate)."""
         ids = self.scene_ids(self.group_by_key(key)) if key else [c.entry["id"] for c in self.cards if c.isSelected() and c.entry["kind"] == "item"]
         if not ids:
-            raise RuntimeError("choose the cards first")
+            raise RuntimeError(TX.tr("choose the cards first"))
         self.ctx.engine.name_scene("", items=ids, sequence=self.seq)
         self.read_timer.start()
 
@@ -1855,11 +1855,11 @@ class Canvas(registry.Panel):
         drag or take away). Wires that pass under none are left as they are, joints and
         all. Put back as they were undoes it."""
         if not self.segs:
-            raise RuntimeError("no thread here")
+            raise RuntimeError(TX.tr("no thread here"))
         old = {k: [list(q) for q in v] for k, v in self.joints.items()}
         fixed, left = self.route_wires()
         if not fixed:
-            self.ctx.say("Flow: no wire passes under a card" if not left else f"Flow: {left} wire{'s' if left != 1 else ''} found no lane")
+            self.ctx.say(TX.tr("Flow: no wire passes under a card") if not left else f"Flow: {left} wire{'s' if left != 1 else ''} found no lane")
             return 0
         self.arranged[self.seq] = {"__joints__": old}
         self.keep_joints()
@@ -2094,7 +2094,7 @@ class Canvas(registry.Panel):
                 pass
             rows.append((t.get("label") or t.get("name") or "A", mins, maxs))
         if not rows:
-            self.ctx.say("Flow: no sound under this piece")
+            self.ctx.say(TX.tr("Flow: no sound under this piece"))
             return
         snd = Sound(self, card, rows)
         self.scene.addItem(snd)
@@ -2184,13 +2184,13 @@ class Canvas(registry.Panel):
         if key is None:
             u = next((u for u in self.units() if u.isSelected()), None)
             if u is None:
-                raise RuntimeError("choose a scene (or a card in one) first")
+                raise RuntimeError(TX.tr("choose a scene (or a card in one) first"))
             if u.entry["kind"] == "stack":
                 key = u.entry["key"]
             else:
                 g = self.group_of(self.cards.index(u)) if u in self.cards else None
                 if g is None:
-                    raise RuntimeError("that card is in no scene")
+                    raise RuntimeError(TX.tr("that card is in no scene"))
                 key = g["key"]
         g = self.group_by_key(key)
         self.ctx.engine.set_marks(self.seq, g["start"], g["end"])
@@ -2501,7 +2501,7 @@ class Canvas(registry.Panel):
             self.ctx.say(f"Flow: Undo {what}, on the canvas")
             return what
         if not label:
-            raise RuntimeError("nothing to undo")
+            raise RuntimeError(TX.tr("nothing to undo"))
         self.ctx.say(f"Flow: Undo {label}, in the project: the canvas has nothing newer")
         self.ctx.run("editbrain.undo")
         return label
@@ -2518,7 +2518,7 @@ class Canvas(registry.Panel):
             self.ctx.say(f"Flow: Redo {what}, on the canvas")
             return what
         if not label:
-            raise RuntimeError("nothing to redo")
+            raise RuntimeError(TX.tr("nothing to redo"))
         self.ctx.run("editbrain.redo")
         return label
 
@@ -2529,7 +2529,7 @@ class Canvas(registry.Panel):
         key = str(key)
         u = next((u for u in self.units() if u.entry["key"] == key), None) or next((c for c in self.cards if c.entry["key"] == key), None)
         if u is None:
-            raise RuntimeError("no such card in this cut")
+            raise RuntimeError(TX.tr("no such card in this cut"))
         return u
 
     def chosen_keys(self):
@@ -2819,7 +2819,7 @@ class Canvas(registry.Panel):
         """The cards and closed scenes the last arrange moved, back where they were."""
         before = self.arranged.pop(self.seq, None)
         if not before:
-            raise RuntimeError("nothing arranged yet")
+            raise RuntimeError(TX.tr("nothing arranged yet"))
         joints = before.pop("__joints__", None)
         n = self.put_places(before, "Put back", commit=False) if before else 0
         if joints is not None:  # the wires as they were too (Tidy the wires, Tidy the whole cut)
@@ -2828,7 +2828,7 @@ class Canvas(registry.Panel):
             self.place_joints()
             self.thread_moved()
             if not before:
-                self.ctx.say("Flow: Put back: the wires as they were")
+                self.ctx.say(TX.tr("Flow: Put back: the wires as they were"))
         self.arranged.pop(self.seq, None)  # putting back is not itself put back
         self.commit("Put back as they were")
         return n or len(joints or {})
@@ -2995,12 +2995,12 @@ class Canvas(registry.Panel):
         if key is None:
             keys = self.chosen_keys()
             if len(keys) != 1:
-                raise RuntimeError("choose one card first")
+                raise RuntimeError(TX.tr("choose one card first"))
             key = keys[0]
         card = self.card_of(key)
         en = card.entry
         if en["kind"] != "item":
-            raise RuntimeError("a gap has no clip to match")
+            raise RuntimeError(TX.tr("a gap has no clip to match"))
         where = en["start"] if str(key).startswith("scene:") else self.frame_at(card, at)
         self.ctx.engine.match_frame(item=en["item"]["id"], at=where)
 
@@ -3011,7 +3011,7 @@ class Canvas(registry.Panel):
         if key is None:
             keys = self.chosen_keys()
             if len(keys) != 1:
-                raise RuntimeError("choose one card first")
+                raise RuntimeError(TX.tr("choose one card first"))
             key = keys[0]
         card = self.card_of(key)
         num, den = self.rate

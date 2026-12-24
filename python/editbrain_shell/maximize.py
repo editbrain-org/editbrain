@@ -10,6 +10,7 @@ PanelFold is the strip a group of tabs folded by hand stands as (Shell.fold_grou
 one is kept with the layout, and stays as it was left."""
 
 from PySide6 import QtCore, QtGui, QtWidgets
+from editbrain import text as TX
 
 
 def hosts_in(w):
@@ -52,7 +53,7 @@ class FoldStrip(QtWidgets.QWidget):
         else:
             self.setFixedHeight(side)
             self.setMinimumWidth(side)
-        self.setToolTip("Folded while a panel fills the window: click a name to fill the window with it, ` to put it all back")
+        self.setToolTip(TX.tr("Folded while a panel fills the window: click a name to fill the window with it, ` to put it all back"))
 
     def spans(self):
         """Each name's stretch along the strip: [(start, end, panel id, title)]."""

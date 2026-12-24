@@ -95,40 +95,40 @@ class People(registry.Panel):
         lay.addWidget(self.list, 1)
 
         # Find footage: who is chosen in the list above, then where and what kind of shot.
-        self.search = CT.Section(self.ctx, "Find footage")
+        self.search = CT.Section(self.ctx, TX.tr("Find footage"))
         form = self.search.rows
         row = QtWidgets.QHBoxLayout()
-        row.addWidget(QtWidgets.QLabel("Scene"))
+        row.addWidget(QtWidgets.QLabel(TX.tr("Scene")))
         self.scene = QtWidgets.QLineEdit(", ".join(str(s) for s in last.get("scenes") or []))
-        self.scene.setPlaceholderText("Every scene")
-        self.scene.setToolTip("A scene's number as the takes are slated (36, or 36, 37 for both); empty: the whole project")
+        self.scene.setPlaceholderText(TX.tr("Every scene"))
+        self.scene.setToolTip(TX.tr("A scene's number as the takes are slated (36, or 36, 37 for both); empty: the whole project"))
         self.scene.textChanged.connect(lambda _t: self.say_search())
         row.addWidget(self.scene, 1)
         form.addLayout(row)
-        form.addWidget(QtWidgets.QLabel("Shot"))
+        form.addWidget(QtWidgets.QLabel(TX.tr("Shot")))
         self.size_seg = CT.Segmented(self.ctx, [(k, CH.SHOT_SHORT[k]) for k in FIRST], [s for s in self.shots if s in FIRST], self.set_shots, multi=True)
-        self.size_seg.setToolTip("Any of these: extreme close-up, close-up, medium close-up, medium, wide (by how much of the frame the face fills), two-shot. "
-                                 "A size and Two-shot together: a two-shot of that size. Over the shoulder is a close-up")
+        self.size_seg.setToolTip(TX.tr("Any of these: extreme close-up, close-up, medium close-up, medium, wide (by how much of the frame the face fills), two-shot. "
+                                 "A size and Two-shot together: a two-shot of that size. Over the shoulder is a close-up"))
         form.addWidget(self.size_seg, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
         self.more_seg = CT.Segmented(self.ctx, [(k, CH.SHOT_SHORT[k]) for k in MORE], [s for s in self.shots if s in MORE], self.set_shots, multi=True)
-        self.more_seg.setToolTip("Three-shot, a group of four or more, or no one in shot (inserts, hands, an empty room)")
+        self.more_seg.setToolTip(TX.tr("Three-shot, a group of four or more, or no one in shot (inserts, hands, an empty room)"))
         form.addWidget(self.more_seg, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
-        self.camera_seg = CT.Segmented(self.ctx, [("", "Seen"), ("speaking", "Speaking"), ("off", "Off camera")], self.camera, self.set_camera)
-        self.camera_seg.setToolTip("Seen: they are in the shot. Speaking: in the shot and their voice talking. Off camera: their voice talking while they aren't seen. "
-                                   "A voice is a transcript's speaker with the character's name")
+        self.camera_seg = CT.Segmented(self.ctx, [("", TX.tr("Seen")), ("speaking", TX.tr("Speaking")), ("off", TX.tr("Off camera"))], self.camera, self.set_camera)
+        self.camera_seg.setToolTip(TX.tr("Seen: they are in the shot. Speaking: in the shot and their voice talking. Off camera: their voice talking while they aren't seen. "
+                                   "A voice is a transcript's speaker with the character's name"))
         form.addWidget(self.camera_seg, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
-        self.mode_seg = CT.Segmented(self.ctx, [("with", "Together"), ("any", "Any of them")], self.mode, self.set_mode)
-        self.mode_seg.setToolTip("With several characters chosen: all of them in the shot together, or any one of them")
+        self.mode_seg = CT.Segmented(self.ctx, [("with", TX.tr("Together")), ("any", TX.tr("Any of them"))], self.mode, self.set_mode)
+        self.mode_seg.setToolTip(TX.tr("With several characters chosen: all of them in the shot together, or any one of them"))
         form.addWidget(self.mode_seg, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
-        self.reframes_toggle = CT.Toggle(self.ctx, "Reframes", self.reframes, self.set_reframes)
-        self.reframes_toggle.setToolTip("Only takes whose shot changes size, or who is in it, part way. It can't say why: "
-                                        "where two or more faces move together it was likely the camera")
+        self.reframes_toggle = CT.Toggle(self.ctx, TX.tr("Reframes"), self.reframes, self.set_reframes)
+        self.reframes_toggle.setToolTip(TX.tr("Only takes whose shot changes size, or who is in it, part way. It can't say why: "
+                                        "where two or more faces move together it was likely the camera"))
         form.addWidget(self.reframes_toggle)
         lay.addWidget(self.search)
         # The record monitor's sequence: who is on screen at its playhead, and how long
         # each character is on screen and speaks in it (worked out when asked: folded
         # away it costs nothing).
-        self.cut = CT.Section(self.ctx, "In the sequence", open=False, on_fold=self.cut_folded)
+        self.cut = CT.Section(self.ctx, TX.tr("In the sequence"), open=False, on_fold=self.cut_folded)
         self.now = QtWidgets.QLabel("")
         self.now.setWordWrap(True)
         self.now.setMinimumWidth(1)
@@ -137,7 +137,7 @@ class People(registry.Panel):
         self.times.setWordWrap(True)
         self.times.setMinimumWidth(1)
         self.cut.rows.addWidget(self.times)
-        self.times_button = CT.Button(self.ctx, "Work out screen time", kind="ghost", command="characters.screen_time", key=False)
+        self.times_button = CT.Button(self.ctx, TX.tr("Work out screen time"), kind="ghost", command="characters.screen_time", key=False)
         self.cut.rows.addWidget(self.times_button, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
         lay.addWidget(self.cut)
         self.now_timer = QtCore.QTimer(interval=500)
@@ -153,10 +153,10 @@ class People(registry.Panel):
         self.progress.setMinimumWidth(1)
         lay.addWidget(self.progress)
         foot = QtWidgets.QHBoxLayout()
-        self.faces_button = CT.Button(self.ctx, "Find faces in every take", kind="ghost", command="people.find_all", key=False)
+        self.faces_button = CT.Button(self.ctx, TX.tr("Find faces in every take"), kind="ghost", command="people.find_all", key=False)
         foot.addWidget(self.faces_button)
         foot.addStretch(1)
-        self.find_button = CT.Button(self.ctx, "Find", kind="primary", command="characters.find", key="Enter")
+        self.find_button = CT.Button(self.ctx, TX.tr("Find"), kind="primary", command="characters.find", key="Enter")
         foot.addWidget(self.find_button)
         lay.addLayout(foot)
         j = FC.jobs(self.ctx._shell)
@@ -222,7 +222,7 @@ class People(registry.Panel):
             col = QtWidgets.QVBoxLayout()
             col.setSpacing(2)
             name = QtWidgets.QLineEdit(p["name"])
-            name.setToolTip("The character's name, wherever their face is found. A transcript's speaker with the same name is their voice")
+            name.setToolTip(TX.tr("The character's name, wherever their face is found. A transcript's speaker with the same name is their voice"))
             name.editingFinished.connect(lambda pid=p["id"], ed=name: ed.isModified() and self.changed(pid, name=ed.text()))
             if self.from_script:
                 done = QtWidgets.QCompleter(self.from_script, name)
@@ -230,8 +230,8 @@ class People(registry.Panel):
                 name.setCompleter(done)
             col.addWidget(name)
             actor = QtWidgets.QLineEdit(p.get("actor") or "")
-            actor.setPlaceholderText("Actor")
-            actor.setToolTip("Who plays them")
+            actor.setPlaceholderText(TX.tr("Actor"))
+            actor.setToolTip(TX.tr("Who plays them"))
             actor.editingFinished.connect(lambda pid=p["id"], ed=actor: ed.isModified() and self.changed(pid, actor=ed.text()))
             col.addWidget(actor)
             takes = len(p.get("media") or [])
@@ -259,7 +259,7 @@ class People(registry.Panel):
             extras.append(f"{out} marked not a character")
         self.summary.setToolTip(CH.rule_words(got.get("rule")) + " Someone you name, or mark a character, is one whatever it says. Settings ▸ Project changes it.")
         self.summary.setText(f"{n} character{'' if n == 1 else 's'} found in the takes read so far" + (f" ({'; '.join(extras)})" if extras else "") if n or out else
-                             "No faces found yet: Find faces in every take, or right-click files on the Project media tab ▸ Find faces")
+                             TX.tr("No faces found yet: Find faces in every take, or right-click files on the Project media tab ▸ Find faces"))
         j = FC.jobs(self.ctx._shell)
         if self.busy:
             pass  # a find is saying how far it is
@@ -393,7 +393,7 @@ class People(registry.Panel):
         self.keep_search()
         self.busy = True
         self.find_button.setEnabled(False)
-        self.progress.setText("Looking through the takes…")
+        self.progress.setText(TX.tr("Looking through the takes…"))
         self.look_timer.start()
         e = self.ctx.engine
 
@@ -464,7 +464,7 @@ class People(registry.Panel):
             return
         st = self.ctx.monitors["record"]
         if not st.sequence:
-            self.now.setText("No sequence is in the record monitor.")
+            self.now.setText(TX.tr("No sequence is in the record monitor."))
             return
         at = (st.sequence, st.frame)
         if st.moving or at == self.now_at:
@@ -475,7 +475,7 @@ class People(registry.Panel):
         except Exception:  # noqa: BLE001
             got = None
         if got is None:
-            self.now.setText("At the playhead: no take whose faces were found.")
+            self.now.setText(TX.tr("At the playhead: no take whose faces were found."))
             return
         kind = " · ".join(x for x in (CH.SHOT_NAMES[got["size"]] if got["size"] else "", CH.SHOT_NAMES[got["count"]] if got["count"] != "single" or not got["size"] else "") if x)
         self.now.setText(f"At the playhead: {', '.join(got['people']) or 'no one'} · {kind}")
@@ -628,7 +628,7 @@ class People(registry.Panel):
         most = max(len(p.get("media") or []) for p in ps)
         if takes is None:
             d = QtWidgets.QInputDialog(self.list.window())
-            d.setWindowTitle("Not characters: in few takes")
+            d.setWindowTitle(TX.tr("Not characters: in few takes"))
             d.setInputMode(QtWidgets.QInputDialog.InputMode.IntInput)
             d.setIntRange(1, most + 1)
             d.setOkButtonText("Mark them")

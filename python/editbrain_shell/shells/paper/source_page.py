@@ -312,18 +312,18 @@ class SourcePage(registry.Panel):
         self.reading_from.hide()  # until there are words to list the takes of
         rl.addWidget(self.reading_from)
         camera, shots, who = PF.filters(self.ctx.engine)
-        self.camera_seg = C.Segmented(self.ctx, [("both", "Anyone"), ("on", "On camera"), ("off", "Off camera")], camera,
+        self.camera_seg = C.Segmented(self.ctx, [("both", TX.tr("Anyone")), ("on", TX.tr("On camera")), ("off", TX.tr("Off camera"))], camera,
                                       on_change=lambda v: self.set_filter(PF.CAMERA_PREF, v))
         self.camera_seg.setToolTip(PF.CAMERA_TIP)
         self.shot_seg = C.Segmented(self.ctx, [(k, short) for k, _n, short in CH.SIZES], set(shots), multi=True,
                                     on_change=lambda v: self.set_filter(PF.SHOTS_PREF, sorted(v)))
-        self.shot_seg.setToolTip("Only readings in these sizes of shot; none chosen: any")
+        self.shot_seg.setToolTip(TX.tr("Only readings in these sizes of shot; none chosen: any"))
         self.who_box = QtWidgets.QComboBox()
-        self.who_box.setToolTip("Only readings with this character in the shot")
+        self.who_box.setToolTip(TX.tr("Only readings with this character in the shot"))
         self.who_box.currentIndexChanged.connect(lambda _i: self.set_filter(PF.WHO_PREF, self.who_box.currentData() or ""))
         self.who_now = who
         # Each as wide as what it holds, from the left (the Performances panel's rows).
-        for filters in ((self.camera_seg,), (self.shot_seg,), (C.dim(QtWidgets.QLabel("In the shot")), self.who_box)):
+        for filters in ((self.camera_seg,), (self.shot_seg,), (C.dim(QtWidgets.QLabel(TX.tr("In the shot"))), self.who_box)):
             row = QtWidgets.QHBoxLayout()
             row.setSpacing(int(self.ctx.theme.size("space_3")))
             for x in filters:
@@ -339,7 +339,7 @@ class SourcePage(registry.Panel):
         rl.addWidget(self.reading_list, 1)
         row = QtWidgets.QHBoxLayout()
         row.addStretch(1)
-        row.addWidget(C.Button(self.ctx, "Try in the cut", command="paper.try_reading"))
+        row.addWidget(C.Button(self.ctx, TX.tr("Try in the cut"), command="paper.try_reading"))
         rl.addLayout(row)
         self.pages["readings"] = r
         self.readings, self.unread, self.got, self.trying = [], (0, 0), None, None
@@ -357,7 +357,7 @@ class SourcePage(registry.Panel):
         wl = QtWidgets.QVBoxLayout(wd)
         wl.setContentsMargins(0, 0, 0, 0)
         self.search = QtWidgets.QLineEdit()
-        self.search.setPlaceholderText("Words said, across the project")
+        self.search.setPlaceholderText(TX.tr("Words said, across the project"))
         self.search.returnPressed.connect(self.find_words)
         self.hits = clip_list(self.ctx)
         self.hits.itemClicked.connect(lambda it: self.load_item(it))
@@ -427,7 +427,7 @@ class SourcePage(registry.Panel):
     def show_info(self):
         st = self.ctx.monitors["source"]
         if not self.clip:
-            self.info.setText("No clip in the source monitor.")
+            self.info.setText(TX.tr("No clip in the source monitor."))
             return
         try:
             name = self.ctx.engine.object(self.clip)["props"].get("editbrain.name") or f"clip {self.clip}"
@@ -611,7 +611,7 @@ class SourcePage(registry.Panel):
         except Exception:  # noqa: BLE001
             got = None
         if not got:
-            self.now_on.setText("On the record monitor now: no one named.")
+            self.now_on.setText(TX.tr("On the record monitor now: no one named."))
             return
         size = CH.SHOT_NAMES.get(got.get("size"), got.get("size") or "") if hasattr(CH, "SHOT_NAMES") else got.get("size") or ""
         self.now_on.setText(f"On the record monitor now: {', '.join(got.get('people') or []) or 'no one named'} · {size}")
@@ -642,7 +642,7 @@ class SourcePage(registry.Panel):
         e = self.ctx.engine
         seq = self.ctx.monitors["record"].sequence
         if not seq:
-            raise ValueError("Open a sequence in the record monitor: the takes saying the words chosen on the cut page are listed here.")
+            raise ValueError(TX.tr("Open a sequence in the record monitor: the takes saying the words chosen on the cut page are listed here."))
         cp = self.cut_page()
         if cp is not None and cp.chosen and cp.seq == seq:
             try:
@@ -740,7 +740,7 @@ class SourcePage(registry.Panel):
             names = []
         self.who_box.blockSignals(True)
         self.who_box.clear()
-        self.who_box.addItem("Anyone", "")
+        self.who_box.addItem(TX.tr("Anyone"), "")
         for n in names:
             self.who_box.addItem(n, n)
         self.who_box.setCurrentIndex(max(0, self.who_box.findData(self.who_now)))
@@ -822,13 +822,13 @@ class SourcePage(registry.Panel):
         k = self.reading_list.currentRow()
         rd = rows[k] if 0 <= k < len(rows) else None
         if rd is None or self.got is None:
-            raise RuntimeError("choose a reading first (choose words on the cut page: Readings lists the takes saying them)")
+            raise RuntimeError(TX.tr("choose a reading first (choose words on the cut page: Readings lists the takes saying them)"))
         if self.trying is not None:
-            raise RuntimeError("keep or go back from the reading being tried first")
+            raise RuntimeError(TX.tr("keep or go back from the reading being tried first"))
         gutter = next((h.instance for h in self.ctx._shell.widgets.values() if h.panel["kind"] == "paper.gutter" and h.instance), None)
         what = gutter.what.value() if gutter is not None else {"picture", "sound"}
         if not what:
-            raise RuntimeError("nothing to change: turn Picture or Sound on in the gutter")
+            raise RuntimeError(TX.tr("nothing to change: turn Picture or Sound on in the gutter"))
         self.apply_try({"rd": rd, "what": "both" if len(what) > 1 else next(iter(what)), "slip": None, "start_later": 0, "end_later": 0})
 
     def apply_try(self, tr):
@@ -856,7 +856,7 @@ class SourcePage(registry.Panel):
             text += f" The cut is {abs(change) / F:.2f} s {'longer' if change > 0 else 'shorter'} for it."
         if self.banner is None:
             self.banner = C.Banner(self.ctx, f"Trying {r['name']}", text, tone="info",
-                                   buttons=[("Keep", self.keep_reading, "primary"), ("Back", self.back_reading)])
+                                   buttons=[(TX.tr("Keep"), self.keep_reading, "primary"), (TX.tr("Back"), self.back_reading)])
             self.banner_box.addWidget(self.banner)
         else:
             self.banner.set_text(f"Trying {r['name']}", text)

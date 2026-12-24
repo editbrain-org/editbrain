@@ -356,14 +356,14 @@ class KeyDrawers:
                     spans[(owner["id"], "")] = (None, None)
         asked = [(iid, name, lo, hi) for (iid, name), (lo, hi) in spans.items() if iid in items]
         if not asked:
-            self.ctx.say("Reduce keyframes: no keyframes here")
+            self.ctx.say(TX.tr("Reduce keyframes: no keyframes here"))
             return False
         got = self.key_edit(lambda e: e.reduce_keys(asked, strength if strength in AU.STRENGTHS else ""))
         if got is None:
             return False
         before, after = got["before"], got["after"]
         if before == after:
-            self.ctx.say("Reduce keyframes: nothing to take away" if before else "Reduce keyframes: no keyframes here")
+            self.ctx.say(TX.tr("Reduce keyframes: nothing to take away") if before else TX.tr("Reduce keyframes: no keyframes here"))
             return False
         kept = {(iid, n, k["at"]) for iid, keys in self.keys_given(got).items() for n, ks in keys.items() for k in ks}
         self.key_chosen = {c for c in self.key_chosen if c[:3] in kept}

@@ -68,7 +68,7 @@ def follow(sh):
 def _item(ctx):
     pl = place(ctx.shell)
     if pl is None:
-        raise RuntimeError("Nothing to key: park the record monitor on a picture in the sequence")
+        raise RuntimeError(TX.tr("Nothing to key: park the record monitor on a picture in the sequence"))
     return pl["item"]
 
 
@@ -77,7 +77,7 @@ def _shown_key(ctx):
     p = panel(ctx.shell)
     k, _ = the_key(ctx.engine, item, p.source if p is not None else 0)
     if k is None:
-        raise RuntimeError("This item has no key: add one in the Keyer")
+        raise RuntimeError(TX.tr("This item has no key: add one in the Keyer"))
     return item, k
 
 
@@ -235,14 +235,14 @@ def pick(ctx):
         return
     item, k = _shown_key(ctx)
     if k.get("keyer") != "chroma":
-        raise RuntimeError("Only a chroma key has a color to pick")
+        raise RuntimeError(TX.tr("Only a chroma key has a color to pick"))
     from . import transforming as T
     sh.key_pick = Picking(sh, item, k["id"])
     changed(sh)
     pic = T.picture(sh)
     if pic is not None:
         pic.setMouseTracking(True)
-    sh.say("Click the screen on the record monitor, or drag a box over it; Esc stops")
+    sh.say(TX.tr("Click the screen on the record monitor, or drag a box over it; Esc stops"))
 
 
 @action("keyer.use_this_frame", "Use this frame as the clean plate")
@@ -292,7 +292,7 @@ def _around(which):
             sid = e.add_matte_source(item, kind="ellipse", centre=[0.5, 0.5], size=[0.3, 0.4], feather=20, combine="union", at=at + 1, label="Add a holdout")
         follow(ctx.shell)
         MS.show(ctx.shell, item, sid)
-        ctx.shell.say("Place it on the record monitor with the mask tools")
+        ctx.shell.say(TX.tr("Place it on the record monitor with the mask tools"))
         return sid
     run.__doc__ = {"garbage": TX.tr_later("Add a garbage matte before the key: a rectangle the key is kept inside (lights and stands outside it go). The mask tools show to place it."),
                    "holdout": TX.tr_later("Add a holdout after the key: an ellipse kept whatever the key says. The mask tools show to place it.")}[which]

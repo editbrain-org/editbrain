@@ -151,7 +151,7 @@ class Swatch(QtWidgets.QToolButton):
         start = QtGui.QColor(c[:7] if c.startswith("#") else c)
         if c.startswith("#") and len(c) == 9:
             start.setAlpha(int(c[7:9], 16))
-        q = QtWidgets.QColorDialog.getColor(start, self, "Color", QtWidgets.QColorDialog.ColorDialogOption.ShowAlphaChannel)
+        q = QtWidgets.QColorDialog.getColor(start, self, TX.tr("Color"), QtWidgets.QColorDialog.ColorDialogOption.ShowAlphaChannel)
         if q.isValid():
             self.set_colour(q.name() + (f"{q.alpha():02x}" if q.alpha() < 255 else ""))
             self.changed.emit()
@@ -173,7 +173,7 @@ class ScriptDialog(QtWidgets.QDialog):
     def __init__(self, panel, kind, code, unit="chars"):
         super().__init__(panel.root)
         self.panel, self.kind = panel, kind
-        self.setWindowTitle("Text script" if kind == "text" else "Title script")
+        self.setWindowTitle(TX.tr("Text script") if kind == "text" else TX.tr("Title script"))
         self.resize(720, 560)
         lay = QtWidgets.QVBoxLayout(self)
         help_text = ("def animate(unit, t): return {\"opacity\", \"position\", \"scale\", \"rotation\", \"tracking\", \"fill\"} or None — "
@@ -184,7 +184,7 @@ class ScriptDialog(QtWidgets.QDialog):
         lay.addWidget(tip)
         row = QtWidgets.QHBoxLayout()
         self.examples = QtWidgets.QComboBox()
-        self.examples.addItem("Start from an example…", "")
+        self.examples.addItem(TX.tr("Start from an example…"), "")
         self.example_code = panel.script_examples(kind)
         for name in self.example_code:
             self.examples.addItem(name, name)
@@ -207,9 +207,9 @@ class ScriptDialog(QtWidgets.QDialog):
         self.status.setWordWrap(True)
         lay.addWidget(self.status)
         buttons = QtWidgets.QDialogButtonBox()
-        self.apply_button = buttons.addButton("Apply", QtWidgets.QDialogButtonBox.ButtonRole.ApplyRole)
+        self.apply_button = buttons.addButton(TX.tr("Apply"), QtWidgets.QDialogButtonBox.ButtonRole.ApplyRole)
         self.apply_button.clicked.connect(self.apply)
-        self.remove_button = buttons.addButton("Remove script", QtWidgets.QDialogButtonBox.ButtonRole.DestructiveRole)
+        self.remove_button = buttons.addButton(TX.tr("Remove script"), QtWidgets.QDialogButtonBox.ButtonRole.DestructiveRole)
         self.remove_button.clicked.connect(self.remove)
         buttons.addButton(QtWidgets.QDialogButtonBox.StandardButton.Close).clicked.connect(self.close)
         lay.addWidget(buttons)
@@ -236,7 +236,7 @@ class ScriptDialog(QtWidgets.QDialog):
 
     def remove(self):
         self.panel.set_script(self.kind, "", self.unit.currentData())
-        self.status.setText("Script taken off")
+        self.status.setText(TX.tr("Script taken off"))
 
 
 ANCHORS = ["center", "top_left", "top", "top_right", "left", "right", "bottom_left", "bottom", "bottom_right", "baseline_left", "baseline_center", "baseline_right"]
@@ -340,7 +340,7 @@ class KeyStrip(QtWidgets.QWidget):
         p.drawLine(QtCore.QPointF(x, 0), QtCore.QPointF(x, self.height()))
         if not keys:
             p.setPen(QtGui.QColor("#6f6c66"))
-            p.drawText(self.rect().adjusted(self.LEFT, 0, 0, 0), int(QtCore.Qt.AlignmentFlag.AlignVCenter), "No keyframes: ○ by a property sets one at this frame")
+            p.drawText(self.rect().adjusted(self.LEFT, 0, 0, 0), int(QtCore.Qt.AlignmentFlag.AlignVCenter), TX.tr("No keyframes: ○ by a property sets one at this frame"))
         p.end()
 
     def key_at(self, pos):
@@ -416,7 +416,7 @@ class Titler(registry.Panel):
         outer.setSpacing(6)
         # Two tabs: the presets to look through (title_library.py), and the title edited.
         # Presets / Edit in the header (docs/design-guide.md).
-        self.tab_seg = CT.Segmented(self.ctx, [("presets", "Presets"), ("edit", "Edit")], "presets", on_change=self.show_tab)
+        self.tab_seg = CT.Segmented(self.ctx, [("presets", TX.tr("Presets")), ("edit", TX.tr("Edit"))], "presets", on_change=self.show_tab)
         self.tab_buttons = dict(self.tab_seg.buttons)
         self.pages = QtWidgets.QStackedWidget()
         outer.addWidget(self.pages, 1)
@@ -430,7 +430,7 @@ class Titler(registry.Panel):
         lay.setSpacing(6)
         # The title is placed and typed on the monitor's picture (titler_monitor.py); this
         # panel holds its controls: what it is, its layers, the chosen one's settings, keys.
-        self.title = QtWidgets.QLabel("No title: New ▾, or stop on a title in the record monitor")
+        self.title = QtWidgets.QLabel(TX.tr("No title: New ▾, or stop on a title in the record monitor"))
         self.title.setWordWrap(True)
         lay.addWidget(self.title)
         bar = QtWidgets.QHBoxLayout()
@@ -456,22 +456,22 @@ class Titler(registry.Panel):
         self.preset_list = QtWidgets.QComboBox()  # the presets, by name (the menu is made from it)
         self.preset_list.hide()
         self.fill_presets()
-        menu_button("New ▾", "A new title, cut in at the record playhead", [
-            ("Title", lambda: self.ctx.run("titler.new")), ("From a preset", self.preset_menu),
-            ("Describe it…", self.describe), None, ("Import title file…", lambda: self.ctx.run("titler.import_file"))])
+        menu_button("New ▾", TX.tr("A new title, cut in at the record playhead"), [
+            (TX.tr("Title"), lambda: self.ctx.run("titler.new")), (TX.tr("From a preset"), self.preset_menu),
+            (TX.tr("Describe it…"), self.describe), None, (TX.tr("Import title file…"), lambda: self.ctx.run("titler.import_file"))])
         self.animate = QtWidgets.QComboBox()  # placed in the form's Animate section (make_form)
-        self.animate.addItem("Add an animation…", "")
+        self.animate.addItem(TX.tr("Add an animation…"), "")
         for key, label in ANIMATE:
             self.animate.addItem(label, key)
-        self.animate.setToolTip("A ready-made animation for the chosen text, starting at this frame: its characters or words in turn")
+        self.animate.setToolTip(TX.tr("A ready-made animation for the chosen text, starting at this frame: its characters or words in turn"))
         self.animate.activated.connect(self.animate_chosen)
         bar.addStretch(1)
-        self.roll_button = menu_button("More ▾", "Presets of your own, rendering, scripts", [
-            ("Save as preset…", self.save_preset), ("Render roll…", self.render_roll), ("Title script…", lambda: self.open_script("title"))])
+        self.roll_button = menu_button("More ▾", TX.tr("Presets of your own, rendering, scripts"), [
+            (TX.tr("Save as preset…"), self.save_preset), (TX.tr("Render roll…"), self.render_roll), (TX.tr("Title script…"), lambda: self.open_script("title"))])
         lay.addLayout(bar)
         self.frame = 0
         self.redraw_timer.timeout.connect(self.on_monitor_redraw)
-        self.fields_box = QtWidgets.QGroupBox("Preset fields")
+        self.fields_box = QtWidgets.QGroupBox(TX.tr("Preset fields"))
         self.fields_form = QtWidgets.QFormLayout(self.fields_box)
         self.fields_box.hide()
         lay.addWidget(self.fields_box)
@@ -559,7 +559,7 @@ class Titler(registry.Panel):
         try:
             if self.ctx.engine.sync_title_files([clip]).get("taken"):
                 doc = T.doc_of(self.ctx.engine, clip)
-                self.ctx.say("titler: the title's file had changed elsewhere; taken in")
+                self.ctx.say(TX.tr("titler: the title's file had changed elsewhere; taken in"))
         except Exception as ex:  # noqa: BLE001
             self.ctx.say(f"titler: its file: {ex}")
         self.clip, self.doc = clip, doc
@@ -819,7 +819,7 @@ class Titler(registry.Panel):
         if self.doc is None:
             return
         if not path:
-            path = choosers.file(self.ctx, "A picture for the title", None, PICTURES, over=self.root)
+            path = choosers.file(self.ctx, TX.tr("A picture for the title"), None, PICTURES, over=self.root)
         if not path:
             return
         lid = T.unique_id(self.doc, "picture")
@@ -832,7 +832,7 @@ class Titler(registry.Panel):
         l = self.layer()
         if l is None or l.get("type") != "image":
             return
-        path = choosers.file(self.ctx, "A picture for the title", l.get("src") or None, PICTURES, over=self.root)
+        path = choosers.file(self.ctx, TX.tr("A picture for the title"), l.get("src") or None, PICTURES, over=self.root)
         if path:
             l["src"] = path
             self.fill_layers()
@@ -892,7 +892,7 @@ class Titler(registry.Panel):
             # Where the engine would put it, to start the asking from.
             folder = self.ctx.status().output_folder or os.path.expanduser("~")
             name = self.ctx.engine.check_file_name(f"{name} roll")["made"] or "Title roll"
-            path = choosers.file(self.ctx, "Render roll to", os.path.join(folder, name + ".mov"), "QuickTime movie (*.mov)", save=True, over=self.root)
+            path = choosers.file(self.ctx, TX.tr("Render roll to"), os.path.join(folder, name + ".mov"), TX.tr("QuickTime movie (*.mov)"), save=True, over=self.root)
             if not path:
                 return None
         e = self.ctx.engine
@@ -912,7 +912,7 @@ class Titler(registry.Panel):
 
         def done(row):
             self.roll_button.setEnabled(True)
-            self.roll_button.setText("Render roll…")
+            self.roll_button.setText(TX.tr("Render roll…"))
             if row["state"] == "failed":
                 self.ctx.say(f"Render roll: {row['error']}")
             else:
@@ -951,7 +951,7 @@ class Titler(registry.Panel):
 
     def fill_presets(self):
         self.preset_list.clear()
-        self.preset_list.addItem("New from preset…", "")
+        self.preset_list.addItem(TX.tr("New from preset…"), "")
         self.preset_menu.clear()
         group = None
         for p in self.ctx.engine.title_presets():
@@ -978,7 +978,7 @@ class Titler(registry.Panel):
 
     def show_details(self, on):
         self.details.setVisible(on)
-        self.details_toggle.setText("Layers and all settings ▾" if on else "Layers and all settings ▸")
+        self.details_toggle.setText(TX.tr("Layers and all settings ▾") if on else TX.tr("Layers and all settings ▸"))
 
     def from_preset(self, name):
         self.preset_list.setCurrentIndex(0)
@@ -1002,12 +1002,12 @@ class Titler(registry.Panel):
             if p["type"] == "credits":
                 w = QtWidgets.QPlainTextEdit(str(v or ""))
                 w.setMinimumHeight(120)
-                w.setToolTip("Role | Name for a credit, # Heading, a name alone, an empty line for a gap, [logo.png] for a picture")
-                go = CT.Button(self.ctx, "Make the roll", kind="primary", on_click=lambda k=key, w=w: self.set_field(k, w.toPlainText()), key=False)
-                logo = CT.Button(self.ctx, "Add a logo…", kind="ghost", on_click=lambda w=w: self.credits_logo(w), key=False)
-                logo.setToolTip("A picture between the credits, where the cursor is: a line [path/to/logo.png]")
-                imp = CT.Button(self.ctx, "Import…", kind="ghost", on_click=lambda k=key, w=w: self.import_credits(k, w), key=False)
-                imp.setToolTip("Credits from a text file (lines as here) or a CSV file (role, name a row)")
+                w.setToolTip(TX.tr("Role | Name for a credit, # Heading, a name alone, an empty line for a gap, [logo.png] for a picture"))
+                go = CT.Button(self.ctx, TX.tr("Make the roll"), kind="primary", on_click=lambda k=key, w=w: self.set_field(k, w.toPlainText()), key=False)
+                logo = CT.Button(self.ctx, TX.tr("Add a logo…"), kind="ghost", on_click=lambda w=w: self.credits_logo(w), key=False)
+                logo.setToolTip(TX.tr("A picture between the credits, where the cursor is: a line [path/to/logo.png]"))
+                imp = CT.Button(self.ctx, TX.tr("Import…"), kind="ghost", on_click=lambda k=key, w=w: self.import_credits(k, w), key=False)
+                imp.setToolTip(TX.tr("Credits from a text file (lines as here) or a CSV file (role, name a row)"))
                 box = QtWidgets.QWidget()
                 bl = QtWidgets.QVBoxLayout(box)
                 bl.setContentsMargins(0, 0, 0, 0)
@@ -1028,7 +1028,7 @@ class Titler(registry.Panel):
                 w.editingFinished.connect(lambda k=key, w=w: self.set_field(k, w.value()))
                 self.fields_form.addRow(p.get("label", key), w)
             elif p["type"] == "color":
-                w = Swatch("Its color: click to choose")
+                w = Swatch(TX.tr("Its color: click to choose"))
                 w.set_colour(str(v or "#ffffff"))
                 w.changed.connect(lambda k=key, w=w: self.set_field(k, w.colour))
                 self.fields_form.addRow(p.get("label", key), w)
@@ -1040,7 +1040,7 @@ class Titler(registry.Panel):
 
     def credits_logo(self, editor):
         """A picture line ([path]) in credits editor `editor`, where its cursor is."""
-        path = choosers.file(self.ctx, "A logo for the credits", None, PICTURES, over=self.root)
+        path = choosers.file(self.ctx, TX.tr("A logo for the credits"), None, PICTURES, over=self.root)
         if not path:
             return
         c = editor.textCursor()
@@ -1052,7 +1052,7 @@ class Titler(registry.Panel):
         """Credits field `key` from a text or CSV file (the engine reads it: GetCredits),
         the roll made from them."""
         if not path:
-            path = choosers.file(self.ctx, "Credits from a file", None, "Credits (*.txt *.csv *.tsv);;All files (*)", over=self.root)
+            path = choosers.file(self.ctx, TX.tr("Credits from a file"), None, TX.tr("Credits (*.txt *.csv *.tsv);;All files (*)"), over=self.root)
         if not path:
             return
         try:
@@ -1079,7 +1079,7 @@ class Titler(registry.Panel):
     def save_preset(self):
         if self.doc is None:
             return None
-        name, ok = QtWidgets.QInputDialog.getText(self.root, "Save as preset", "Name the preset:", text=(self.doc.get("preset") or {}).get("title") or "My title")
+        name, ok = QtWidgets.QInputDialog.getText(self.root, TX.tr("Save as preset"), TX.tr("Name the preset:"), text=(self.doc.get("preset") or {}).get("title") or "My title")
         if not ok or not name.strip():
             return None
         kept = self.ctx.engine.save_title_preset(name.strip(), doc=self.doc)
@@ -1095,7 +1095,7 @@ class Titler(registry.Panel):
         a = getattr(h, "instance", None)
         if a is not None and hasattr(a, "box"):
             if not a.box.text().strip():
-                a.box.setText("Make a title: ")
+                a.box.setText(TX.tr("Make a title: "))
             a.box.setFocus()
 
     def scripted(self, layer):
@@ -1204,7 +1204,7 @@ class Titler(registry.Panel):
                 rl.addWidget(w)
             if keys[0] in KEYED:
                 b = KeyButton(key_colour(KEYED[keys[0]]))
-                b.setToolTip("A keyframe here, at this frame (again: none)")
+                b.setToolTip(TX.tr("A keyframe here, at this frame (again: none)"))
                 b.clicked.connect(lambda _=False, k=keys[0]: self.toggle_key(k))
                 rl.addWidget(b)
                 for k in keys:
@@ -1265,56 +1265,56 @@ class Titler(registry.Panel):
             fams = [f for f, _ in self.ctx.engine.titler("fonts") or []]
         except Exception:  # noqa: BLE001
             fams = ["Inter"]
-        row(["font_family"], "Font", [combo("font_family", fams, editable=True)])
-        row(["font_weight", "font_style"], "Weight", [num("font_weight", 100, 900, 100, 0), combo("font_style", ["normal", "italic"], width=NUM_W)])
-        row(["size"], "Size", [num("size", 0.005, 1.0, 0.005, 1, percent=True)], "Its height as a part of the frame's")
-        row(["tracking"], "Tracking", [num("tracking", -0.5, 2.0, 0.01, 2)])
-        row(["leading", "align"], "Lines", [num("leading", 0.5, 4.0, 0.05, 2, suffix="×"), combo("align", ["center", "left", "right", "justify"], width=NUM_W)],
-            "Line spacing, and how the lines line up")
-        row(["box"], "Wrap", [num("box", 0.0, 3.0, 0.05, 2)], "The width lines wrap at, in frame heights (0: they don't)")
-        row(["case"], "Case", [combo("case", ["none", "upper", "lower", "title"], width=NUM_W)])
+        row(["font_family"], TX.tr("Font"), [combo("font_family", fams, editable=True)])
+        row(["font_weight", "font_style"], TX.tr("Weight"), [num("font_weight", 100, 900, 100, 0), combo("font_style", ["normal", "italic"], width=NUM_W)])
+        row(["size"], TX.tr("Size"), [num("size", 0.005, 1.0, 0.005, 1, percent=True)], TX.tr("Its height as a part of the frame's"))
+        row(["tracking"], TX.tr("Tracking"), [num("tracking", -0.5, 2.0, 0.01, 2)])
+        row(["leading", "align"], TX.tr("Lines"), [num("leading", 0.5, 4.0, 0.05, 2, suffix="×"), combo("align", ["center", "left", "right", "justify"], width=NUM_W)],
+            TX.tr("Line spacing, and how the lines line up"))
+        row(["box"], TX.tr("Wrap"), [num("box", 0.0, 3.0, 0.05, 2)], TX.tr("The width lines wrap at, in frame heights (0: they don't)"))
+        row(["case"], TX.tr("Case"), [combo("case", ["none", "upper", "lower", "title"], width=NUM_W)])
         path_shape = combo("path_shape", [t for _, t in PATH_SHAPES], width=NUM_W + 24)
-        row(["path_shape"], "Path", [path_shape], "The letters along a line: straight, an arc, round a circle, or a path of your own (SVG path data)")
-        row(["path_amount", "path_at"], "Bend", [num("path_amount", -2.0, 2.0, 0.01, 3, width=NUM_W + 8), num("path_at", 0.0, 1.0, 0.05, 0, percent=True)],
-            "How far the arc bends (below its ends if less than 0), or the circle's radius; then where along it the text sits")
-        flip = CT.Toggle(self.ctx, "Flip", on_change=lambda _=False: self.field_changed("path_flip"))
+        row(["path_shape"], TX.tr("Path"), [path_shape], TX.tr("The letters along a line: straight, an arc, round a circle, or a path of your own (SVG path data)"))
+        row(["path_amount", "path_at"], TX.tr("Bend"), [num("path_amount", -2.0, 2.0, 0.01, 3, width=NUM_W + 8), num("path_at", 0.0, 1.0, 0.05, 0, percent=True)],
+            TX.tr("How far the arc bends (below its ends if less than 0), or the circle's radius; then where along it the text sits"))
+        flip = CT.Toggle(self.ctx, TX.tr("Flip"), on_change=lambda _=False: self.field_changed("path_flip"))
         self.fields["path_flip"] = flip
-        row(["path_flip"], "", [flip], "The letters on the path's other side, running back along it")
+        row(["path_flip"], "", [flip], TX.tr("The letters on the path's other side, running back along it"))
         pd = QtWidgets.QLineEdit()
         pd.setFixedWidth(FIELD_W + NUM_W // 2)
         pd.setPlaceholderText("M -0.4 0 C -0.2 0.3 0.2 0.3 0.4 0")
         pd.editingFinished.connect(lambda: self.field_changed("path_d"))
         self.fields["path_d"] = pd
-        row(["path_d"], "Path data", [pd], "SVG path data in frame heights, y up, the frame's middle at 0 0 (M L H V C Q Z)")
+        row(["path_d"], TX.tr("Path data"), [pd], TX.tr("SVG path data in frame heights, y up, the frame's middle at 0 0 (M L H V C Q Z)"))
         heading("look", "Look")
-        row(["fill", "fill_kind"], "Fill", [swatch("fill", "Its color: click to choose (a gradient's first)"), combo("fill_kind", ["Solid", "Gradient"], width=NUM_W + 8)])
-        row(["fill2", "fill_angle", "fill_per"], "Gradient", [swatch("fill2", "The gradient's last color"), num("fill_angle", -180.0, 180.0, 15.0, 0, suffix="°"),
+        row(["fill", "fill_kind"], TX.tr("Fill"), [swatch("fill", "Its color: click to choose (a gradient's first)"), combo("fill_kind", ["Solid", "Gradient"], width=NUM_W + 8)])
+        row(["fill2", "fill_angle", "fill_per"], TX.tr("Gradient"), [swatch("fill2", "The gradient's last color"), num("fill_angle", -180.0, 180.0, 15.0, 0, suffix="°"),
                                                                combo("fill_per", [t for _, t in GRADIENT_PER], width=NUM_W + 24)],
-            "The gradient's last color, its direction (0°: left to right, 90°: bottom to top), and across what: the whole text or each letter, word or line")
-        row(["stroke_width", "stroke", "stroke_align"], "Outline",
+            TX.tr("The gradient's last color, its direction (0°: left to right, 90°: bottom to top), and across what: the whole text or each letter, word or line"))
+        row(["stroke_width", "stroke", "stroke_align"], TX.tr("Outline"),
             [swatch("stroke", "The outline's color"), num("stroke_width", 0.0, 0.05, 0.001, 2, percent=True),
-             combo("stroke_align", ["outside", "center", "inside"], width=NUM_W)], "The outline's color, width (a part of the frame's height; 0: none) and where it sits")
-        row(["shadow_opacity", "shadow_blur"], "Shadow", [num("shadow_opacity", 0.0, 1.0, 0.1, 0, percent=True), num("shadow_blur", 0.0, 0.1, 0.002, 2, percent=True)],
-            "The shadow's strength (0: none) and softness (a part of the frame's height)")
+             combo("stroke_align", ["outside", "center", "inside"], width=NUM_W)], TX.tr("The outline's color, width (a part of the frame's height; 0: none) and where it sits"))
+        row(["shadow_opacity", "shadow_blur"], TX.tr("Shadow"), [num("shadow_opacity", 0.0, 1.0, 0.1, 0, percent=True), num("shadow_blur", 0.0, 0.1, 0.002, 2, percent=True)],
+            TX.tr("The shadow's strength (0: none) and softness (a part of the frame's height)"))
         heading("place", "Place")
-        row(["x", "y"], "Position", [num("x", -2.0, 2.0, 0.01, 3, width=NUM_W + 8), num("y", -1.0, 1.0, 0.01, 3, width=NUM_W + 8)],
-            "Across and up, in frame heights from the middle")
-        row(["scale"], "Scale", [num("scale", 0.05, 10.0, 0.05, 0, percent=True)])
-        row(["rotation"], "Rotation", [num("rotation", -360.0, 360.0, 1.0, 1, suffix="°")])
-        row(["opacity"], "Opacity", [num("opacity", 0.0, 1.0, 0.05, 0, percent=True)])
-        row(["anchor"], "Anchor", [combo("anchor", ANCHORS, width=NUM_W + 24)])
+        row(["x", "y"], TX.tr("Position"), [num("x", -2.0, 2.0, 0.01, 3, width=NUM_W + 8), num("y", -1.0, 1.0, 0.01, 3, width=NUM_W + 8)],
+            TX.tr("Across and up, in frame heights from the middle"))
+        row(["scale"], TX.tr("Scale"), [num("scale", 0.05, 10.0, 0.05, 0, percent=True)])
+        row(["rotation"], TX.tr("Rotation"), [num("rotation", -360.0, 360.0, 1.0, 1, suffix="°")])
+        row(["opacity"], TX.tr("Opacity"), [num("opacity", 0.0, 1.0, 0.05, 0, percent=True)])
+        row(["anchor"], TX.tr("Anchor"), [combo("anchor", ANCHORS, width=NUM_W + 24)])
         heading("shape", "Shape")
-        row(["shape_w", "shape_h"], "Size", [num("shape_w", 0.0, 3.0, 0.01, 3, width=NUM_W + 8), num("shape_h", 0.0, 2.0, 0.01, 3, width=NUM_W + 8)],
-            "Width and height, in frame heights")
-        row(["radius"], "Corners", [num("radius", 0.0, 0.5, 0.005, 3)])
+        row(["shape_w", "shape_h"], TX.tr("Size"), [num("shape_w", 0.0, 3.0, 0.01, 3, width=NUM_W + 8), num("shape_h", 0.0, 2.0, 0.01, 3, width=NUM_W + 8)],
+            TX.tr("Width and height, in frame heights"))
+        row(["radius"], TX.tr("Corners"), [num("radius", 0.0, 0.5, 0.005, 3)])
         heading("picture", "Picture")
         src = QtWidgets.QLineEdit()
         src.setReadOnly(True)
         src.setFixedWidth(FIELD_W)
         self.fields["picture_src"] = src
-        pick = CT.Button(self.ctx, "Choose…", kind="ghost", on_click=self.choose_picture, key=False)
-        row(["picture_src"], "File", [src, pick], "The picture's file: PNG, JPEG or SVG (an SVG stays sharp at any size)")
-        row(["picture_h"], "Height", [num("picture_h", 0.005, 2.0, 0.01, 1, percent=True)], "Its height as a part of the frame's; its width follows")
+        pick = CT.Button(self.ctx, TX.tr("Choose…"), kind="ghost", on_click=self.choose_picture, key=False)
+        row(["picture_src"], TX.tr("File"), [src, pick], TX.tr("The picture's file: PNG, JPEG or SVG (an SVG stays sharp at any size)"))
+        row(["picture_h"], TX.tr("Height"), [num("picture_h", 0.005, 2.0, 0.01, 1, percent=True)], TX.tr("Its height as a part of the frame's; its width follows"))
         heading("animate", "Animate")
         self.animate.setFixedWidth(FIELD_W + NUM_W // 2)
         self.form.addRow(label(""), self.animate)

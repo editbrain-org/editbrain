@@ -145,7 +145,7 @@ def box(ctx, at=None, track=None):
         if track is not None:
             tracks = [by_id[track]] if track in by_id else []
     if not tracks:
-        raise RuntimeError("no cut on the selected tracks")
+        raise RuntimeError(TX.tr("no cut on the selected tracks"))
     ids = {t["id"] for t in tracks}
 
     def here(rows):
@@ -190,9 +190,9 @@ class TransitionBox(QtWidgets.QFrame):
         for k, title in (KINDS if not self.sound else {"dissolve": KINDS["dissolve"]}).items():
             self.kind.addItem(title, k)
         self.kind.setCurrentIndex(max(0, self.kind.findData(now["kind"] if now else d["kind"])))
-        g.addWidget(QtWidgets.QLabel("Kind"), 1, 0)
+        g.addWidget(QtWidgets.QLabel(TX.tr("Kind")), 1, 0)
         g.addWidget(self.kind, 1, 1, 1, 5)
-        g.addWidget(QtWidgets.QLabel("Length"), 2, 0)
+        g.addWidget(QtWidgets.QLabel(TX.tr("Length")), 2, 0)
         self.frames = QtWidgets.QSpinBox(minimum=1, maximum=100000, suffix=" frames")
         self.frames.setValue(now["frames"] if now else d["sound_frames" if self.sound else "picture_frames"])
         for i, (label, _length) in enumerate(self.lengths):
@@ -206,7 +206,7 @@ class TransitionBox(QtWidgets.QFrame):
         if now:
             got = now["before"] + now["after"]
             self.plays.setText(f"plays {length_label(got, rate)}" + (", shortened to the handles" if now["shortened"] else ""))
-        g.addWidget(QtWidgets.QLabel("Where"), 4, 0)
+        g.addWidget(QtWidgets.QLabel(TX.tr("Where")), 4, 0)
         self.align = QtWidgets.QComboBox()
         for a, title in ALIGNS.items():
             self.align.addItem(TX.tr(title), a)
@@ -217,7 +217,7 @@ class TransitionBox(QtWidgets.QFrame):
             self.curve.addItem(title, c)
         self.curve.setCurrentIndex(max(0, self.curve.findData(now.get("curve") if now else d["curve"])))
         if self.sound:
-            g.addWidget(QtWidgets.QLabel("Curve"), 5, 0)
+            g.addWidget(QtWidgets.QLabel(TX.tr("Curve")), 5, 0)
             g.addWidget(self.curve, 5, 1, 1, 5)
         row = QtWidgets.QHBoxLayout()
         for text, fn in (("Apply", self.apply), ("Remove", self.remove), ("Make default", self.make_default)):
@@ -323,7 +323,7 @@ def default_length(ctx, seconds=None, frames=None, sound=False):
     """args: seconds or frames, and sound (true for sound dissolves). The length Quick
     Transition uses, kept on this machine."""
     if seconds is None and frames is None:
-        raise RuntimeError("give a length in seconds or frames")
+        raise RuntimeError(TX.tr("give a length in seconds or frames"))
     d = defaults(ctx.engine)
     d["sound" if sound else "picture"] = {"frames": int(frames)} if frames is not None else {"seconds": float(seconds)}
     keep_defaults(ctx.engine, d)

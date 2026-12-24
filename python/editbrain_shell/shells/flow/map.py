@@ -5,6 +5,7 @@ marked. Click or drag in it to look elsewhere; drag its free corner to size it; 
 edge to another corner, where it sticks. One setting for every sequence (`flow.map`)."""
 
 from PySide6 import QtCore, QtGui, QtWidgets
+from editbrain import text as TX
 
 MAP = "flow.map"  # preference: {"on", "corner" ("br", "bl", "tr", "tl"), "width" pixels}
 MAP_WIDTH = (120, 600, 240)  # its narrowest, widest and first width, pixels
@@ -33,7 +34,7 @@ class CanvasMap(QtWidgets.QWidget):
         self.view = canvas.view
         self.drag = None  # ("look",) | ("size", start pos, start width) | ("move",)
         self.setMouseTracking(True)
-        self.setToolTip("The canvas in small: click or drag to look there; drag its corner to size it, its edge to move it")
+        self.setToolTip(TX.tr("The canvas in small: click or drag to look there; drag its corner to size it, its edge to move it"))
         self.hide()
 
     def pref(self):

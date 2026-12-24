@@ -17,6 +17,7 @@ import time
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from . import actions as A
 from . import projects as P
 from .actions import action
@@ -56,7 +57,7 @@ class Notice(QtWidgets.QFrame):
             lay.addWidget(b)
             self.buttons.append(b)
         self.close_button = QtWidgets.QToolButton(text="✕", autoRaise=True)
-        self.close_button.setToolTip("Dismiss")
+        self.close_button.setToolTip(TX.tr("Dismiss"))
         self.close_button.clicked.connect(self.dismiss)
         lay.addWidget(self.close_button)
         self.kind = None
@@ -175,7 +176,7 @@ class Holds(QtCore.QObject):
                 self.shell.say(f"{ir.by} set idle release to {ir.minutes} minutes" if ir.on else f"{ir.by} turned idle release off")
         self.idle_release = now
         if st.idle and not self.idle:
-            self.shell.say("Idle: you let go of your bins and sequences. Your next change takes each back if it's still free")
+            self.shell.say(TX.tr("Idle: you let go of your bins and sequences. Your next change takes each back if it's still free"))
         self.idle = st.idle
 
     def tabs(self):
@@ -228,7 +229,7 @@ class Holds(QtCore.QObject):
                 self.shell.say(f"answering: {ex}")
             self.bar().dismiss()
         n = self.bar()
-        n.say("ask", f"{a.user} would like {a.name}", [("Give it", lambda: answer(True)), ("Keep it", lambda: answer(False))],
+        n.say("ask", f"{a.user} would like {a.name}", [(TX.tr("Give it"), lambda: answer(True)), (TX.tr("Keep it"), lambda: answer(False))],
               theme=self.shell.theme)
         n.setStyleSheet(f"Notice {{ border-top: 3px solid {self.shell.theme.color('locked').name()}; }}")
         self.timer.start()
@@ -296,7 +297,7 @@ def _chosen(ctx, oid):
     tree = _front(ctx, "bins")
     if tree is not None and tree.chosen():
         return tree.chosen()[0]
-    raise RuntimeError("choose a bin or sequence")
+    raise RuntimeError(TX.tr("choose a bin or sequence"))
 
 
 def _front(ctx, kind):
@@ -373,10 +374,10 @@ class DuplicateDialog(QtWidgets.QDialog):
         about.setWordWrap(True)
         lay.addWidget(about)
         me = hs.me()
-        lay.addWidget(QtWidgets.QLabel("Name"))
+        lay.addWidget(QtWidgets.QLabel(TX.tr("Name")))
         self.name = QtWidgets.QLineEdit(f"{name} ({me.user})" if me else f"{name} copy")
         lay.addWidget(self.name)
-        lay.addWidget(QtWidgets.QLabel("Into"))
+        lay.addWidget(QtWidgets.QLabel(TX.tr("Into")))
         self.bins = QtWidgets.QListWidget()
         bins = [o for o in ctx.engine.objects(kinds=["editbrain.bin"]) if not o["props"].get("editbrain.trash") and not o["props"].get("editbrain.scene_of")]
         mine = [b for b in bins if hs.state(b["id"]) == "yours"]
@@ -388,7 +389,7 @@ class DuplicateDialog(QtWidgets.QDialog):
             if tag == "You":
                 it.setForeground(ctx.shell.theme.color("yours"))
             self.bins.addItem(it)
-        new = QtWidgets.QListWidgetItem("New bin…")
+        new = QtWidgets.QListWidgetItem(TX.tr("New bin…"))
         new.setData(QtCore.Qt.ItemDataRole.UserRole, 0)
         self.bins.addItem(new)
         self.bins.setCurrentRow(0)
@@ -398,11 +399,11 @@ class DuplicateDialog(QtWidgets.QDialog):
                                  + ", ".join(f"{b['props'].get('editbrain.name', 'Bin')} ({hs.held[b['id']].user})" for b in theirs) + " aren't.")
             n.setWordWrap(True)
             lay.addWidget(n)
-        self.open_it = QtWidgets.QCheckBox("Open it in the timeline")
+        self.open_it = QtWidgets.QCheckBox(TX.tr("Open it in the timeline"))
         self.open_it.setChecked(True)
         lay.addWidget(self.open_it)
         bb = QtWidgets.QDialogButtonBox()
-        bb.addButton("Duplicate", QtWidgets.QDialogButtonBox.ButtonRole.AcceptRole)
+        bb.addButton(TX.tr("Duplicate"), QtWidgets.QDialogButtonBox.ButtonRole.AcceptRole)
         bb.addButton(QtWidgets.QDialogButtonBox.StandardButton.Cancel)
         bb.accepted.connect(self.accept)
         bb.rejected.connect(self.reject)
@@ -456,18 +457,18 @@ class PeopleDialog(QtWidgets.QDialog):
         self.head.setWordWrap(True)
         lay.addWidget(self.head)
         self.list = QtWidgets.QTreeWidget()
-        self.list.setHeaderLabels(["Who", "Machine", "Holds", "Last"])
+        self.list.setHeaderLabels([TX.tr("Who"), TX.tr("Machine"), TX.tr("Holds"), TX.tr("Last")])
         self.list.setRootIsDecorated(False)
         lay.addWidget(self.list, 1)
         row = QtWidgets.QHBoxLayout()
-        self.free = QtWidgets.QPushButton("Free their locks…")
+        self.free = QtWidgets.QPushButton(TX.tr("Free their locks…"))
         self.free.clicked.connect(self.free_locks)
         row.addWidget(self.free)
-        self.remove = QtWidgets.QPushButton("Take off the list")
+        self.remove = QtWidgets.QPushButton(TX.tr("Take off the list"))
         self.remove.clicked.connect(self.take_off)
         row.addWidget(self.remove)
         row.addStretch(1)
-        close = QtWidgets.QPushButton("Close")
+        close = QtWidgets.QPushButton(TX.tr("Close"))
         close.clicked.connect(self.accept)
         row.addWidget(close)
         lay.addLayout(row)
@@ -479,7 +480,7 @@ class PeopleDialog(QtWidgets.QDialog):
         self.data = d
         working = d.get("working", [])
         others = [w for w in working if not w["me"]]
-        self.head.setText("Working now: " + ", ".join(f"{w['user']} on {w['machine']}" for w in working) if working else "No one has it open now.")
+        self.head.setText("Working now: " + ", ".join(f"{w['user']} on {w['machine']}" for w in working) if working else TX.tr("No one has it open now."))
         self.list.clear()
         th = self.ctx.shell.theme
         rows = [(w, None) for w in working] + [(None, p) for p in d["people"] if not p["holding"]]
@@ -507,7 +508,7 @@ class PeopleDialog(QtWidgets.QDialog):
         p = self.picked() or {}
         w = p.get("working")
         self.free.setEnabled(bool(w) and w["stale"] and not w["me"])
-        self.free.setToolTip("Once their engine has stopped: its heartbeat still for 2 minutes" if w and not w["stale"] else "")
+        self.free.setToolTip(TX.tr("Once their engine has stopped: its heartbeat still for 2 minutes") if w and not w["stale"] else "")
         self.remove.setEnabled("person" in p)
 
     def free_locks(self):
@@ -534,7 +535,7 @@ class PeopleDialog(QtWidgets.QDialog):
 def open_path(ctx):
     p = ctx.engine.project(header=True)
     if not p.get("open"):
-        raise RuntimeError("no project is open")
+        raise RuntimeError(TX.tr("no project is open"))
     return p["path"]
 
 

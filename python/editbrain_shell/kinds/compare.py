@@ -485,7 +485,7 @@ class Compare(registry.Panel):
         lay.setContentsMargins(sp3, sp3, sp3, sp3)
         lay.setSpacing(sp2)
         # What this page is for, in words.
-        self.banner = CT.Banner(self.ctx, "Compare", "", tone="info", closable=True)
+        self.banner = CT.Banner(self.ctx, TX.tr("Compare"), "", tone="info", closable=True)
         lay.addWidget(self.banner)
         self.what = QtWidgets.QLabel()
         self.what.setWordWrap(True)
@@ -524,7 +524,7 @@ class Compare(registry.Panel):
         ll.addWidget(self.doing)
         split.addWidget(left)
         self.list = QtWidgets.QTreeWidget()
-        self.list.setHeaderLabels(["Change", "Where", "Status"])
+        self.list.setHeaderLabels([TX.tr("Change"), TX.tr("Where"), TX.tr("Status")])
         self.list.setColumnWidth(0, 260)
         self.list.setFocusPolicy(QtCore.Qt.FocusPolicy.StrongFocus)
         self.list.currentItemChanged.connect(self.row_changed)
@@ -548,7 +548,7 @@ class Compare(registry.Panel):
             foot.addWidget(H.tag(f, tag))
             self.spins[key] = f
         foot.addStretch(1)
-        foot.addWidget(CT.Button(self.ctx, "Done", kind="primary", command="compare.done"))
+        foot.addWidget(CT.Button(self.ctx, TX.tr("Done"), kind="primary", command="compare.done"))
         lay.addLayout(foot)
         H.tag(root, "panel/compare")
         self.read()
@@ -560,10 +560,10 @@ class Compare(registry.Panel):
         lay = QtWidgets.QHBoxLayout(w)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(int(self.ctx.theme.size("space_2")))
-        self.track_b = CT.Button(self.ctx, "All tracks  ▾", kind="ghost", key=False, on_click=self.track_menu)
-        self.track_b.setToolTip("Show the changes on one track, or on all")
+        self.track_b = CT.Button(self.ctx, TX.tr("All tracks  ▾"), kind="ghost", key=False, on_click=self.track_menu)
+        self.track_b.setToolTip(TX.tr("Show the changes on one track, or on all"))
         lay.addWidget(H.tag(self.track_b, "panel/compare"))
-        lay.addWidget(CT.Button(self.ctx, "Whole cut", kind="ghost", command="compare.whole", key=False))
+        lay.addWidget(CT.Button(self.ctx, TX.tr("Whole cut"), kind="ghost", command="compare.whole", key=False))
         lay.addWidget(CT.Button(self.ctx, "Swap A and B", kind="ghost", command="compare.swap", key=False))
         self.show_track()
         return w
@@ -611,7 +611,7 @@ class Compare(registry.Panel):
         e = self.ctx.engine
         try:
             if not self.a or not self.b:
-                raise RuntimeError("choose two sequences in a bin, and Compare… on their right-click")
+                raise RuntimeError(TX.tr("choose two sequences in a bin, and Compare… on their right-click"))
             kept = (e.view(self.a[0]).get(self.a[0]) or {}).get(KEPT) or {}
             if kept.get("b") == self.b:
                 self.taken, self.left = set(kept.get("taken", [])), set(kept.get("left", []))
@@ -654,7 +654,7 @@ class Compare(registry.Panel):
         except Exception as ex:  # noqa: BLE001
             self.c = None
             self.what.setText("")
-            self.banner.set_text("Nothing to compare", str(ex))
+            self.banner.set_text(TX.tr("Nothing to compare"), str(ex))
             self.banner.set_tone("warn")
         self.fill_tracks()
         self.fill()
@@ -885,7 +885,7 @@ class Compare(registry.Panel):
             ch = [self.c["changes"][m] for m in self.c["blocks"][n]["changes"] if self.on_track(self.c["changes"][m])]
             todo = [d for d in ch if self.status(d) != "taken"]
             self.doing.setText(f"Take puts all {len(todo)} changes still to take in this block into the result; "
-                               "Open block lists them, to take them one at a time." if todo else "Everything in this block is taken.")
+                               "Open block lists them, to take them one at a time." if todo else TX.tr("Everything in this block is taken."))
             return
         d = self.c["changes"][n]
         sp = d["b"] or d["a"]
@@ -1018,7 +1018,7 @@ class Compare(registry.Panel):
     def play_on(self, monitor):
         loop = self.loops.get(monitor)
         if not loop:
-            self.ctx.say("nothing taken here to look at in the result" if monitor == "record" else "choose a change")
+            self.ctx.say(TX.tr("nothing taken here to look at in the result") if monitor == "record" else "choose a change")
             return
         e = self.ctx.engine
         seq, f0, f1 = loop
@@ -1126,7 +1126,7 @@ class Compare(registry.Panel):
         A beside it in the bin. One undo step. The record monitor then loops round it."""
         keys = [k for k in self.chosen_keys() if k not in self.taken]
         if not keys:
-            self.ctx.say("already taken")
+            self.ctx.say(TX.tr("already taken"))
             return
         e = self.ctx.engine
         label = f"Take {len(keys)} changes" if len(keys) > 1 else "Take a change"
@@ -1190,7 +1190,7 @@ class Compare(registry.Panel):
     @registry.panel_action("compare.follow_up_note", "Mark for follow-up, with a note")
     def mark_follow_up_note(self):
         """The same, with a note of what to do, typed first."""
-        note, ok = QtWidgets.QInputDialog.getText(self.list, "Follow-up", "What needs doing here")
+        note, ok = QtWidgets.QInputDialog.getText(self.list, "Follow-up", TX.tr("What needs doing here"))
         if ok:
             self.follow_up(note)
 
@@ -1199,7 +1199,7 @@ class Compare(registry.Panel):
         """B as A and A as B: the result is then a version of the other. Only before the
         first take."""
         if self.result:
-            self.ctx.say("swap before the first take: the result is a version of A")
+            self.ctx.say(TX.tr("swap before the first take: the result is a version of A"))
             return
         self.a, self.b = self.b, self.a
         self.ctx.set_args(a=self.a, b=self.b)

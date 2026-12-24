@@ -9,6 +9,7 @@ import subprocess
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from . import controls as C
 from . import help as H
 from .actions import action
@@ -59,7 +60,7 @@ class AboutBox(QtWidgets.QDialog):
         self.shell = shell
         ctx = self.ctx = C.ShellCtx(shell)
         t = ctx.theme
-        self.setWindowTitle("About editbrain")
+        self.setWindowTitle(TX.tr("About editbrain"))
         pad = int(t.size("space_5"))
         v = QtWidgets.QVBoxLayout(self)
         v.setContentsMargins(pad, pad, pad, pad)
@@ -77,13 +78,13 @@ class AboutBox(QtWidgets.QDialog):
         self.notice = QtWidgets.QLabel(NOTICE)
         self.notice.setWordWrap(True)
         v.addWidget(self.notice)
-        heading = QtWidgets.QLabel("Additional terms (section 7)")
+        heading = QtWidgets.QLabel(TX.tr("Additional terms (section 7)"))
         C.heading(heading, t)
         v.addWidget(heading)
         self.terms = QtWidgets.QLabel("\n".join(f"{i}. {x}" for i, x in enumerate(TERMS, 1)))
         self.terms.setWordWrap(True)
         v.addWidget(self.terms)
-        self.others = QtWidgets.QLabel("The libraries, fonts and models editbrain uses keep their own licenses (docs/dependencies.md).")
+        self.others = QtWidgets.QLabel(TX.tr("The libraries, fonts and models editbrain uses keep their own licenses (docs/dependencies.md)."))
         self.others.setWordWrap(True)
         C.dim(self.others)
         v.addWidget(self.others)
@@ -99,15 +100,15 @@ class AboutBox(QtWidgets.QDialog):
         self.text.hide()
         v.addWidget(self.text, 1)
         row = QtWidgets.QHBoxLayout()
-        self.show_text = C.Button(ctx, "Show the license", kind="secondary", on_click=self.toggle_text, key=False)
+        self.show_text = C.Button(ctx, TX.tr("Show the license"), kind="secondary", on_click=self.toggle_text, key=False)
         H.tag(self.show_text, "help.about")
         row.addWidget(self.show_text)
-        self.web = C.Button(ctx, "GPLv3 on gnu.org", kind="ghost", on_click=lambda: QtGui.QDesktopServices.openUrl(QtCore.QUrl(GPL_URL)), key=False)
+        self.web = C.Button(ctx, TX.tr("GPLv3 on gnu.org"), kind="ghost", on_click=lambda: QtGui.QDesktopServices.openUrl(QtCore.QUrl(GPL_URL)), key=False)
         self.web.setToolTip(GPL_URL)
         H.tag(self.web, "help.about")
         row.addWidget(self.web)
         row.addStretch(1)
-        close = C.Button(ctx, "Close", kind="primary", on_click=self.accept, key=False)
+        close = C.Button(ctx, TX.tr("Close"), kind="primary", on_click=self.accept, key=False)
         close.setDefault(True)
         row.addWidget(close)
         v.addLayout(row)
@@ -116,7 +117,7 @@ class AboutBox(QtWidgets.QDialog):
     def toggle_text(self):
         on = not self.text.isVisible()
         self.text.setVisible(on)
-        self.show_text.setText("Hide the license" if on else "Show the license")
+        self.show_text.setText(TX.tr("Hide the license") if on else TX.tr("Show the license"))
         self.adjustSize()
 
 
