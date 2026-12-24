@@ -17,7 +17,8 @@ Reads the code and the catalogs; starts nothing.
 - Text not yet marked is counted file by file and may only fall: the counts are kept in
   python/text_baseline.json. A file in DONE has none. What is counted is a guess from
   how a line reads (words with a space between, or a word with a capital, where a person
-  could come to read it); a line that is not for reading says so with "# not text".
+  could come to read it); a line that is not for reading says so with "# not text",
+  and a table that is not says it once, on its first line.
   --update writes the counts as they are; --list FILE shows a file's lines.
 """
 
@@ -80,6 +81,8 @@ def unmarked(path):
             skip.add(id(n))
 
     for node in ast.walk(tree):
+        if isinstance(node, (ast.Assign, ast.AnnAssign)) and "# not text" in lines[node.lineno - 1]:
+            quiet(node)  # a table of notes: said once, on its first line
         if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
             first = node.body[0] if node.body else None
             if isinstance(first, ast.Expr) and text_of(first.value) is not None:

@@ -73,6 +73,7 @@ msgid "Avid-style keys"
 msgstr ""
 
 #: python/editbrain_shell/actions.py
+#: python/editbrain_shell/icons.py
 #: python/editbrain_shell/shell.py
 #: python/editbrain_shell/kinds/bins.py
 msgid "Bins"
@@ -1022,6 +1023,10 @@ msgstr ""
 msgid "Convert an Avid project…"
 msgstr ""
 
+#: python/editbrain_shell/billboards.py
+msgid "Your own color"
+msgstr ""
+
 #. The title of the command help.note_bug
 #: python/editbrain_shell/bug_notes.py
 msgid "Note a bug…"
@@ -1486,6 +1491,110 @@ msgstr ""
 #: python/editbrain_shell/colour_lists.py
 #: python/editbrain_shell/shell.py
 msgid "Clips with no named color…"
+msgstr ""
+
+#: python/editbrain_shell/colours.py
+msgid "a theme's name can't be empty"
+msgstr ""
+
+#: python/editbrain_shell/colours.py
+msgid "All back to the usual"
+msgstr ""
+
+#: python/editbrain_shell/colours.py
+msgid "Back to the usual color"
+msgstr ""
+
+#: python/editbrain_shell/colours.py
+msgid "Blue"
+msgstr ""
+
+#: python/editbrain_shell/colours.py
+msgid "Find a color (level, pan, waveform…)"
+msgstr ""
+
+#: python/editbrain_shell/colours.py
+msgid "Gray"
+msgstr ""
+
+#: python/editbrain_shell/colours.py
+msgid "Green"
+msgstr ""
+
+#: python/editbrain_shell/colours.py
+#: python/editbrain_shell/settings.py
+msgid "Its name:"
+msgstr ""
+
+#: python/editbrain_shell/colours.py
+#, python-brace-format
+msgid "Kept in your theme “{name}”"
+msgstr ""
+
+#: python/editbrain_shell/colours.py
+msgid "My colors"
+msgstr ""
+
+#: python/editbrain_shell/colours.py
+#, python-brace-format
+msgid "no color {name}"
+msgstr ""
+
+#: python/editbrain_shell/colours.py
+msgid "Orange"
+msgstr ""
+
+#: python/editbrain_shell/colours.py
+#, python-brace-format
+msgid "Pick the color for: {what}"
+msgstr ""
+
+#: python/editbrain_shell/colours.py
+msgid "Pink"
+msgstr ""
+
+#: python/editbrain_shell/colours.py
+msgid "Purple"
+msgstr ""
+
+#: python/editbrain_shell/colours.py
+msgid "Red"
+msgstr ""
+
+#: python/editbrain_shell/colours.py
+msgid "Save as a new theme"
+msgstr ""
+
+#: python/editbrain_shell/colours.py
+msgid "Save as a new theme…"
+msgstr ""
+
+#: python/editbrain_shell/colours.py
+msgid "Teal"
+msgstr ""
+
+#: python/editbrain_shell/colours.py
+#, python-brace-format
+msgid "The theme in use is “{name}”; a change makes a theme of your own, “{mine}”"
+msgstr ""
+
+#: python/editbrain_shell/colours.py
+#, python-brace-format
+msgid "there is a theme {name} already"
+msgstr ""
+
+#: python/editbrain_shell/colours.py
+msgctxt "the usual color"
+msgid "Usual"
+msgstr ""
+
+#: python/editbrain_shell/colours.py
+msgid "Yellow"
+msgstr ""
+
+#: python/editbrain_shell/colours.py
+#, python-brace-format
+msgid "{value} is not a color"
 msgstr ""
 
 #. The title of the command compare.open
@@ -2258,6 +2367,90 @@ msgstr ""
 #. The help of the command shell.icons_save_builtin
 #: python/editbrain_shell/icon_files.py
 msgid "Write every built-in icon as an SVG into the icons folder's built-in/ (never read\nfor icons): copy one up into the icons folder and change it there. Returns the\nfolder."
+msgstr ""
+
+#: python/editbrain_shell/icons.py
+#: python/editbrain_shell/painting.py
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/shell.py
+#: python/editbrain_shell/tool_strip.py
+#: python/editbrain_shell/kinds/bins.py
+#: python/editbrain_shell/kinds/correction.py
+#: python/editbrain_shell/kinds/markers.py
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Color"
+msgstr ""
+
+#: python/editbrain_shell/icons.py
+msgid "Edits and choosing"
+msgstr ""
+
+#: python/editbrain_shell/icons.py
+#: python/editbrain_shell/tool_strip.py
+#: python/editbrain_shell/kinds/inspector.py
+msgid "Inspector"
+msgstr ""
+
+#: python/editbrain_shell/icons.py
+#: python/editbrain_shell/shell.py
+msgid "Interface"
+msgstr ""
+
+#: python/editbrain_shell/icons.py
+#: python/editbrain_shell/masking.py
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Marks"
+msgstr ""
+
+#: python/editbrain_shell/icons.py
+msgid "Masks"
+msgstr ""
+
+#: python/editbrain_shell/icons.py
+msgid "Monitors and titles"
+msgstr ""
+
+#: python/editbrain_shell/icons.py
+msgid "not a picture that can be read"
+msgstr ""
+
+#: python/editbrain_shell/icons.py
+msgid "not an SVG that can be drawn"
+msgstr ""
+
+#: python/editbrain_shell/icons.py
+#: python/editbrain_shell/settings.py
+msgid "Playback"
+msgstr ""
+
+#: python/editbrain_shell/icons.py
+msgid "Projects and output"
+msgstr ""
+
+#: python/editbrain_shell/icons.py
+#: python/editbrain_shell/shell.py
+msgid "Remove transition"
+msgstr ""
+
+#: python/editbrain_shell/icons.py
+msgid "Timeline tools"
+msgstr ""
+
+#: python/editbrain_shell/icons.py
+msgid "Tracks and sound"
+msgstr ""
+
+#: python/editbrain_shell/icons.py
+msgid "Transitions"
+msgstr ""
+
+#: python/editbrain_shell/icons.py
+msgid "Trims"
+msgstr ""
+
+#: python/editbrain_shell/icons.py
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Zoom"
 msgstr ""
 
 #: python/editbrain_shell/incoming.py
@@ -4263,6 +4456,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/buttons.py
 msgid "Add to the top toolbar"
+msgstr ""
+
+#: python/editbrain_shell/kinds/buttons.py
+#, python-brace-format
+msgid "All  ·  {n}"
 msgstr ""
 
 #. The help of the command buttons.add_monitors
@@ -7547,10 +7745,6 @@ msgstr ""
 msgid "Worker"
 msgstr ""
 
-#: python/editbrain_shell/kinds/timeline.py
-msgid "Zoom"
-msgstr ""
-
 #. The title of the command timeline.zoom_in
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Zoom in"
@@ -8282,11 +8476,6 @@ msgstr ""
 
 #: python/editbrain_shell/masking.py
 msgid "Item"
-msgstr ""
-
-#: python/editbrain_shell/masking.py
-#: python/editbrain_shell/kinds/timeline.py
-msgid "Marks"
 msgstr ""
 
 #. The title of the command mask.auto_key
@@ -9197,17 +9386,6 @@ msgstr ""
 
 #: python/editbrain_shell/painting.py
 msgid "Clone that takes on the color and light round where it lands: for spots and small things."
-msgstr ""
-
-#: python/editbrain_shell/painting.py
-#: python/editbrain_shell/settings.py
-#: python/editbrain_shell/shell.py
-#: python/editbrain_shell/tool_strip.py
-#: python/editbrain_shell/kinds/bins.py
-#: python/editbrain_shell/kinds/correction.py
-#: python/editbrain_shell/kinds/markers.py
-#: python/editbrain_shell/kinds/timeline.py
-msgid "Color"
 msgstr ""
 
 #: python/editbrain_shell/painting.py
@@ -10874,10 +11052,6 @@ msgid "Items take their track's color, or their clip's."
 msgstr ""
 
 #: python/editbrain_shell/settings.py
-msgid "Its name:"
-msgstr ""
-
-#: python/editbrain_shell/settings.py
 msgid "Its own pattern"
 msgstr ""
 
@@ -11298,10 +11472,6 @@ msgstr ""
 
 #: python/editbrain_shell/settings.py
 msgid "Pictures in the clips on picture tracks tall enough to show them: one at each clip's head, at its head and tail, or side by side along it."
-msgstr ""
-
-#: python/editbrain_shell/settings.py
-msgid "Playback"
 msgstr ""
 
 #: python/editbrain_shell/settings.py
@@ -12824,10 +12994,6 @@ msgid "Input color"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
-msgid "Interface"
-msgstr ""
-
-#: python/editbrain_shell/shell.py
 msgid "Invert"
 msgstr ""
 
@@ -13171,10 +13337,6 @@ msgstr ""
 
 #: python/editbrain_shell/shell.py
 msgid "Remove the chosen shape"
-msgstr ""
-
-#: python/editbrain_shell/shell.py
-msgid "Remove transition"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
@@ -14559,6 +14721,554 @@ msgstr ""
 msgid "System analytics: where this machine's limits are, measured on the open project's\nfootage (about half a minute); the results page shows its progress."
 msgstr ""
 
+#: python/editbrain_shell/theme.py
+msgid "a Blur stroke's"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a button that is on (Snapping, Follow on, Cadence)"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a button's icon"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a button's outline"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a caption cue (its own color: not taken for a clip or a title)"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a Clone stroke's"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a control standing on it: a button, a card"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a control switched on: its fill (a light line under it says on)"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a control's outline"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a divider between panels"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a divider under the mouse"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a Heal stroke's"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a key for anything else"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a key for bins and clips"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a key for the timeline"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a key for windows, layouts and the palette"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a key on the Keyboard panel's picture, with nothing on it"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a key that edits: splice, overwrite, lift, undo"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a key that marks or goes to marks and edits"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a key that plays, stops or moves the playhead"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a line between parts of a panel"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a link, as in Help's pages"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a marker, in its icon"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a Matte stroke's"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a page tab under the mouse"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a page's tab"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a page's title"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a panel's body"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a panel's error"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a panel's tab"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a panel's tab's title"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a picture item in the timeline"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a section header's dot: something in the section is set (seen while it is folded)"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a selected item's outline"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a shot changed in place: its sound, transition, slip, color or effects"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a shot moved"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a shot put in another's place"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a shot put in, and the frames a trim added (striped)"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a shot trimmed"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a Smear stroke's"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a sound item"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a sound item's level line"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a sound item's pan mark and its pan written, at its bottom right"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a sound item's waveform"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a sound meter, up to -6 dBFS"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a source track turned on, beside the record track it is patched to"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a stack's outline in a bin, and the frames showing behind it"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a stroke group's bracket and name in the paint drawer"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a sub-master in the timeline (its own color: one clip standing for the layers under it)"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a sub-master's outline: whole when current, broken when out of date"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a tab under the mouse"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+#, python-brace-format
+msgid "a theme has name, colors, fonts and sizes, not {key}"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a theme is an object of colors, fonts and sizes"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a timeline track's header"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a timeline track's lane"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a track header with its selector on"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a track's M button, muted"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a track's name in its header"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a track's S button, soloed"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a transition's band across its cut"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a transition's name on its band"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a warning: a banner's stripe, a note"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "a well: a field, a picture's surround"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "above -1 dBFS, and a peak held there"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "an action that deletes or can't be undone: its text"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "an Erase stroke's"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "an item's name"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "an item's outline"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "behind a bin or sequence someone else holds"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "behind a bin or sequence you hold"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "behind a monitor's position bar"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "behind everything"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "buttons"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+#, python-brace-format
+msgid "color {name}: {value} is not a color"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "done, well: a banner's stripe, a note"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "every other row of a list (a bin's list view, say)"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "Flow's thread: the cut's order through its cards, and the part of a clip a card uses"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "Flow: the ring round the card the record monitor's playhead is in"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+#, python-brace-format
+msgid "font {name}: [family, size in points], not {value}"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "for information: a banner's stripe, a note"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "from -6 to -1 dBFS"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "green: a bin or sequence you hold, yours to change"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "in the timeline's paint drawer, a Color stroke's bar"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "in the Transcript panel, a word Find suspect words points out (underlined)"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "in the Transcript panel, a word typed over"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "in the Transcript panel, behind the words the search box finds"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "in the Transcript panel, the first speaker's name at each turn (the others by the next colors, in the order they speak)"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "in the Transcript panel, the word the monitor is playing (underlined)"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "its text"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "its title"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "lists, fields and other places for content"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+#, python-brace-format
+msgid "no color {name}; the colors are {names}"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+#, python-brace-format
+msgid "no font {name}; the fonts are {names}"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+#, python-brace-format
+msgid "no size {name}; the sizes are {names}"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+#, python-brace-format
+msgid "no theme {name} (looked for {path})"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "on the Compare page, a shot taken out, and the frames a trim took off (striped)"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "overwrite, in its icon"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "red: a bin or sequence someone else holds (and only that)"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "shell.theme is a theme's name or a theme object"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+#, python-brace-format
+msgid "size {name}: {value} is not 0 to 200 pixels"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "splice-in, in its icon"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "text"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "text that matters less, and things not set"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "text that matters most"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the bar's length"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the dial at the foot of the tool strip, filling as background work goes (bins read, proxies made)"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the fifth speaker's"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the focused panel's tab and the page showing"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the fourth speaker's"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the in and out timecode"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the in mark: its line and arrow"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the line between lanes"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the line that flashes where a snap took hold"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the lines between things"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the menu bar"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the one main button of a form, card or dialog: its fill"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the out mark: its line and arrow"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the outline of a monitor that is not active"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the page showing"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the panel's tab showing"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the playhead"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the record monitor's color: its letter on a bar, its outline while active, the monitor buttons' outlines then"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the ruler's timecode and ticks"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the second speaker's"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the sixth speaker's (a seventh takes the first color again)"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the source monitor's color: its letter on a bar, its outline while active, the monitor buttons' outlines then"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the stretch between the in and out marks"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the strips behind tabs, the status bar and readouts"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the third speaker's"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "the timeline's timecode ruler"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "three-way, the dashed outline of a change both versions made to the same piece"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "trims and edit points, in their icons"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "under a monitor, a proxy size picked but not made (\"1/8 not made\")"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "what is selected"
+msgstr ""
+
+#: python/editbrain_shell/theme.py
+msgid "where a dragged panel will land"
+msgstr ""
+
 #: python/editbrain_shell/timeline_scenes.py
 msgid "at its first piece"
 msgstr ""
@@ -14768,11 +15478,6 @@ msgstr ""
 
 #: python/editbrain_shell/tool_strip.py
 msgid "Close the tool strip"
-msgstr ""
-
-#: python/editbrain_shell/tool_strip.py
-#: python/editbrain_shell/kinds/inspector.py
-msgid "Inspector"
 msgstr ""
 
 #: python/editbrain_shell/tool_strip.py

@@ -7,6 +7,7 @@ Flow's closed scenes have them too, drawn and asked for here (docs/second-shells
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from . import colours as CO
 from . import controls as C
 from . import help as H
@@ -149,7 +150,7 @@ class Swatches(QtWidgets.QWidget):
         if e.type() == QtCore.QEvent.Type.ToolTip:
             names = {h: n for n, h in CO.SWATCHES}
             hit = next((h for n, h in enumerate(self.all()) if self.rect_of(n).contains(QtCore.QPointF(e.pos()))), None)
-            QtWidgets.QToolTip.showText(e.globalPos(), names.get(hit, "Your own color") if hit else "", self)
+            QtWidgets.QToolTip.showText(e.globalPos(), (TX.tr(names[hit]) if hit in names else TX.tr("Your own color")) if hit else "", self)
             return True
         return super().event(e)
 

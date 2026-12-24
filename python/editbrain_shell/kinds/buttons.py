@@ -288,9 +288,9 @@ class Buttons(registry.Panel):
     def fill_groups(self):
         self.groups.blockSignals(True)
         self.groups.clear()
-        self.groups.addItem(f"All  ·  {len(self.all_names())}")
+        self.groups.addItem(TX.tr("All  ·  {n}", n=len(self.all_names())))
         for g, members in I.GROUPS:
-            self.groups.addItem(f"{g}  ·  {len([a for a, _ in members if a in A.ACTIONS])}")
+            self.groups.addItem(f"{TX.tr(g)}  ·  {len([a for a, _ in members if a in A.ACTIONS])}")
         self.groups.addItem(BITS)
         self.groups.setCurrentRow(0)
         self.groups.blockSignals(False)

@@ -2714,7 +2714,7 @@ class Bin(registry.Panel):
         for name, hexa in CO.SWATCHES:
             pix = QtGui.QPixmap(12, 12)
             pix.fill(QtGui.QColor(hexa))
-            m.do(name, lambda h=hexa: self.clip_colour(h, clips), icon=QtGui.QIcon(pix), checked=now == hexa)
+            m.do(TX.tr(name), lambda h=hexa: self.clip_colour(h, clips), icon=QtGui.QIcon(pix), checked=now == hexa)
         m.do(TX.tr("Other…"), lambda: self.pick_clip_colour(clips))
         m.sep()
         m.do(TX.tr("The color clips start with"), lambda: self.clip_colour("", clips), checked=now is None)

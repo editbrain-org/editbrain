@@ -274,7 +274,7 @@ def use_face(ctx, name):
 
 
 A.NOT_IN_BAR["shell.use_face"] = ("args", "", "takes a name; Window ▸ Layouts lists each")
-I.NOT_BUTTONS["shell.use_face"] = "takes a name; switched from the menu only"
+I.NOT_BUTTONS["shell.use_face"] = "takes a name; switched from the menu only"  # not text
 
 
 from . import modern  # noqa: E402,F401  (registers Modern)

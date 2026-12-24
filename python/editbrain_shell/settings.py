@@ -1170,66 +1170,66 @@ ENGINE_PREFERENCES = {W.PAD_IN: "crates/engine/src/edit_list.rs", W.PAD_OUT: "cr
                       "audio.automation_reduce": "crates/engine/src/automation.rs",
                       "scenes.absorb": "crates/engine/src/scenes.rs", "flow.scene_sounds": "crates/engine/src/scenes_glue.rs",
                       "timeline.super_partial_cut": "crates/engine/src/super_tracks.rs"}
-NOT_SETTINGS = {
-    "shell.version_seen": "kept: the version this machine last started, so what changed is shown once after an update (whats_new.py)",  # not text
-    "shell.update_told": "kept: the newest release already asked about at a start, so a start asks about each release once (updates.py)",  # not text
-    "flow.map": "Flow's canvas map: shown or not (its Map, Alt+M), its corner and width as dragged (shells/flow/map.py)",  # not text
-    "shell.face_layouts": "kept: each face of the shell's layout as last left, brought back when switched to (shells/)",  # not text
-    "modern.drawer_sizes": "kept: each Modern drawer's width as last dragged, opened at it again (shells/modern/)",  # not text
-    "modern.far_sizes": "kept: each Modern drawer's width on a second screen as last left there, for As wide as it was last there (shells/modern/)",  # not text
-    "paper.cut_view": "kept: Paper's cut page as last shown, As said or Against the script (shells/paper/cut_page.py)",  # not text
-    "paper.source_view": "kept: Paper's source page's view as last shown (shells/paper/source_page.py)",  # not text
-    "timeline.scene_grouping": "kept: whether the timeline's Scene grouping is on, its header's switch as last left (timeline_scenes.py)",  # not text
-    "timeline.scene_size": "kept: Scene grouping's blocks by length or the same size, its header's choice as last left (timeline_scenes.py)",  # not text
-    "modern.menu_bar": "kept: whether Modern's menu bar is pinned showing, the first entry of its Menus button (shells/modern/)",  # not text
-    "avid.convert": "kept: the Convert window's project, media folders, folder and choices as last used, offered again (avid_convert.py)",  # not text
-    "paint.brush": "kept: the paint brush as last set (size, hardness, opacity, spacing, color), offered again (painting.py)",  # not text
-    "speed.freeze_hold": "kept: the length the Freeze frame box last held for, offered again",  # not text
-    "speed.freeze_how": "kept: whether the Freeze frame box last cut in over what follows or spliced in, offered again",  # not text
-    "faces.waiting": "kept by the engine: the files still to read for faces, carried on after a restart",  # not text
-    "inspector.sections": "kept: which of the Inspector's sections are open, as last left (kinds/inspector.py)",  # not text
-    "performances.head": "the Performances panel's Handles (head), kept as it was left",  # not text
-    "performances.tail": "the Performances panel's Handles (tail), kept as it was left",  # not text
-    "performances.pre_roll": "the Performances panel's Hear (before): seconds of pre-roll when a reading is heard, kept as it was left",  # not text
-    "performances.post_roll": "the Performances panel's Hear (after): seconds of post-roll, kept as it was left",  # not text
-    "spelling.words": "the words added to the spelling list from a script box's right-click, kept",  # not text
-    "shell.keys": "published: the keys in use, for anyone reading",  # not text
-    "shell.actions": "published: every action, for the keymap editor and scripts",  # not text
-    "shell.theme_values": "published: every theme value, for theme editors",  # not text
-    "shell.help": "kept: Help has been opened",  # not text
-    "ingest.recent_folders": "kept: folders ingested from lately, down the ingest chooser's side",  # not text
-    "ingest.bookmarks": "kept: folders the user dragged onto the ingest chooser's side",  # not text
-    "ai.connected": "published: the AI connections, for the status bar",  # not text
-    "ai.preview": "handed over: the AI's preview showing, for the Keep/Drop bar",  # not text
-    "ai.consent": "handed over: an AI's question to the person, for the Allow/Refuse banner (ai_consent.py)",  # not text
-    "gen.making": "handed over: a shot being made on this machine, set by the engine's Generate, for the bar and editing's waiting (generating.py)",  # not text
-    "gen.spent": "kept: what services elsewhere cost this month, against the limit (the engine's Generate and FixLine)",  # not text
-    "gen.took": "kept: how long each model took here lately, for \"about how long\" (the engine's Generate)",  # not text
-    "ai.interface_change": "handed over: the AI's interface change waiting to be kept or put back, for the Assistant's card",  # not text
-    "shell.colour_layout": "kept: the layout to go back to from the Color layout",  # not text
-    "shell.compare_layout": "kept: the layout to go back to from the Compare page",  # not text
-    "shell.output": "kept: what was last rendered with, offered again",  # not text
-    "shell.export_frames": "kept: the format, folder and size frames were last exported with, offered again",  # not text
-    "shell.new_sequence": "kept: the format a sequence was last made in, offered again",  # not text
-    "found.view": "kept: a search's results shown as a list or as frames (the results panel's header)",  # not text
-    "characters.search": "kept: the Characters panel's search as last asked (scene, shots, seen or speaking, together or any, reframes)",  # not text
-    "timeline.views": "kept: the saved timeline views, each track's height and color by its kind and number (Timeline ▸ Show)",  # not text
-    "characters.everyone": "kept: whether the Characters panel lists those marked Not a character (its ⋯ menu)",  # not text
-    "characters.fewer_takes": "kept: the number of takes last typed for the Characters panel's Mark those in fewer than so many takes",  # not text
-    "performances.scope": "kept: where the Performances panel looked last (this setup, this scene, the whole project)",  # not text
-    "performances.close": "kept: whether the Performances panel finds close readings too, as last left",  # not text
-    "performances.what": "kept: picture and sound, picture or sound, as the Performances panel last cut in",  # not text
-    "performances.shots": "kept: the kinds of shot the Performances panel last showed readings in",  # not text
-    "performances.who": "kept: the character the Performances panel last showed readings with",  # not text
-    "performances.camera": "kept: on camera, off camera or both, as the Performances panel last showed",  # not text
-    "shell.captions": "kept: the standard, speaker, language and format the captions Make and Export boxes last used, offered again",  # not text
+NOT_SETTINGS = {  # not text: notes the check reads
+    "shell.version_seen": "kept: the version this machine last started, so what changed is shown once after an update (whats_new.py)",
+    "shell.update_told": "kept: the newest release already asked about at a start, so a start asks about each release once (updates.py)",
+    "flow.map": "Flow's canvas map: shown or not (its Map, Alt+M), its corner and width as dragged (shells/flow/map.py)",
+    "shell.face_layouts": "kept: each face of the shell's layout as last left, brought back when switched to (shells/)",
+    "modern.drawer_sizes": "kept: each Modern drawer's width as last dragged, opened at it again (shells/modern/)",
+    "modern.far_sizes": "kept: each Modern drawer's width on a second screen as last left there, for As wide as it was last there (shells/modern/)",
+    "paper.cut_view": "kept: Paper's cut page as last shown, As said or Against the script (shells/paper/cut_page.py)",
+    "paper.source_view": "kept: Paper's source page's view as last shown (shells/paper/source_page.py)",
+    "timeline.scene_grouping": "kept: whether the timeline's Scene grouping is on, its header's switch as last left (timeline_scenes.py)",
+    "timeline.scene_size": "kept: Scene grouping's blocks by length or the same size, its header's choice as last left (timeline_scenes.py)",
+    "modern.menu_bar": "kept: whether Modern's menu bar is pinned showing, the first entry of its Menus button (shells/modern/)",
+    "avid.convert": "kept: the Convert window's project, media folders, folder and choices as last used, offered again (avid_convert.py)",
+    "paint.brush": "kept: the paint brush as last set (size, hardness, opacity, spacing, color), offered again (painting.py)",
+    "speed.freeze_hold": "kept: the length the Freeze frame box last held for, offered again",
+    "speed.freeze_how": "kept: whether the Freeze frame box last cut in over what follows or spliced in, offered again",
+    "faces.waiting": "kept by the engine: the files still to read for faces, carried on after a restart",
+    "inspector.sections": "kept: which of the Inspector's sections are open, as last left (kinds/inspector.py)",
+    "performances.head": "the Performances panel's Handles (head), kept as it was left",
+    "performances.tail": "the Performances panel's Handles (tail), kept as it was left",
+    "performances.pre_roll": "the Performances panel's Hear (before): seconds of pre-roll when a reading is heard, kept as it was left",
+    "performances.post_roll": "the Performances panel's Hear (after): seconds of post-roll, kept as it was left",
+    "spelling.words": "the words added to the spelling list from a script box's right-click, kept",
+    "shell.keys": "published: the keys in use, for anyone reading",
+    "shell.actions": "published: every action, for the keymap editor and scripts",
+    "shell.theme_values": "published: every theme value, for theme editors",
+    "shell.help": "kept: Help has been opened",
+    "ingest.recent_folders": "kept: folders ingested from lately, down the ingest chooser's side",
+    "ingest.bookmarks": "kept: folders the user dragged onto the ingest chooser's side",
+    "ai.connected": "published: the AI connections, for the status bar",
+    "ai.preview": "handed over: the AI's preview showing, for the Keep/Drop bar",
+    "ai.consent": "handed over: an AI's question to the person, for the Allow/Refuse banner (ai_consent.py)",
+    "gen.making": "handed over: a shot being made on this machine, set by the engine's Generate, for the bar and editing's waiting (generating.py)",
+    "gen.spent": "kept: what services elsewhere cost this month, against the limit (the engine's Generate and FixLine)",
+    "gen.took": "kept: how long each model took here lately, for \"about how long\" (the engine's Generate)",
+    "ai.interface_change": "handed over: the AI's interface change waiting to be kept or put back, for the Assistant's card",
+    "shell.colour_layout": "kept: the layout to go back to from the Color layout",
+    "shell.compare_layout": "kept: the layout to go back to from the Compare page",
+    "shell.output": "kept: what was last rendered with, offered again",
+    "shell.export_frames": "kept: the format, folder and size frames were last exported with, offered again",
+    "shell.new_sequence": "kept: the format a sequence was last made in, offered again",
+    "found.view": "kept: a search's results shown as a list or as frames (the results panel's header)",
+    "characters.search": "kept: the Characters panel's search as last asked (scene, shots, seen or speaking, together or any, reframes)",
+    "timeline.views": "kept: the saved timeline views, each track's height and color by its kind and number (Timeline ▸ Show)",
+    "characters.everyone": "kept: whether the Characters panel lists those marked Not a character (its ⋯ menu)",
+    "characters.fewer_takes": "kept: the number of takes last typed for the Characters panel's Mark those in fewer than so many takes",
+    "performances.scope": "kept: where the Performances panel looked last (this setup, this scene, the whole project)",
+    "performances.close": "kept: whether the Performances panel finds close readings too, as last left",
+    "performances.what": "kept: picture and sound, picture or sound, as the Performances panel last cut in",
+    "performances.shots": "kept: the kinds of shot the Performances panel last showed readings in",
+    "performances.who": "kept: the character the Performances panel last showed readings with",
+    "performances.camera": "kept: on camera, off camera or both, as the Performances panel last showed",
+    "shell.captions": "kept: the standard, speaker, language and format the captions Make and Export boxes last used, offered again",
 }
-NOT_ENGINE_SETTINGS = {
-    "keys": "the engine's own window's keys; the shell's are the keymap",  # not text
-    "decode_us": "measured on this machine",  # not text
-    "copy_mb_s": "measured on this machine",  # not text
-    "other_machine": "what System analytics says when the figures came from another machine",  # not text
-    "never_save": "the library worker's own engine: set when it starts, never written or shown",  # not text
+NOT_ENGINE_SETTINGS = {  # not text: notes the check reads
+    "keys": "the engine's own window's keys; the shell's are the keymap",
+    "decode_us": "measured on this machine",
+    "copy_mb_s": "measured on this machine",
+    "other_machine": "what System analytics says when the figures came from another machine",
+    "never_save": "the library worker's own engine: set when it starts, never written or shown",
 }
 
 

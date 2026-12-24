@@ -23,7 +23,7 @@ The English is in the code because a line that reads `tr("Relink media")` says w
 - **A count uses `trn`.** English has one and many; other languages have three forms or more, and the catalog says which.
 - **A word with two meanings uses `trc`**, its first value saying which ("verb"). The translator sees it; the screen never does.
 - **A text in a list or a constant uses `tr_later`**, which only marks it; `tr()` gives it in the language where it is shown. Code that compares such a text compares the English.
-- **A line that is not for reading** but looks it says so at its end: `# not text`.
+- **A line that is not for reading** but looks it says so at its end: `# not text`. A table that is not for reading (the reasons a check keeps, what a theme value is for scripts) says it once, on its first line.
 - A comment on the line above a text, starting `# translators:`, goes into the catalog for whoever translates.
 
 A command needs no marker. The title given where it is declared (`action(name, title)`, `panel_action(name, title)`) and the help written under it are in the catalog as they stand, and are given in the language wherever the command is shown: a menu, the palette, Help, the list of keys.

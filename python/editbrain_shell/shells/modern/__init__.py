@@ -1055,7 +1055,7 @@ def face_object():
 
 
 A.NOT_IN_BAR["modern.pin_menu_bar"] = ("control", "shells/modern/__init__.py", "the Pin beside Modern's Menus button")
-I.NOT_BUTTONS["modern.pin_menu_bar"] = "the Pin beside Modern's Menus button, its own"
+I.NOT_BUTTONS["modern.pin_menu_bar"] = "the Pin beside Modern's Menus button, its own"  # not text
 
 
 @action("modern.pin", "Pin a tool")
@@ -1074,7 +1074,7 @@ def unpin_tool(ctx, tool):
 
 for _n in ("modern.pin", "modern.unpin"):
     A.NOT_IN_BAR[_n] = ("args", "", "takes a tool; a rail button's right-click and a drawer's Pin are its form")
-    I.NOT_BUTTONS[_n] = "takes a tool: a drawer's Pin, and a rail button's right-click"
+    I.NOT_BUTTONS[_n] = "takes a tool: a drawer's Pin, and a rail button's right-click"  # not text
 
 
 def _place():

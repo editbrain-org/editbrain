@@ -3034,7 +3034,7 @@ class Canvas(registry.Panel):
 
 def _reasons():
     from ... import icons as I
-    I.NOT_BUTTONS["flow.rows"] = "a once-in-a-while tidy, on the Flow canvas's right-click"
+    I.NOT_BUTTONS["flow.rows"] = "a once-in-a-while tidy, on the Flow canvas's right-click"  # not text
 
 
 _reasons()
@@ -3044,22 +3044,22 @@ def _scene_reasons():
     from ... import icons as I
     for n in ("flow.group_scene", "flow.ungroup_scene", "flow.arrange_row", "flow.arrange_column", "flow.arrange_grid",
               "flow.straighten", "flow.arrange_back"):
-        I.NOT_BUTTONS[n] = "on the Flow canvas's right-click and its Arrange button, for the cards chosen"
+        I.NOT_BUTTONS[n] = "on the Flow canvas's right-click and its Arrange button, for the cards chosen"  # not text
     for n in ("flow.close_scene", "flow.open_scene", "flow.rename_scene", "flow.join_next_scene", "flow.join_prev_scene", "flow.split_scene",
               "flow.keep_own_scene", "flow.match_frame", "flow.play_from", "flow.billboard", "flow.remove_billboard"):
-        I.NOT_BUTTONS[n] = "takes a card or a scene: on its right-click in Flow"
+        I.NOT_BUTTONS[n] = "takes a card or a scene: on its right-click in Flow"  # not text
     for n in ("flow.billboards", "flow.remove_billboards"):
-        I.NOT_BUTTONS[n] = "set once for a cut: on the Flow canvas's right-click"
-    I.NOT_BUTTONS["flow.scenes"] = "Flow's Shots | Scenes, in its header"
-    I.NOT_BUTTONS["flow.set_direction"] = "Flow's Arrange ▸ Lay out (its header and right-click)"
-    I.NOT_BUTTONS["flow.set_wrap"] = "Flow's Wrap, in its header, and Arrange"
-    I.NOT_BUTTONS["flow.set_roomy"] = "Flow's Arrange (its header and right-click), and Settings ▸ Editing"
-    I.NOT_BUTTONS["flow.mark_scene"] = "takes a scene: on a scene's or a card's right-click in Flow"
-    I.NOT_BUTTONS["flow.undo"] = "Ctrl+Z on the Flow canvas: Undo, its own changes first"
-    I.NOT_BUTTONS["flow.redo"] = "Ctrl+R on the Flow canvas: Redo, its own changes in their turn"
-    I.NOT_BUTTONS["flow.timeline_under"] = "Flow's Timeline switch, in its header"
-    I.NOT_BUTTONS["flow.tidy_wires"] = "the Flow canvas's right-click (the canvas, the thread, a joint) and Arrange"
-    I.NOT_BUTTONS["flow.toggle_map"] = "Flow's Map, in its header, and Alt+M"
+        I.NOT_BUTTONS[n] = "set once for a cut: on the Flow canvas's right-click"  # not text
+    I.NOT_BUTTONS["flow.scenes"] = "Flow's Shots | Scenes, in its header"  # not text
+    I.NOT_BUTTONS["flow.set_direction"] = "Flow's Arrange ▸ Lay out (its header and right-click)"  # not text
+    I.NOT_BUTTONS["flow.set_wrap"] = "Flow's Wrap, in its header, and Arrange"  # not text
+    I.NOT_BUTTONS["flow.set_roomy"] = "Flow's Arrange (its header and right-click), and Settings ▸ Editing"  # not text
+    I.NOT_BUTTONS["flow.mark_scene"] = "takes a scene: on a scene's or a card's right-click in Flow"  # not text
+    I.NOT_BUTTONS["flow.undo"] = "Ctrl+Z on the Flow canvas: Undo, its own changes first"  # not text
+    I.NOT_BUTTONS["flow.redo"] = "Ctrl+R on the Flow canvas: Redo, its own changes in their turn"  # not text
+    I.NOT_BUTTONS["flow.timeline_under"] = "Flow's Timeline switch, in its header"  # not text
+    I.NOT_BUTTONS["flow.tidy_wires"] = "the Flow canvas's right-click (the canvas, the thread, a joint) and Arrange"  # not text
+    I.NOT_BUTTONS["flow.toggle_map"] = "Flow's Map, in its header, and Alt+M"  # not text
 
 
 _scene_reasons()

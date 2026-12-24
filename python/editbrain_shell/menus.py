@@ -306,7 +306,7 @@ def swatches(menu, current, choose, other=None, items=None):
     for name, hexa in items:
         pix = QtGui.QPixmap(12, 12)
         pix.fill(QtGui.QColor(hexa))
-        menu.do(name, lambda h=hexa: choose(h), icon=QtGui.QIcon(pix), checked=(current == hexa) if current is not None else None)
+        menu.do(TX.tr(name), lambda h=hexa: choose(h), icon=QtGui.QIcon(pix), checked=(current == hexa) if current is not None else None)
     if other is not None:
         menu.do(TX.tr("Other…"), other)
     menu.do(TX.trc("no color", "None"), lambda: choose(None))
