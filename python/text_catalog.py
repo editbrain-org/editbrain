@@ -23,6 +23,7 @@ from editbrain import text as T  # noqa: E402
 
 TEMPLATE = os.path.join(T.FOLDER, "editbrain.pot")
 CALLS = {"tr": 0, "trn": 0, "trc": 1, "tr_later": 0}  # the text's place among what the call is given
+DECLARE = ("action", "panel_action")  # where a command is declared: its title, and its help in the doc below
 NOTE = "# translators:"
 HEAD = '''# The texts of editbrain, to translate (docs/text.md).
 # Made by python/text_catalog.py from the code: not edited by hand.
@@ -77,20 +78,43 @@ def calls(path):
     return out
 
 
+def declared(path):
+    """The texts a file gives where it declares a command: [(text, note)], its title
+    (@action("bin.new", "New bin"), or action(...)(fn) with the title written out) and
+    its help (the doc of the function under the decorator)."""
+    with open(path, encoding="utf-8") as f:
+        tree = ast.parse(f.read(), path)
+    out = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and name_of(node) in DECLARE and len(node.args) > 1 and literal(node.args[0]) is not None and literal(node.args[1]):
+            out.append((literal(node.args[1]), f"The title of the command {literal(node.args[0])}"))
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for d in node.decorator_list:
+                if isinstance(d, ast.Call) and name_of(d) in DECLARE and d.args and literal(d.args[0]) is not None and ast.get_docstring(node):
+                    out.append((ast.get_docstring(node), f"The help of the command {literal(d.args[0])}"))
+    return out
+
+
 def entries():
-    """Every text, once: {(context, id): {"plural", "files", "notes"}}."""
+    """Every text, once: {(context, id): {"plural", "files", "notes", "values"}}."""
     out = {}
+
+    def add(rel, context, text, plural="", note="", values=True):
+        e = out.setdefault((context, text), {"plural": "", "files": [], "notes": [], "values": False})
+        e["plural"] = e["plural"] or plural
+        e["values"] = e["values"] or values
+        if rel not in e["files"]:
+            e["files"].append(rel)
+        if note and note not in e["notes"]:
+            e["notes"].append(note)
+
     for path in sources():
         rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
         for c in calls(path):
-            if not c["id"]:
-                continue
-            e = out.setdefault((c["context"], c["id"]), {"plural": "", "files": [], "notes": []})
-            e["plural"] = e["plural"] or c["plural"]
-            if rel not in e["files"]:
-                e["files"].append(rel)
-            if c["note"] and c["note"] not in e["notes"]:
-                e["notes"].append(c["note"])
+            if c["id"]:
+                add(rel, c["context"], c["id"], c["plural"], c["note"])
+        for text, note in declared(path):
+            add(rel, "", text, note=note, values=False)  # shown as written: a { in it is itself
     return out
 
 
@@ -100,7 +124,7 @@ def template():
     for (context, text), e in sorted(entries().items(), key=lambda kv: (kv[1]["files"][0], kv[0][1].lower(), kv[0][0])):
         out += [f"#. {n}" for n in e["notes"]]
         out += [f"#: {f}" for f in e["files"]]
-        if T.fields(text):
+        if e["values"] and T.fields(text):
             out.append("#, python-brace-format")
         if context:
             out.append(f"msgctxt {T.quote(context)}")

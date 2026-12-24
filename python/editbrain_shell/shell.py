@@ -2499,7 +2499,7 @@ class Shell:
                 if pa.name in A.ACTIONS:
                     self.say(f"panel {kind.kind}: action {pa.name} is already an action")
                     continue
-                A.ACTIONS[pa.name] = A.Action(pa.name, pa.title, self._panel_runner(kind.kind, pa.method, pa.name), pa.doc, pa.repeat)
+                A.ACTIONS[pa.name] = A.Action(pa.name, pa.title_as, self._panel_runner(kind.kind, pa.method, pa.name), pa.doc_as, pa.repeat)
                 self.panel_actions.add(pa.name)
         if hasattr(self, "palette_popup"):
             self.publish_actions()

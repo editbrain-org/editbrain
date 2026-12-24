@@ -23,6 +23,8 @@ import os
 import sys
 from dataclasses import dataclass, field
 
+from . import text as TX
+
 
 @dataclass
 class Command:
@@ -135,10 +137,19 @@ class Panel:
 @dataclass
 class PanelAction:
     name: str
-    title: str
+    title_as: object  # as declared: the English, or a function giving it in the language
     method: str
-    doc: str = ""
+    doc_as: object = ""
     repeat: bool = False
+
+    @property
+    def title(self):
+        """Its title in the language chosen (editbrain.text)."""
+        return TX.shown(self.title_as)
+
+    @property
+    def doc(self):
+        return TX.shown(self.doc_as)
 
 
 @dataclass
@@ -213,7 +224,7 @@ def panel(kind, title=None, doc=None):
         for attr in dir(cls):
             a = getattr(getattr(cls, attr), "_panel_action", None)
             if a is not None:
-                actions.append(PanelAction(a[0], a[1], attr, (getattr(cls, attr).__doc__ or "").strip(), a[2]))
+                actions.append(PanelAction(a[0], a[1], attr, TX.doc_of(getattr(cls, attr)), a[2]))
         panels[_named(kind, panels, "panel")] = PanelKind(kind, title or cls.title or kind, cls, doc or (cls.__doc__ or "").strip(), actions,
                                                           _loading[-1] if _loading else "")
         return cls

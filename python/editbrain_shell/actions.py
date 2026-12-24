@@ -28,6 +28,8 @@ from fractions import Fraction
 
 from PySide6 import QtCore
 
+from editbrain import text as TX
+
 from . import trail
 
 K = QtCore.Qt.Key
@@ -44,12 +46,22 @@ FLICKS = 705_600_000
 @dataclass
 class Action:
     name: str
-    title: str
+    title_as: object  # as declared: the English, or a function giving it in the language
     fn: object
-    doc: str = ""
+    doc_as: object = ""
     repeat: bool = False  # held down, it runs again (steps); else once a press
     args: dict = field(default_factory=dict)  # for a palette entry of a named thing
     engine_key: str = ""  # a transport action the engine plays from keys (KeyInput)
+
+    @property
+    def title(self):
+        """Its title in the language chosen (editbrain.text)."""
+        return TX.shown(self.title_as)
+
+    @property
+    def doc(self):
+        """Its help in the language chosen."""
+        return TX.shown(self.doc_as)
 
 
 ACTIONS = {}
@@ -57,7 +69,7 @@ ACTIONS = {}
 
 def action(name, title, repeat=False, engine_key=""):
     def reg(fn):
-        ACTIONS[name] = Action(name, title, fn, (fn.__doc__ or "").strip(), repeat, engine_key=engine_key)
+        ACTIONS[name] = Action(name, title, fn, TX.doc_of(fn), repeat, engine_key=engine_key)
         return fn
     return reg
 

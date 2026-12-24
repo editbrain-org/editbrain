@@ -8,6 +8,9 @@ Text a person reads is written in the code in English, inside one of these:
     trc("verb", "Open")                         a word that means two things, told apart
     tr_later("Getting started")                 kept as it is here, translated where shown
 
+A command's title and its help are given where it is declared (@action("bin.new", "New
+bin") and the function's doc) and are marked by that: shown() gives them in the language.
+
 Values go in by name, never by building the sentence from parts: a translation puts them
 where its grammar wants them.
 
@@ -21,6 +24,7 @@ the code has it. A text with no entry, or an empty one, shows as the code has it
 """
 
 import gettext
+import inspect
 import os
 import re
 
@@ -210,6 +214,22 @@ def trn(one, many, n, **values):
     else:
         out = one if n == 1 else many
     return _fill(_test(out) if _language == TEST else out, {"n": n, **values})
+
+
+def shown(text):
+    """A text given where a thing is declared (a command's title, its help), in the
+    language: the text itself through tr(), or what it gives if it is a function (a
+    title made from parts: lambda: tr("Trim shows: {what}", what=tr(what)))."""
+    if callable(text):
+        return text()
+    return tr(text) if text else ""
+
+
+def doc_of(fn):
+    """A function's doc as its help: its lines set back to the margin, as the catalog
+    has it. A doc that is a function already (made from parts) is itself."""
+    doc = getattr(fn, "__doc__", None)
+    return doc if callable(doc) else inspect.cleandoc(doc or "")
 
 
 def tr_later(text):

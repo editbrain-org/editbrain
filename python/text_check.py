@@ -255,7 +255,8 @@ def main():
         bad.append(f"fewer unmarked texts than python/text_baseline.json has in {', '.join(lower[:6])}: --update keeps the gain")
     for line in bad:
         print(f"FAIL {line}")
-    print(f"text: {n} texts marked; {sum(now.values())} left to mark in {len(now)} files; catalogs: {', '.join(names) or 'none'}")
+    print(f"text: {len(C.entries())} texts in the catalog ({n} marked in the code, the rest commands' titles and help); "
+          f"{sum(now.values())} left to mark in {len(now)} files; catalogs: {', '.join(names) or 'none'}")
     if bad:
         sys.exit(1)
     print("PASS")
