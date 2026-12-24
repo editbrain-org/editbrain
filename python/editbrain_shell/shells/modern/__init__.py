@@ -34,7 +34,7 @@ FAR_SIZES = "modern.far_sizes"  # preference: {tool kind: width on a second scre
 # On macOS the menu bar is the system's, at the top of the screen and never in the
 # window: Modern leaves it there (the Menus button holds the same menus), with no pin.
 SYSTEM_MENU_BAR = sys.platform == "darwin"
-FAR_CHOICES = [("own", "Its own width"), ("whole", "The whole screen"), ("last", "As wide as it was last there")]
+FAR_CHOICES = [("own", TX.tr_later("Its own width")), ("whole", TX.tr_later("The whole screen")), ("last", TX.tr_later("As wide as it was last there"))]
 WIDTH = 420  # a drawer's width until it is given one
 SLIDE_MS = 160
 EDGE = 6  # the outer edge's grip, in points

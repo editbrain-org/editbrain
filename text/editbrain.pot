@@ -27,9 +27,21 @@ msgstr ""
 msgid "Add edit"
 msgstr ""
 
+#: python/editbrain_shell/actions.py
+msgid "Add tracks for them"
+msgstr ""
+
 #. The help of the command editbrain.mark_out
 #: python/editbrain_shell/actions.py
 msgid "After the frame on the active monitor, so the frame is in; at the end, past the\nlast frame, the end itself."
+msgstr ""
+
+#: python/editbrain_shell/actions.py
+msgid "Always keep the sequence's format"
+msgstr ""
+
+#: python/editbrain_shell/actions.py
+msgid "Always match the sequence"
 msgstr ""
 
 #. The help of the command shell.set_keymap
@@ -40,6 +52,15 @@ msgstr ""
 #. The help of the command editbrain.storyboard
 #: python/editbrain_shell/actions.py
 msgid "args: clips (ids, in order), kind (\"insert\" or \"overwrite\"), at (flicks; else the\nrecord in, else the playhead), dropped (dragged onto the timeline: lands on the\ntracks that are on, whatever the patch says)."
+msgstr ""
+
+#: python/editbrain_shell/actions.py
+#: python/editbrain_shell/settings.py
+msgid "Ask"
+msgstr ""
+
+#: python/editbrain_shell/actions.py
+msgid "Ask each time"
 msgstr ""
 
 #. The help of the command editbrain.mark_in
@@ -93,6 +114,10 @@ msgstr ""
 msgid "Clear the active monitor's mark out."
 msgstr ""
 
+#: python/editbrain_shell/actions.py
+msgid "Close the gap (V3 becomes V2)"
+msgstr ""
+
 #. The title of the command shell.palette
 #: python/editbrain_shell/actions.py
 msgid "Command palette"
@@ -110,6 +135,7 @@ msgstr ""
 
 #. The title of the command shell.default_layout
 #: python/editbrain_shell/actions.py
+#: python/editbrain_shell/settings.py
 #: python/editbrain_shell/shell.py
 msgid "Default layout"
 msgstr ""
@@ -136,6 +162,7 @@ msgstr ""
 
 #. The title of the command shell.export_keymap
 #: python/editbrain_shell/actions.py
+#: python/editbrain_shell/settings.py
 msgid "Export keys…"
 msgstr ""
 
@@ -151,6 +178,7 @@ msgstr ""
 
 #. The title of the command shell.factory_layout
 #: python/editbrain_shell/actions.py
+#: python/editbrain_shell/settings.py
 #: python/editbrain_shell/shell.py
 msgid "Factory layout"
 msgstr ""
@@ -247,6 +275,10 @@ msgstr ""
 msgid "Forget my default layout"
 msgstr ""
 
+#: python/editbrain_shell/actions.py
+msgid "From the source's in or playhead to its end"
+msgstr ""
+
 #. The title of the command shell.full_screen
 #: python/editbrain_shell/actions.py
 #: python/editbrain_shell/shell.py
@@ -336,6 +368,7 @@ msgstr ""
 
 #. The title of the command shell.import_keymap
 #: python/editbrain_shell/actions.py
+#: python/editbrain_shell/settings.py
 msgid "Import keys…"
 msgstr ""
 
@@ -374,6 +407,10 @@ msgstr ""
 msgid "Keep the panels, toolbars and buttons as they are now as your default layout:\nDefault layout goes back to it, and a new start with no layout opens with it.\nargs: forget, true to go back to the factory default."
 msgstr ""
 
+#: python/editbrain_shell/actions.py
+msgid "Keep their numbers (V1, V3)"
+msgstr ""
+
 #. The help of the command shell.go_to_timeline
 #: python/editbrain_shell/actions.py
 msgid "keep_monitor: the active monitor stays as it is (a clip just loaded stays the one\nmarked), where focusing the timeline otherwise makes record active."
@@ -381,6 +418,7 @@ msgstr ""
 
 #. The title of the command shell.keyboard
 #: python/editbrain_shell/actions.py
+#: python/editbrain_shell/settings.py
 #: python/editbrain_shell/shell.py
 msgid "Keymap editor…"
 msgstr ""
@@ -388,6 +426,10 @@ msgstr ""
 #. The title of the command shell.text_larger
 #: python/editbrain_shell/actions.py
 msgid "Larger text"
+msgstr ""
+
+#: python/editbrain_shell/actions.py
+msgid "Leave them out"
 msgstr ""
 
 #. The title of the command editbrain.lift
@@ -454,6 +496,7 @@ msgstr ""
 
 #. The title of the command editbrain.overwrite
 #: python/editbrain_shell/actions.py
+#: python/editbrain_shell/settings.py
 #: python/editbrain_shell/kinds/transcript.py
 msgid "Overwrite"
 msgstr ""
@@ -556,17 +599,23 @@ msgid "Redo the change last undone (an edit, or a tidy of a bin's frames)."
 msgstr ""
 
 #: python/editbrain_shell/actions.py
+msgid "Refuse: mark an out first"
+msgstr ""
+
+#: python/editbrain_shell/actions.py
 msgid "Resolve-style keys"
 msgstr ""
 
 #. The title of the command shell.save_keymap_as
 #: python/editbrain_shell/actions.py
+#: python/editbrain_shell/settings.py
 #: python/editbrain_shell/shell.py
 msgid "Save keymap as…"
 msgstr ""
 
 #. The title of the command shell.save_layout_as
 #: python/editbrain_shell/actions.py
+#: python/editbrain_shell/settings.py
 #: python/editbrain_shell/shell.py
 msgid "Save layout as…"
 msgstr ""
@@ -657,6 +706,11 @@ msgstr ""
 msgid "Source tracks with nowhere to go: leave them out"
 msgstr ""
 
+#: python/editbrain_shell/actions.py
+#, python-brace-format
+msgid "Source tracks with nowhere to go: {choice}"
+msgstr ""
+
 #. The help of the command editbrain.splice_in
 #: python/editbrain_shell/actions.py
 msgid "Splice the source monitor's clip into the record monitor's sequence by the marks,\nmoving what follows later: from the source in to its out, at the record in. With no\nsource out, as long as the record in to out; with only a record out, it ends there. A\nmissing in is the playhead. Each source track that is on goes to the record track it\nis patched to, if that track's selector is on."
@@ -729,6 +783,11 @@ msgstr ""
 msgid "The end, one past the last frame (black): an edit there goes after everything."
 msgstr ""
 
+#: python/editbrain_shell/actions.py
+#, python-brace-format
+msgid "The first clip of another format into an empty sequence: {choice}"
+msgstr ""
+
 #. The help of the command shell.text_larger
 #: python/editbrain_shell/actions.py
 msgid "The focused panel's text a step larger, in every panel of its kind (the bins all\nalike): \"shell.text_size\" {kind: percent of the interface's text}, from 70 to 200%.\nKept for this machine, used at once."
@@ -795,6 +854,7 @@ msgid "The window full screen, or back to how it was."
 msgstr ""
 
 #: python/editbrain_shell/actions.py
+#: python/editbrain_shell/settings.py
 #: python/editbrain_shell/shell.py
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Timeline"
@@ -947,6 +1007,7 @@ msgid "Light"
 msgstr ""
 
 #: python/editbrain_shell/automation.py
+#: python/editbrain_shell/settings.py
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Medium"
 msgstr ""
@@ -1007,6 +1068,7 @@ msgid "Change its key…"
 msgstr ""
 
 #: python/editbrain_shell/buttons.py
+#: python/editbrain_shell/settings.py
 msgid "Customize buttons…"
 msgstr ""
 
@@ -1025,6 +1087,7 @@ msgstr ""
 
 #. The title of the command window.monitor_buttons
 #: python/editbrain_shell/buttons.py
+#: python/editbrain_shell/settings.py
 #: python/editbrain_shell/shell.py
 msgid "Monitor buttons"
 msgstr ""
@@ -1085,6 +1148,7 @@ msgstr ""
 
 #. The title of the command shell.toolbar_side
 #: python/editbrain_shell/buttons.py
+#: python/editbrain_shell/settings.py
 #: python/editbrain_shell/shell.py
 msgid "Side toolbar"
 msgstr ""
@@ -1101,6 +1165,7 @@ msgstr ""
 
 #. The title of the command shell.toolbar_top
 #: python/editbrain_shell/buttons.py
+#: python/editbrain_shell/settings.py
 #: python/editbrain_shell/shell.py
 msgid "Top toolbar"
 msgstr ""
@@ -1816,6 +1881,7 @@ msgstr ""
 
 #. The title of the command gen.setup
 #: python/editbrain_shell/gen_setup.py
+#: python/editbrain_shell/settings.py
 #: python/editbrain_shell/shell.py
 msgid "Set up ComfyUI…"
 msgstr ""
@@ -1888,6 +1954,7 @@ msgstr ""
 
 #. The title of the command gen.jobs
 #: python/editbrain_shell/generate_ui.py
+#: python/editbrain_shell/settings.py
 #: python/editbrain_shell/shell.py
 msgid "Show jobs"
 msgstr ""
@@ -2156,12 +2223,14 @@ msgstr ""
 
 #. The title of the command shell.icons
 #: python/editbrain_shell/icon_files.py
+#: python/editbrain_shell/settings.py
 #: python/editbrain_shell/shell.py
 msgid "Icons…"
 msgstr ""
 
 #. The title of the command shell.icons_folder
 #: python/editbrain_shell/icon_files.py
+#: python/editbrain_shell/settings.py
 msgid "Open the icons folder"
 msgstr ""
 
@@ -2172,6 +2241,7 @@ msgstr ""
 
 #. The title of the command shell.icons_save_builtin
 #: python/editbrain_shell/icon_files.py
+#: python/editbrain_shell/settings.py
 msgid "Save the built-in icons to copy"
 msgstr ""
 
@@ -2329,6 +2399,7 @@ msgid "Noise Reduction"
 msgstr ""
 
 #: python/editbrain_shell/inserts_ui.py
+#: python/editbrain_shell/settings.py
 #: python/editbrain_shell/kinds/insert_panels.py
 #: python/editbrain_shell/kinds/timeline.py
 msgid "On"
@@ -4231,10 +4302,6 @@ msgid "Italic"
 msgstr ""
 
 #: python/editbrain_shell/kinds/captions.py
-msgid "Language"
-msgstr ""
-
-#: python/editbrain_shell/kinds/captions.py
 msgid "New speaker…"
 msgstr ""
 
@@ -5041,10 +5108,6 @@ msgid "Feeds"
 msgstr ""
 
 #: python/editbrain_shell/kinds/mixer.py
-msgid "Layout"
-msgstr ""
-
-#: python/editbrain_shell/kinds/mixer.py
 msgid "Master"
 msgstr ""
 
@@ -5183,10 +5246,6 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/monitor.py
 msgid "Sound from"
-msgstr ""
-
-#: python/editbrain_shell/kinds/monitor.py
-msgid "Trim shows"
 msgstr ""
 
 #: python/editbrain_shell/kinds/monitor.py
@@ -5857,10 +5916,6 @@ msgid "How many"
 msgstr ""
 
 #: python/editbrain_shell/kinds/scopes.py
-msgid "Measure"
-msgstr ""
-
-#: python/editbrain_shell/kinds/scopes.py
 msgid "Scope"
 msgstr ""
 
@@ -5955,10 +6010,6 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
 msgid "as they are already"
-msgstr ""
-
-#: python/editbrain_shell/kinds/timeline.py
-msgid "Auto-patching"
 msgstr ""
 
 #. The help of the command timeline.auto_patching
@@ -6466,10 +6517,6 @@ msgstr ""
 msgid "Lift the chosen"
 msgstr ""
 
-#: python/editbrain_shell/kinds/timeline.py
-msgid "Linked selection"
-msgstr ""
-
 #. The title of the command timeline.linked
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Linked selection on or off"
@@ -6500,10 +6547,6 @@ msgstr ""
 #. The title of the command timeline.lock_tracks
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Lock or unlock tracks"
-msgstr ""
-
-#: python/editbrain_shell/kinds/timeline.py
-msgid "Lock the time bar's height"
 msgstr ""
 
 #. The help of the command timeline.lock_tracks
@@ -7005,10 +7048,6 @@ msgstr ""
 msgid "Smooth (keep the camera's move)"
 msgstr ""
 
-#: python/editbrain_shell/kinds/timeline.py
-msgid "Snapping"
-msgstr ""
-
 #. The title of the command timeline.snapping
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Snapping on or off (held while moving: the other way)"
@@ -7266,10 +7305,6 @@ msgid "Time ruler"
 msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
-msgid "Timecode along the foot"
-msgstr ""
-
-#: python/editbrain_shell/kinds/timeline.py
 msgid "Timecode along the foot too"
 msgstr ""
 
@@ -7291,10 +7326,6 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Track selections"
-msgstr ""
-
-#: python/editbrain_shell/kinds/timeline.py
-msgid "Transition"
 msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
@@ -7458,10 +7489,6 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Values by sound keys"
-msgstr ""
-
-#: python/editbrain_shell/kinds/timeline.py
-msgid "Video thumbnails"
 msgstr ""
 
 #. The title of the command timeline.thumbnails
@@ -7862,11 +7889,6 @@ msgstr ""
 #. The title of the command transcript.mark
 #: python/editbrain_shell/kinds/transcript.py
 msgid "Mark in and out round the chosen words"
-msgstr ""
-
-#. The title of the command transcript.name_from_script
-#: python/editbrain_shell/kinds/transcript.py
-msgid "Name speakers from the script"
 msgstr ""
 
 #. The help of the command transcript.rename_speaker
@@ -9178,6 +9200,7 @@ msgid "Clone that takes on the color and light round where it lands: for spots a
 msgstr ""
 
 #: python/editbrain_shell/painting.py
+#: python/editbrain_shell/settings.py
 #: python/editbrain_shell/shell.py
 #: python/editbrain_shell/tool_strip.py
 #: python/editbrain_shell/kinds/bins.py
@@ -9376,11 +9399,13 @@ msgstr ""
 
 #. The title of the command plugins.scan_all
 #: python/editbrain_shell/plugins_ui.py
+#: python/editbrain_shell/settings.py
 msgid "Scan every plugin again"
 msgstr ""
 
 #. The title of the command plugins.scan
 #: python/editbrain_shell/plugins_ui.py
+#: python/editbrain_shell/settings.py
 #: python/editbrain_shell/shell.py
 msgid "Scan for plugins"
 msgstr ""
@@ -9671,6 +9696,7 @@ msgid "People…"
 msgstr ""
 
 #: python/editbrain_shell/projects_window.py
+#: python/editbrain_shell/settings.py
 msgid "Project folders"
 msgstr ""
 
@@ -9711,14 +9737,17 @@ msgid "The Projects and libraries window's list read again from every project fo
 msgstr ""
 
 #: python/editbrain_shell/proxies.py
+#: python/editbrain_shell/settings.py
 msgid "Always eighth size"
 msgstr ""
 
 #: python/editbrain_shell/proxies.py
+#: python/editbrain_shell/settings.py
 msgid "Always half size"
 msgstr ""
 
 #: python/editbrain_shell/proxies.py
+#: python/editbrain_shell/settings.py
 msgid "Always quarter size"
 msgstr ""
 
@@ -9735,6 +9764,7 @@ msgid "Always the quarter-size proxy (LB), parked too. Where one isn't made the 
 msgstr ""
 
 #: python/editbrain_shell/proxies.py
+#: python/editbrain_shell/settings.py
 msgid "Auto"
 msgstr ""
 
@@ -9754,6 +9784,7 @@ msgid "Make missing proxies"
 msgstr ""
 
 #: python/editbrain_shell/proxies.py
+#: python/editbrain_shell/settings.py
 msgid "Originals"
 msgstr ""
 
@@ -9762,11 +9793,13 @@ msgid "Originals always (an offline original still plays from its proxies). This
 msgstr ""
 
 #: python/editbrain_shell/proxies.py
+#: python/editbrain_shell/settings.py
 #: python/editbrain_shell/shell.py
 msgid "Proxies"
 msgstr ""
 
 #: python/editbrain_shell/proxies.py
+#: python/editbrain_shell/settings.py
 msgid "Proxies where made"
 msgstr ""
 
@@ -9781,6 +9814,7 @@ msgstr ""
 
 #. The title of the command renders.delete_unused
 #: python/editbrain_shell/renders_cache.py
+#: python/editbrain_shell/settings.py
 #: python/editbrain_shell/shell.py
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Delete unused renders"
@@ -9857,6 +9891,7 @@ msgstr ""
 
 #. The title of the command shell.screening_play_state
 #: python/editbrain_shell/screening.py
+#: python/editbrain_shell/settings.py
 msgid "Play state in full-screen playback"
 msgstr ""
 
@@ -9883,6 +9918,10 @@ msgstr ""
 msgid "The active monitor's picture alone on the whole screen, black around it; J K L,\nSpace, the arrows and the marks still work. Esc or this again comes back."
 msgstr ""
 
+#: python/editbrain_shell/screening.py
+msgid "The screen editbrain is on"
+msgstr ""
+
 #. The help of the command shell.screening_screen
 #: python/editbrain_shell/screening.py
 msgid "The screen full-screen playback plays on, by name (\"\" the one editbrain's window is\non); with no name, the next screen. Kept for next time; while it is up, it moves there."
@@ -9890,7 +9929,1597 @@ msgstr ""
 
 #. The title of the command shell.screening_timecode
 #: python/editbrain_shell/screening.py
+#: python/editbrain_shell/settings.py
 msgid "Timecode in full-screen playback"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid " %"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid " % free"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid " % of the drive"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid " days"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid " frames"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid " GB"
+msgstr ""
+
+#. after a number, with the space before it: "20 GB kept"
+#: python/editbrain_shell/settings.py
+msgid " GB kept"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid " ms"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid " px"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid " s"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid " shots"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "$100"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "$20 (the default)"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "$250"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "$5"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "$50"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "%"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "1"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "12 GB: a tighter fit"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "16"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "16 GB (the default)"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "4"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "5.1"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "7.1"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "9"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "A character is in at least"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "A character is seen at least"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "A clean-up bigger than this asks first."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "A clip loaded in the source monitor is searched for the words that come right after the Edit list's last row, and the first one found is chosen (the playhead stays), so the next line is ready to add. The Transcript panel's Follow on button."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "A collapsed super track's cut trimmed shorter, past a cut that only some of its tracks have: the clip beyond that cut is trimmed too, on every track of the lane, or the trim stops at it."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "A crossfade this long at every join, so a cut never ticks; 0 cuts straight."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "A LUT the monitors show every sequence through, and nothing else does: not renders, sub-masters, exported frames or the scopes. Kept in the project's own library, the same for everyone working in it. One made for Rec. 709 comes after an ACES project's output transform; one made for ACEScct takes its place."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "A narrow strip at the right of the Page's grid with the whole scene at a glance: the setups across, its lines down across all its pages, a mark wherever a setup says a line and a frame round what is in view. Click or drag in it to go there. The Page's Mini map switch."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "A new picture transition's length."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "A new sound dissolve's length."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "A render runs at full speed, never held while playing, rather than in the background."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "A second timecode bar along the timeline's foot, under the last tracks in view. A click in it moves the playhead. Also in Timeline ▸ Show and on the ruler's right-click."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "A sequence not opened lets go after"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "A shot made from a frame sends that frame, a picture from your footage, to the service (Higgsfield, say), outside this machine. On, editbrain asks each time first; some productions don't allow footage to leave their machines. Words always go to the service."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "A shot that would take this month's spending past it isn't sent (the price is known before). Shots that fail or are refused aren't charged."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "A Splice-in or Overwrite with no out marked, on the source or on the record with an in: refused, or the source cut in from its in (else its playhead) to its end."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "A super track's trim, at a cut only some of its tracks have"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "A trim, slip or slide that takes a clip marker out of an item: it is only out of sight (trimmed back, it shows again), or it is removed from that use of the clip. The clip and its other uses keep it either way."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "A viewing LUT"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "ACES"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Add a media location…"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Add…"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "An AI connected to editbrain (docs/ai-connector.md) shows each change it makes as a preview, with Keep and Drop across the timeline. On, its changes are kept at once instead, each still one undo step."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "an owner is a person's name"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "And how long after it the loop plays on before going round again."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "And how long after the taken change it plays on before going round again."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Appearance and scale"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Arabic"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "As a take is lined up with its scene, the words of each line it says are named as spoken by that line's character, and a voice not named yet takes the character most of its lines belong to. What you say by hand is never changed. Off, only the Transcript panel's Name speakers from the script does it."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "As the source's, over the record monitor."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Ask before deleting more than"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Ask before footage goes to a service"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Assistant model"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "At most so many pictures a second when a layer is so tall, as 2160:12, 1080:24. Empty: no caps."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "At start, if the desktop is scaled to a fractional size (150%), say so: it slows the monitors. Keep the desktop at 100% and use Interface size instead."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "At start, OpenFX picture effect plugins new or changed since the last scan are looked at, in the background (the Inspector's OpenFX section scans by hand)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "At start, plugin files new or changed since the last scan are looked at, in the background."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Audio plugins (CLAP, LV2 and VST3) found in the folders below, each run in a process of its own: one that crashes stops only itself. A scan looks only at plugins new or changed since the last; Scan every plugin again looks at all of them."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Auto mark in the Transcript panel"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Auto plays proxies where originals would take more than this machine has; originals once parked. Always half, quarter or eighth plays that size, parked too, and where it isn't made the original shows and the monitor says \"No Proxy\". Play ▸ Proxies ▸ Make missing proxies makes them."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Auto-patching"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Auto: parked this long, originals show in place of proxies (until the engine restarts)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "Automatic masks need PyTorch and SAM 2.1's two models, about 3.5 GB, downloaded once into {folder}.\n\nIn a terminal, in editbrain's folder, run scripts/segment_setup.sh, then open Settings again."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Automatic masks run Meta's SAM 2.1 (its code and weights Apache-2.0) in an environment of its own on this machine, as the learned tracker does: PyTorch and the two models, about 3.5 GB, set up once."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Automatic masks: graphics memory"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Automatic masks: installed"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Automatic masks: model"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Automation keyframes"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Avid-style"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/shell.py
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Background rendering"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Background rendering starts after"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Base plus"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Base plus (closer edges, about 3 GB)"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "Being set up: {step}"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Bin frames' gap"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/shell.py
+msgid "Bin map"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Bin map corner"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Bin map width"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Bins' text"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/trim_view.py
+msgid "Both sides"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Bottom left"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Bottom right"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "By setup name"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "By where they start, earliest on the left"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "By where they start, earliest on the right"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Cache size cap"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "Can't start: {why}"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Center"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Changes apply at once. Every setting is also a command for scripts: each one's tooltip says which."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Check for updates at start"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Chinese"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Choose a LUT file…"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Choose…"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Choosing a clip in the timeline chooses the sound or picture placed with it too, and trimming one side trims theirs. Off: just the piece clicked (Alt-click takes a piece alone either way)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Choosing words in the Transcript panel marks in and out round them at once, in the clip or sequence they are in, so its Insert, Overwrite, Lift and Delete are a click away (its Auto mark tick box)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Click a speaker: noise comes from that one alone, so you can tell which is which and that none are swapped. Click it again to stop. It plays over whatever is loaded in the active monitor, playing or parked, so load a clip or a sequence first."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Clips' color to start with"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Close from now"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Color management"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Colors"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "ComfyUI"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Compare: A and B handles"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Compare: result post-roll"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Compare: result pre-roll"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Continuous"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "Copied: {command}"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Copy as they are"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Copy the command"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "couldn't tell: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Cut long-GOP files while they are copied"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Czech"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Danish"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Dark (built in)"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Dim outside"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Display latency"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgctxt "move it"
+msgid "Down"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Dragging"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Dutch"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Each file is read for who is in it once it is in, on this machine (two frames a second, about an eighth as long as the footage), so readings can be told on camera or off and people named once (the People panel). Off: find them for chosen files on the Project media tab, or every take from the People panel."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Each file's speech is transcribed once it is in, for word tips, the Transcript panel and cutting by text. Off: transcribe chosen files on the Project media tab when you want them."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "editbrain-lghelper is not beside the engine"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Editing"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Edits keep picture and sound in sync by the engine's rules (sync locks, sync points)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Edits with no out"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Eighth made at ingest"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "ElevenLabs key"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "ElevenLabs's API key (elevenlabs.io: Developers ▸ API keys), for Dialogue's Made by: a voice cloned and lines spoken there. Its plan's credits pay, by the character. Offered only for a voice whose speaker agreed."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "English"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Every color of the interface: click a swatch to pick it (the interface follows as you pick; Cancel puts it back). Your changes are kept in a theme of your own; the picker's custom colors are kept too."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Every waveform drawn taller, the timeline's and the source monitor's, to see quiet sound; how it looks only, never how it sounds. Alt+= taller, Alt+- shorter, Alt+0 as loud as they are."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Export…"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Faces: files at once"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Fade at sound joins"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "fal.ai key"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "fal.ai's API key (fal.ai/dashboard/keys). Its account balance pays for the shots."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Fast shuttle caps"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Fast shuttle shows proxies"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "FFmpeg threads making proxies (until the engine restarts)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "files"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Files dropped on a bin go into"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Files that can be cut as they are"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Find a setting"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Find faces when ingesting"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Finnish"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "First clip of another format"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Flow: after moving a scene"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Flow: room for a card between cards"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Folders of panel files of your own, beside ~/.config/editbrain/panels. A file saved there is used at once."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "Folders of your own with {format} plugins, looked through as well as the standard ones ({standard}, and {variable} when set)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Follow on"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "For each media location: what plays from it (this machine's choice, or one of its own, say Always quarter for a NAS or cloud folder while local drives stay on Auto), and a proxy size made of everything ingested into it, so the machines that share it read only the small files. Each shows how fast it reads here: Auto measures a location the first time its clips play, and puts on proxies the originals it can't read fast enough."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "For gear downstream: positive holds the sound back, negative the picture."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "For the Assistant's Local model service: the address of a server on this machine or your network that answers as OpenAI's Chat Completions does (Ollama, LM Studio, llama.cpp, vLLM). Empty: Ollama on this machine, http://127.0.0.1:11434. The model must be one that can call tools."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "For the open project, on every machine that opens it: a bug note made in it (Help ▸ Note a bug…) can be saved as a file but not sent from editbrain, to editbrain.org or as a GitHub issue. A cleaned note names no clip, bin or folder, but what is typed in it, and the picture if it is sent, are the production's to keep."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "For the open project: a sequence that is there when this is turned on, changed for the first time after, is given its next version's name in that same step (Reel 5 v12 becomes Reel 5 v13; a name with no number gets v2), so what was there before is never written over when the project is brought back. A sequence made after, and one versioned up already, is left alone. A travel copy (Copy project and media…) has it on."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Forget mine"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Frames a live pass's switches are moved back by, for the time between seeing and pressing (the grid's Latency… dialog measures it)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Frames kept after the last word when Mark in/out or Add to edit list marks round words (and where words are cut out of an edit list row). It stops at the next word if that is nearer, so no other word comes in."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Frames kept before the first word when Mark in/out or Add to edit list marks round words (and where words are cut out of an edit list row). It stops at the word before if that is nearer, so no other word comes in."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "French"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Full (32-bit float)"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Full-screen playback on"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Fusion"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "GB"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "General"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Generative AI"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "German"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Give up locks after"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Give up locks when idle"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Go to edit on every track"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Greek"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Guess from each clip"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Half (16-bit float)"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Half made at ingest"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Head"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Head and tail"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Heavy (fewest keys)"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Hebrew"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Help's text"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Help's text size."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Hidden"
+msgstr ""
+
+#. The title of the command bins.hide_not_mine
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/shell.py
+#: python/editbrain_shell/kinds/bins.py
+msgid "Hide bins I didn't make"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Hide the Page's setups with no dialogue"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Higgsfield key"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Higgsfield's API key: a key id and its secret, entered as KEY_ID:KEY_SECRET (console.higgsfield.ai). Its account balance pays for the shots."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "Higgsfield's model list couldn't be read: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "Higgsfield's model list read: {n} workflow (the text-to-video ones are in the Generate panel)"
+msgid_plural "Higgsfield's model list read: {n} workflows (the text-to-video ones are in the Generate panel)"
+msgstr[0] ""
+msgstr[1] ""
+
+#: python/editbrain_shell/settings.py
+msgid "Hindi"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Hovering a clip that has a transcript shows what is said there: the sentence, the word under the mouse marked, and its timecode. The tip follows the mouse from word to word."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "How a shot's picture goes out to Nuke or as the plate alone, and how its result is expected back. A movie is the media's own frames, copied at once. An OpenEXR sequence is a file a frame, holding the picture's own coded values: slower to write. A shot for Fusion always goes as an OpenEXR sequence: Fusion reads no movies."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "How a sound dissolve fades."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "How big the mouse pointer is over the timeline, each tool's and trim's included: small is the desktop's size, medium half as big again, large twice it."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "How clip names are read as slates in a project that has not set its own (Project ▸ Slates). US: 36A-2 is scene 36, setup A, take 2. UK: 2A_4_1 is scene 2A, slate 4, take 1."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "How every scene's setups run across the Page's grid: by name (1A, 1B … 2A), or by the first line each says, the earliest at the left or at the right. A scene whose setups were moved by hand keeps that order. The Page's Order setups menu."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "How hard a mix pass from the Audio Mixer is reduced as it records: the hand's wobble smoothed and only the keyframes the move's shape needs kept, more error allowed the quieter the level. Reduce keyframes in a drawer does the same later."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "How long a picture (a still) is when it comes into a bin. Cut in, it runs as long as you trim it."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "How long before the watched cut the trim loop starts (Space with edit points chosen, and the loop a trim from the keys plays)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "How long the picture must be still, and the cut unchanged, before background rendering starts."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "How long the screen takes to show a picture, so sound and picture meet."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "How many angles the multicam grid shows at once on the source monitor (also on the grid's bar)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "How many files are read for faces at the same time. Each keeps about 12 of the processor's cores busy and reads from where the media is; none is started while playing. The default comes from this machine's cores (6 at most: more were no faster on a NAS)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "How many shots of another scene in a row, between two parts of one scene, become part of it (the timeline's Scene grouping and Flow's scenes); 0, never. They keep a mark, and a block's right-click, Keep the shots taken in as their own scene, undoes it there."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "How much of the card an automatic mask may use while it propagates. Under 6 GB the model's memory of the frames is kept in the machine's memory instead (a little slower); playback keeps the rest."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "How near something must be before it snaps."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "How tall the time bar is, the timecodes over the tracks (or drag its bottom edge; double-click puts it back)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "How the open project's clip names are read as slates, for the Page's setups, scenes, performances and the sync map. US: the setup is the scene and a letter. UK: slates are numbered on their own, each slate a column on the Page. Its own pattern: as the next setting says. A project setting, the same for everyone working in it; until it is set the project goes by this machine's default (General ▸ Slates by default). What follows a slate in brackets, as in 2A_4_1 (synced), is never read."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "How the picture plays (▶ 1×, ◀ 2×, ❚❚ still) beside the timecode in full-screen playback."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "How wide a drawer of the Modern shell is when it comes out onto a second screen: its own width, the whole screen, or as wide as you left it there."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "How wide the bin map is (or drag its free corner)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "How wide the record tracks' column is, their boxes and names (or drag its edge; double-click puts it back)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "How wide the source tracks' column is, at the timeline's left (or drag its edge; double-click puts it back)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Icons"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Import…"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "In a bin's frame view, the whole of its frames in small in a corner, the part in view marked: click or drag in it to look elsewhere. For every bin (Alt+M, or the Map button)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "In the Page's grid, a picture over each setup's columns, to tell the angles apart: the take under the pointer, else the setup's first. A setup narrower than a picture is widened to it. The Page's Thumbnails switch."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "In the Page's grid, a setup none of whose takes says a speech on the page being read is not shown, and the setups shown follow the page as it scrolls. The button over the grid counts those hidden and shows one again. The Page's Hide without dialogue switch."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "In the sound tracks' keyframe drawers, each level and pan keyframe's value is written beside it; click it to type a new one (-6 dB, L30). Picture keyframes are typed in the Inspector."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "In the Transcript panel and the Edit list, the space between words grows with the pause between them, and a pause of 0.4 s or more shows its length. Off: plain, evenly spaced text (the Transcript panel's Cadence button)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Insert"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Install…"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Interface colors"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Interface size"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Italian"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Item colors"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Items take their track's color, or their clip's."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Its name:"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Its own pattern"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Its renders are no longer claimed after this long, unless it keeps them (the ruler's right-click, Render ▸ Keep this sequence's renders)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Japanese"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Keep AI edits at once"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Keep bug notes on this machine"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Keep recent renders"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Keeps the preview"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Keyboard"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Keyframe values"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/shell.py
+msgid "Keymap"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Keys in a file"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "Keys kept: {services}"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Korean"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/kinds/captions.py
+msgid "Language"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Large"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/kinds/mixer.py
+msgid "Layout"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Left"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Let them run over again"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Library parts this machine makes are named by it: <project>_<id>_<name>. Parts made before keep theirs."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Light (closest to the move)"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Linked selection"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Local cache size"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Local generation needs a card of at least"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Local model server"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Lock the time bar's height"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Locked"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Long-GOP files (H.264, HEVC and the like) keep most frames as changes from others, so they cost more to play and scrub than the library's copies. On: each goes into its bin at once, its pictures read from the original by the long-GOP helper while its copy is made, and plays from the copy once it is in. Off: each is copied before it can be cut. Files that are turned, interlaced or resized as they come in are always copied first."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Look for new OpenFX plugins when editbrain starts"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Look for new plugins when editbrain starts"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "LUTs (*.cube *.3dl)"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Make owner"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Make this my default"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "Make {name} this project's owner? Only {name}, or someone with the production's password, can then delete its media or hand it on."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/kinds/scopes.py
+msgid "Measure"
+msgstr ""
+
+#. The title of the command analytics.measure
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/system_analytics.py
+msgid "Measure this machine"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Media and ingest"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Media locations"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Medium and close zoom"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Medium from now"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "minutes"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Modern's drawers on a second screen"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Modern's rail"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Moves, trims, drops and the playhead stop on cuts, marks and the playhead when near them."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Movie"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Multicam: letting go of the step keys"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Multicam: switching latency"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Multicam: tiles a page"
+msgstr ""
+
+#. The title of the command transcript.name_from_script
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/kinds/transcript.py
+msgid "Name speakers from the script"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Named folders media lives in on this machine. Moving media to another drive is setting its new folder here. Read-only: only read from (a camera card, another program's media drive), never written inside. editbrain makes a location itself for media used where it lies, read-only when it is on a network share."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Named folders projects are kept in on this machine. The Projects and libraries window lists the projects in them."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Nearly as written"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "No faces found in this project yet (the Characters panel: Find faces)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "No frame"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "No key kept yet"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "No limit"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "No mask"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "No media locations yet (Media locations, above)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "no NVIDIA card"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "No project is open."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "No proxies at ingest"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "No safe areas"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "No setting matches."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgctxt "no viewing LUT"
+msgid "None"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Norwegian"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "not installed: AI ▸ Set up ComfyUI…"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "Not installed: {why}."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Not sent from editbrain"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgctxt "automatic masks"
+msgid "Not set up"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "Not set up: {why}"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Nuke"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/trim_view.py
+msgid "Off"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Off: each sequence is composited in its own color (Rec. 709, or Rec. 2100 for HDR). ACES: every sequence of the project is composited in ACEScct, each picture taken there from what it was recorded as, and shown, saved as pictures and rendered through the ACES output transform. A project setting, the same for everyone working in it. Nothing in a sequence is rewritten, so turning it off gives back what was there."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Off: Go to previous edit and Go to next edit stop at the edits of the tracks whose selectors are on. On: at every track's edits, whatever the selectors say."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Off: the playhead stops at the sequence's end, and the room after the last clip is shaded. On: it can be parked in that room, to mark and cut into it; the sequence grows when something lands there."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Off: this machine's monitors show the picture without the project's viewing LUT, which stays set."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "On (N turns it the other way while held)"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "On the Compare page, how long before a taken change the record monitor's loop of the result starts."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "On the Compare page, how long before and after a change its loop plays in the source monitor, A's or B's."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "On the Page, a speech a take says with at least this share of its words as written (words it added counting against it) shows as nearly as written, striped blue, rather than said differently. The Page's Nearly field."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "On: adding a blur, sharpening, a vignette or a mosaic brings the Inspector's tab forward, its Effects open, to set it. Off: the tabs stay as they are."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "On: as editbrain starts it asks editbrain.org whether a newer editbrain is out, and says so only when one is: asked the first time, with its release page to open, and in the status bar after that. The request sends nothing about this machine, and nothing is downloaded or installed. Off: the website is asked only when you choose Help ▸ Check for updates…."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "On: editbrain starts in the project you had open last. Off: before the editor comes up, a window lists your projects (the recent ones first) to choose the one to open. That window also shows whenever the last project is gone or won't open."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Only out of sight"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Only point them out"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Only read from: ingest never fills it, and no library, project, render or export is written inside it"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "open a project first: idle release is kept in it"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Open a shot's app after sending"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Open the folder"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Open the last project at start"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "open the project first: this is the project's own setting"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "OpenEXR sequence"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Originals once parked after"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/tool_strip.py
+#: python/editbrain_shell/kinds/output.py
+msgid "Output"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Output panel…"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Owner"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Padding after words"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Padding before words"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Panel folders"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Phones, action cameras, mirrorless cameras"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Picture transition length"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Pictures in the clips on picture tracks tall enough to show them: one at each clip's head, at its head and tail, or side by side along it."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Playback"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Playhead past the end"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Plugin files that crashed or wouldn't load when scanned, each with why. They aren't offered in Add insert until they scan cleanly."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Plugins"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Plugins that failed"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Polish"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Portuguese"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Premiere-style"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Presets of your own are made and removed in the Output panel."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Project"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Proxies are made in the background, held still while the picture moves (until the engine restarts)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Proxies by media location"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Proxy making pauses while playing"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Proxy making threads"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/shell.py
+msgid "Put every key back"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "PyTorch {version}"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Quarter made at ingest"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Read-only"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Reading Higgsfield's model list…"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Ready: turned on, it starts when a long-GOP file is ingested."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "Ready: {folder}"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "Ready: {folder} · {size} GB"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Record monitor guides"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Record track column"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/shell.py
+msgid "Remove"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Removed from that use"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Render bar"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Render cache"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Render presets"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Rendering stops, with a warning on the render bar, while the cache's drive has less free than this."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Renders go to"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Renders only undo history or a just-changed cut needs, kept this long."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Renders take over"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/shell.py
+msgid "Reset"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Resolve-style"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Right"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "running now"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "Running: editbrain-lghelper {version}, decoding on the processor."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Russian"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Safe areas, a center cross, an aspect's frame and a mask outside it, over the source monitor (never in a render)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Scene grouping: shots taken in"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Scene grouping: suggest joins"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Scenes side by side named alike (A20, B20) are offered for joining in a notice under the timeline. They are never joined unless you join them."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "Scripts: {command}"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Scroll keeps the playhead in the middle; page jumps a screen at a time."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Scroll under the playhead"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Search every clip"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Send shots as"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Send to Nuke and Send to Fusion open the shot's script in the app once the shot is written, where the app is on this machine. Off: the shot is written and nothing is opened."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Services elsewhere"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Set it up"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Set up, no models"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/shell.py
+#: python/editbrain_shell/kinds/settings_panel.py
+msgid "Settings"
 msgstr ""
 
 #. The title of the command shell.settings
@@ -9898,9 +11527,829 @@ msgstr ""
 msgid "Settings…"
 msgstr ""
 
+#: python/editbrain_shell/settings.py
+msgid "Sharing: how long a machine is left untouched before it lets go of what it holds."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Sharing: when nobody has touched editbrain on a machine for the time below, it lets go of the bins and sequences it holds, so others can have them. They stay open there, and the next change takes each back if it's still free. A project setting, the same for everyone working in it (anyone may change it for now, and everyone is told who did)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Shots and stills are made on this machine (ComfyUI) only with this much card memory; below it, only services elsewhere are offered. 16 GB leaves room for editbrain's own playback beside Wan 2.2 and SDXL; 12 GB is a tighter fit some cards manage. LTX-2.3 needs 24 GB whichever. While a shot is made here, editing waits: playback is held until it's in the Generated bin and ComfyUI has stopped."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Shots made by a service instead of this machine, on your own paid account: every Higgsfield model (Seedance, Kling, Wan, MiniMax, PixVerse, Hailuo, Happy Horse: read from Higgsfield's own documentation) and fal.ai (Veo 3.1, Kling 3.0 Pro). Keep a key and its models are in the Generate panel; the price is asked of the service and said before each one. Editing goes on while a service makes one. Keys are kept only in the system keyring. Update the model list reads Higgsfield's documentation again for models added since."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Show the cache…"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Show the cadence"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Show the command"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Show the Inspector when an effect is added"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Show the results…"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Show through the viewing LUT"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Shown"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Shuttling faster than 1x in auto, the biggest proxy made shows even where it does not cover the screen."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Slate pattern"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Slates"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Slates by default"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Small"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Small (faster, about 2 GB)"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Snap distance"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Snapping"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Solid outside"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Some files need nothing encoded: DNxHD and DNxHR, ProRes 422 and 4444 in QuickTime, and sound already in the house format. Ask: each ingest of such files asks. Use where they are: the library points at the originals and nothing is copied. Copy as they are: each is copied into the library unchanged, for footage on a card or a drive that will go away. Files outside every media location are always copied."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/shell.py
+#: python/editbrain_shell/kinds/performances.py
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Sound"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Sound dissolve curve"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Sound dissolve length"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Sound items show their waveforms, on tracks tall enough."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Sound output"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Source monitor guides"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Source monitor waveform"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Source track column"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Source tracks with nowhere to go"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Spanish"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Speaker test"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Spend on services, a month, at most"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Starting keys"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Stepping through angles with Up and Down previews each; letting go of the key either keeps the angle previewed or goes back."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Stereo"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Still length"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Stop at it"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Stop rendering below"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "stopped"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Stretches of the record sequence that may or will drop frames (yellow and red on the render bar, or where frames dropped when it played) rendered by themselves once you stop, nearest the playhead first, behind any render you ask for. Playing holds it; an edit takes back what it made stale. Also on the ruler's right-click, Render."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Swedish"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Sync offset"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Sync rules"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "System analytics"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "takes"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The bar along the timeline ruler's foot: green rendered, yellow may drop frames, red will. Renders still play with it hidden. Also on the ruler's right-click, Render."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The bins' text size, beside the rest."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The clip's"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The color round every clip's frame in a bin (on the map and in the Color column too) until it is given one of its own: right-click a clip, Color."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The ComfyUI editbrain starts to make shots here: started when a shot is asked for and stopped as soon as it is in, so a model never sits holding the card while you cut. AI ▸ Show jobs lists what was made this session and why one failed."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The compositor's float format: half is exact up to 10-bit sources, full for 12-bit."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The corner the bin map sticks to (or drag its edge to another)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The first clip cut into an empty sequence whose size or rate differs."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The gap frames snap to when dragged in a bin's frame view."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The interface's colors, fonts and sizes: a file in ~/.config/editbrain/themes, used again as it is saved."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The keys alone in a small file, to take to another machine or give to someone: the preset, your changes and your saved keymaps. (Export… at the foot of this window carries the keys with every other setting.)"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The keys to start from: Avid's, or Premiere's or Resolve's as near as editbrain's commands allow. Keys you have changed are kept first as a named keymap."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The language editbrain's own text is in: its menus, buttons and messages. It changes the next time editbrain starts. A text a language has no translation for yet shows in English."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The language the transcriber hears speech in. Guess: whisper works it out from each clip, which on a clip of a few seconds can be wrong and hear no words. English words are placed most exactly; other languages keep whisper's times."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The layout Default layout goes back to: yours, made from the one showing, or the factory one (Bins, the two monitors, their buttons and the timeline)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The library new media is ingested into."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The medium and close zoom keys go to these."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The model that makes an automatic mask (SAM 2.1, on this machine): Small is faster (about 11 frames a second here); Base plus is slower and closer at the edges. A mask keeps the model each run was made with."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The model the Assistant talks to (AI ▸ Assistant): Claude's, OpenAI's, Gemini's or Grok's, each used with your own API key for that service, which the panel asks for the first time."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The most of its drive the render cache keeps: over it, recent renders go oldest first (claimed ones never)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The other half of the rule above: a character's face is found in at least this many takes. The takes are counted once twice this many have been read for faces: in a project just begun, how often someone is seen decides alone. A project setting, the same for everyone working in it."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The Page's mini map"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The Page's setups in order"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The project's own"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "The project's own way of naming takes, for Slates set to Its own pattern. Write the name as it is, with {scene}, {setup} (a setup's letters), {slate} (a slate's number) and {take} where they come, and {any} for a part to pass over: {scene}_{slate}_{take} reads 2A_4_1, S{scene} T{take} reads S12 T3, {any}-{scene}{setup}-{take} reads KF-36A-2. It needs {take}, and {scene} or {slate}. A name it doesn't fit is read the US way."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The screen full-screen playback (Ctrl+`) plays on, so the picture can play on one screen while you edit on the other. A screen chosen that isn't plugged in: the one editbrain's window is on. Also on its right-click."
+msgstr ""
+
 #. The help of the command shell.settings
 #: python/editbrain_shell/settings.py
 msgid "The Settings window: every setting in one place, by area (General, Editing,\nTimeline, Media and ingest, Playback, Sound, Color, Output, Keyboard, Appearance and\nscale), with Find, and Export… and Import… of them all in a settings file. Changes\napply at once; each is also a command for scripts.\narea: the area to show; find: words to search for."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The share of the source monitor's picture the waveform's lanes take, from its bottom."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The source clip's sound, a lane per track, over the bottom of the source monitor's picture, scrolling past a playhead at its middle (never in a render). Ctrl+Shift+W shows or hides it."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The source's tracks follow the record tracks chosen: patched to those whose selectors are on and that aren't locked, picture and sound each in order from the lowest, again as soon as a selector, a lock, a source track or the source's clip changes. A source track with nowhere left to go isn't cut in. A patch dragged by hand stands until then."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The storage table: media locations in the order ingest fills them, each keeping this much free on its drive. When one has no room, the project's library gets a new part on the next."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The time across the source monitor's waveform: Alt+] closer, Alt+[ wider."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The time bar's bottom edge can't be dragged, so a click near it only moves the playhead. Also in Timeline ▸ Show and on the ruler's right-click."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The timecode under the picture in full-screen playback (Ctrl+`); right-click there turns it too."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The timeline's text size: its headers, ruler and usual track heights grow with it."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The timeline's tools (Arrow, Track select, Ripple, Roll, Overwrite trim, Slip, Slide, Blade, Hand, Zoom) in a strip at its left, beside the track selectors. Hidden, they are still in the Timeline menu's Tools."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The tools folder the transcriber runs from (whisper in its venv). Empty: $EDITBRAIN_TOOLS, else tools in the test-media location."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The track's"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The Transcript panel's search box finds its words in every clip of the project too, from this machine's index of transcripts, listed above the words: choosing one loads its clip marked round them. The Transcript panel's Every clip button."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "The whole interface bigger: text, controls, track heights, icons and the pointer. The shell starts again at the new size; the monitors' pictures stay at the screen's own pixels."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Theme"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "This machine"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "This machine's choice"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "This machine's default"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "This machine's name"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "this month ${spent}"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "this month ${spent} of ${limit}"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/trim_view.py
+msgid "This side"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Thumbnails over the Page's takes"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Tidying the Flow canvas leaves room between one card and the next for another card to be put there; off, a lane's width. Also Arrange ▸ Leave room for a card between cards there, which tidies the cut so at once."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Time bar height"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Timecode along the foot"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Timeline renders kept in the project's library. Each sequence claims the renders its cut uses; those no cut claims go at the next clean-up (while you are stopped, when a project opens, or by hand)."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Timeline's pointer"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Timeline's text"
+msgstr ""
+
+#. The title of the command shell.tool_strip
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/shell.py
+#: python/editbrain_shell/tool_strip.py
+msgid "Tool strip"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Toolbars and buttons"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Tools strip"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Top left"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Top right"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Track numbers"
+msgstr ""
+
+#. The title of the command media.transcribe_on_ingest
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/words.py
+msgid "Transcribe when ingesting"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Transcriber"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "Transcription can't be set up here: {why}"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Transcription language"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Transcription tools"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Transition"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Transition alignment"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Trim loop: after the cut"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Trim loop: before the cut"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Trim plays both pictures"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/kinds/monitor.py
+msgid "Trim shows"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Trim that clip too"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Trimming a roll by playing (J, K, L with both sides of a cut taken): both monitors play in step, the end before the cut on the left and the start after it on the right, and the watched side is heard. Off, only the watched side plays. The watched side is the picture the pointer was over last."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Trimming past a clip marker"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Try them again"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Turkish"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Turn the page"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "UK: 2A_4_1 is scene 2A, slate 4, take 1"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Ukrainian"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgctxt "move it"
+msgid "Up"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Up to 2 GB"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Up to 4 GB (the default)"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Up to 8 GB"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Update the model list"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "US: 36A-2 is scene 36, setup A, take 2"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Use where they are"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Version up a sequence when it is first changed"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Video thumbnails"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Viewing LUT"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "viewing LUT"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Warn"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Warn about a scaled desktop"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Waveform's height"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Waveform's time across"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/shell.py
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Waveforms"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Waveforms' magnify"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Waveforms, thumbnails and transcripts read from shared storage (a NAS, a network share, LucidLink) are copied to this machine and read from the copy until the file changes. Past this size, the copies used least lately go first."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "What \\ puts at a cut."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "What dragging pieces, clips from a bin or the source's picture does. Overwrite: what is under is replaced, nothing moves, a moved piece leaves a gap. Insert: room opens where it lands, on its tracks and every sync-locked one, and a moved piece's gap closes. Ctrl held while dragging does the other; the button beside Snap under the timeline shows which."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "What the monitors show while edit points are chosen. Both sides: the source monitor the last frame before the watched cut, the record monitor the first after it (Avid's way); the source monitor's clip comes back when you let go. This side: the record monitor the frame being trimmed, the source monitor left as it is. Off: neither changes. Also in each monitor's header while edit points are chosen."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "What this machine may make itself, from its card and memory: nothing under the floor above; Wan 2.2 and SDXL from it with 32 GB of memory; LTX-2.3 from 24 GB with 64 GB. Set up ComfyUI looks first and downloads only what you agree to."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "What this machine's sound device is: stereo, or 5.1 or 7.1 for a receiver over HDMI or a surround interface. A sequence's own mix is its master bus's (the Audio Mixer): a 5.1 mix on a stereo output is folded down, a stereo mix on a 5.1 output plays from the front left and right. If the device takes fewer channels, stereo is used and the engine page says why."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "When a cut has picture or sound for which no record track is patched."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "When a scene moved in the Flow shell cuts sound that ran over its edges (a split edit): ask, with a notice naming each and offering to let them run over again; only point them out; or let them run over again at once, each extended back over the cut by as much as it ran before, where its track has room."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "When a track is deleted, the others keep their numbers, or those above it move down to close the gap."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Where a new transition sits at its cut."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Where Fusion Studio's program is, whole, to open a shot version's composition in it. Empty: found where its installer puts it."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Where ingest puts media"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Where Nuke's program is, whole, to open a shot version's script in it. Empty: found where its installer puts it."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Where renders go when not given a file. Empty: ~/Movies."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Where renders go when not given a file. Empty: ~/Videos."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Where the panels are: keep the one showing by name, or go back to the default."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Where this machine's limits are: how many layers of each kind of picture in the open project play live, from each media location, and what the GPU composites. Measuring takes about half a minute; the render bar's yellow and red then follow what was measured, refined whenever playback drops frames."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Which buttons are on the top and side toolbars and under the monitors, kept in each layout: customize them in the Buttons panel, or right-click a bar for its slots, size and labels."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Which key does what: change keys on the Keyboard panel; keep keymaps by name."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Which side of the window the Modern shell's rail is on; its tabs (Inspector, Color, Audio) go down the other side. On the side next to a second screen, the rail's drawers come out onto that screen."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "While playing"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "Whisper, which hears the words of what is ingested, in its own Python environment: editbrain installs it in its data folder ({folder}, about 6 GB, and whisper's model on first use), or gives you the command to run yourself."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Who is a character, and who an occasional face (a bit player, an extra, crew caught in a shot). A character's face is found at least this often, as a percentage of how often the most seen person's is: at 5%, with the lead seen 3,000 times, someone seen fewer than 150 times is an occasional face. They must also be in enough takes (the next setting). An occasional face is left out of the Characters panel, of how many are in a shot (a two-shot stays a two-shot when crew walk through), of on and off camera and of every search; none is deleted, and Show occasional faces in the Characters panel lists them. Whatever the rule says, someone you name is a character, and so is anyone you mark one; someone marked Not a character is not. A project setting, the same for everyone working in it."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Who owns the open project: whoever made it, until they hand it on. Only its owner, or someone with the production's password (AI on your terms), deletes its media. Type a name to hand it on: its owner is asked first, anyone else needs the password, and a project with no owner takes the first name given."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Who you are, as a project's People list and its lock say it to others (\"open on edit1 (Sam)\"). First your full name as this computer has it."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Word tips"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Work in ACES"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Work in ACES in this project, for everyone in it?\n\nEvery sequence is composited in ACEScct and shown through the ACES output transform. Corrections already made will look different, since the same controls now act on different numbers. Dissolves and blends are worked out as scene light. Timeline renders are made again, and sub-masters show out of date. Clips set to a camera LUT stay so, with the highlights their LUT clips gone: Clip ▸ Input color ▸ Camera LUTs back to Automatic… lists them.\n\nNothing in a sequence is rewritten: turning it off, or Undo, gives back what was there."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Working space"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Your name"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Your own icons: a file in ~/.config/editbrain/icons named as an icon is (mark_in.svg or mark_in.png) is drawn instead of it. Delete it, or have one that can't be read, and the built-in icon is drawn again."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "Your view of the project's bins: bins someone else made are left out (Bin ▸ View ▸ Show all bins shows them). Kept in the project under your name, so it follows you to every machine. Bins from before bins recorded who made them are everyone's."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "{card}, {gb} GB"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "{card}: makes nothing itself ({why})"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "{card}: makes {models}"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "{format} folders"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "{name} (measuring…)"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "{name} (not measured)"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "{name} (reads {speed} MB/s)"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "{name} is on a network share: added read-only. Untick Read-only to keep libraries there."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "{name} owns the project now"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "{n} character"
+msgid_plural "{n} characters"
+msgstr[0] ""
+msgstr[1] ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "{n} occasional face"
+msgid_plural "{n} occasional faces"
+msgstr[0] ""
+msgstr[1] ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "{n}. {name} ({free} GB free)"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "{owner} owns this project. To hand it to {name} without them, type the production's password:"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "{part}: a cap is height:pictures a second, as 2160:12"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "{preset}, {n} key changed"
+msgid_plural "{preset}, {n} keys changed"
+msgstr[0] ""
+msgstr[1] ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "{rule} {characters}, {faces}."
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "{service} {n} model"
+msgid_plural "{service} {n} models"
+msgstr[0] ""
+msgstr[1] ""
+
+#: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "{setting}: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
+msgid "×"
 msgstr ""
 
 #. The title of the command settings.export
@@ -10071,11 +12520,6 @@ msgstr ""
 msgid "Back a frame"
 msgstr ""
 
-#: python/editbrain_shell/shell.py
-#: python/editbrain_shell/kinds/timeline.py
-msgid "Background rendering"
-msgstr ""
-
 #. The title of the command speed.backwards
 #: python/editbrain_shell/shell.py
 #: python/editbrain_shell/speed_ui.py
@@ -10085,10 +12529,6 @@ msgstr ""
 
 #: python/editbrain_shell/shell.py
 msgid "Billboard…"
-msgstr ""
-
-#: python/editbrain_shell/shell.py
-msgid "Bin map"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
@@ -10340,12 +12780,6 @@ msgstr ""
 msgid "Go to"
 msgstr ""
 
-#. The title of the command bins.hide_not_mine
-#: python/editbrain_shell/shell.py
-#: python/editbrain_shell/kinds/bins.py
-msgid "Hide bins I didn't make"
-msgstr ""
-
 #: python/editbrain_shell/shell.py
 msgid "Holdout"
 msgstr ""
@@ -10416,10 +12850,6 @@ msgstr ""
 #: python/editbrain_shell/shell.py
 #: python/editbrain_shell/kinds/keyer.py
 msgid "Keyer"
-msgstr ""
-
-#: python/editbrain_shell/shell.py
-msgid "Keymap"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
@@ -10709,10 +13139,6 @@ msgid "Put back as they were"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
-msgid "Put every key back"
-msgstr ""
-
-#: python/editbrain_shell/shell.py
 #: python/editbrain_shell/kinds/bins.py
 msgid "Put on top"
 msgstr ""
@@ -10728,10 +13154,6 @@ msgstr ""
 #: python/editbrain_shell/shell.py
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Relative sync"
-msgstr ""
-
-#: python/editbrain_shell/shell.py
-msgid "Remove"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
@@ -10762,10 +13184,6 @@ msgstr ""
 #: python/editbrain_shell/shell.py
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Render cache…"
-msgstr ""
-
-#: python/editbrain_shell/shell.py
-msgid "Reset"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
@@ -10819,11 +13237,6 @@ msgid "Set the bin frame to the mark in"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
-#: python/editbrain_shell/kinds/settings_panel.py
-msgid "Settings"
-msgstr ""
-
-#: python/editbrain_shell/shell.py
 msgid "Sharing"
 msgstr ""
 
@@ -10860,12 +13273,6 @@ msgstr ""
 #: python/editbrain_shell/shell.py
 #: python/editbrain_shell/kinds/bins.py
 msgid "Sort"
-msgstr ""
-
-#: python/editbrain_shell/shell.py
-#: python/editbrain_shell/kinds/performances.py
-#: python/editbrain_shell/kinds/timeline.py
-msgid "Sound"
 msgstr ""
 
 #. The title of the command clip.sound_tracks
@@ -11004,12 +13411,6 @@ msgstr ""
 msgid "Titles"
 msgstr ""
 
-#. The title of the command shell.tool_strip
-#: python/editbrain_shell/shell.py
-#: python/editbrain_shell/tool_strip.py
-msgid "Tool strip"
-msgstr ""
-
 #: python/editbrain_shell/shell.py
 msgid "Toolbars"
 msgstr ""
@@ -11071,11 +13472,6 @@ msgstr ""
 
 #: python/editbrain_shell/shell.py
 msgid "Vignette"
-msgstr ""
-
-#: python/editbrain_shell/shell.py
-#: python/editbrain_shell/kinds/timeline.py
-msgid "Waveforms"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
@@ -11575,6 +13971,10 @@ msgid "Wrap the cut at the canvas's edge"
 msgstr ""
 
 #: python/editbrain_shell/shells/modern/__init__.py
+msgid "As wide as it was last there"
+msgstr ""
+
+#: python/editbrain_shell/shells/modern/__init__.py
 msgid "Back into its drawer"
 msgstr ""
 
@@ -11595,6 +13995,10 @@ msgstr ""
 #. The help of the command modern.pin_menu_bar
 #: python/editbrain_shell/shells/modern/__init__.py
 msgid "In Modern: keep the menus along the top (on), or have them show from the Menus\nbutton and go after a command is chosen (off); none given, the other way."
+msgstr ""
+
+#: python/editbrain_shell/shells/modern/__init__.py
+msgid "Its own width"
 msgstr ""
 
 #. The title of the command modern.pin
@@ -11618,6 +14022,10 @@ msgstr ""
 #. The title of the command modern.unpin
 #: python/editbrain_shell/shells/modern/__init__.py
 msgid "Put a tool back in its drawer"
+msgstr ""
+
+#: python/editbrain_shell/shells/modern/__init__.py
+msgid "The whole screen"
 msgstr ""
 
 #: python/editbrain_shell/shells/modern/__init__.py
@@ -12136,11 +14544,6 @@ msgstr ""
 msgid "Which of a clip's sound tracks its cuts play from now on (the rest come in turned\noff, one switch away; a synced clip's scratch tracks start so). Sync is untouched."
 msgstr ""
 
-#. The title of the command analytics.measure
-#: python/editbrain_shell/system_analytics.py
-msgid "Measure this machine"
-msgstr ""
-
 #. The title of the command analytics.show
 #: python/editbrain_shell/system_analytics.py
 msgid "Show the system analytics"
@@ -12380,11 +14783,6 @@ msgstr ""
 msgid "Open the tool strip"
 msgstr ""
 
-#: python/editbrain_shell/tool_strip.py
-#: python/editbrain_shell/kinds/output.py
-msgid "Output"
-msgstr ""
-
 #: python/editbrain_shell/transitions.py
 msgid "1 s"
 msgstr ""
@@ -12440,6 +14838,14 @@ msgstr ""
 #. The help of the command transition.default_length
 #: python/editbrain_shell/transitions.py
 msgid "args: seconds or frames, and sound (true for sound dissolves). The length Quick\nTransition uses, kept on this machine."
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "Centered on the cut"
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "Ending at the cut"
 msgstr ""
 
 #: python/editbrain_shell/transitions.py
@@ -12502,6 +14908,10 @@ msgstr ""
 msgid "Remove the transition at the nearest cut"
 msgstr ""
 
+#: python/editbrain_shell/transitions.py
+msgid "Starting at the cut"
+msgstr ""
+
 #. The help of the command transition.remove
 #: python/editbrain_shell/transitions.py
 msgid "Take the transitions off the cut nearest the record monitor's playhead, on the\nselected tracks, as one undo step."
@@ -12522,10 +14932,6 @@ msgstr ""
 msgid "Transition: {kind}"
 msgstr ""
 
-#: python/editbrain_shell/trim_view.py
-msgid "Both sides"
-msgstr ""
-
 #. The help of the command trim.dual
 #: python/editbrain_shell/trim_view.py
 msgid "Dual Image Play, on or off: trimming a roll by playing (J, K, L), both monitors\nplay in step, the end before the cut on the left and the start after it on the\nright, and the watched side is heard. Off, only the watched side plays."
@@ -12544,14 +14950,6 @@ msgstr ""
 #. The help of the command trim.watch_other
 #: python/editbrain_shell/trim_view.py
 msgid "In a roll, watch the other side of the cut: the one heard while trimming by\nplaying, and the one that plays when only one does. The pointer over a monitor's\npicture chooses it too."
-msgstr ""
-
-#: python/editbrain_shell/trim_view.py
-msgid "Off"
-msgstr ""
-
-#: python/editbrain_shell/trim_view.py
-msgid "This side"
 msgstr ""
 
 #. The title of the command trim.enter
@@ -12758,11 +15156,6 @@ msgstr ""
 #. The help of the command media.transcribe
 #: python/editbrain_shell/words.py
 msgid "Transcribe the speech of the clips chosen in a bin, or of the files chosen on the\nProject media tab (or `keys`), in the\nbackground, one at a time: for word tips, the Transcript panel and cutting by text.\nFiles with a transcript already are asked about first: transcribed again, their\nfixes (words taken out or typed over) are lost (`again` answers: True or False)."
-msgstr ""
-
-#. The title of the command media.transcribe_on_ingest
-#: python/editbrain_shell/words.py
-msgid "Transcribe when ingesting"
 msgstr ""
 
 #. The help of the command transcript.correct_word

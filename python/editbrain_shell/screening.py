@@ -212,7 +212,7 @@ def screening_play_state(ctx, shown=None):
 
 def screen_choices():
     """[(name, label)]: "" for the screen editbrain's window is on, then each screen."""
-    out = [("", "The screen editbrain is on")]
+    out = [("", TX.tr("The screen editbrain is on"))]
     for s in QtGui.QGuiApplication.screens():
         model = " ".join(x for x in (s.manufacturer(), s.model()) if x).strip()
         g = s.geometry()

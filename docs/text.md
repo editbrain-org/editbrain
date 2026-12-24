@@ -32,6 +32,8 @@ Commands made in a loop keep the rule that a sentence is written whole. Each one
 
 Menus follow one rule each. A menu built where it is shown (`menus.Menu`) is given its texts in the language: `m.add(tr("Reveal in bin"), …)`, a reason an entry is grey included. The menu bar, and the groups a panel kind names for its commands (`menu_groups`, `menu_more`), are tables read as the program starts, so their texts are marked with `tr_later` and given in the language as the menu is built. A group inside a group is marked part by part: `tr_later("Track selections") + "/" + tr_later("Call up")`. An entry that is only a name or a number (a sequence's name, a slot's number) has no marker.
 
+A setting's area, title, help and choices are written in the table of settings, marked with `tr_later`, and given in the language as the Settings window shows them. The English stays the setting's name: a settings file and a script name a setting by it, and Find looks through both. A help with a value in it (a folder on this machine) is a function, as a command's is.
+
 A text counted with `trn` is not also written as a plain text elsewhere: a catalog holds one entry for a text, and the counted entry would leave the plain one in English.
 
 Names a script uses (a command's name, a preference's key, a page's id) are never translated.
@@ -88,7 +90,7 @@ It takes a second, starts nothing, and says each fault with its file and line an
 
 ## Not built
 
-- Most of the interface's text is not yet inside a marker (the count the check prints). A command's title and help, and the menus, are; a panel's title, and what panels, dialogs and Settings show, are not.
+- Most of the interface's text is not yet inside a marker (the count the check prints). A command's title and help, the menus and the Settings window are; a panel's title, and what panels and dialogs show, are not.
 - The engine's own messages (refusals, the names of undo steps, the names it gives new things) are English.
 - The help's pages are in English only.
 - Text set right to left, and the fonts some languages need.

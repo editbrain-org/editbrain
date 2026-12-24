@@ -405,7 +405,7 @@ TRACKS_OFF = "timeline.tracks_off"  # the sequence's tracks whose selectors are 
 PATCH = "timeline.patch"  # view value on the sequence: {source track: record track id, 0 for none}
 SOURCE_OFF = "timeline.source_off"  # view value on the sequence: the source tracks turned off
 UNPATCHED = "shell.unpatched"  # preference: a source track with nowhere to go: "leave_out", "add" or "ask"
-UNPATCHED_CHOICES = {"leave_out": "Leave them out", "add": "Add tracks for them", "ask": "Ask each time"}
+UNPATCHED_CHOICES = {"leave_out": TX.tr_later("Leave them out"), "add": TX.tr_later("Add tracks for them"), "ask": TX.tr_later("Ask each time")}
 
 
 TRACK_NUMBERS = "timeline.track_numbers"  # preference: a track deleted leaves the others' numbers ("keep") or closes the gap ("close")
@@ -414,7 +414,7 @@ USUAL_COLUMNS = {"source": 26, "record": 130}
 RULER_HEIGHT = "timeline.ruler_height"  # preference: the timeline's time bar (the ruler's timecode band) in px at 100% text
 USUAL_RULER, RULER_LEAST, RULER_MOST = 24, 14, 120
 RULER_LOCKED = "timeline.ruler_locked"  # preference: the time bar's height locked against dragging
-TRACK_NUMBER_CHOICES = {"keep": "Keep their numbers (V1, V3)", "close": "Close the gap (V3 becomes V2)"}
+TRACK_NUMBER_CHOICES = {"keep": TX.tr_later("Keep their numbers (V1, V3)"), "close": TX.tr_later("Close the gap (V3 becomes V2)")}
 
 
 def close_gaps(e):
@@ -752,12 +752,12 @@ def sequence_tracks(e, sequence):
 
 WARN_SCALED = "shell.warn_desktop_scaled"  # preference: warn at start when the desktop is scaled to a fractional size
 MATCH_FIRST = "shell.match_first_clip"  # preference: the first clip into an empty sequence of another format
-MATCH_CHOICES = {"ask": "Ask", "match": "Always match the sequence", "keep": "Always keep the sequence's format"}
+MATCH_CHOICES = {"ask": TX.tr_later("Ask"), "match": TX.tr_later("Always match the sequence"), "keep": TX.tr_later("Always keep the sequence's format")}
 # Preference: a Splice-in or Overwrite with no out marked (on the source, or the record
 # with an in): refused, or the source from its in (else its playhead) to its end (a setting,
 # either).
 UNMARKED = "shell.unmarked_edit"
-UNMARKED_CHOICES = {"refuse": "Refuse: mark an out first", "playhead": "From the source's in or playhead to its end"}
+UNMARKED_CHOICES = {"refuse": TX.tr_later("Refuse: mark an out first"), "playhead": TX.tr_later("From the source's in or playhead to its end")}
 NEW_SEQUENCE = "shell.new_sequence"  # preference: the format a new sequence was last made in
 
 
@@ -1098,7 +1098,7 @@ def redo(ctx):
 
 def _set_unpatched(ctx, how):
     ctx.engine.set_preference(UNPATCHED, how)
-    ctx.shell.say(f"Source tracks with nowhere to go: {UNPATCHED_CHOICES[how].lower()}")
+    ctx.shell.say(TX.tr("Source tracks with nowhere to go: {choice}", choice=TX.tr(UNPATCHED_CHOICES[how]).lower()))
 
 
 @action("shell.unpatched_leave_out", "Source tracks with nowhere to go: leave them out")
@@ -1124,7 +1124,7 @@ def unpatched_ask(ctx):
 
 def _set_match_first(ctx, how):
     ctx.engine.set_preference(MATCH_FIRST, how)
-    ctx.shell.say(f"The first clip of another format into an empty sequence: {MATCH_CHOICES[how].lower()}")
+    ctx.shell.say(TX.tr("The first clip of another format into an empty sequence: {choice}", choice=TX.tr(MATCH_CHOICES[how]).lower()))
 
 
 @action("shell.match_first_ask", "First clip of another format into an empty sequence: ask")

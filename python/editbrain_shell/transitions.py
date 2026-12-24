@@ -33,7 +33,7 @@ ABOUT = {  # kind: its command's help
     "wipe_up": TX.tr_later("A wipe up of the default length on the cut nearest the record monitor's playhead, on the selected picture tracks, as one undo step; shortened to the media's handles if it must be."),
     "wipe_down": TX.tr_later("A wipe down of the default length on the cut nearest the record monitor's playhead, on the selected picture tracks, as one undo step; shortened to the media's handles if it must be."),
 }
-ALIGNS = {"centre": "Centered on the cut", "start": "Starting at the cut", "end": "Ending at the cut"}
+ALIGNS = {"centre": TX.tr_later("Centered on the cut"), "start": TX.tr_later("Starting at the cut"), "end": TX.tr_later("Ending at the cut")}
 CURVES = {"equal_power": TX.tr_later("Equal power"), "linear": TX.tr_later("Linear")}  # a sound dissolve's
 # The lengths offered: (label, seconds) or (label, frames). The engine counts them in frames.
 PICTURE_LENGTHS = [(TX.tr_later("1 s"), {"seconds": 1}), (TX.tr_later("1.5 s"), {"seconds": 1.5}), (TX.tr_later("2 s"), {"seconds": 2}),
@@ -209,7 +209,7 @@ class TransitionBox(QtWidgets.QFrame):
         g.addWidget(QtWidgets.QLabel("Where"), 4, 0)
         self.align = QtWidgets.QComboBox()
         for a, title in ALIGNS.items():
-            self.align.addItem(title, a)
+            self.align.addItem(TX.tr(title), a)
         self.align.setCurrentIndex(list(ALIGNS).index(now["align"] if now else d["align"]))
         g.addWidget(self.align, 4, 1, 1, 5)
         self.curve = QtWidgets.QComboBox()
