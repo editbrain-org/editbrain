@@ -241,7 +241,7 @@ from . import key_presets as _presets  # noqa: E402
 # unless another is chosen), and Premiere's and Resolve's as near as the commands here
 # allow (key_presets.py). A preset's None takes a panel's own key off.
 PRESETS = {"avid": DEFAULT, "premiere": _presets.premiere(DEFAULT), "resolve": _presets.resolve(DEFAULT)}
-PRESET_TITLES = {"avid": "Avid-style keys", "premiere": "Premiere-style keys", "resolve": "Resolve-style keys"}
+PRESET_TITLES = {"avid": TX.tr_later("Avid-style keys"), "premiere": TX.tr_later("Premiere-style keys"), "resolve": TX.tr_later("Resolve-style keys")}
 BASE = "avid"  # the preset the keys in use start from (the shell sets it as it takes a keymap)
 if MAC:
     for _preset in PRESETS.values():
@@ -1172,11 +1172,11 @@ def full_screen(ctx):
 def _scale_action(s):
     def scale(ctx):
         ctx.engine.set_preference("shell.scale", s)
-    scale.__doc__ = (f"The whole interface at {s}% (\"shell.scale\"): text, controls, track heights, icons and the mouse "
-                     "pointer; the monitors' pictures stay at the screen's own pixels. The shell starts again at the new size "
-                     "(Qt sets it at start), the engine, the project and the layout carrying on; while playing, once play stops. "
-                     "Kept for this machine.")
-    action(f"shell.scale_{s}", f"Interface size {s}%")(scale)
+    scale.__doc__ = lambda: TX.tr("The whole interface at {size}% (\"shell.scale\"): text, controls, track heights, icons and the mouse "
+                                  "pointer; the monitors' pictures stay at the screen's own pixels. The shell starts again at the new size "
+                                  "(Qt sets it at start), the engine, the project and the layout carrying on; while playing, once play stops. "
+                                  "Kept for this machine.", size=s)
+    action(f"shell.scale_{s}", lambda: TX.tr("Interface size {size}%", size=s))(scale)
 
 
 for _s in (100, 125, 150, 175, 200, 250, 300):
@@ -1651,25 +1651,25 @@ NOT_IN_BAR = {
 # The panels the Window menu lists, each opened where it fits best if the layout has none:
 # (action, id, kind, title, args, beside the first of these that is open).
 PANELS = [
-    ("window.bins", "bins", "bins", "Bins", {}, ()),
-    ("window.source", "source", "monitor", "Source", {"monitor": "source"}, ("record", "bins")),
-    ("window.record", "record", "monitor", "Record", {"monitor": "record"}, ("source", "timeline")),
-    ("window.timeline", "timeline", "timeline", "Timeline", {}, ("record", "source")),
-    ("window.scopes", "scopes", "scopes", "Scopes", {}, ("colour", "record")),
-    ("window.markers", "markers", "markers", "Markers", {}, ("bins",)),
-    ("window.find", "find", "find", "Find", {}, ("markers", "bins")),
-    ("window.history", "history", "history", "Undo history", {}, ("inspector", "markers", "bins")),
-    ("window.transcript", "transcript", "transcript", "Transcript", {}, ("markers", "bins")),
-    ("window.editlist", "editlist", "editlist", "Edit list", {}, ("transcript", "markers", "bins")),
-    ("window.interchange", "interchange", "interchange", "Interchange", {}, ("output", "markers", "bins")),
-    ("window.page", "pages", "pages", "Page", {}, ("editlist", "transcript", "markers", "bins")),
-    ("window.sync", "sync", "sync", "Sync", {}, ("interchange", "markers", "bins")),
-    ("window.dialogue", "dialogue", "dialogue", "Dialogue", {}, ("transcript", "editlist", "markers", "bins")),
-    ("window.generate", "generate", "generate", "Generate", {}, ("bins",)),
-    ("window.performances", "performances", "performances", "Performances", {}, ("transcript", "editlist", "markers", "bins")),
-    ("window.people", "people", "people", "Characters", {}, ("performances", "transcript", "markers", "bins")),
-    ("window.tracking", "tracking", "tracking", "Tracking", {}, ("people", "performances", "markers", "bins")),
-    ("window.particles", "particles", "particles", "Particles", {}, ("tracking", "titler", "inspector", "bins")),
+    ("window.bins", "bins", "bins", TX.tr_later("Bins"), {}, ()),
+    ("window.source", "source", "monitor", TX.tr_later("Source"), {"monitor": "source"}, ("record", "bins")),
+    ("window.record", "record", "monitor", TX.tr_later("Record"), {"monitor": "record"}, ("source", "timeline")),
+    ("window.timeline", "timeline", "timeline", TX.tr_later("Timeline"), {}, ("record", "source")),
+    ("window.scopes", "scopes", "scopes", TX.tr_later("Scopes"), {}, ("colour", "record")),
+    ("window.markers", "markers", "markers", TX.tr_later("Markers"), {}, ("bins",)),
+    ("window.find", "find", "find", TX.tr_later("Find"), {}, ("markers", "bins")),
+    ("window.history", "history", "history", TX.tr_later("Undo history"), {}, ("inspector", "markers", "bins")),
+    ("window.transcript", "transcript", "transcript", TX.tr_later("Transcript"), {}, ("markers", "bins")),
+    ("window.editlist", "editlist", "editlist", TX.tr_later("Edit list"), {}, ("transcript", "markers", "bins")),
+    ("window.interchange", "interchange", "interchange", TX.tr_later("Interchange"), {}, ("output", "markers", "bins")),
+    ("window.page", "pages", "pages", TX.tr_later("Page"), {}, ("editlist", "transcript", "markers", "bins")),
+    ("window.sync", "sync", "sync", TX.tr_later("Sync"), {}, ("interchange", "markers", "bins")),
+    ("window.dialogue", "dialogue", "dialogue", TX.tr_later("Dialogue"), {}, ("transcript", "editlist", "markers", "bins")),
+    ("window.generate", "generate", "generate", TX.tr_later("Generate"), {}, ("bins",)),
+    ("window.performances", "performances", "performances", TX.tr_later("Performances"), {}, ("transcript", "editlist", "markers", "bins")),
+    ("window.people", "people", "people", TX.tr_later("Characters"), {}, ("performances", "transcript", "markers", "bins")),
+    ("window.tracking", "tracking", "tracking", TX.tr_later("Tracking"), {}, ("people", "performances", "markers", "bins")),
+    ("window.particles", "particles", "particles", TX.tr_later("Particles"), {}, ("tracking", "titler", "inspector", "bins")),
 ]
 
 
@@ -1688,7 +1688,7 @@ def reveal(shell, panel_id, kind, title, args, beside):
 def _window_action(name, panel_id, kind, title, args, beside):
     def show(ctx):
         reveal(ctx.shell, panel_id, kind, title, args, beside)
-    show.__doc__ = f"Show the {title} panel, opening it if the layout has none."
+    show.__doc__ = lambda: TX.tr("Show the {panel} panel, opening it if the layout has none.", panel=TX.tr(title))
     return action(name, title)(show)
 
 

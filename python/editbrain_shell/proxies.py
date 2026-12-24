@@ -3,17 +3,31 @@ quarter or eighth: where one isn't made the original shows and the monitor says 
 Proxy"), or originals. Play ▸ Proxies, a monitor's right-click, Settings ▸
 Playback; keys can be given to each. Make missing proxies makes what a forced size lacks."""
 
+from editbrain import text as TX
+
 from .actions import action
 
 # (action, mode, title)
 MODES = [
-    ("playback.proxies_auto", "auto", "Auto"),
-    ("playback.proxies_where_made", "proxies", "Proxies where made"),
-    ("playback.proxies_half", "half", "Always half size"),
-    ("playback.proxies_quarter", "quarter", "Always quarter size"),
-    ("playback.proxies_eighth", "eighth", "Always eighth size"),
-    ("playback.originals", "originals", "Originals"),
+    ("playback.proxies_auto", "auto", TX.tr_later("Auto")),
+    ("playback.proxies_where_made", "proxies", TX.tr_later("Proxies where made")),
+    ("playback.proxies_half", "half", TX.tr_later("Always half size")),
+    ("playback.proxies_quarter", "quarter", TX.tr_later("Always quarter size")),
+    ("playback.proxies_eighth", "eighth", TX.tr_later("Always eighth size")),
+    ("playback.originals", "originals", TX.tr_later("Originals")),
 ]
+ABOUT = {  # mode: its command's help
+    "auto": TX.tr_later("Auto: the smallest proxy covering each layer on screen, originals once parked,\n"
+                        "and proxies where originals would take more than this machine has. This machine's\n"
+                        "choice, kept."),
+    "proxies": TX.tr_later("Proxies wherever they're made (the smallest covering the layer, else the\n"
+                           "biggest), parked too; the original where none is. This machine's choice, kept."),
+    "originals": TX.tr_later("Originals always (an offline original still plays from its proxies). This\n"
+                             "machine's choice, kept."),
+    "half": TX.tr_later("Always the half-size proxy (LB), parked too. Where one isn't made the original\nshows and the monitor says \"No Proxy\"; Make missing proxies makes them. This machine's choice, kept."),
+    "quarter": TX.tr_later("Always the quarter-size proxy (LB), parked too. Where one isn't made the original\nshows and the monitor says \"No Proxy\"; Make missing proxies makes them. This machine's choice, kept."),
+    "eighth": TX.tr_later("Always the eighth-size proxy (LB), parked too. Where one isn't made the original\nshows and the monitor says \"No Proxy\"; Make missing proxies makes them. This machine's choice, kept."),
+}
 SAID = {"auto": "Auto", "proxies": "proxies where made", "half": "half-size proxies", "quarter": "quarter-size proxies",
         "eighth": "eighth-size proxies", "originals": "originals"}
 
@@ -31,16 +45,7 @@ def _set(mode, title):
         ctx.engine.set_proxy(mode=mode, save_as_default=True)
         ctx.shell.say(f"Playing {SAID[mode]}" + (" (where one isn't made, the original shows and the monitor says No Proxy; Make missing proxies makes them)" if mode in ("half", "quarter", "eighth") else ""))
         return mode
-    run.__doc__ = {
-        "auto": """Auto: the smallest proxy covering each layer on screen, originals once parked,
-        and proxies where originals would take more than this machine has. This machine's
-        choice, kept.""",
-        "proxies": """Proxies wherever they're made (the smallest covering the layer, else the
-        biggest), parked too; the original where none is. This machine's choice, kept.""",
-        "originals": """Originals always (an offline original still plays from its proxies). This
-        machine's choice, kept.""",
-    }.get(mode, f"""Always the {mode}-size proxy (LB), parked too. Where one isn't made the original
-        shows and the monitor says "No Proxy"; Make missing proxies makes them. This machine's choice, kept.""")
+    run.__doc__ = ABOUT[mode]
     return run
 
 

@@ -6,6 +6,8 @@ record monitor's playhead on the selected tracks (as the Color panel finds it). 
 setting the items differ on is shown blank; setting it gives them all that value
 (SetCompositing, GetCompositing)."""
 
+from editbrain import text as TX
+
 from . import correction as C
 from .actions import action
 
@@ -305,9 +307,18 @@ def _add_shape(kind):
         p, item = _one(ctx)
         sid = ctx.engine.add_matte_source(item, kind=kind, centre=[0.5, 0.5], size=[0.5, 0.5], feather=20, label=f"Add {kind} mask")
         return _added(ctx, p, item, sid)
-    run.__doc__ = (f"Add a{'n' if kind[0] in 'aeiou' else ''} {kind} to the Inspector's item's mask, half its size in the middle, "
-                   "chosen and shown on the record monitor to move and size there. One undo step.")
-    action(f"inspector.add_mask_{kind}", f"Add a{'n' if kind[0] in 'aeiou' else ''} {kind} mask")(run)
+    title, run.__doc__ = SHAPES[kind]
+    action(f"inspector.add_mask_{kind}", title)(run)
+
+
+SHAPES = {  # kind: its command's title and help
+    "rectangle": (TX.tr_later("Add a rectangle mask"), TX.tr_later(
+        "Add a rectangle to the Inspector's item's mask, half its size in the middle, "
+        "chosen and shown on the record monitor to move and size there. One undo step.")),
+    "ellipse": (TX.tr_later("Add an ellipse mask"), TX.tr_later(
+        "Add an ellipse to the Inspector's item's mask, half its size in the middle, "
+        "chosen and shown on the record monitor to move and size there. One undo step.")),
+}
 
 
 for _kind in ("rectangle", "ellipse"):
@@ -324,9 +335,18 @@ def _draw(kind):
             m.set_tool("pen")
         ctx.shell.say(f"Click the {kind}'s points on the record monitor; drag to pull a point's handles; click the first again, or Enter, to close it"
                       if kind == "spline" else "Click the polygon's corners on the record monitor; click the first again, or Enter, to close it")
-    run.__doc__ = (f"Draw a {kind} on the record monitor for the Inspector's item's mask: the pen, a click a point"
-                   + (" (dragged, its handles pulled out)" if kind == "spline" else "") + "; the first point clicked again, or Enter, closes it as one undo step; Esc drops it.")
-    action("inspector.draw_mask" if kind == "spline" else "inspector.draw_polygon", f"Draw a {kind} mask")(run)
+    title, run.__doc__ = DRAWN[kind]
+    action("inspector.draw_mask" if kind == "spline" else "inspector.draw_polygon", title)(run)
+
+
+DRAWN = {  # kind: its command's title and help
+    "spline": (TX.tr_later("Draw a spline mask"), TX.tr_later(
+        "Draw a spline on the record monitor for the Inspector's item's mask: the pen, a click a point"
+        " (dragged, its handles pulled out); the first point clicked again, or Enter, closes it as one undo step; Esc drops it.")),
+    "polygon": (TX.tr_later("Draw a polygon mask"), TX.tr_later(
+        "Draw a polygon on the record monitor for the Inspector's item's mask: the pen, a click a point"
+        "; the first point clicked again, or Enter, closes it as one undo step; Esc drops it.")),
+}
 
 
 for _kind in ("spline", "polygon"):

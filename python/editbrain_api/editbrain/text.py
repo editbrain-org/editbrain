@@ -232,6 +232,13 @@ def doc_of(fn):
     return doc if callable(doc) else inspect.cleandoc(doc or "")
 
 
+def sentences(*texts):
+    """A help made of whole sentences, each marked where it is written (tr_later, or in
+    a table that is): a function giving them in the language, one after another. For
+    the commands made in a loop, whose first sentence differs and whose rest is shared."""
+    return lambda: " ".join(tr(t) for t in texts)
+
+
 def tr_later(text):
     """`text` as it is: marks a text kept in a list or a constant for the catalog. Where
     it is shown, tr() gives it in the language."""

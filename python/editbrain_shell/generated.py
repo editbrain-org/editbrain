@@ -16,6 +16,8 @@ import math
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
+
 from .actions import action
 
 QUICK = [("Black", "#000000"), ("White", "#ffffff"), ("Gray", "#808080"), ("Slate", "#708090")]
@@ -451,18 +453,37 @@ def new_colour(ctx, fill=None, name=None, cut_in=False):
 
 
 KINDS_MADE = [  # (kind, action, menu text)
-    ("bars", "media.new_bars", "Bars and tone"),
-    ("leader", "media.new_leader", "Countdown leader"),
-    ("silence", "media.new_silence", "Silence"),
-    ("adjustment", "media.new_adjustment", "Adjustment layer"),
+    ("bars", "media.new_bars", TX.tr_later("Bars and tone")),
+    ("leader", "media.new_leader", TX.tr_later("Countdown leader")),
+    ("silence", "media.new_silence", TX.tr_later("Silence")),
+    ("adjustment", "media.new_adjustment", TX.tr_later("Adjustment layer")),
 ]
-ABOUT = {
-    "bars": "SMPTE color bars at 75% with 1 kHz tone at -20 dBFS on a stereo pair, 60 seconds",
-    "leader": "a countdown from 8 (8 to 3 a second each, the 2 for one frame with its 2-pop, then black), 8 seconds, ending where the picture starts",
-    "silence": "silence on a stereo pair, 5 seconds, no picture",
-    "adjustment": ("no picture of its own: its correction (the Color tab), effects, mask, opacity and blend (the Inspector) are done to "
-                   "everything on the tracks below it, 10 seconds; cut in, it goes on the first picture track above the patched one free "
-                   "for its length (a new one if none is)"),
+ABOUT = {  # kind: its command's help
+    "bars": TX.tr_later("A new bars and tone clip in the focused bin (else the bin used last): SMPTE color bars at 75% with 1 kHz tone at "
+                        "-20 dBFS on a stereo pair, 60 seconds. Made by the engine, no media file; one undo step."),
+    "leader": TX.tr_later("A new countdown leader clip in the focused bin (else the bin used last): a countdown from 8 (8 to 3 a second "
+                          "each, the 2 for one frame with its 2-pop, then black), 8 seconds, ending where the picture starts. Made by the "
+                          "engine, no media file; one undo step."),
+    "silence": TX.tr_later("A new silence clip in the focused bin (else the bin used last): silence on a stereo pair, 5 seconds, no "
+                           "picture. Made by the engine, no media file; one undo step."),
+    "adjustment": TX.tr_later("A new adjustment layer clip in the focused bin (else the bin used last): no picture of its own: its "
+                              "correction (the Color tab), effects, mask, opacity and blend (the Inspector) are done to "
+                              "everything on the tracks below it, 10 seconds; cut in, it goes on the first picture track above the patched "
+                              "one free for its length (a new one if none is). Made by the engine, no media file; one undo step."),
+}
+CUT_IN = {  # kind: its cut-in command's title, and its help ({command}: the command that only makes the clip)
+    "bars": (TX.tr_later("Bars and tone, cut in"), TX.tr_later(
+        "A new bars and tone clip, as {command} makes, also cut in at the record monitor's playhead, its tracks where the "
+        "source's are patched (V1 to V1, A1 to A1 by default, a track added if there is none). One undo step.")),
+    "leader": (TX.tr_later("Countdown leader, cut in"), TX.tr_later(
+        "A new countdown leader clip, as {command} makes, also cut in at the record monitor's playhead, its tracks where the "
+        "source's are patched (V1 to V1, A1 to A1 by default, a track added if there is none). One undo step.")),
+    "silence": (TX.tr_later("Silence, cut in"), TX.tr_later(
+        "A new silence clip, as {command} makes, also cut in at the record monitor's playhead, its tracks where the "
+        "source's are patched (V1 to V1, A1 to A1 by default, a track added if there is none). One undo step.")),
+    "adjustment": (TX.tr_later("Adjustment layer, cut in"), TX.tr_later(
+        "A new adjustment layer clip, as {command} makes, also cut in at the record monitor's playhead, its tracks where the "
+        "source's are patched (V1 to V1, A1 to A1 by default, a track added if there is none). One undo step.")),
 }
 
 
@@ -491,14 +512,14 @@ def make_generated(ctx, kind, cut_in=False):
 def _make_actions(kind, name, text):
     def make_it(ctx):
         return make_generated(ctx, kind)
-    make_it.__doc__ = f"A new {text.lower()} clip in the focused bin (else the bin used last): {ABOUT[kind]}. Made by the engine, no media file; one undo step."
+    make_it.__doc__ = TX.sentences(ABOUT[kind])
     action(name, text)(make_it)
 
     def cut_it(ctx):
         return make_generated(ctx, kind, cut_in=True)
-    cut_it.__doc__ = (f"A new {text.lower()} clip, as {name} makes, also cut in at the record monitor's playhead, its tracks where the "
-                      "source's are patched (V1 to V1, A1 to A1 by default, a track added if there is none). One undo step.")
-    action(f"{name}_cut_in", f"{text}, cut in")(cut_it)
+    title, about = CUT_IN[kind]
+    cut_it.__doc__ = lambda: TX.tr(about, command=name)
+    action(f"{name}_cut_in", title)(cut_it)
 
 
 for _k, _n, _t in KINDS_MADE:

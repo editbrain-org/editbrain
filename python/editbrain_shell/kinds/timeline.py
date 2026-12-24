@@ -64,6 +64,7 @@ import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry, runtime
+from editbrain import text as TX
 from editbrain_shell import multicam as MC
 from editbrain_shell.multicam import angle_colour
 from editbrain_shell import syncmode as SM
@@ -220,19 +221,19 @@ STRIP_W = 34  # the tools strip's width, at 100% text
 # strip's order: name -> (title, what it does). Arrow is the smart pointer; each other
 # does one job anywhere on a clip. One tool for the whole shell, Arrow when it starts.
 TOOLS = {
-    "arrow": ("Arrow", "the smart pointer: moves, a ripple near an edit, a roll on it, a box chooses edit points"),
-    "select_forward": ("Track select forward", "click: everything from there to the end on that track (Shift: on every selected track); drag to move it"),
-    "select_back": ("Track select back", "click: everything from the start to there on that track (Shift: on every selected track); drag to move it"),
-    "ripple": ("Ripple", "click or drag anywhere in a clip: its nearer end, trimmed as a ripple"),
-    "roll": ("Roll", "click or drag anywhere in a clip: the cut at its nearer end, rolled"),
-    "overwrite_trim": ("Overwrite trim", "click or drag anywhere in a clip: its nearer end only, covering or leaving filler, nothing moving"),
-    "slip": ("Slip", "drag anywhere in a clip: a later or earlier part of its source, in the same place"),
-    "slide": ("Slide", "drag anywhere in a clip: it moves, the clips either side giving and taking"),
+    "arrow": (TX.tr_later("Arrow"), TX.tr_later("the smart pointer: moves, a ripple near an edit, a roll on it, a box chooses edit points")),
+    "select_forward": (TX.tr_later("Track select forward"), TX.tr_later("click: everything from there to the end on that track (Shift: on every selected track); drag to move it")),
+    "select_back": (TX.tr_later("Track select back"), TX.tr_later("click: everything from the start to there on that track (Shift: on every selected track); drag to move it")),
+    "ripple": (TX.tr_later("Ripple"), TX.tr_later("click or drag anywhere in a clip: its nearer end, trimmed as a ripple")),
+    "roll": (TX.tr_later("Roll"), TX.tr_later("click or drag anywhere in a clip: the cut at its nearer end, rolled")),
+    "overwrite_trim": (TX.tr_later("Overwrite trim"), TX.tr_later("click or drag anywhere in a clip: its nearer end only, covering or leaving filler, nothing moving")),
+    "slip": (TX.tr_later("Slip"), TX.tr_later("drag anywhere in a clip: a later or earlier part of its source, in the same place")),
+    "slide": (TX.tr_later("Slide"), TX.tr_later("drag anywhere in a clip: it moves, the clips either side giving and taking")),
     # Speed changes, step 2 (docs/speed-spec.md).
-    "rate_stretch": ("Rate stretch", "drag a clip's end: its speed changes so the same stretch of its clip plays in the new length; what follows moves"),
-    "blade": ("Blade", "click: a cut there, with its linked pieces (Shift: on every selected track)"),
-    "hand": ("Hand", "drag: along the timeline and through the tracks"),
-    "zoom": ("Zoom", "click: in, about the click (Alt: out); drag a box: that span fills the timeline"),
+    "rate_stretch": (TX.tr_later("Rate stretch"), TX.tr_later("drag a clip's end: its speed changes so the same stretch of its clip plays in the new length; what follows moves")),
+    "blade": (TX.tr_later("Blade"), TX.tr_later("click: a cut there, with its linked pieces (Shift: on every selected track)")),
+    "hand": (TX.tr_later("Hand"), TX.tr_later("drag: along the timeline and through the tracks")),
+    "zoom": (TX.tr_later("Zoom"), TX.tr_later("click: in, about the click (Alt: out); drag a box: that span fills the timeline")),
 }
 STRIP_BREAKS = {"select_back", "rate_stretch", "blade"}  # a gap after these in the strip
 DRAG_PX = 4  # a press moved this far is a drag
@@ -4595,10 +4596,11 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         c.update()
 
     for _t, (_title, _what) in TOOLS.items():
-        locals()[f"tool_{_t}"] = registry.panel_action(f"timeline.tool_{_t}", f"{_title} tool")(
+        locals()[f"tool_{_t}"] = registry.panel_action(f"timeline.tool_{_t}", lambda title=_title: TX.tr("{tool} tool", tool=TX.tr(title)))(
             documented(lambda self, t=_t: self.set_tool(t),
-                       f"The timeline's {_title} tool: {_what}. It stays chosen until another is (Esc goes back to "
-                       "Arrow); held down, its key gives the tool only until it is let go."))
+                       lambda title=_title, what=_what: TX.tr(
+                           "The timeline's {tool} tool: {what}. It stays chosen until another is (Esc goes back to "
+                           "Arrow); held down, its key gives the tool only until it is let go.", tool=TX.tr(title), what=TX.tr(what))))
     del _t, _title, _what
 
     @registry.panel_action("timeline.tool", "Choose a timeline tool by name")
@@ -6131,15 +6133,15 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
                 gone.command("timeline.forget_trim", f"{n}: {self.trim_title(n)}", slot=n)
 
     for _n in range(1, 10):
-        locals()[f"recall_trim_{_n}"] = registry.panel_action(f"timeline.recall_trim_{_n}", f"Call up trim selection {_n}")(
-            documented(lambda self, n=_n: self.recall_trim(n),
+        locals()[f"recall_trim_{_n}"] = registry.panel_action(f"timeline.recall_trim_{_n}", lambda n=_n: TX.tr("Call up trim selection {n}", n=n))(
+            documented(lambda self, n=_n: self.recall_trim(n), TX.tr_later(
                        "Choose the edit points kept as this trim selection, on their sides, where their cuts are now "
                        "(found by the items either side, so cuts made upstream don't matter), and park the playhead on "
-                       "the watched one. Track selectors are left as they are."))
-        locals()[f"keep_trim_{_n}"] = registry.panel_action(f"timeline.keep_trim_{_n}", f"Keep the chosen edit points as trim selection {_n}")(
-            documented(lambda self, n=_n: self.keep_trim(n),
+                       "the watched one. Track selectors are left as they are.")))
+        locals()[f"keep_trim_{_n}"] = registry.panel_action(f"timeline.keep_trim_{_n}", lambda n=_n: TX.tr("Keep the chosen edit points as trim selection {n}", n=n))(
+            documented(lambda self, n=_n: self.keep_trim(n), TX.tr_later(
                        "Keep the chosen edit points, their sides and the watched one as this trim selection of the "
-                       "sequence, kept in the project."))
+                       "sequence, kept in the project.")))
     del _n
 
     def is_point(self, pt):
@@ -6668,14 +6670,14 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         return f"{own} ({' '.join(names) or 'no tracks'})" if own else (" ".join(names) or "no tracks")
 
     for _n in range(1, 10):
-        locals()[f"recall_tracks_{_n}"] = registry.panel_action(f"timeline.recall_tracks_{_n}", f"Call up track selection {_n}")(
-            documented(lambda self, n=_n: self.recall_tracks(n),
+        locals()[f"recall_tracks_{_n}"] = registry.panel_action(f"timeline.recall_tracks_{_n}", lambda n=_n: TX.tr("Call up track selection {n}", n=n))(
+            documented(lambda self, n=_n: self.recall_tracks(n), TX.tr_later(
                        "Select the tracks kept as this track selection, and set the patch and the source tracks off as kept with "
-                       "them. Tracks are kept by kind and number (V1, A2), so a selection works in any sequence."))
-        locals()[f"keep_tracks_{_n}"] = registry.panel_action(f"timeline.keep_tracks_{_n}", f"Keep the selected tracks as track selection {_n}")(
-            documented(lambda self, n=_n: self.keep_tracks(n),
+                       "them. Tracks are kept by kind and number (V1, A2), so a selection works in any sequence.")))
+        locals()[f"keep_tracks_{_n}"] = registry.panel_action(f"timeline.keep_tracks_{_n}", lambda n=_n: TX.tr("Keep the selected tracks as track selection {n}", n=n))(
+            documented(lambda self, n=_n: self.keep_tracks(n), TX.tr_later(
                        "Keep the tracks selected now, the patch and the source tracks off as this track selection, for "
-                       "Ctrl+Alt and the number to call up. Kept on this machine."))
+                       "Ctrl+Alt and the number to call up. Kept on this machine.")))
     del _n
 
     # Moving and trimming.

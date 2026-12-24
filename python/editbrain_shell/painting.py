@@ -18,9 +18,12 @@ import time
 
 from PySide6 import QtCore
 
+from editbrain import text as TX
+
 from .actions import action
 
-TOOLS = [("colour", "Color"), ("clone", "Clone"), ("blur", "Blur"), ("smear", "Smear"), ("heal", "Heal"), ("matte", "Matte"), ("erase", "Erase")]
+TOOLS = [("colour", TX.tr_later("Color")), ("clone", TX.tr_later("Clone")), ("blur", TX.tr_later("Blur")), ("smear", TX.tr_later("Smear")),
+         ("heal", TX.tr_later("Heal")), ("matte", TX.tr_later("Matte")), ("erase", TX.tr_later("Erase"))]
 BRUSH = "paint.brush"  # preference
 DEFAULT_BRUSH = {"size": 24.0, "hardness": 0.6, "opacity": 1.0, "spacing": 0.15, "pressure": "size", "colour": [1.0, 1.0, 1.0]}
 SEND_EVERY = 0.01  # seconds between UpdateStroke batches (100 a second at most)
@@ -365,14 +368,14 @@ def _tool_action(key, title):
         m = getattr(ctx.shell, "paint_show", None) or show(ctx.shell, _item(ctx))
         if m is not None:
             m.set_tool(key)
-    run.__doc__ = {"colour": "Paint a color (Alt-click the picture to pick it).",
-                   "clone": "Paint a copy of another part of the picture: Alt-click where it copies from first.",
-                   "blur": "Blur the picture under the brush.",
-                   "smear": "Pull the picture along the stroke.",
-                   "heal": "Clone that takes on the color and light round where it lands: for spots and small things.",
-                   "matte": "Paint the item's matte: white keeps, Alt paints black and takes away.",
-                   "erase": "Take earlier strokes' effect away under the brush."}[key]
-    action(f"paint.tool_{key}", f"Paint tool: {title}")(run)
+    run.__doc__ = {"colour": TX.tr_later("Paint a color (Alt-click the picture to pick it)."),
+                   "clone": TX.tr_later("Paint a copy of another part of the picture: Alt-click where it copies from first."),
+                   "blur": TX.tr_later("Blur the picture under the brush."),
+                   "smear": TX.tr_later("Pull the picture along the stroke."),
+                   "heal": TX.tr_later("Clone that takes on the color and light round where it lands: for spots and small things."),
+                   "matte": TX.tr_later("Paint the item's matte: white keeps, Alt paints black and takes away."),
+                   "erase": TX.tr_later("Take earlier strokes' effect away under the brush.")}[key]
+    action(f"paint.tool_{key}", lambda: TX.tr("Paint tool: {tool}", tool=TX.tr(title)))(run)
 
 
 for _k, _t in TOOLS:

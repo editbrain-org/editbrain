@@ -11,22 +11,35 @@ shortened is said in a tip, by how much and why.
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
+
 from .actions import FLICKS, action
 
 KINDS = {
-    "dissolve": "Dissolve",
-    "dip_black": "Dip to black",
-    "dip_white": "Dip to white",
-    "wipe_left": "Wipe left",
-    "wipe_right": "Wipe right",
-    "wipe_up": "Wipe up",
-    "wipe_down": "Wipe down",
+    "dissolve": TX.tr_later("Dissolve"),
+    "dip_black": TX.tr_later("Dip to black"),
+    "dip_white": TX.tr_later("Dip to white"),
+    "wipe_left": TX.tr_later("Wipe left"),
+    "wipe_right": TX.tr_later("Wipe right"),
+    "wipe_up": TX.tr_later("Wipe up"),
+    "wipe_down": TX.tr_later("Wipe down"),
+}
+ABOUT = {  # kind: its command's help
+    "dissolve": TX.tr_later("A dissolve of the default length on the cut nearest the record monitor's playhead, on the selected picture tracks (and a sound dissolve on the selected sound tracks), as one undo step; shortened to the media's handles if it must be."),
+    "dip_black": TX.tr_later("A dip to black of the default length on the cut nearest the record monitor's playhead, on the selected picture tracks, as one undo step; shortened to the media's handles if it must be."),
+    "dip_white": TX.tr_later("A dip to white of the default length on the cut nearest the record monitor's playhead, on the selected picture tracks, as one undo step; shortened to the media's handles if it must be."),
+    "wipe_left": TX.tr_later("A wipe left of the default length on the cut nearest the record monitor's playhead, on the selected picture tracks, as one undo step; shortened to the media's handles if it must be."),
+    "wipe_right": TX.tr_later("A wipe right of the default length on the cut nearest the record monitor's playhead, on the selected picture tracks, as one undo step; shortened to the media's handles if it must be."),
+    "wipe_up": TX.tr_later("A wipe up of the default length on the cut nearest the record monitor's playhead, on the selected picture tracks, as one undo step; shortened to the media's handles if it must be."),
+    "wipe_down": TX.tr_later("A wipe down of the default length on the cut nearest the record monitor's playhead, on the selected picture tracks, as one undo step; shortened to the media's handles if it must be."),
 }
 ALIGNS = {"centre": "Centered on the cut", "start": "Starting at the cut", "end": "Ending at the cut"}
-CURVES = {"equal_power": "Equal power", "linear": "Linear"}  # a sound dissolve's
+CURVES = {"equal_power": TX.tr_later("Equal power"), "linear": TX.tr_later("Linear")}  # a sound dissolve's
 # The lengths offered: (label, seconds) or (label, frames). The engine counts them in frames.
-PICTURE_LENGTHS = [("1 s", {"seconds": 1}), ("1.5 s", {"seconds": 1.5}), ("2 s", {"seconds": 2}), ("3 s", {"seconds": 3}), ("5 s", {"seconds": 5})]
-SOUND_LENGTHS = [("6 fr", {"frames": 6}), ("1 s", {"seconds": 1}), ("2 s", {"seconds": 2}), ("3 s", {"seconds": 3}), ("5 s", {"seconds": 5})]
+PICTURE_LENGTHS = [(TX.tr_later("1 s"), {"seconds": 1}), (TX.tr_later("1.5 s"), {"seconds": 1.5}), (TX.tr_later("2 s"), {"seconds": 2}),
+                   (TX.tr_later("3 s"), {"seconds": 3}), (TX.tr_later("5 s"), {"seconds": 5})]
+SOUND_LENGTHS = [(TX.tr_later("6 fr"), {"frames": 6}), (TX.tr_later("1 s"), {"seconds": 1}), (TX.tr_later("2 s"), {"seconds": 2}),
+                 (TX.tr_later("3 s"), {"seconds": 3}), (TX.tr_later("5 s"), {"seconds": 5})]
 DEFAULTS = "transitions.defaults"  # preference: {"kind", "align", "picture": length, "sound": length, "curve"}
 PARTS = ("kind", "align", "picture", "sound", "curve")  # what the preference holds
 
@@ -106,10 +119,8 @@ def remove(ctx):
 def _kind_action(kind, title):
     def run(ctx):
         put(ctx, kind=kind)
-    run.__doc__ = (f"A {title.lower()} of the default length on the cut nearest the record monitor's playhead, on the "
-                   "selected picture tracks" + (" (and a sound dissolve on the selected sound tracks)" if kind == "dissolve" else "")
-                   + ", as one undo step; shortened to the media's handles if it must be.")
-    action(f"transition.{kind}", f"Transition: {title}")(run)
+    run.__doc__ = ABOUT[kind]
+    action(f"transition.{kind}", lambda: TX.tr("Transition: {kind}", kind=TX.tr(title)))(run)
 
 
 for _kind, _title in KINDS.items():
@@ -325,9 +336,13 @@ def _length_action(label, length, sound):
         d = defaults(ctx.engine)
         d[what] = length
         keep_defaults(ctx.engine, d)
-    run.__doc__ = f"Quick Transition on {what} tracks is {label} long from now on (kept on this machine)."
+    title, about = ((TX.tr_later("Quick transition length, sound: {length}"),
+                     TX.tr_later("Quick Transition on sound tracks is {length} long from now on (kept on this machine).")) if sound else
+                    (TX.tr_later("Quick transition length, picture: {length}"),
+                     TX.tr_later("Quick Transition on picture tracks is {length} long from now on (kept on this machine).")))
+    run.__doc__ = lambda: TX.tr(about, length=TX.tr(label))
     key = label.replace(" ", "").replace(".", "_")
-    action(f"transition.{what}_length_{key}", f"Quick transition length, {what}: {label}")(run)
+    action(f"transition.{what}_length_{key}", lambda: TX.tr(title, length=TX.tr(label)))(run)
 
 
 for _label, _length in PICTURE_LENGTHS:
@@ -341,8 +356,13 @@ def _curve_action(curve, title):
         d = defaults(ctx.engine)
         d["curve"] = curve
         keep_defaults(ctx.engine, d)
-    run.__doc__ = f"Quick Transition's sound dissolves are {title.lower()} from now on (kept on this machine)."
-    action(f"transition.sound_curve_{curve}", f"Quick transition curve, sound: {title.lower()}")(run)
+    title, run.__doc__ = {
+        "equal_power": (TX.tr_later("Quick transition curve, sound: equal power"),
+                        TX.tr_later("Quick Transition's sound dissolves are equal power from now on (kept on this machine).")),
+        "linear": (TX.tr_later("Quick transition curve, sound: linear"),
+                   TX.tr_later("Quick Transition's sound dissolves are linear from now on (kept on this machine).")),
+    }[curve]
+    action(f"transition.sound_curve_{curve}", title)(run)
 
 
 for _curve, _title in CURVES.items():

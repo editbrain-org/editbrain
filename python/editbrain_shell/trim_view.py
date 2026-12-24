@@ -24,12 +24,13 @@ a double-click on either both sides (a roll)."""
 
 from PySide6 import QtCore, QtGui
 
+from editbrain import text as TX
 from editbrain_shell import buttons as B
 from editbrain_shell.actions import action
 
 SHOWS = "timeline.trim_shows"
 DUAL = "timeline.trim_dual"
-CHOICES = [("both", "Both sides"), ("this", "This side"), ("off", "Off")]
+CHOICES = [("both", TX.tr_later("Both sides")), ("this", TX.tr_later("This side")), ("off", TX.tr_later("Off"))]
 FLICKS = 705_600_000
 
 
@@ -377,10 +378,10 @@ def picture_click(sh, role, ctrl=False, double=False):
 for _k, _t in CHOICES:
     def _set(ctx, k=_k):
         set_shows(ctx.shell, k)
-    _set.__doc__ = (f"Trim shows {_t}: what the monitors show while edit points are chosen. Both sides: the source "
-                    "monitor the last frame before the watched point, the record monitor the first after it. This side: "
-                    "the record monitor the frame being trimmed. Off: neither changes.")
-    action(f"trim.shows_{_k}", f"Trim shows: {_t}")(_set)
+    _set.__doc__ = lambda t=_t: TX.tr("Trim shows {choice}: what the monitors show while edit points are chosen. Both sides: the source "
+                                      "monitor the last frame before the watched point, the record monitor the first after it. This side: "
+                                      "the record monitor the frame being trimmed. Off: neither changes.", choice=TX.tr(t))
+    action(f"trim.shows_{_k}", lambda t=_t: TX.tr("Trim shows: {choice}", choice=TX.tr(t)))(_set)
 del _k, _t
 
 

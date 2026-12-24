@@ -19,6 +19,7 @@ again or compare two.
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import runtime
+from editbrain import text as TX
 from editbrain_shell import controls as C
 
 from . import actions as A
@@ -839,7 +840,7 @@ def grid_action(ctx, layout=None):
 
 
 def _layout(n):
-    @action(f"multicam.layout_{n}", f"{n} tile{'s' if n > 1 else ''} a page")
+    @action(f"multicam.layout_{n}", lambda: TX.trn("{n} tile a page", "{n} tiles a page", n))
     def fn(ctx):
         """The grid with this many tiles a page (remembered)."""
         ctx.engine.set_preference(LAYOUT, n)
@@ -868,7 +869,7 @@ def previous_page(ctx):
 
 
 def _scope(k, title):
-    @action(f"multicam.scope_{k}", f"Switch the {title.lower()}" if k != "both" else "Switch picture and sound")
+    @action(f"multicam.scope_{k}", {"video": TX.tr_later("Switch the picture"), "audio": TX.tr_later("Switch the sound"), "both": TX.tr_later("Switch picture and sound")}[k])
     def fn(ctx):
         """What a switch changes: the picture, the sound, or both. It sets the timeline's
         track selectors (the picture tracks' on, the sound tracks' on, or all of them): a

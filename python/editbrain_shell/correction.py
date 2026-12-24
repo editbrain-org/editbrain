@@ -11,6 +11,8 @@ import os
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
+
 from . import layout as L
 from .actions import action
 
@@ -400,11 +402,26 @@ def _solo(part):
         if part == "secondary" and which[1] > len(p.correction().get("secondaries") or []):
             raise RuntimeError("The correction has no such secondary to solo")
         p.solo(None if p.soloed() == which else which)
-    what = {"shadows": "the shadows", "midtones": "the midtones", "highlights": "the highlights", "secondary": "the secondary shown"}[part]
-    run.__doc__ = (f"Solo {what} of the correction the Color tab shows: the record monitor shows, in black and white, how much of each pixel "
-                   "it takes (white all of it, black none), so what its controls change is seen before they are moved. Again turns it off. "
-                   "A way of looking: never saved, and not in renders." + (" `secondary`: which, from 1." if part == "secondary" else ""))
-    action(f"colour.solo_{part}", f"Solo {what}")(run)
+    title, first = SOLOS[part]
+    run.__doc__ = TX.sentences(first, TX.tr_later("Again turns it off. A way of looking: never saved, and not in renders."),
+                               *([TX.tr_later("`secondary`: which, from 1.")] if part == "secondary" else []))
+    action(f"colour.solo_{part}", title)(run)
+
+
+SOLOS = {  # part: its command's title, and how its help starts
+    "shadows": (TX.tr_later("Solo the shadows"), TX.tr_later(
+        "Solo the shadows of the correction the Color tab shows: the record monitor shows, in black and white, how much of each pixel "
+        "it takes (white all of it, black none), so what its controls change is seen before they are moved.")),
+    "midtones": (TX.tr_later("Solo the midtones"), TX.tr_later(
+        "Solo the midtones of the correction the Color tab shows: the record monitor shows, in black and white, how much of each pixel "
+        "it takes (white all of it, black none), so what its controls change is seen before they are moved.")),
+    "highlights": (TX.tr_later("Solo the highlights"), TX.tr_later(
+        "Solo the highlights of the correction the Color tab shows: the record monitor shows, in black and white, how much of each pixel "
+        "it takes (white all of it, black none), so what its controls change is seen before they are moved.")),
+    "secondary": (TX.tr_later("Solo the secondary shown"), TX.tr_later(
+        "Solo the secondary shown of the correction the Color tab shows: the record monitor shows, in black and white, how much of each pixel "
+        "it takes (white all of it, black none), so what its controls change is seen before they are moved.")),
+}
 
 
 for _part in ("shadows", "midtones", "highlights", "secondary"):

@@ -28,6 +28,8 @@ The English is in the code because a line that reads `tr("Relink media")` says w
 
 A command needs no marker. The title given where it is declared (`action(name, title)`, `panel_action(name, title)`) and the help written under it are in the catalog as they stand, and are given in the language wherever the command is shown: a menu, the palette, Help, the list of keys.
 
+Commands made in a loop keep the rule that a sentence is written whole. Each one's title and help are written out in a table beside the loop, marked with `tr_later`. Where only a name or a number differs (a tool's name, a slot's number), the title is a function that puts it in by name: `lambda: tr("Mask tool: {tool}", tool=tr(title))`. A help whose first sentence differs and whose rest is shared is `sentences(first, rest)`.
+
 Names a script uses (a command's name, a preference's key, a page's id) are never translated.
 
 ## The language
@@ -82,7 +84,7 @@ It takes a second, starts nothing, and says each fault with its file and line an
 
 ## Not built
 
-- Most of the interface's text is not yet inside a marker (the count the check prints), nor are the titles and help of the commands made in a loop, whose text is put together from parts.
+- Most of the interface's text is not yet inside a marker (the count the check prints). A command's title and help are; a title a menu gives a command of its own, and a panel's title, are not.
 - The engine's own messages (refusals, the names of undo steps, the names it gives new things) are English.
 - The help's pages are in English only.
 - Text set right to left, and the fonts some languages need.

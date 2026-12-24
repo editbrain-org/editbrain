@@ -1,6 +1,8 @@
 """How a shot's own transparency (its alpha element, kept beside its picture at ingest)
 is read: Clip ▸ Alpha, and the clip's right-click menu in the bin and the timeline."""
 
+from editbrain import text as TX
+
 from .actions import action
 from .colour import clips_here
 
@@ -25,8 +27,11 @@ def _read(read):
     def run(ctx, clips=None):
         clips = with_alpha(ctx, [int(c) for c in clips] if clips else clips_here(ctx))
         return say(ctx, clips, ctx.engine.set_clip_alpha(clips, read=read))
-    run.__doc__ = f"""Read the chosen clips' alpha elements as {read} (`clips`, else the bin's chosen
-    clips, the timeline's chosen items' clips or the source monitor's clip). One undo step."""
+    run.__doc__ = {
+        "straight": TX.tr_later("Read the chosen clips' alpha elements as straight (`clips`, else the bin's chosen\nclips, the timeline's chosen items' clips or the source monitor's clip). One undo step."),
+        "premultiplied": TX.tr_later("Read the chosen clips' alpha elements as premultiplied (`clips`, else the bin's chosen\nclips, the timeline's chosen items' clips or the source monitor's clip). One undo step."),
+        "ignore": TX.tr_later("Read the chosen clips' alpha elements as ignore (`clips`, else the bin's chosen\nclips, the timeline's chosen items' clips or the source monitor's clip). One undo step."),
+    }[read]
     return run
 
 

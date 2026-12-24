@@ -26,14 +26,17 @@ import math
 
 from PySide6 import QtCore
 
+from editbrain import text as TX
+
 from .actions import action
 from .titles import HANDLE, ROTATE, dist
 
-TOOLS = [("select", "Select"), ("add", "Add point"), ("pen", "Pen"), ("rectangle", "Rectangle"), ("ellipse", "Ellipse"), ("feather", "Feather"), ("auto", "Auto mask")]
-RANGES = [("marks", "Marks"), ("item", "Item"), ("shot", "Shot")]
+TOOLS = [("select", TX.tr_later("Select")), ("add", TX.tr_later("Add point")), ("pen", TX.tr_later("Pen")), ("rectangle", TX.tr_later("Rectangle")),
+         ("ellipse", TX.tr_later("Ellipse")), ("feather", TX.tr_later("Feather")), ("auto", TX.tr_later("Auto mask"))]
+RANGES = [("marks", TX.tr_later("Marks")), ("item", TX.tr_later("Item")), ("shot", TX.tr_later("Shot"))]
 MODEL_PREF, MEMORY_PREF = "segment.model", "segment.memory_gb"
 AI_OFF = "This production's AI setting is None, so automatic masks are off. Frozen ones still play."
-VIEWS = [("composite", "Picture"), ("matte", "Matte"), ("matte_overlay", "Over")]
+VIEWS = [("composite", TX.tr_later("Picture")), ("matte", TX.tr_later("Matte")), ("matte_overlay", TX.tr_later("Over"))]
 EDGE_REACH = 5  # screen pixels from an edge that take it
 
 
@@ -695,8 +698,8 @@ def current(ctx):
 def _tool_action(key, title):
     def run(ctx):
         current(ctx).set_tool(key)
-    run.__doc__ = f"The mask tool on the record monitor: {title} (the Inspector's chosen mask)."
-    action(f"mask.tool_{key}", f"Mask tool: {title}")(run)
+    run.__doc__ = lambda: TX.tr("The mask tool on the record monitor: {tool} (the Inspector's chosen mask).", tool=TX.tr(title))
+    action(f"mask.tool_{key}", lambda: TX.tr("Mask tool: {tool}", tool=TX.tr(title)))(run)
 
 
 for _k, _t in TOOLS:
@@ -741,8 +744,10 @@ def _range_action(key, title):
         m = current(ctx)
         m.range = key
         changed(ctx.shell)
-    run.__doc__ = f"Propagate covers {title.lower()}: " + {"marks": "the record monitor's marks.", "item": "the item's frames.", "shot": "the whole shot (all of its clip's frames)."}[key]
-    action(f"mask.range_{key}", f"Propagate over: {title}")(run)
+    run.__doc__ = {"marks": TX.tr_later("Propagate covers marks: the record monitor's marks."),
+                   "item": TX.tr_later("Propagate covers item: the item's frames."),
+                   "shot": TX.tr_later("Propagate covers shot: the whole shot (all of its clip's frames).")}[key]
+    action(f"mask.range_{key}", lambda: TX.tr("Propagate over: {range}", range=TX.tr(title)))(run)
 
 
 for _k, _t in RANGES:
@@ -768,10 +773,10 @@ def auto_key(ctx, on=None):
 def _view_action(key, title):
     def run(ctx):
         current(ctx).set_view(key)
-    run.__doc__ = {"composite": "The record monitor shows the picture as it lands (no matte view).",
-                   "matte": "The record monitor shows the chosen mask's item's matte in black and white, what it keeps white. On the monitor only, never a render.",
-                   "matte_overlay": "The record monitor shows the chosen mask's item with what its matte takes away tinted red. On the monitor only, never a render."}[key]
-    action(f"mask.view_{key}", f"Matte view: {title}")(run)
+    run.__doc__ = {"composite": TX.tr_later("The record monitor shows the picture as it lands (no matte view)."),
+                   "matte": TX.tr_later("The record monitor shows the chosen mask's item's matte in black and white, what it keeps white. On the monitor only, never a render."),
+                   "matte_overlay": TX.tr_later("The record monitor shows the chosen mask's item with what its matte takes away tinted red. On the monitor only, never a render.")}[key]
+    action(f"mask.view_{key}", lambda: TX.tr("Matte view: {view}", view=TX.tr(title)))(run)
 
 
 for _k, _t in VIEWS:

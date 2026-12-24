@@ -47,6 +47,18 @@ msgstr ""
 msgid "At the frame on the active monitor."
 msgstr ""
 
+#: python/editbrain_shell/actions.py
+msgid "Avid-style keys"
+msgstr ""
+
+#: python/editbrain_shell/actions.py
+msgid "Bins"
+msgstr ""
+
+#: python/editbrain_shell/actions.py
+msgid "Characters"
+msgstr ""
+
 #. The title of the command editbrain.clear_in
 #: python/editbrain_shell/actions.py
 msgid "Clear in"
@@ -102,9 +114,17 @@ msgstr ""
 msgid "Default layout goes back to the factory one again."
 msgstr ""
 
+#: python/editbrain_shell/actions.py
+msgid "Dialogue"
+msgstr ""
+
 #. The help of the command bin.thumbnails_to_middle
 #: python/editbrain_shell/actions.py
 msgid "Each clip's bin frame (its thumbnail) becomes the frame in its middle: the clips\n`clips` (ids), else every clip in bin `bin` (an id), else the clips chosen in the bin\nused last. Kept in the project; a view value, never an undo step. Gives {\"set\": how\nmany, \"clips\": their ids}."
+msgstr ""
+
+#: python/editbrain_shell/actions.py
+msgid "Edit list"
 msgstr ""
 
 #. The title of the command shell.export_keymap
@@ -125,6 +145,10 @@ msgstr ""
 #. The title of the command shell.factory_layout
 #: python/editbrain_shell/actions.py
 msgid "Factory layout"
+msgstr ""
+
+#: python/editbrain_shell/actions.py
+msgid "Find"
 msgstr ""
 
 #. The help of the command shell.palette
@@ -227,6 +251,10 @@ msgstr ""
 msgid "Gang the source and record monitors, or let them go: moving either playhead\n(playing, J K L, stepping, its bar, going to a mark or an edit) moves the other by the\nsame amount from where each was, playing in step, the active one heard. Let go by\nitself when either monitor loads something else."
 msgstr ""
 
+#: python/editbrain_shell/actions.py
+msgid "Generate"
+msgstr ""
+
 #. The title of the command editbrain.go_to_timecode
 #: python/editbrain_shell/actions.py
 msgid "Go to a timecode"
@@ -297,6 +325,15 @@ msgstr ""
 msgid "Import keys…"
 msgstr ""
 
+#: python/editbrain_shell/actions.py
+msgid "Interchange"
+msgstr ""
+
+#: python/editbrain_shell/actions.py
+#, python-brace-format
+msgid "Interface size {size}%"
+msgstr ""
+
 #. The title of the command editbrain.join_edit
 #: python/editbrain_shell/actions.py
 msgid "Join the through edit at the playhead"
@@ -362,6 +399,10 @@ msgstr ""
 msgid "Mark out"
 msgstr ""
 
+#: python/editbrain_shell/actions.py
+msgid "Markers"
+msgstr ""
+
 #. The title of the command editbrain.match_sequence_to_clip
 #: python/editbrain_shell/actions.py
 msgid "Match sequence to clip"
@@ -407,6 +448,18 @@ msgstr ""
 msgid "Overwrite the source monitor's clip into the record monitor's sequence with the two\nplayheads lined up: the source playhead's frame lands on the record playhead's. Each\nend of what is replaced is the record mark there, else the source mark there, else\nthe edit on that side of the record playhead on the tracks whose selectors are on.\nThe same tracks as Overwrite; one undo step."
 msgstr ""
 
+#: python/editbrain_shell/actions.py
+msgid "Page"
+msgstr ""
+
+#: python/editbrain_shell/actions.py
+msgid "Particles"
+msgstr ""
+
+#: python/editbrain_shell/actions.py
+msgid "Performances"
+msgstr ""
+
 #. The title of the command editbrain.play_stop
 #: python/editbrain_shell/actions.py
 msgid "Play / stop"
@@ -425,6 +478,10 @@ msgstr ""
 #. The help of the command editbrain.play_stop
 #: python/editbrain_shell/actions.py
 msgid "Play forward, or stop if playing. With edit points chosen in the timeline, the loop\nround the watched point, or stopped (Avid's play in trim)."
+msgstr ""
+
+#: python/editbrain_shell/actions.py
+msgid "Premiere-style keys"
 msgstr ""
 
 #. The help of the command shell.factory_layout
@@ -457,6 +514,10 @@ msgstr ""
 msgid "Quit editbrain, its engine too: the layout is kept for next time, the project as it\nis (every change is saved as it is made). A render or an ingest still going is asked\nabout first: stop once they finish, or cancel them and quit. To start the interface\nafresh and leave the engine running, Restart the shell."
 msgstr ""
 
+#: python/editbrain_shell/actions.py
+msgid "Record"
+msgstr ""
+
 #. The title of the command editbrain.redo
 #: python/editbrain_shell/actions.py
 msgid "Redo"
@@ -465,6 +526,10 @@ msgstr ""
 #. The help of the command editbrain.redo
 #: python/editbrain_shell/actions.py
 msgid "Redo the change last undone (an edit, or a tidy of a bin's frames)."
+msgstr ""
+
+#: python/editbrain_shell/actions.py
+msgid "Resolve-style keys"
 msgstr ""
 
 #. The title of the command shell.save_keymap_as
@@ -480,6 +545,10 @@ msgstr ""
 #. The help of the command shell.export_keymap
 #: python/editbrain_shell/actions.py
 msgid "Save the keys into a small file to take to another machine or give to someone: the\npreset in use, the changes made over it, and the keymaps saved by name. path: the\nfile (else asked)."
+msgstr ""
+
+#: python/editbrain_shell/actions.py
+msgid "Scopes"
 msgstr ""
 
 #. The title of the command editbrain.sequence_settings
@@ -517,6 +586,11 @@ msgstr ""
 msgid "Show the panel of kind `kind` that a panel file of one's own registered (a file in\n~/.config/editbrain/panels or in a folder Settings ▸ General ▸ Panel folders lists),\nopening it beside the bins if the layout has none. Window ▸ Other panels ▸ Plugin\npanels lists each one loaded."
 msgstr ""
 
+#: python/editbrain_shell/actions.py
+#, python-brace-format
+msgid "Show the {panel} panel, opening it if the layout has none."
+msgstr ""
+
 #. The title of the command editbrain.shuttle_back
 #: python/editbrain_shell/actions.py
 msgid "Shuttle back"
@@ -530,6 +604,10 @@ msgstr ""
 #. The title of the command shell.text_smaller
 #: python/editbrain_shell/actions.py
 msgid "Smaller text"
+msgstr ""
+
+#: python/editbrain_shell/actions.py
+msgid "Source"
 msgstr ""
 
 #. The title of the command shell.unpatched_add
@@ -602,6 +680,10 @@ msgstr ""
 msgid "Storyboard: clips into the sequence one after another"
 msgstr ""
 
+#: python/editbrain_shell/actions.py
+msgid "Sync"
+msgstr ""
+
 #. The title of the command editbrain.sync_point_overwrite
 #: python/editbrain_shell/actions.py
 msgid "Sync point overwrite"
@@ -667,9 +749,26 @@ msgstr ""
 msgid "The starting keys: every change made to them undone."
 msgstr ""
 
+#: python/editbrain_shell/actions.py
+#, python-brace-format
+msgid "The whole interface at {size}% (\"shell.scale\"): text, controls, track heights, icons and the mouse pointer; the monitors' pictures stay at the screen's own pixels. The shell starts again at the new size (Qt sets it at start), the engine, the project and the layout carrying on; while playing, once play stops. Kept for this machine."
+msgstr ""
+
 #. The help of the command shell.full_screen
 #: python/editbrain_shell/actions.py
 msgid "The window full screen, or back to how it was."
+msgstr ""
+
+#: python/editbrain_shell/actions.py
+msgid "Timeline"
+msgstr ""
+
+#: python/editbrain_shell/actions.py
+msgid "Tracking"
+msgstr ""
+
+#: python/editbrain_shell/actions.py
+msgid "Transcript"
 msgstr ""
 
 #. The title of the command editbrain.type_timecode
@@ -680,6 +779,10 @@ msgstr ""
 #. The title of the command editbrain.undo
 #: python/editbrain_shell/actions.py
 msgid "Undo"
+msgstr ""
+
+#: python/editbrain_shell/actions.py
+msgid "Undo history"
 msgstr ""
 
 #. The help of the command editbrain.undo
@@ -770,6 +873,18 @@ msgstr ""
 #. The title of the command clip.alpha_premultiplied
 #: python/editbrain_shell/alpha.py
 msgid "Premultiplied alpha"
+msgstr ""
+
+#: python/editbrain_shell/alpha.py
+msgid "Read the chosen clips' alpha elements as ignore (`clips`, else the bin's chosen\nclips, the timeline's chosen items' clips or the source monitor's clip). One undo step."
+msgstr ""
+
+#: python/editbrain_shell/alpha.py
+msgid "Read the chosen clips' alpha elements as premultiplied (`clips`, else the bin's chosen\nclips, the timeline's chosen items' clips or the source monitor's clip). One undo step."
+msgstr ""
+
+#: python/editbrain_shell/alpha.py
+msgid "Read the chosen clips' alpha elements as straight (`clips`, else the bin's chosen\nclips, the timeline's chosen items' clips or the source monitor's clip). One undo step."
 msgstr ""
 
 #. The title of the command clip.alpha_straight
@@ -1067,6 +1182,47 @@ msgstr ""
 msgid "Write a caption track as SRT, WebVTT, SCC (CEA-608 for broadcast), TTML (IMSC1) or\nSBV. Asks first (Export captions…); cues SCC had to break again are listed after."
 msgstr ""
 
+#: python/editbrain_shell/channels.py
+msgid "5.1 by order"
+msgstr ""
+
+#: python/editbrain_shell/channels.py
+msgid "Channels: 5.1 by order."
+msgstr ""
+
+#: python/editbrain_shell/channels.py
+msgid "Channels: from the file."
+msgstr ""
+
+#: python/editbrain_shell/channels.py
+msgid "Channels: mono."
+msgstr ""
+
+#: python/editbrain_shell/channels.py
+msgid "Channels: stereo pair (l, r)."
+msgstr ""
+
+#: python/editbrain_shell/channels.py
+#, python-brace-format
+msgid "Channels: {layout}"
+msgstr ""
+
+#: python/editbrain_shell/channels.py
+msgid "From the file"
+msgstr ""
+
+#: python/editbrain_shell/channels.py
+msgid "Mono"
+msgstr ""
+
+#: python/editbrain_shell/channels.py
+msgid "On the chosen sound items in the timeline (in track order), else the bin's chosen clips' sound tracks A1, A2... in order, else the source monitor's clip (`targets`: clip or item ids). A stereo pair plays its left hard left and its right hard right; mono plays at its own and its track's pan; from the file is what its tags say. One undo step."
+msgstr ""
+
+#: python/editbrain_shell/channels.py
+msgid "Stereo pair (L, R)"
+msgstr ""
+
 #. The title of the command characters.search
 #: python/editbrain_shell/characters.py
 msgid "Find footage by character, scene and shot…"
@@ -1127,6 +1283,10 @@ msgstr ""
 msgid "Leave the Compare page for the layout you were in before it. What was taken stays\nin the result, and what was left or taken is kept with it, to go on later."
 msgstr ""
 
+#: python/editbrain_shell/correction.py
+msgid "`secondary`: which, from 1."
+msgstr ""
+
 #. The help of the command colour.isolate
 #: python/editbrain_shell/correction.py
 msgid "A masked adjustment layer over the Color panel's item, for the whole of it: an\nellipse in the middle as its mask (move and size it on the record monitor), chosen in\nthe timeline so the Color panel corrects it. Its correction is done to what is below\nit inside the ellipse, on top of the item's own: another window. One undo step."
@@ -1140,6 +1300,10 @@ msgstr ""
 #. The help of the command colour.add_secondary
 #: python/editbrain_shell/correction.py
 msgid "Add a secondary to the correction the Color tab shows: a correction of its own\nfor the pixels it picks by hue, saturation and brightness. It starts by taking\neverything; narrow its ranges, or use Pick. Up to four. One undo step; returns which\nit is, from 1."
+msgstr ""
+
+#: python/editbrain_shell/correction.py
+msgid "Again turns it off. A way of looking: never saved, and not in renders."
 msgstr ""
 
 #. The title of the command colour.bypass
@@ -1265,6 +1429,38 @@ msgstr ""
 #. The title of the command colour.solo_off
 #: python/editbrain_shell/correction.py
 msgid "Solo nothing"
+msgstr ""
+
+#: python/editbrain_shell/correction.py
+msgid "Solo the highlights"
+msgstr ""
+
+#: python/editbrain_shell/correction.py
+msgid "Solo the highlights of the correction the Color tab shows: the record monitor shows, in black and white, how much of each pixel it takes (white all of it, black none), so what its controls change is seen before they are moved."
+msgstr ""
+
+#: python/editbrain_shell/correction.py
+msgid "Solo the midtones"
+msgstr ""
+
+#: python/editbrain_shell/correction.py
+msgid "Solo the midtones of the correction the Color tab shows: the record monitor shows, in black and white, how much of each pixel it takes (white all of it, black none), so what its controls change is seen before they are moved."
+msgstr ""
+
+#: python/editbrain_shell/correction.py
+msgid "Solo the secondary shown"
+msgstr ""
+
+#: python/editbrain_shell/correction.py
+msgid "Solo the secondary shown of the correction the Color tab shows: the record monitor shows, in black and white, how much of each pixel it takes (white all of it, black none), so what its controls change is seen before they are moved."
+msgstr ""
+
+#: python/editbrain_shell/correction.py
+msgid "Solo the shadows"
+msgstr ""
+
+#: python/editbrain_shell/correction.py
+msgid "Solo the shadows of the correction the Color tab shows: the record monitor shows, in black and white, how much of each pixel it takes (white all of it, black none), so what its controls change is seen before they are moved."
 msgstr ""
 
 #. The help of the command colour.reset_curve
@@ -1572,9 +1768,77 @@ msgstr ""
 msgid "A color clip: one color or a gradient, drawn by the engine at the sequence's size\nwherever it is cut in. With no `fill` ({\"kind\": \"solid\"|\"linear\"|\"radial\", \"stops\":\n[{\"colour\": \"#rrggbb\", \"at\": 0 to 1}], \"angle\", \"centre\", \"radius\"}), the Color box\nasks: Make puts it in the focused bin (else the bin used last); Make + Cut In\n(`cut_in`) also cuts it in at\nthe record monitor's playhead for 5 seconds on the track the source's V1 is patched\nto. One undo step. Returns the clip's id (the item's when cut in)."
 msgstr ""
 
+#: python/editbrain_shell/generated.py
+msgid "A new adjustment layer clip in the focused bin (else the bin used last): no picture of its own: its correction (the Color tab), effects, mask, opacity and blend (the Inspector) are done to everything on the tracks below it, 10 seconds; cut in, it goes on the first picture track above the patched one free for its length (a new one if none is). Made by the engine, no media file; one undo step."
+msgstr ""
+
+#: python/editbrain_shell/generated.py
+#, python-brace-format
+msgid "A new adjustment layer clip, as {command} makes, also cut in at the record monitor's playhead, its tracks where the source's are patched (V1 to V1, A1 to A1 by default, a track added if there is none). One undo step."
+msgstr ""
+
+#: python/editbrain_shell/generated.py
+msgid "A new bars and tone clip in the focused bin (else the bin used last): SMPTE color bars at 75% with 1 kHz tone at -20 dBFS on a stereo pair, 60 seconds. Made by the engine, no media file; one undo step."
+msgstr ""
+
+#: python/editbrain_shell/generated.py
+#, python-brace-format
+msgid "A new bars and tone clip, as {command} makes, also cut in at the record monitor's playhead, its tracks where the source's are patched (V1 to V1, A1 to A1 by default, a track added if there is none). One undo step."
+msgstr ""
+
+#: python/editbrain_shell/generated.py
+msgid "A new countdown leader clip in the focused bin (else the bin used last): a countdown from 8 (8 to 3 a second each, the 2 for one frame with its 2-pop, then black), 8 seconds, ending where the picture starts. Made by the engine, no media file; one undo step."
+msgstr ""
+
+#: python/editbrain_shell/generated.py
+#, python-brace-format
+msgid "A new countdown leader clip, as {command} makes, also cut in at the record monitor's playhead, its tracks where the source's are patched (V1 to V1, A1 to A1 by default, a track added if there is none). One undo step."
+msgstr ""
+
+#: python/editbrain_shell/generated.py
+msgid "A new silence clip in the focused bin (else the bin used last): silence on a stereo pair, 5 seconds, no picture. Made by the engine, no media file; one undo step."
+msgstr ""
+
+#: python/editbrain_shell/generated.py
+#, python-brace-format
+msgid "A new silence clip, as {command} makes, also cut in at the record monitor's playhead, its tracks where the source's are patched (V1 to V1, A1 to A1 by default, a track added if there is none). One undo step."
+msgstr ""
+
+#: python/editbrain_shell/generated.py
+msgid "Adjustment layer"
+msgstr ""
+
+#: python/editbrain_shell/generated.py
+msgid "Adjustment layer, cut in"
+msgstr ""
+
+#: python/editbrain_shell/generated.py
+msgid "Bars and tone"
+msgstr ""
+
+#: python/editbrain_shell/generated.py
+msgid "Bars and tone, cut in"
+msgstr ""
+
+#: python/editbrain_shell/generated.py
+msgid "Countdown leader"
+msgstr ""
+
+#: python/editbrain_shell/generated.py
+msgid "Countdown leader, cut in"
+msgstr ""
+
 #. The title of the command media.new_colour
 #: python/editbrain_shell/generated.py
 msgid "New color…"
+msgstr ""
+
+#: python/editbrain_shell/generated.py
+msgid "Silence"
+msgstr ""
+
+#: python/editbrain_shell/generated.py
+msgid "Silence, cut in"
 msgstr ""
 
 #: python/editbrain_shell/help.py
@@ -1932,6 +2196,14 @@ msgstr ""
 msgid "Add a mosaic, square cells of one color, to the end of the Inspector's items'\neffects (one undo step)."
 msgstr ""
 
+#: python/editbrain_shell/inspector.py
+msgid "Add a rectangle mask"
+msgstr ""
+
+#: python/editbrain_shell/inspector.py
+msgid "Add a rectangle to the Inspector's item's mask, half its size in the middle, chosen and shown on the record monitor to move and size there. One undo step."
+msgstr ""
+
 #. The title of the command inspector.add_mask_track
 #: python/editbrain_shell/inspector.py
 msgid "Add a track matte to the mask"
@@ -1955,6 +2227,14 @@ msgstr ""
 #. The help of the command inspector.add_mask_auto
 #: python/editbrain_shell/inspector.py
 msgid "Add an automatic mask to the Inspector's item's mask and choose the Auto mask tool on\nthe record monitor: click the object there for its matte (the model, on this machine),\nthen Propagate. One undo step. Off when the production's AI setting is None."
+msgstr ""
+
+#: python/editbrain_shell/inspector.py
+msgid "Add an ellipse mask"
+msgstr ""
+
+#: python/editbrain_shell/inspector.py
+msgid "Add an ellipse to the Inspector's item's mask, half its size in the middle, chosen and shown on the record monitor to move and size there. One undo step."
 msgstr ""
 
 #. The help of the command inspector.add_sharpen
@@ -1985,6 +2265,22 @@ msgstr ""
 #. The title of the command inspector.clear_mask_clicks
 #: python/editbrain_shell/inspector.py
 msgid "Clear the automatic mask's clicks"
+msgstr ""
+
+#: python/editbrain_shell/inspector.py
+msgid "Draw a polygon mask"
+msgstr ""
+
+#: python/editbrain_shell/inspector.py
+msgid "Draw a polygon on the record monitor for the Inspector's item's mask: the pen, a click a point; the first point clicked again, or Enter, closes it as one undo step; Esc drops it."
+msgstr ""
+
+#: python/editbrain_shell/inspector.py
+msgid "Draw a spline mask"
+msgstr ""
+
+#: python/editbrain_shell/inspector.py
+msgid "Draw a spline on the record monitor for the Inspector's item's mask: the pen, a click a point (dragged, its handles pulled out); the first point clicked again, or Enter, closes it as one undo step; Esc drops it."
 msgstr ""
 
 #. The title of the command inspector.flip_horizontal
@@ -2432,9 +2728,57 @@ msgstr ""
 msgid "The keyframe drawers under the tracks chosen (their selectors on; or `track`):\nopened if any is closed, else closed."
 msgstr ""
 
+#: python/editbrain_shell/keying.py
+msgid "Add a chroma key"
+msgstr ""
+
+#: python/editbrain_shell/keying.py
+msgid "Add a chroma key to the item (a green or blue screen): its color picked from the picture's edges by itself, and a despill with it."
+msgstr ""
+
+#: python/editbrain_shell/keying.py
+msgid "Add a difference key"
+msgstr ""
+
+#: python/editbrain_shell/keying.py
+msgid "Add a difference key to the item: it keeps what differs from a clean plate (Use this frame takes one)."
+msgstr ""
+
+#: python/editbrain_shell/keying.py
+msgid "Add a garbage matte"
+msgstr ""
+
+#: python/editbrain_shell/keying.py
+msgid "Add a garbage matte before the key: a rectangle the key is kept inside (lights and stands outside it go). The mask tools show to place it."
+msgstr ""
+
+#: python/editbrain_shell/keying.py
+msgid "Add a holdout"
+msgstr ""
+
+#: python/editbrain_shell/keying.py
+msgid "Add a holdout after the key: an ellipse kept whatever the key says. The mask tools show to place it."
+msgstr ""
+
+#: python/editbrain_shell/keying.py
+msgid "Add a luma key"
+msgstr ""
+
+#: python/editbrain_shell/keying.py
+msgid "Add a luma key to the item: it keeps a band of brightness."
+msgstr ""
+
+#: python/editbrain_shell/keying.py
+msgid "Chroma"
+msgstr ""
+
 #. The title of the command keyer.despill
 #: python/editbrain_shell/keying.py
 msgid "Despill on or off"
+msgstr ""
+
+#: python/editbrain_shell/keying.py
+msgid "Difference"
 msgstr ""
 
 #. The title of the command keyer.toggle
@@ -2447,9 +2791,46 @@ msgstr ""
 msgid "Keyer tab"
 msgstr ""
 
+#: python/editbrain_shell/keying.py
+#, python-brace-format
+msgid "Keyer view: {view}"
+msgstr ""
+
+#: python/editbrain_shell/keying.py
+msgid "Keyer: chroma"
+msgstr ""
+
+#: python/editbrain_shell/keying.py
+msgid "Keyer: difference"
+msgstr ""
+
+#: python/editbrain_shell/keying.py
+msgid "Keyer: luma"
+msgstr ""
+
+#: python/editbrain_shell/keying.py
+msgid "Luma"
+msgstr ""
+
+#: python/editbrain_shell/keying.py
+#: python/editbrain_shell/masking.py
+#: python/editbrain_shell/painting.py
+msgid "Matte"
+msgstr ""
+
+#: python/editbrain_shell/keying.py
+#: python/editbrain_shell/masking.py
+msgid "Over"
+msgstr ""
+
 #. The title of the command keyer.pick
 #: python/editbrain_shell/keying.py
 msgid "Pick the key color"
+msgstr ""
+
+#: python/editbrain_shell/keying.py
+#: python/editbrain_shell/masking.py
+msgid "Picture"
 msgstr ""
 
 #. The help of the command keyer.window
@@ -2472,9 +2853,33 @@ msgstr ""
 msgid "The item's despill (the screen's color taken out of its edges and its spill), on\nor off: one is added for the key's color if it has none."
 msgstr ""
 
+#: python/editbrain_shell/keying.py
+msgid "The Keyer's key made a chroma key, its other settings kept."
+msgstr ""
+
+#: python/editbrain_shell/keying.py
+msgid "The Keyer's key made a difference key, its other settings kept."
+msgstr ""
+
+#: python/editbrain_shell/keying.py
+msgid "The Keyer's key made a luma key, its other settings kept."
+msgstr ""
+
 #. The help of the command keyer.toggle
 #: python/editbrain_shell/keying.py
 msgid "The Keyer's key on, or off (it takes no part: its opacity 0)."
+msgstr ""
+
+#: python/editbrain_shell/keying.py
+msgid "The record monitor shows the keyed item with what its matte takes away tinted red. On the monitor only."
+msgstr ""
+
+#: python/editbrain_shell/keying.py
+msgid "The record monitor shows the keyed item's matte in black and white, what it keeps white. On the monitor only."
+msgstr ""
+
+#: python/editbrain_shell/keying.py
+msgid "The record monitor shows the picture as it lands."
 msgstr ""
 
 #. The title of the command keyer.use_this_frame
@@ -4268,6 +4673,10 @@ msgstr ""
 msgid "Adjust the source clip's keyframes"
 msgstr ""
 
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Arrow"
+msgstr ""
+
 #. The help of the command timeline.trim_left_10
 #: python/editbrain_shell/kinds/timeline.py
 msgid "As a frame earlier (,), by 10 frames."
@@ -4303,6 +4712,20 @@ msgstr ""
 msgid "Background rendering on or off"
 msgstr ""
 
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Blade"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "Call up track selection {n}"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "Call up trim selection {n}"
+msgstr ""
+
 #. The title of the command timeline.tool
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Choose a timeline tool by name"
@@ -4323,6 +4746,10 @@ msgstr ""
 msgid "Choose the edit point nearest the playhead on the selected tracks, to roll or trim from the keys"
 msgstr ""
 
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Choose the edit points kept as this trim selection, on their sides, where their cuts are now (found by the items either side, so cuts made upstream don't matter), and park the playhead on the watched one. Track selectors are left as they are."
+msgstr ""
+
 #. The help of the command timeline.tool
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Choose the timeline tool `name` (arrow, select_forward, select_back, ripple, roll,\noverwrite_trim, slip, slide, blade, hand or zoom), as a script would."
@@ -4331,6 +4758,34 @@ msgstr ""
 #. The help of the command timeline.last_trim
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Choose the trim selection let go last, its points on their sides, the playhead\nparked on its watched point; pressed again, the one before it, back through the\nlast eight. Kept with the sequence."
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "click or drag anywhere in a clip: its nearer end only, covering or leaving filler, nothing moving"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "click or drag anywhere in a clip: its nearer end, trimmed as a ripple"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "click or drag anywhere in a clip: the cut at its nearer end, rolled"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "click: a cut there, with its linked pieces (Shift: on every selected track)"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "click: everything from the start to there on that track (Shift: on every selected track); drag to move it"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "click: everything from there to the end on that track (Shift: on every selected track); drag to move it"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "click: in, about the click (Alt: out); drag a box: that span fills the timeline"
 msgstr ""
 
 #. The title of the command timeline.super_collapse
@@ -4398,9 +4853,25 @@ msgstr ""
 msgid "Dissolve the super track `track` is in (else the top chosen track's): its tracks\nare ordinary tracks again, everything on them as it was. One undo step."
 msgstr ""
 
+#: python/editbrain_shell/kinds/timeline.py
+msgid "drag a clip's end: its speed changes so the same stretch of its clip plays in the new length; what follows moves"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "drag anywhere in a clip: a later or earlier part of its source, in the same place"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "drag anywhere in a clip: it moves, the clips either side giving and taking"
+msgstr ""
+
 #. The title of the command timeline.insert_mode
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Drag by insert, or by overwrite"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "drag: along the timeline and through the tracks"
 msgstr ""
 
 #. The title of the command timeline.let_go
@@ -4458,6 +4929,10 @@ msgstr ""
 msgid "Group as a scene…"
 msgstr ""
 
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Hand"
+msgstr ""
+
 #. The help of the command timeline.slide_trim
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Into trim mode with the chosen clips ready to slide, as Avid's Select Slide Trim:\nthe trim keys, a number typed on the keypad or a drag on either cut move each clip\nbetween its neighbors, which get longer and shorter to suit. `items`: those instead."
@@ -4488,9 +4963,23 @@ msgstr ""
 msgid "Keep the chosen edit points as trim selection `slot` (1 to 9), else the first\nfree one."
 msgstr ""
 
+#: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "Keep the chosen edit points as trim selection {n}"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Keep the chosen edit points, their sides and the watched one as this trim selection of the sequence, kept in the project."
+msgstr ""
+
 #. The help of the command timeline.keep_renders
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Keep the record sequence's renders past the lapse (a cut not opened for a month\nlets go of its renders): a finished reel waiting for review keeps them."
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "Keep the selected tracks as track selection {n}"
 msgstr ""
 
 #. The help of the command timeline.keep_close
@@ -4501,6 +4990,10 @@ msgstr ""
 #. The help of the command timeline.keep_medium
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Keep the span shown now as the medium zoom (Ctrl+1 goes back to it). Kept on this\nmachine for every sequence."
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Keep the tracks selected now, the patch and the source tracks off as this track selection, for Ctrl+Alt and the number to call up. Kept on this machine."
 msgstr ""
 
 #. The help of the command timeline.save_tracks
@@ -4668,9 +5161,17 @@ msgstr ""
 msgid "Only this one: the chosen clip on, what overlaps it on the other selected tracks off"
 msgstr ""
 
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Overwrite trim"
+msgstr ""
+
 #. The help of the command timeline.thumbnails
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Pictures in the clips on picture tracks (Settings > Timeline > Video thumbnails), in\nevery timeline: `style` off, head, head_tail or continuous; none given, the next of\nthem."
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Rate stretch"
 msgstr ""
 
 #. The title of the command timeline.remove_transition
@@ -4728,6 +5229,14 @@ msgstr ""
 msgid "Render what is between the marks on the picture tracks turned on into one clip,\nand cut it in on a new track above: the stretch then plays as one file, and what\nit was made from stays under it, as it was. The box asks its name, whether to\ntake the sound tracks turned on too (as a stereo mix, in its clip), and whether\nto cut it in or only put its clip in the bin Sub-masters. One undo step once it\nis made; the Output panel shows it rendering."
 msgstr ""
 
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Ripple"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Roll"
+msgstr ""
+
 #. The title of the command timeline.save_view
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Save the timeline view as…"
@@ -4773,6 +5282,10 @@ msgstr ""
 msgid "Select everything before the playhead, on the selected tracks"
 msgstr ""
 
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Select the tracks kept as this track selection, and set the patch and the source tracks off as kept with them. Tracks are kept by kind and number (V1, A2), so a selection works in any sequence."
+msgstr ""
+
 #. The title of the command timeline.sub_master_send
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Send the sub-master out by itself"
@@ -4803,9 +5316,17 @@ msgstr ""
 msgid "Show what the sub-master was made from"
 msgstr ""
 
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Slide"
+msgstr ""
+
 #. The title of the command timeline.slide_trim
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Slide the chosen clip in trim mode (its two cuts taken on their outer sides)"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Slip"
 msgstr ""
 
 #. The title of the command timeline.slip_into_sync
@@ -4923,6 +5444,10 @@ msgstr ""
 msgid "The render bar along the ruler's foot: shown or hidden, in every timeline (a\nsetting). Renders still play with it hidden."
 msgstr ""
 
+#: python/editbrain_shell/kinds/timeline.py
+msgid "the smart pointer: moves, a ripple near an edit, a roll on it, a box chooses edit points"
+msgstr ""
+
 #. The help of the command timeline.source_keys
 #: python/editbrain_shell/kinds/timeline.py
 msgid "The source monitor's clip on the timeline's Source tab with its keyframe drawers\nopen: its own keys, in its own time, which every cut made from it from now on\nstarts with (forward only; cuts already made keep theirs)."
@@ -4938,6 +5463,11 @@ msgstr ""
 msgid "The timeline's Source tab, or Record again (on: True or False, else the other):\nthe sequence in the source monitor shown, to look through, mark and cut from."
 msgstr ""
 
+#: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "The timeline's {tool} tool: {what}. It stays chosen until another is (Esc goes back to Arrow); held down, its key gives the tool only until it is let go."
+msgstr ""
+
 #. The help of the command timeline.show_tools
 #: python/editbrain_shell/kinds/timeline.py
 msgid "The tools strip at the timeline's left, beside the track selectors: shown or\nhidden, in every timeline (a setting). Hidden, the tools are still in the Timeline\nmenu's Tools and their keys."
@@ -4951,6 +5481,14 @@ msgstr ""
 #. The help of the command timeline.zoom_fit
 #: python/editbrain_shell/kinds/timeline.py
 msgid "The whole sequence across the timeline, and kept so as the sequence grows or the\npanel changes size, until you zoom yourself."
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Track select back"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Track select forward"
 msgstr ""
 
 #. The title of the command timeline.trim_left_10
@@ -5033,6 +5571,10 @@ msgstr ""
 msgid "While dragging, drop the move or trim (or keyframes, or a Bezier handle) and\nput everything back as it was. Otherwise, let go of the chosen items and edit\npoints, stop the trim loop, and go back to the Arrow tool."
 msgstr ""
 
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Zoom"
+msgstr ""
+
 #. The title of the command timeline.zoom_in
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Zoom in"
@@ -5076,6 +5618,11 @@ msgstr ""
 #. The title of the command timeline.zoom_fit
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Zoom to the whole sequence"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "{tool} tool"
 msgstr ""
 
 #. The title of the command titler.delete_layer
@@ -5523,6 +6070,14 @@ msgstr ""
 msgid "A change to the mask on the monitor keys it at the playhead (on by itself when it\nhas keyframes); off, a change to a keyed setting moves its whole curve."
 msgstr ""
 
+#: python/editbrain_shell/masking.py
+msgid "Add point"
+msgstr ""
+
+#: python/editbrain_shell/masking.py
+msgid "Auto mask"
+msgstr ""
+
 #. The help of the command mask.tool_auto
 #: python/editbrain_shell/masking.py
 msgid "Automatic masking on the record monitor: click the object for its matte on that\nframe (the model, on this machine), Alt-click what isn't it, click a click to take it\naway; then Propagate. A new automatic mask if the chosen one isn't. Off when the\nproduction's AI setting is None."
@@ -5531,6 +6086,22 @@ msgstr ""
 #. The title of the command mask.close
 #: python/editbrain_shell/masking.py
 msgid "Close the shape"
+msgstr ""
+
+#: python/editbrain_shell/masking.py
+msgid "Ellipse"
+msgstr ""
+
+#: python/editbrain_shell/masking.py
+msgid "Feather"
+msgstr ""
+
+#: python/editbrain_shell/masking.py
+msgid "Item"
+msgstr ""
+
+#: python/editbrain_shell/masking.py
+msgid "Marks"
 msgstr ""
 
 #. The title of the command mask.auto_key
@@ -5548,6 +6119,37 @@ msgstr ""
 msgid "Mask tool: Auto mask"
 msgstr ""
 
+#: python/editbrain_shell/masking.py
+#, python-brace-format
+msgid "Mask tool: {tool}"
+msgstr ""
+
+#: python/editbrain_shell/masking.py
+#, python-brace-format
+msgid "Matte view: {view}"
+msgstr ""
+
+#: python/editbrain_shell/masking.py
+msgid "Pen"
+msgstr ""
+
+#: python/editbrain_shell/masking.py
+msgid "Propagate covers item: the item's frames."
+msgstr ""
+
+#: python/editbrain_shell/masking.py
+msgid "Propagate covers marks: the record monitor's marks."
+msgstr ""
+
+#: python/editbrain_shell/masking.py
+msgid "Propagate covers shot: the whole shot (all of its clip's frames)."
+msgstr ""
+
+#: python/editbrain_shell/masking.py
+#, python-brace-format
+msgid "Propagate over: {range}"
+msgstr ""
+
 #. The title of the command mask.propagate
 #: python/editbrain_shell/masking.py
 msgid "Propagate the automatic mask"
@@ -5556,6 +6158,18 @@ msgstr ""
 #. The title of the command mask.done
 #: python/editbrain_shell/masking.py
 msgid "Put the mask tools away"
+msgstr ""
+
+#: python/editbrain_shell/masking.py
+msgid "Rectangle"
+msgstr ""
+
+#: python/editbrain_shell/masking.py
+msgid "Select"
+msgstr ""
+
+#: python/editbrain_shell/masking.py
+msgid "Shot"
 msgstr ""
 
 #. The title of the command mask.stop_propagating
@@ -5573,6 +6187,11 @@ msgstr ""
 msgid "The chosen mask's outline at its keyframes either side of the playhead too, dimmed\n(orange before, green after)."
 msgstr ""
 
+#: python/editbrain_shell/masking.py
+#, python-brace-format
+msgid "The mask tool on the record monitor: {tool} (the Inspector's chosen mask)."
+msgstr ""
+
 #. The help of the command mask.done
 #: python/editbrain_shell/masking.py
 msgid "The mask tools and the mask's points off the record monitor (a shape being drawn\ndropped)."
@@ -5581,6 +6200,18 @@ msgstr ""
 #. The help of the command mask.stop_propagating
 #: python/editbrain_shell/masking.py
 msgid "The propagation running stopped: the frames it made kept."
+msgstr ""
+
+#: python/editbrain_shell/masking.py
+msgid "The record monitor shows the chosen mask's item with what its matte takes away tinted red. On the monitor only, never a render."
+msgstr ""
+
+#: python/editbrain_shell/masking.py
+msgid "The record monitor shows the chosen mask's item's matte in black and white, what it keeps white. On the monitor only, never a render."
+msgstr ""
+
+#: python/editbrain_shell/masking.py
+msgid "The record monitor shows the picture as it lands (no matte view)."
 msgstr ""
 
 #. The help of the command mask.close
@@ -5853,6 +6484,18 @@ msgstr ""
 msgid "Switch between the marks"
 msgstr ""
 
+#: python/editbrain_shell/multicam.py
+msgid "Switch picture and sound"
+msgstr ""
+
+#: python/editbrain_shell/multicam.py
+msgid "Switch the picture"
+msgstr ""
+
+#: python/editbrain_shell/multicam.py
+msgid "Switch the sound"
+msgstr ""
+
 #. The title of the command multicam.switch
 #: python/editbrain_shell/multicam.py
 msgid "Switch to a tile's angle"
@@ -5881,6 +6524,11 @@ msgstr ""
 #. The help of the command multicam.latency
 #: python/editbrain_shell/multicam.py
 msgid "Tap along to a flash and a beep to measure how late your presses land; live\nswitches are moved back by that many frames."
+msgstr ""
+
+#. The help of the commands multicam.layout_…
+#: python/editbrain_shell/multicam.py
+msgid "The grid with this many tiles a page (remembered)."
 msgstr ""
 
 #. The help of the command multicam.next_page
@@ -5927,6 +6575,18 @@ msgstr ""
 #: python/editbrain_shell/multicam.py
 msgid "Turn the group in the source monitor to the angle named."
 msgstr ""
+
+#. The help of the commands multicam.scope_…
+#: python/editbrain_shell/multicam.py
+msgid "What a switch changes: the picture, the sound, or both. It sets the timeline's\ntrack selectors (the picture tracks' on, the sound tracks' on, or all of them): a\nswitch changes the tracks whose selectors are on, so with all on the sound\nfollows the picture."
+msgstr ""
+
+#: python/editbrain_shell/multicam.py
+#, python-brace-format
+msgid "{n} tile a page"
+msgid_plural "{n} tiles a page"
+msgstr[0] ""
+msgstr[1] ""
 
 #. The help of the command ofx.add
 #: python/editbrain_shell/ofx.py
@@ -6093,9 +6753,45 @@ msgstr ""
 msgid "Bigger brush"
 msgstr ""
 
+#: python/editbrain_shell/painting.py
+msgid "Blur"
+msgstr ""
+
+#: python/editbrain_shell/painting.py
+msgid "Blur the picture under the brush."
+msgstr ""
+
+#: python/editbrain_shell/painting.py
+msgid "Clone"
+msgstr ""
+
+#: python/editbrain_shell/painting.py
+msgid "Clone that takes on the color and light round where it lands: for spots and small things."
+msgstr ""
+
+#: python/editbrain_shell/painting.py
+msgid "Color"
+msgstr ""
+
+#: python/editbrain_shell/painting.py
+msgid "Erase"
+msgstr ""
+
 #. The title of the command paint.extend_here
 #: python/editbrain_shell/painting.py
 msgid "Extend the stroke to here"
+msgstr ""
+
+#: python/editbrain_shell/painting.py
+msgid "Heal"
+msgstr ""
+
+#: python/editbrain_shell/painting.py
+msgid "Paint a color (Alt-click the picture to pick it)."
+msgstr ""
+
+#: python/editbrain_shell/painting.py
+msgid "Paint a copy of another part of the picture: Alt-click where it copies from first."
 msgstr ""
 
 #. The title of the command paint.window
@@ -6108,6 +6804,19 @@ msgstr ""
 msgid "Paint on the whole item"
 msgstr ""
 
+#: python/editbrain_shell/painting.py
+msgid "Paint the item's matte: white keeps, Alt paints black and takes away."
+msgstr ""
+
+#: python/editbrain_shell/painting.py
+#, python-brace-format
+msgid "Paint tool: {tool}"
+msgstr ""
+
+#: python/editbrain_shell/painting.py
+msgid "Pull the picture along the stroke."
+msgstr ""
+
 #. The title of the command paint.done
 #: python/editbrain_shell/painting.py
 msgid "Put the paint tools away"
@@ -6118,9 +6827,17 @@ msgstr ""
 msgid "Smaller brush"
 msgstr ""
 
+#: python/editbrain_shell/painting.py
+msgid "Smear"
+msgstr ""
+
 #. The help of the command paint.hold
 #: python/editbrain_shell/painting.py
 msgid "Strokes painted from now last the whole item (as Shift while painting), or only\nthe frame they are painted on."
+msgstr ""
+
+#: python/editbrain_shell/painting.py
+msgid "Take earlier strokes' effect away under the brush."
 msgstr ""
 
 #. The help of the command paint.bigger
@@ -6448,6 +7165,38 @@ msgstr ""
 msgid "The Projects and libraries window's list read again from every project folder and\nlibrary (it reads again by itself as a project is made, opened, renamed or deleted)."
 msgstr ""
 
+#: python/editbrain_shell/proxies.py
+msgid "Always eighth size"
+msgstr ""
+
+#: python/editbrain_shell/proxies.py
+msgid "Always half size"
+msgstr ""
+
+#: python/editbrain_shell/proxies.py
+msgid "Always quarter size"
+msgstr ""
+
+#: python/editbrain_shell/proxies.py
+msgid "Always the eighth-size proxy (LB), parked too. Where one isn't made the original\nshows and the monitor says \"No Proxy\"; Make missing proxies makes them. This machine's choice, kept."
+msgstr ""
+
+#: python/editbrain_shell/proxies.py
+msgid "Always the half-size proxy (LB), parked too. Where one isn't made the original\nshows and the monitor says \"No Proxy\"; Make missing proxies makes them. This machine's choice, kept."
+msgstr ""
+
+#: python/editbrain_shell/proxies.py
+msgid "Always the quarter-size proxy (LB), parked too. Where one isn't made the original\nshows and the monitor says \"No Proxy\"; Make missing proxies makes them. This machine's choice, kept."
+msgstr ""
+
+#: python/editbrain_shell/proxies.py
+msgid "Auto"
+msgstr ""
+
+#: python/editbrain_shell/proxies.py
+msgid "Auto: the smallest proxy covering each layer on screen, originals once parked,\nand proxies where originals would take more than this machine has. This machine's\nchoice, kept."
+msgstr ""
+
 #. The help of the command playback.make_missing_proxies
 #: python/editbrain_shell/proxies.py
 msgid "Make every proxy the record monitor's sequence (or `sequence`, or `bin`'s clips)\nis missing, at the size forced (else half), in the background, the frames under the\nplayhead first; it pauses while the picture moves."
@@ -6456,6 +7205,22 @@ msgstr ""
 #. The title of the command playback.make_missing_proxies
 #: python/editbrain_shell/proxies.py
 msgid "Make missing proxies"
+msgstr ""
+
+#: python/editbrain_shell/proxies.py
+msgid "Originals"
+msgstr ""
+
+#: python/editbrain_shell/proxies.py
+msgid "Originals always (an offline original still plays from its proxies). This\nmachine's choice, kept."
+msgstr ""
+
+#: python/editbrain_shell/proxies.py
+msgid "Proxies where made"
+msgstr ""
+
+#: python/editbrain_shell/proxies.py
+msgid "Proxies wherever they're made (the smallest covering the layer, else the\nbiggest), parked too; the original where none is. This machine's choice, kept."
 msgstr ""
 
 #. The help of the command renders.delete_unused
@@ -7678,14 +8443,122 @@ msgstr ""
 msgid "Turn the active monitor's guides off, or back on as its Guides menu last set them\n(at first, the safe areas and center cross)."
 msgstr ""
 
+#: python/editbrain_shell/transitions.py
+msgid "1 s"
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "1.5 s"
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "2 s"
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "3 s"
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "5 s"
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "6 fr"
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "A dip to black of the default length on the cut nearest the record monitor's playhead, on the selected picture tracks, as one undo step; shortened to the media's handles if it must be."
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "A dip to white of the default length on the cut nearest the record monitor's playhead, on the selected picture tracks, as one undo step; shortened to the media's handles if it must be."
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "A dissolve of the default length on the cut nearest the record monitor's playhead, on the selected picture tracks (and a sound dissolve on the selected sound tracks), as one undo step; shortened to the media's handles if it must be."
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "A wipe down of the default length on the cut nearest the record monitor's playhead, on the selected picture tracks, as one undo step; shortened to the media's handles if it must be."
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "A wipe left of the default length on the cut nearest the record monitor's playhead, on the selected picture tracks, as one undo step; shortened to the media's handles if it must be."
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "A wipe right of the default length on the cut nearest the record monitor's playhead, on the selected picture tracks, as one undo step; shortened to the media's handles if it must be."
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "A wipe up of the default length on the cut nearest the record monitor's playhead, on the selected picture tracks, as one undo step; shortened to the media's handles if it must be."
+msgstr ""
+
 #. The help of the command transition.default_length
 #: python/editbrain_shell/transitions.py
 msgid "args: seconds or frames, and sound (true for sound dissolves). The length Quick\nTransition uses, kept on this machine."
 msgstr ""
 
+#: python/editbrain_shell/transitions.py
+msgid "Dip to black"
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "Dip to white"
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "Dissolve"
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "Equal power"
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "Linear"
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "Quick transition curve, sound: equal power"
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "Quick transition curve, sound: linear"
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+#, python-brace-format
+msgid "Quick transition length, picture: {length}"
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+#, python-brace-format
+msgid "Quick transition length, sound: {length}"
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+#, python-brace-format
+msgid "Quick Transition on picture tracks is {length} long from now on (kept on this machine)."
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+#, python-brace-format
+msgid "Quick Transition on sound tracks is {length} long from now on (kept on this machine)."
+msgstr ""
+
 #. The title of the command transition.default_length
 #: python/editbrain_shell/transitions.py
 msgid "Quick transition's length"
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "Quick Transition's sound dissolves are equal power from now on (kept on this machine)."
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "Quick Transition's sound dissolves are linear from now on (kept on this machine)."
 msgstr ""
 
 #. The title of the command transition.quick
@@ -7713,9 +8586,34 @@ msgstr ""
 msgid "The transition box at the cut nearest the record monitor's playhead (or the one\nchosen on the timeline): its kind, its length (the usual lengths, or exact frames)\nand where it sits on the cut, applied to the selected picture tracks, or with none\nof those the sound tracks (a dissolve, with its curve); it shows the transition\nalready there, if there is one. Remove takes it off; Make default keeps the kind,\nlength, alignment and curve for Quick Transition."
 msgstr ""
 
+#: python/editbrain_shell/transitions.py
+#, python-brace-format
+msgid "Transition: {kind}"
+msgstr ""
+
 #. The title of the command transition.box
 #: python/editbrain_shell/transitions.py
 msgid "Transition…"
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "Wipe down"
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "Wipe left"
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "Wipe right"
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+msgid "Wipe up"
+msgstr ""
+
+#: python/editbrain_shell/trim_view.py
+msgid "Both sides"
 msgstr ""
 
 #. The help of the command trim.dual
@@ -7738,6 +8636,14 @@ msgstr ""
 msgid "In a roll, watch the other side of the cut: the one heard while trimming by\nplaying, and the one that plays when only one does. The pointer over a monitor's\npicture chooses it too."
 msgstr ""
 
+#: python/editbrain_shell/trim_view.py
+msgid "Off"
+msgstr ""
+
+#: python/editbrain_shell/trim_view.py
+msgid "This side"
+msgstr ""
+
 #. The title of the command trim.enter
 #: python/editbrain_shell/trim_view.py
 msgid "Trim by the number typed on the keypad (Enter on the keypad)"
@@ -7748,9 +8654,19 @@ msgstr ""
 msgid "Trim mode"
 msgstr ""
 
+#: python/editbrain_shell/trim_view.py
+#, python-brace-format
+msgid "Trim shows {choice}: what the monitors show while edit points are chosen. Both sides: the source monitor the last frame before the watched point, the record monitor the first after it. This side: the record monitor the frame being trimmed. Off: neither changes."
+msgstr ""
+
 #. The title of the command trim.shows_next
 #: python/editbrain_shell/trim_view.py
 msgid "Trim shows: the next choice"
+msgstr ""
+
+#: python/editbrain_shell/trim_view.py
+#, python-brace-format
+msgid "Trim shows: {choice}"
 msgstr ""
 
 #. The title of the command trim.dual

@@ -78,6 +78,16 @@ def calls(path):
     return out
 
 
+def command(node):
+    """How a note names the command a text is of: by its name, or as one of several
+    where the name is made in a loop (f"multicam.layout_{n}": "multicam.layout_…")."""
+    if literal(node) is not None:
+        return f"the command {literal(node)}"
+    if isinstance(node, ast.JoinedStr):
+        return "the commands " + "".join(v.value if isinstance(v, ast.Constant) else "…" for v in node.values)
+    return "a command"
+
+
 def declared(path):
     """The texts a file gives where it declares a command: [(text, note)], its title
     (@action("bin.new", "New bin"), or action(...)(fn) with the title written out) and
@@ -86,12 +96,12 @@ def declared(path):
         tree = ast.parse(f.read(), path)
     out = []
     for node in ast.walk(tree):
-        if isinstance(node, ast.Call) and name_of(node) in DECLARE and len(node.args) > 1 and literal(node.args[0]) is not None and literal(node.args[1]):
-            out.append((literal(node.args[1]), f"The title of the command {literal(node.args[0])}"))
+        if isinstance(node, ast.Call) and name_of(node) in DECLARE and len(node.args) > 1 and literal(node.args[1]):
+            out.append((literal(node.args[1]), "The title of " + command(node.args[0])))
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             for d in node.decorator_list:
-                if isinstance(d, ast.Call) and name_of(d) in DECLARE and d.args and literal(d.args[0]) is not None and ast.get_docstring(node):
-                    out.append((ast.get_docstring(node), f"The help of the command {literal(d.args[0])}"))
+                if isinstance(d, ast.Call) and name_of(d) in DECLARE and d.args and ast.get_docstring(node):
+                    out.append((ast.get_docstring(node), "The help of " + command(d.args[0])))
     return out
 
 
