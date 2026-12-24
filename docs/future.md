@@ -38,6 +38,10 @@ Two lists. **Open now** is the one list of what is still to do: a finished item 
 - [ ] The lists of checksums `scripts/make_release.py` writes name every package in its output folder, an earlier build's among them; they are trimmed by hand.
 - [ ] A clip of a few seconds is not matched by its sound against a long take: it fits more than one place, so it is refused, by name, and lined up by marks or timecode instead. Whether the matcher can place such a clip for sure (by where the other clips of its camera sit, or its timecode as a first guess) is not looked into.
 
+**Being built**
+
+- [ ] Text that can be reworded and translated ([text.md](text.md)). Built: the markers, the catalogs and the file that rewords the English, the language setting, the test language, the Help panel's own text, and the check that counts what is left. Left, in order: commands' titles and their help; the rest of the interface, panel by panel, and the media tool, library worker and Assistant; the engine's own messages, each with a code a script can go by; the help's pages in a folder for each language, a page falling back to English.
+
 **Waiting on a decision or a try**
 
 - [ ] Two screens tried by hand: a window dragged across, a screen unplugged while playing (full-screen playback on a chosen screen is built: Settings ▸ Playback).

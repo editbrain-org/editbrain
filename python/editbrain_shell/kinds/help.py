@@ -11,6 +11,7 @@ to where you were: the tab that was in front, and the panel that had the keys.""
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain.text import tr, trn
 from editbrain_shell import help as H
 from editbrain_shell import menus as M
 
@@ -42,14 +43,14 @@ class Help(registry.Panel):
 
     def panel_menu(self, at):
         """The panel's right-click: back and forward, find, the contents, copy."""
-        m = M.Menu(self.ctx, "help", "Help", help="panel/help", parent=self.ctx._host)
-        m.command("help.back", "Back", why=None if self.past else "no page before")
-        m.command("help.forward", "Forward", why=None if self.future else "no page after")
-        m.command("help.find", "Find…")
-        m.command("help.contents", "Contents")
+        m = M.Menu(self.ctx, "help", tr("Help"), help="panel/help", parent=self.ctx._host)
+        m.command("help.back", tr("Back"), why=None if self.past else tr("no page before"))
+        m.command("help.forward", tr("Forward"), why=None if self.future else tr("no page after"))
+        m.command("help.find", tr("Find…"))
+        m.command("help.contents", tr("Contents"))
         m.sep()
-        m.do("Copy", self.view.copy, why=None if self.view.textCursor().hasSelection() else "nothing chosen", key="Ctrl+C")
-        m.command("help.close", "Back to where you were")
+        m.do(tr("Copy"), self.view.copy, why=None if self.view.textCursor().hasSelection() else tr("nothing chosen"), key="Ctrl+C")
+        m.command("help.close", tr("Back to where you were"))
         m.exec(at)
 
     def build(self):
@@ -64,12 +65,12 @@ class Help(registry.Panel):
 
         top = QtWidgets.QHBoxLayout()
         self.back_button = H.tag(QtWidgets.QToolButton(text="◀"), "help.back")
-        self.back_button.setToolTip("Back (Alt+←)")
+        self.back_button.setToolTip(tr("Back (Alt+←)"))
         self.back_button.clicked.connect(self.back)
         self.forward_button = H.tag(QtWidgets.QToolButton(text="▶"), "help.forward")
-        self.forward_button.setToolTip("Forward (Alt+→)")
+        self.forward_button.setToolTip(tr("Forward (Alt+→)"))
         self.forward_button.clicked.connect(self.forward)
-        self.search = QtWidgets.QLineEdit(placeholderText="Search help (Ctrl+F)")
+        self.search = QtWidgets.QLineEdit(placeholderText=tr("Search help (Ctrl+F)"))
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.fill)
         self.search.returnPressed.connect(self.open_first)
@@ -119,12 +120,12 @@ class Help(registry.Panel):
         self.tree.clear()
         if text.strip():
             found = H.search(self.all, text)
-            head = QtWidgets.QTreeWidgetItem([f"{len(found)} found" if found else "Nothing found"])
+            head = QtWidgets.QTreeWidgetItem([trn("{n} found", "{n} found", len(found)) if found else tr("Nothing found")])
             head.setFlags(QtCore.Qt.ItemFlag.ItemIsEnabled)
             self.tree.addTopLevelItem(head)
             for pid in found:
                 p = self.all[pid]
-                it = QtWidgets.QTreeWidgetItem([p.title if p.section in (H.SECTIONS[0], H.SECTIONS[3]) else f"{p.title}  ·  {p.section.lower()}"])
+                it = QtWidgets.QTreeWidgetItem([p.title if p.section in (H.SECTIONS[0], H.SECTIONS[3]) else f"{p.title}  ·  {tr(p.section).lower()}"])
                 it.setData(0, PAGE, pid)
                 it.setToolTip(0, p.title)
                 head.addChild(it)
@@ -139,7 +140,7 @@ class Help(registry.Panel):
                 continue
             g = groups.get(p.section)
             if g is None:
-                g = groups[p.section] = QtWidgets.QTreeWidgetItem([p.section])
+                g = groups[p.section] = QtWidgets.QTreeWidgetItem([tr(p.section)])
                 g.setFlags(QtCore.Qt.ItemFlag.ItemIsEnabled)
                 self.tree.addTopLevelItem(g)
                 g.setExpanded(p.section != H.SECTIONS[4])  # the commands, many: folded
@@ -150,7 +151,7 @@ class Help(registry.Panel):
         for i in range(self.tree.topLevelItemCount()):
             if self.tree.topLevelItem(i).data(0, PAGE) == "keys":
                 it = self.tree.takeTopLevelItem(i)
-                at = next((j for j in range(self.tree.topLevelItemCount()) if self.tree.topLevelItem(j).text(0) == H.SECTIONS[4]), self.tree.topLevelItemCount())
+                at = next((j for j in range(self.tree.topLevelItemCount()) if self.tree.topLevelItem(j).text(0) == tr(H.SECTIONS[4])), self.tree.topLevelItemCount())
                 self.tree.insertTopLevelItem(at, it)
                 break
         self.mark_current()
@@ -174,7 +175,7 @@ class Help(registry.Panel):
         if pid not in self.all:
             self.all = H.pages(self.shell)  # a kind or action just added
         if pid not in self.all:
-            raise RuntimeError(f"no help page {pid!r}")
+            raise RuntimeError(tr("no help page {page}", page=repr(pid)))
         if remember and self.page is not None and self.page != pid:
             self.past.append(self.page)
             self.future = []
@@ -251,7 +252,7 @@ class Help(registry.Panel):
         elif url.scheme() == "tutorial":
             to = H.tutorial_url(url.path())
             if to is None:
-                self.ctx.say(f"no tutorial {url.path()!r}")
+                self.ctx.say(tr("no tutorial {name}", name=repr(url.path())))
             else:
                 QtGui.QDesktopServices.openUrl(to)
         else:

@@ -58,6 +58,11 @@ def main():
         sys.exit(f"editbrain: no engine to talk to ({e}); start editbrain-engine first")
     from . import waits
     waits.watch(engine)  # each slow wait on it written down, to be ranked (waits.py)
+    # The language (docs/text.md), before any text of the interface is made.
+    from editbrain import text as _text
+    why = _text.set_language(engine.preferences("language").get("language"))
+    if why:
+        print(f"shell: {why}; in English", flush=True)
     # The engine draws into the monitors by X11 window id (docs/engine.md: Wayland needs
     # a route of its own), so on a Wayland desktop Qt runs on XWayland, whatever the
     # desktop's QT_QPA_PLATFORM says (Omarchy: "wayland;xcb", which picks Wayland).

@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import runtime
+from editbrain import text as TX
 
 from . import actions as A
 from . import colours as CO
@@ -50,6 +51,12 @@ def _assistant_models(ctx):
     except Exception:  # noqa: BLE001
         pass
     return out
+
+
+def _languages(ctx):
+    """The languages there are; the test language too, while it is the one chosen."""
+    chosen = ctx.engine.preferences("language").get("language") if ctx is not None else None
+    return TX.languages() + ([(TX.TEST, TX.TEST_NAME)] if chosen == TX.TEST else [])
 
 
 @dataclass
@@ -485,6 +492,10 @@ def _sett():
                 "toggle", keys=("shell.startup",), default=True, script="shell.startup last|projects",
                 get=lambda ctx: (ctx.engine.preferences("shell.startup").get("shell.startup") or "last") == "last",
                 put=lambda ctx, v: ctx.engine.set_preference("shell.startup", "last" if v else "projects"), words="startup start open last project list choose"),
+        Setting("General", "Language", "The language editbrain's own text is in: its menus, buttons and messages. It changes the next time editbrain starts. "
+                "A text a language has no translation for yet shows in English.",
+                "choice", keys=("language",), default=TX.ENGLISH, script="SetPreference language en|<a catalog's code>",
+                choices=_languages, words="language translate translation locale english"),
         Setting("General", "Check for updates at start", "On: as editbrain starts it asks editbrain.org whether a newer editbrain is out, and says so only when one is: "
                 "asked the first time, with its release page to open, and in the status bar after that. The request sends nothing about this machine, and nothing is "
                 "downloaded or installed. Off: the website is asked only when you choose Help ▸ Check for updates….",

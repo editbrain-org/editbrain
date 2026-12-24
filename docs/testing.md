@@ -187,6 +187,8 @@ So a new action gets its line in the table when it is written, and what it does 
 
 What it cannot see: a value worked out in Python and then sent as one command, and what a widget sends later from a callback it was given. Those are read for when an action is added.
 
+`text` and `help_pages` (both in `quick_checks.sh`) read the source too: text a person reads goes through the catalog, and every help page has its title and working links ([text.md](text.md)).
+
 ### For a new face
 
 A face is checked by a check of its own (as `modern_check.py`, `paper_face_check.py` and `flow_face_check.py` are; the runners load a face not shown yet with `EDITBRAIN_SHOW_FACES`, and `hidden_faces_check.py` looks at the shell without it) and by `shells_check.py`, which checks switching itself with a face of its own: the monitors kept, each face's layout kept as left, the open bins and what is chosen carried across, a switch while playing held until play stops. Run `GROUP=faces`, then `GROUP=shell`: a face rearranges the same panels, and the panels' own checks must still pass in Classic after a switch away and back.

@@ -1,0 +1,176 @@
+# The texts of editbrain, to translate (docs/text.md).
+# Made by python/text_catalog.py from the code: not edited by hand.
+msgid ""
+msgstr ""
+"Project-Id-Version: editbrain\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: python/editbrain_shell/help.py
+msgid "**Keys:** none (the Keyboard panel puts one on it)"
+msgstr ""
+
+#: python/editbrain_shell/help.py
+#, python-brace-format
+msgid "**Keys:** {keys}"
+msgstr ""
+
+#: python/editbrain_shell/help.py
+#, python-brace-format
+msgid "**Menu:** {menu}"
+msgstr ""
+
+#: python/editbrain_shell/help.py
+#, python-brace-format
+msgid "**Panel:** [{panel}](help:panel/{kind}), on the one focused (else the one used last)"
+msgstr ""
+
+#: python/editbrain_shell/help.py
+#, python-brace-format
+msgid "**Watch the tutorial:** {links}"
+msgid_plural "**Watch the tutorials:** {links}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: python/editbrain_shell/help.py
+#, python-brace-format
+msgid "**Where:** {place}"
+msgstr ""
+
+#: python/editbrain_shell/help.py
+#, python-brace-format
+msgid "Also in the command palette (Ctrl+K). Its name, for scripts and keymaps: `{name}`."
+msgstr ""
+
+#: python/editbrain_shell/help.py
+msgid "Command"
+msgstr ""
+
+#: python/editbrain_shell/help.py
+msgid "Commands"
+msgstr ""
+
+#: python/editbrain_shell/help.py
+msgid "Getting started"
+msgstr ""
+
+#: python/editbrain_shell/help.py
+#: python/editbrain_shell/kinds/help.py
+msgid "Help"
+msgstr ""
+
+#: python/editbrain_shell/help.py
+#, python-brace-format
+msgid "help: {error}"
+msgstr ""
+
+#: python/editbrain_shell/help.py
+msgid "Key"
+msgstr ""
+
+#: python/editbrain_shell/help.py
+msgid "Keys"
+msgstr ""
+
+#: python/editbrain_shell/help.py
+msgid "Keys and mouse"
+msgstr ""
+
+#: python/editbrain_shell/help.py
+msgid "Keys of this panel's own, as your keymap has them; the keys that work anywhere are on [Keys and mouse](help:keys)."
+msgstr ""
+
+#: python/editbrain_shell/help.py
+msgid "Panels"
+msgstr ""
+
+#: python/editbrain_shell/help.py
+msgid "Tasks"
+msgstr ""
+
+#: python/editbrain_shell/help.py
+msgid "the Help panel did not open"
+msgstr ""
+
+#: python/editbrain_shell/help.py
+msgid "The starting keys. Yours, as you have changed them, are on each panel's page."
+msgstr ""
+
+#: python/editbrain_shell/help.py
+msgid "Your keys here"
+msgstr ""
+
+#: python/editbrain_shell/help.py
+#, python-brace-format
+msgid "{key} (in {panel})"
+msgstr ""
+
+#: python/editbrain_shell/kinds/help.py
+msgid "Back"
+msgstr ""
+
+#: python/editbrain_shell/kinds/help.py
+msgid "Back (Alt+←)"
+msgstr ""
+
+#: python/editbrain_shell/kinds/help.py
+msgid "Back to where you were"
+msgstr ""
+
+#: python/editbrain_shell/kinds/help.py
+msgid "Contents"
+msgstr ""
+
+#: python/editbrain_shell/kinds/help.py
+msgid "Copy"
+msgstr ""
+
+#: python/editbrain_shell/kinds/help.py
+msgid "Find…"
+msgstr ""
+
+#: python/editbrain_shell/kinds/help.py
+msgid "Forward"
+msgstr ""
+
+#: python/editbrain_shell/kinds/help.py
+msgid "Forward (Alt+→)"
+msgstr ""
+
+#: python/editbrain_shell/kinds/help.py
+#, python-brace-format
+msgid "no help page {page}"
+msgstr ""
+
+#: python/editbrain_shell/kinds/help.py
+msgid "no page after"
+msgstr ""
+
+#: python/editbrain_shell/kinds/help.py
+msgid "no page before"
+msgstr ""
+
+#: python/editbrain_shell/kinds/help.py
+#, python-brace-format
+msgid "no tutorial {name}"
+msgstr ""
+
+#: python/editbrain_shell/kinds/help.py
+msgid "nothing chosen"
+msgstr ""
+
+#: python/editbrain_shell/kinds/help.py
+msgid "Nothing found"
+msgstr ""
+
+#: python/editbrain_shell/kinds/help.py
+msgid "Search help (Ctrl+F)"
+msgstr ""
+
+#: python/editbrain_shell/kinds/help.py
+#, python-brace-format
+msgid "{n} found"
+msgid_plural "{n} found"
+msgstr[0] ""
+msgstr[1] ""
