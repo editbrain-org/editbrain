@@ -19,6 +19,7 @@ hidden, not removed: Make sequence still takes every row)."""
 from PySide6 import QtCore, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import transcripts as TS
 from editbrain_shell import controls as CT
 from editbrain_shell import editlist as EL
@@ -313,8 +314,8 @@ class EditList(registry.Panel):
 
     def menu(self, pos):
         n = len(self.chosen)
-        m = M.Menu(self.ctx, "editlist.words", f"{n} words" if n != 1 else "1 word", help="panel/editlist", thing={"words": sorted(self.chosen)}, parent=self.view)
-        m.command("editlist.cut_words", why=None if n else "choose words first")
+        m = M.Menu(self.ctx, "editlist.words", TX.tr("{n} words", n=n) if n != 1 else TX.tr("1 word"), help="panel/editlist", thing={"words": sorted(self.chosen)}, parent=self.view)
+        m.command("editlist.cut_words", why=None if n else TX.tr("choose words first"))
         m.exec(pos)
 
     def type_over(self, n):
@@ -348,30 +349,30 @@ class EditList(registry.Panel):
             self.table.setCurrentItem(it)
         rows = self.chosen_rows()
         n = len(rows)
-        m = M.Menu(self.ctx, "editlist.rows", f"{n} events" if n != 1 else "Event", help="panel/editlist", thing={"rows": [r["id"] for r in rows]}, parent=self.table)
+        m = M.Menu(self.ctx, "editlist.rows", TX.tr("{n} events", n=n) if n != 1 else TX.tr("Event"), help="panel/editlist", thing={"rows": [r["id"] for r in rows]}, parent=self.table)
         none = None if n else "choose rows first"
-        m.command("editlist.load", why=None if n == 1 else "choose one row")
-        m.command("editlist.find_in_transcript", why=None if n == 1 else "choose one row")
+        m.command("editlist.load", why=None if n == 1 else TX.tr("choose one row"))
+        m.command("editlist.find_in_transcript", why=None if n == 1 else TX.tr("choose one row"))
         if n == 1:
             r = rows[0]
-            t = m.sub("Tracks")
+            t = m.sub(TX.tr("Tracks"))
             have = EL.source_tracks(self.ctx.engine, r["source"])
             on = set(r.get("tracks") or have)
-            t.do("All its tracks", lambda: self.set_tracks(r, None), checked=not r.get("tracks"))
+            t.do(TX.tr("All its tracks"), lambda: self.set_tracks(r, None), checked=not r.get("tracks"))
             t.sep()
             for name in have:
                 t.do(name, lambda nm=name: self.set_tracks(r, sorted(on ^ {nm}, key=have.index) or None), checked=name in on)
         m.sep()
         m.command("editlist.cut", why=none)
-        m.command("editlist.paste", why=None if EL.CUT else "nothing cut")
+        m.command("editlist.paste", why=None if EL.CUT else TX.tr("nothing cut"))
         m.command("editlist.remove", why=none)
         m.sep()
-        m.command("editlist.make_sequence", why=None if self.list else "the list is empty")
-        m.command("editlist.clear", why=None if self.list else "the list is empty")
+        m.command("editlist.make_sequence", why=None if self.list else TX.tr("the list is empty"))
+        m.command("editlist.clear", why=None if self.list else TX.tr("the list is empty"))
         m.sep()
         st = self.ctx.engine.edit_list()
-        m.command("editlist.undo", why=None if st["undo"] else "nothing to undo")
-        m.command("editlist.redo", why=None if st["redo"] else "nothing undone")
+        m.command("editlist.undo", why=None if st["undo"] else TX.tr("nothing to undo"))
+        m.command("editlist.redo", why=None if st["redo"] else TX.tr("nothing undone"))
         m.exec(at or self.table.viewport().mapToGlobal(pos))
 
     def set_tracks(self, row, tracks):

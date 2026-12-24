@@ -46,6 +46,7 @@ import bisect
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
 from editbrain_shell import menus as M
@@ -408,29 +409,29 @@ class Tracking(registry.Panel):
         def why(b, need):
             return None if b.isEnabled() else ("tracking: Stop it first" if busy else need)
         no_shot = "play a shot on a monitor first"
-        m = M.Menu(self.ctx, "tracking.panel", t["name"] if t else "Tracking", help="panel/tracking", parent=self.root, own=True)
-        m.do("Add a point", self.add_button.click, why=why(self.add_button, no_shot))
-        m.do("Add a plane", self.plane_button.click, why=why(self.plane_button, no_shot))
+        m = M.Menu(self.ctx, "tracking.panel", t["name"] if t else TX.tr("Tracking"), help="panel/tracking", parent=self.root, own=True)
+        m.do(TX.tr("Add a point"), self.add_button.click, why=why(self.add_button, no_shot))
+        m.do(TX.tr("Add a plane"), self.plane_button.click, why=why(self.plane_button, no_shot))
         m.sep()
         need = "choose a point or plane first" if sh is not None else no_shot
-        m.do("Track forward", self.forward.click, why=why(self.forward, need))
-        m.do("Track back", self.back.click, why=why(self.back, need))
-        m.do("Track 1 frame on", self.step_on.click, why=why(self.step_on, need))
-        m.do("Track 1 frame back", self.step_back.click, why=why(self.step_back, need))
-        m.do("Stop", self.stop_button.click, why=None if busy else "nothing is tracking")
-        m.do("Learned tracker", self.learned_toggle.toggle, checked=self.learned_toggle.isChecked(), why=why(self.learned_toggle, need))
-        m.do("Track from elsewhere", self.else_toggle.toggle, checked=self.else_toggle.isChecked(), why=why(self.else_toggle, need))
+        m.do(TX.tr("Track forward"), self.forward.click, why=why(self.forward, need))
+        m.do(TX.tr("Track back"), self.back.click, why=why(self.back, need))
+        m.do(TX.tr("Track 1 frame on"), self.step_on.click, why=why(self.step_on, need))
+        m.do(TX.tr("Track 1 frame back"), self.step_back.click, why=why(self.step_back, need))
+        m.do(TX.tr("Stop"), self.stop_button.click, why=None if busy else TX.tr("nothing is tracking"))
+        m.do(TX.tr("Learned tracker"), self.learned_toggle.toggle, checked=self.learned_toggle.isChecked(), why=why(self.learned_toggle, need))
+        m.do(TX.tr("Track from elsewhere"), self.else_toggle.toggle, checked=self.else_toggle.isChecked(), why=why(self.else_toggle, need))
         if t is not None:
             m.sep()
             word = "plane" if t["kind"] == PLANE else "point"
-            m.do(f"Rename the {word}…", self.rename)
-            m.do(f"Delete the {word}", self.delete, why="tracking: Stop it first" if busy else None)
+            m.do(TX.tr("Rename the plane…") if word == "plane" else TX.tr("Rename the point…"), self.rename)
+            m.do(TX.tr("Delete the plane") if word == "plane" else TX.tr("Delete the point"), self.delete, why=TX.tr("tracking: Stop it first") if busy else None)
             if t["kind"] == PLANE:
-                m.do("Pin a picture to it", self.pin_button.click, why=why(self.pin_button, "the shot must be in a sequence, a picture on the track above"))
-                m.do("Make inside the plane…", self.inside_button.click, why=why(self.inside_button, "track the plane first"))
+                m.do(TX.tr("Pin a picture to it"), self.pin_button.click, why=why(self.pin_button, "the shot must be in a sequence, a picture on the track above"))
+                m.do(TX.tr("Make inside the plane…"), self.inside_button.click, why=why(self.inside_button, "track the plane first"))
         m.sep()
-        m.do("Solve the camera", self.solve_button.click, why=why(self.solve_button, no_shot))
-        m.do("Show the solve's files", self.files_button.click, why=None if self.solved_dir else "solve the camera first")
+        m.do(TX.tr("Solve the camera"), self.solve_button.click, why=why(self.solve_button, no_shot))
+        m.do(TX.tr("Show the solve's files"), self.files_button.click, why=None if self.solved_dir else TX.tr("solve the camera first"))
         m.exec(at)
         return True
 

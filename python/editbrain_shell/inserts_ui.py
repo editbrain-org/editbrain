@@ -8,6 +8,7 @@ the rest), so a script or another interface does the same with the same calls.""
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
 from editbrain_shell import menus as M
@@ -230,13 +231,13 @@ def kind_title(engine, kind):
 
 def add_menu(ctx, target, bus, at, parent=None):
     """Add insert: chain presets first, then the effects by kind."""
-    m = M.Menu(ctx, "inserts", "Add insert", help="panel/mixer", thing={"target": target, "bus": bus}, parent=parent)
+    m = M.Menu(ctx, "inserts", TX.tr("Add insert"), help="panel/mixer", thing={"target": target, "bus": bus}, parent=parent)
     try:
         presets = ctx.engine.chain_presets()
     except Exception:  # noqa: BLE001
         presets = []
     if presets:
-        m.section("Chain presets")
+        m.section(TX.tr("Chain presets"))
         for p in presets:
             m.command("audio.apply_chain_preset", p["name"], target=target, bus=bus, name=p["name"])
         m.sep()
@@ -259,14 +260,14 @@ def row_menu(ctx, target, bus, row, index, count, at, parent=None):
     from editbrain_shell import plugins_ui as PU
     m = M.Menu(ctx, "inserts", row["name"] or row["kind"], help="panel/mixer", thing={"target": target, "bus": bus, "insert": row["id"]}, parent=parent)
     m.command("audio.edit_insert", target=target, bus=bus, insert=row["id"])
-    m.command("audio.insert_on", "On", checked=row["on"], target=target, bus=bus, insert=row["id"], on=not row["on"])
+    m.command("audio.insert_on", TX.tr("On"), checked=row["on"], target=target, bus=bus, insert=row["id"], on=not row["on"])
     if PU.is_plugin(row["kind"]):
-        m.command("audio.plugin_window", "Close its window" if row.get("editor") else "Open its window",
-                  why=None if row.get("gui") and not row.get("missing") and not PU.stopped(target, bus, row["id"]) else "it has no window here", target=target, bus=bus, insert=row["id"])
-        m.command("audio.reload_insert", why=None if PU.stopped(target, bus, row["id"]) else "it is running", target=target, bus=bus, insert=row["id"])
+        m.command("audio.plugin_window", TX.tr("Close its window") if row.get("editor") else TX.tr("Open its window"),
+                  why=None if row.get("gui") and not row.get("missing") and not PU.stopped(target, bus, row["id"]) else TX.tr("it has no window here"), target=target, bus=bus, insert=row["id"])
+        m.command("audio.reload_insert", why=None if PU.stopped(target, bus, row["id"]) else TX.tr("it is running"), target=target, bus=bus, insert=row["id"])
         m.command("audio.replace_insert", target=target, bus=bus, insert=row["id"])
-    m.command("audio.move_insert", "Move up", why=None if index > 0 else "it is first", target=target, bus=bus, insert=row["id"], by=-1)
-    m.command("audio.move_insert", "Move down", why=None if index < count - 1 else "it is last", target=target, bus=bus, insert=row["id"], by=1)
+    m.command("audio.move_insert", TX.tr("Move up"), why=None if index > 0 else TX.tr("it is first"), target=target, bus=bus, insert=row["id"], by=-1)
+    m.command("audio.move_insert", TX.tr("Move down"), why=None if index < count - 1 else TX.tr("it is last"), target=target, bus=bus, insert=row["id"], by=1)
     m.sep()
     chain_entries(m, target, bus)
     m.sep()
@@ -275,11 +276,11 @@ def row_menu(ctx, target, bus, row, index, count, at, parent=None):
 
 
 def chain_entries(m, target, bus):
-    sub = m.sub("Compare (A and B)")
+    sub = m.sub(TX.tr("Compare (A and B)"))
     for slot in ("a", "b"):
-        sub.command("audio.store_chain", f"Keep as {slot.upper()}", target=target, bus=bus, slot=slot)
+        sub.command("audio.store_chain", TX.tr("Keep as {slot}", slot=slot.upper()), target=target, bus=bus, slot=slot)
     for slot in ("a", "b"):
-        sub.command("audio.recall_chain", f"Put back as {slot.upper()}", target=target, bus=bus, slot=slot)
+        sub.command("audio.recall_chain", TX.tr("Put back as {slot}", slot=slot.upper()), target=target, bus=bus, slot=slot)
     m.command("audio.save_chain_preset", target=target, bus=bus)
 
 

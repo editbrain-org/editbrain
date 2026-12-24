@@ -9,6 +9,7 @@ import json
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import actions as A
 from editbrain_shell import buttons as B
 from editbrain_shell import icons as I
@@ -178,14 +179,14 @@ class Tiles(QtWidgets.QWidget):
         m = M.Menu(self.owner.ctx, "buttons.button", a.title if a else BIT_TITLES.get(n, n), help=f"action/{n}" if a else "panel/buttons",
                    thing={"action": n}, parent=self)
         if a is not None:
-            m.command(n, "Run it")
+            m.command(n, TX.tr("Run it"))
             m.sep()
-        m.command("buttons.add_top", "Add to the top toolbar")
-        m.command("buttons.add_side", "Add to the side toolbar")
-        m.command("buttons.add_monitors", "Add to the monitor buttons")
+        m.command("buttons.add_top", TX.tr("Add to the top toolbar"))
+        m.command("buttons.add_side", TX.tr("Add to the side toolbar"))
+        m.command("buttons.add_monitors", TX.tr("Add to the monitor buttons"))
         if a is not None:
             m.sep()
-            m.command("shell.keyboard", "Change its key…", action=n)
+            m.command("shell.keyboard", TX.tr("Change its key…"), action=n)
         m.exec(e.globalPos())
 
 

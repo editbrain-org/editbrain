@@ -13,6 +13,7 @@ edits it or removes it; the pair's ends take a color alike."""
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from .actions import action, _frame_flicks, _selected_tracks
 
 # The engine's colors (timeline::marker::COLOURS), as they are drawn.
@@ -176,20 +177,20 @@ def marker_menu(menu, engine, parent, row, go=None, ctx=None, sequence=0):
             vo = None
         if vo is not None:
             from editbrain_shell.dialogue_hooks import say_again
-            menu.do("Say it again", lambda: say_again(ctx, sequence, row))
-            menu.do("Change the words…", lambda: say_again(ctx, sequence, row, ask=True, now=vo["text"]))
+            menu.do(TX.tr("Say it again"), lambda: say_again(ctx, sequence, row))
+            menu.do(TX.tr("Change the words…"), lambda: say_again(ctx, sequence, row, ask=True, now=vo["text"]))
             menu.sep()
-    menu.do("Edit marker…", lambda: edit(engine, parent, row))
+    menu.do(TX.tr("Edit marker…"), lambda: edit(engine, parent, row))
     colour_menu(menu, engine, row["id"], row.get("colour"))
     if go is not None:
-        menu.do("Go to it", go)
-    menu.do("Remove marker", lambda: engine.remove_annotation(row["id"], label="Remove marker"))
+        menu.do(TX.tr("Go to it"), go)
+    menu.do(TX.tr("Remove marker"), lambda: engine.remove_annotation(row["id"], label="Remove marker"))
 
 
 def pair_menu(menu, engine, parent, pair, sequence):
     """The Boss's or Worker's right-click: the pair's color, and breaking it."""
     colour_menu(menu, engine, pair["worker"], pair.get("colour"), "Pair color")
-    menu.do("Break the pair", lambda: engine.break_relative_sync(sequence, label="Break relative sync"))
+    menu.do(TX.tr("Break the pair"), lambda: engine.break_relative_sync(sequence, label="Break relative sync"))
 
 
 # Where markers go, from the keys.

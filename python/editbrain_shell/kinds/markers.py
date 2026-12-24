@@ -12,6 +12,7 @@ Ctrl+F5 opens it on the new marker's note, ready to type."""
 from PySide6 import QtCore, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import buttons as B
 from editbrain_shell import help as H
 from editbrain_shell import markers as MR
@@ -200,7 +201,7 @@ class Markers(registry.Panel):
 
     def clicked(self, n, c):
         if c == COLOUR:
-            m = M.Menu(self.ctx, "markers.row", "Color", help="panel/markers", thing=self.rows[n], parent=self.table)
+            m = M.Menu(self.ctx, "markers.row", TX.tr("Color"), help="panel/markers", thing=self.rows[n], parent=self.table)
             for key in MR.COLOURS:
                 m.do(MR.NAMES[key], lambda k=key, mid=self.rows[n]["id"]: self.ctx.engine.set_marker(mid, colour=k, label="Marker color"),
                      icon=MR.swatch(key), checked=key == self.rows[n].get("colour"))
@@ -260,17 +261,17 @@ class Markers(registry.Panel):
             self.table.selectRow(n)  # a click outside what is chosen chooses its row alone
         r = self.rows[n]
         several = len({x["id"] for x in self.chosen_all()})
-        m = M.Menu(self.ctx, "markers.row", r.get("name") or "Marker", help="panel/markers", thing=r, parent=self.table)
-        m.command("markers.edit", "Type its name")
-        m.do("Edit marker…", lambda: MR.edit(self.ctx.engine, self.table, r))
+        m = M.Menu(self.ctx, "markers.row", r.get("name") or TX.tr("Marker"), help="panel/markers", thing=r, parent=self.table)
+        m.command("markers.edit", TX.tr("Type its name"))
+        m.do(TX.tr("Edit marker…"), lambda: MR.edit(self.ctx.engine, self.table, r))
         MR.colour_menu(m, self.ctx.engine, r["id"], r.get("colour"))
-        m.do("Go to it", lambda: self.go(n))
+        m.do(TX.tr("Go to it"), lambda: self.go(n))
         m.sep()
         m.command("marker.next")
         m.command("marker.previous")
         m.command("marker.add")
         m.sep()
-        m.command("markers.remove", f"Remove {several} markers" if several > 1 else "Remove marker")
+        m.command("markers.remove", TX.tr("Remove {n} markers", n=several) if several > 1 else TX.tr("Remove marker"))
         m.exec(at or self.table.viewport().mapToGlobal(pos))
 
     @registry.panel_action("markers.edit", "Type the name of the marker chosen in the Markers panel")

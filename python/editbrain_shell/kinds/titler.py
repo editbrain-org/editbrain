@@ -20,6 +20,7 @@ from editbrain_shell import choosers
 from editbrain_shell import controls as CT
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import titler as T
 from editbrain_shell import titler_monitor as TM
 from editbrain_shell import title_library as TL
@@ -358,7 +359,7 @@ class KeyStrip(QtWidgets.QWidget):
         from editbrain_shell import menus as M
         ks = ((self.panel.layer() or {}).get("keyframes") or {}).get(hit[0]) or []
         now = (ks[hit[1]].get("ease") if 0 <= hit[1] < len(ks) else None) or "linear"
-        m = M.Menu(self.panel.ctx, "titler.key", "Key", help="panel/titler", thing={"path": hit[0], "key": hit[1]}, parent=self)
+        m = M.Menu(self.panel.ctx, "titler.key", TX.tr("Key"), help="panel/titler", thing={"path": hit[0], "key": hit[1]}, parent=self)
         for ease, label in EASES:
             m.do(label, lambda ez=ease: self.panel.set_ease(hit[0], hit[1], ez), checked=ease == now)
         m.exec(at)
@@ -751,11 +752,11 @@ class Titler(registry.Panel):
     def more_menu(self, at):
         """⋯, and a right-click with nothing of its own: a new title, and the chosen layer."""
         from editbrain_shell import menus as M
-        m = M.Menu(self.ctx, "titler.layer", "Titler", help="panel/titler", parent=self.ctx._host, own=True)
-        m.command("titler.new", "New title")
-        m.command("titler.import_file", "Import title file…")
+        m = M.Menu(self.ctx, "titler.layer", TX.tr("Titler"), help="panel/titler", parent=self.ctx._host, own=True)
+        m.command("titler.new", TX.tr("New title"))
+        m.command("titler.import_file", TX.tr("Import title file…"))
         m.sep()
-        m.command("titler.delete_layer", "Delete the chosen layer", why=None if self.layer_id else "no layer chosen")
+        m.command("titler.delete_layer", TX.tr("Delete the chosen layer"), why=None if self.layer_id else TX.tr("no layer chosen"))
         m.exec(at)
         return True
 
@@ -763,8 +764,8 @@ class Titler(registry.Panel):
         if self.layers.itemAt(pos) is None:
             return self.ctx.panel_menu(self.layers.viewport().mapToGlobal(pos))
         from editbrain_shell import menus as M
-        m = M.Menu(self.ctx, "titler.layer", "Layer", help="panel/titler", parent=self.layers)
-        m.command("titler.delete_layer", "Delete the layer")
+        m = M.Menu(self.ctx, "titler.layer", TX.tr("Layer"), help="panel/titler", parent=self.layers)
+        m.command("titler.delete_layer", TX.tr("Delete the layer"))
         m.exec(self.layers.viewport().mapToGlobal(pos))
 
     def animate_chosen(self, i):

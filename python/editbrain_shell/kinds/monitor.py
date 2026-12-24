@@ -14,6 +14,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
 from editbrain.qt import Monitor as Picture
+from editbrain import text as TX
 from editbrain_shell import multicam as MC
 from editbrain_shell import titler_monitor as TM
 from editbrain_shell import tracking_monitor as TR
@@ -107,7 +108,7 @@ class PositionBar(QtWidgets.QWidget):
         row = self.marker_at(e.pos())
         o = self.owner
         if row is None:
-            m = M.Menu(o.ctx, "monitor.bar", "Position bar", help="panel/monitor", parent=self)
+            m = M.Menu(o.ctx, "monitor.bar", TX.tr("Position bar"), help="panel/monitor", parent=self)
             o.marks_entries(m)
             m.sep()
             m.command("marker.add")
@@ -115,7 +116,7 @@ class PositionBar(QtWidgets.QWidget):
             m.command("marker.previous")
             m.exec(e.globalPos())
             return
-        m = M.Menu(o.ctx, "monitor.marker", row.get("name") or ("Sequence marker" if row["kind"] == "sequence" else "Clip marker"),
+        m = M.Menu(o.ctx, "monitor.marker", row.get("name") or (TX.tr("Sequence marker") if row["kind"] == "sequence" else TX.tr("Clip marker")),
                    help="panel/markers", thing=row, parent=self)
         MR.marker_menu(m, o.ctx.engine, self, row, go=lambda: o.ctx.engine.seek_frame(row["at"] // o.state_().frame_flicks()))
         m.sep()
@@ -803,10 +804,10 @@ class Monitor(registry.Panel):
     def marks_entries(self, m):
         m.command("editbrain.mark_in")
         m.command("editbrain.mark_out")
-        m.command("editbrain.clear_marks", "Clear both marks")
-        m.command("editbrain.go_to_in", "Go to the in")
-        m.command("editbrain.go_to_out", "Go to the out")
-        m.command("editbrain.type_timecode", "Go to a timecode…", monitor=self.role)
+        m.command("editbrain.clear_marks", TX.tr("Clear both marks"))
+        m.command("editbrain.go_to_in", TX.tr("Go to the in"))
+        m.command("editbrain.go_to_out", TX.tr("Go to the out"))
+        m.command("editbrain.type_timecode", TX.tr("Go to a timecode…"), monitor=self.role)
 
     def picture_menu(self, parent):
         """The picture's right-click menu: playing and marking, this monitor's edits, the
@@ -820,11 +821,11 @@ class Monitor(registry.Panel):
             name = self.ctx.engine.object(st.sequence or st.target)["props"].get("editbrain.name", "") if st.sequence or st.target else ""
         except Exception:  # noqa: BLE001  (gone: no name)
             name = ""
-        m = M.Menu(self.ctx, "monitor.picture", ("Source" if source else "Record") + (f" · {name}" if name else ""),
+        m = M.Menu(self.ctx, "monitor.picture", (TX.tr("Source") if source else TX.tr("Record")) + (f" · {name}" if name else ""),
                    help="panel/monitor", thing={"monitor": self.role}, parent=parent)
         ed = getattr(sh, "title_edit", None)
         if ed is not None and ed.role == self.role:
-            m.command("title.done", "Done")
+            m.command("title.done", TX.tr("Done"))
             m.sep()
         m.command("editbrain.play_stop")
         self.marks_entries(m)
@@ -832,13 +833,13 @@ class Monitor(registry.Panel):
         if source:
             m.command("editbrain.splice_in")
             m.command("editbrain.overwrite")
-            m.command("bin.subclip", "Subclip from the marks")
+            m.command("bin.subclip", TX.tr("Subclip from the marks"))
             m.command("editbrain.reverse_match_frame")
             m.command("editbrain.find_bin")
             group = MC.source_group(sh)
             if group is not None:  # a multicam group: every angle at once, and the angle it shows and cuts in
-                m.command("multicam.source_grid", "Show every angle at once", checked=bool((MC.state(sh) or {}).get("source")))
-                am = m.sub("Angle", help="task/multicam")
+                m.command("multicam.source_grid", TX.tr("Show every angle at once"), checked=bool((MC.state(sh) or {}).get("source")))
+                am = m.sub(TX.tr("Angle"), help="task/multicam")
                 for n, angle in enumerate(group[1]):
                     am.command("multicam.source_angle", f"{n + 1} · {angle}", checked=angle == group[2], angle=angle)
                 am.sep()
@@ -847,9 +848,9 @@ class Monitor(registry.Panel):
         else:
             m.command("editbrain.match_frame")
             m.command("editbrain.find_bin")
-            m.command("multicam.grid", "Multicam grid", checked=MC.state(sh) is not None)
+            m.command("multicam.grid", TX.tr("Multicam grid"), checked=MC.state(sh) is not None)
         m.command("marker.add")
-        m.command("marker.add_note", "Add a note marker")
+        m.command("marker.add_note", TX.tr("Add a note marker"))
         if not source:
             m.command("title.new")
         m.sep()
@@ -860,19 +861,19 @@ class Monitor(registry.Panel):
         PX.menu(A.Context(sh, self.ctx._host.panel), m)
         if source:
             from editbrain_shell import waves as WV
-            w = m.sub("Waveform")
-            w.command("monitor.toggle_waveform", "Show the waveform", checked=WV.waveform_of(A.Context(sh, self.ctx._host.panel))["on"])
-            w.command("monitor.waveform_closer", "Closer")
-            w.command("monitor.waveform_wider", "Wider")
+            w = m.sub(TX.tr("Waveform"))
+            w.command("monitor.toggle_waveform", TX.tr("Show the waveform"), checked=WV.waveform_of(A.Context(sh, self.ctx._host.panel))["on"])
+            w.command("monitor.waveform_closer", TX.tr("Closer"))
+            w.command("monitor.waveform_wider", TX.tr("Wider"))
             w.sep()
-            w.command("audio.wave_taller", "Taller")
-            w.command("audio.wave_shorter", "Shorter")
-            w.command("audio.wave_actual", "As loud as it is")
+            w.command("audio.wave_taller", TX.tr("Taller"))
+            w.command("audio.wave_shorter", TX.tr("Shorter"))
+            w.command("audio.wave_actual", TX.tr("As loud as it is"))
         if not source:
-            m.command("sequence.matte", "Delivery matte (2.39)")
+            m.command("sequence.matte", TX.tr("Delivery matte (2.39)"))
             ms = getattr(sh, "mask_show", None)
             if ms is not None:
-                v = m.sub("Matte view")
+                v = m.sub(TX.tr("Matte view"))
                 for k, t in MS.VIEWS:
                     v.command(f"mask.view_{k}", t, checked=ms.view == k)
                 m.command("mask.close")
@@ -881,15 +882,15 @@ class Monitor(registry.Panel):
                 m.command("paint.bigger")
                 m.command("paint.smaller")
                 m.command("paint.done")
-        trim = m.sub("Trim shows")
+        trim = m.sub(TX.tr("Trim shows"))
         now = TV.shows(sh)
         for k, label in TV.CHOICES:
             trim.command(f"trim.shows_{k}", label, checked=now == k)
-        trim.command("trim.dual", "Play both pictures", checked=TV.dual(sh))
-        trim.command("trim.watch_other", "Watch the other side")
-        m.command("editbrain.gang", "Gang the monitors", checked=B.STATES.ganged)
+        trim.command("trim.dual", TX.tr("Play both pictures"), checked=TV.dual(sh))
+        trim.command("trim.watch_other", TX.tr("Watch the other side"))
+        m.command("editbrain.gang", TX.tr("Gang the monitors"), checked=B.STATES.ganged)
         m.command("shell.screening")
-        m.command("shell.expand_panel", "Expand to fill the window", panel=self.ctx._host.panel["id"])
+        m.command("shell.expand_panel", TX.tr("Expand to fill the window"), panel=self.ctx._host.panel["id"])
         return m
 
     def header(self):
@@ -1211,13 +1212,13 @@ class Monitor(registry.Panel):
             return
         _, names, now = g
         b = self.hdr["picture_of" if which == "picture" else "sound_of"]
-        m = M.Menu(self.ctx, "monitor.angles", "Picture from" if which == "picture" else "Sound from", help="panel/monitor", parent=b)
+        m = M.Menu(self.ctx, "monitor.angles", TX.tr("Picture from") if which == "picture" else TX.tr("Sound from"), help="panel/monitor", parent=b)
         if which == "picture":
             for n in names:
                 m.command("multicam.source_angle", n, angle=n, checked=n == now)
         else:
             sound = MC.source_sound(sh)
-            m.command("multicam.source_sound", "Follows the picture", angle="", checked=sound is None)
+            m.command("multicam.source_sound", TX.tr("Follows the picture"), angle="", checked=sound is None)
             m.sep()
             for n in names:
                 m.command("multicam.source_sound", n, angle=n, checked=n == sound)

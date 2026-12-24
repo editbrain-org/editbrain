@@ -4,6 +4,7 @@ The commands of Clip ▸ Shot. They act on the picture clip chosen in the record
 else on the one under the record monitor's playhead. A result's clip goes in the bin
 used last (the engine keeps a shot's versions together, in one stack)."""
 
+from editbrain import text as TX
 from editbrain_shell import correction as COR
 from editbrain_shell import titles as TI
 from editbrain_shell.actions import action
@@ -336,10 +337,10 @@ def add_menu(m, ctx, item, shot, tag):
         there = clips_there(ctx, [v.get("clip") for v in versions])
         for n, v in enumerate(versions, 1):
             # A version whose clip was deleted keeps its number, grayed: the others keep theirs.
-            m.command("shot.play_version", f"Play version {n}", checked=playing == n, item=item, version=n,
-                      why=None if v.get("clip") in there else "This version's clip was deleted from the project")
+            m.command("shot.play_version", TX.tr("Play version {n}", n=n), checked=playing == n, item=item, version=n,
+                      why=None if v.get("clip") in there else TX.tr("This version's clip was deleted from the project"))
         m.sep()
-        m.command("shot.take", item=item, why=None if tag == "result back" else "No result is waiting in the shot's result folder")
+        m.command("shot.take", item=item, why=None if tag == "result back" else TX.tr("No result is waiting in the shot's result folder"))
         if playing and versions[playing - 1].get("clip"):
             m.command("shot.open_script", clip=versions[playing - 1]["clip"])
             m.command("shot.keep_script", clip=versions[playing - 1]["clip"])

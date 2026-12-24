@@ -22,6 +22,7 @@ import os
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
 from editbrain_shell import menus as M
@@ -300,12 +301,12 @@ class Output(registry.Panel):
             return []
 
     def caption_menu(self):
-        m = M.Menu(self.ctx, "output.preset", "Caption track", help="panel/output")
+        m = M.Menu(self.ctx, "output.preset", TX.tr("Caption track"), help="panel/output")
         labels = self.caption_labels()
         for label, title in labels:
             m.do(title, lambda label=label: (setattr(self.caption_track, "value", label), self.changed()), checked=label == self.caption_track.value)
         if not labels:
-            m.none("No caption track in the sequence")
+            m.none(TX.tr("No caption track in the sequence"))
         m.exec(self.caption_track.mapToGlobal(QtCore.QPoint(0, self.caption_track.height())))
 
     # The file name.
@@ -532,11 +533,11 @@ class Output(registry.Panel):
 
     def more_menu(self, at):
         """⋯, and a right-click off the queue and the presets: render, and the queue's own."""
-        m = M.Menu(self.ctx, "output.job", "Output", help="panel/output", thing={"job": None}, parent=self.ctx._host, own=True)
+        m = M.Menu(self.ctx, "output.job", TX.tr("Output"), help="panel/output", thing={"job": None}, parent=self.ctx._host, own=True)
         m.command("output.render_chosen")
         m.command("output.save_preset")
         m.sep()
-        m.command("output.clear_finished", "Clear the finished renders")
+        m.command("output.clear_finished", TX.tr("Clear the finished renders"))
         m.exec(at)
         return True
 
@@ -546,14 +547,14 @@ class Output(registry.Panel):
         if it is not None:
             self.queue.setCurrentItem(it)
         j = self.job(self.chosen_job()) if it is not None else None
-        m = M.Menu(self.ctx, "output.job", f"Render · {it.text(0)}" if j else "Renders", help="panel/output", thing={"job": j.id if j else None},
+        m = M.Menu(self.ctx, "output.job", TX.tr("Render · {name}", name=it.text(0)) if j else TX.tr("Renders"), help="panel/output", thing={"job": j.id if j else None},
                    parent=self.queue, own=True)
         if j is not None:
-            m.command("output.show_render", "Show the file", why=None if j.state == "done" else "not finished")
-            m.command("output.render_again", "Render again as last time")
-            m.command("output.cancel_render", "Cancel", why="finished already" if j.state in ("done", "failed", "cancelled") else None)
+            m.command("output.show_render", TX.tr("Show the file"), why=None if j.state == "done" else TX.tr("not finished"))
+            m.command("output.render_again", TX.tr("Render again as last time"))
+            m.command("output.cancel_render", TX.tr("Cancel"), why=TX.tr("finished already") if j.state in ("done", "failed", "cancelled") else None)
             m.sep()
-        m.command("output.clear_finished", "Clear the finished")
+        m.command("output.clear_finished", TX.tr("Clear the finished"))
         m.exec(self.queue.viewport().mapToGlobal(at))
 
     def preset_menu(self, at):
@@ -563,10 +564,10 @@ class Output(registry.Panel):
             return self.ctx.panel_menu(self.presets.viewport().mapToGlobal(at))  # a heading, or below the last
         self.presets.setCurrentItem(it)
         p = self.chosen_preset()
-        m = M.Menu(self.ctx, "output.preset", f"Preset · {p['name']}", help="panel/output", thing={"preset": p["name"]}, parent=self.presets)
-        m.command("output.render_chosen", "Render with it")
-        m.command("output.save_preset", "Save as my preset…")
-        m.command("output.delete_preset", "Delete", why="a built-in preset stays" if p["builtin"] else None, name=p["name"])
+        m = M.Menu(self.ctx, "output.preset", TX.tr("Preset · {name}", name=p["name"]), help="panel/output", thing={"preset": p["name"]}, parent=self.presets)
+        m.command("output.render_chosen", TX.tr("Render with it"))
+        m.command("output.save_preset", TX.tr("Save as my preset…"))
+        m.command("output.delete_preset", TX.tr("Delete"), why=TX.tr("a built-in preset stays") if p["builtin"] else None, name=p["name"])
         m.exec(self.presets.viewport().mapToGlobal(at))
 
     @registry.panel_action("output.cancel_render", "Cancel the render chosen in the queue")

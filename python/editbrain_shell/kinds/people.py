@@ -16,6 +16,7 @@ import threading
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import characters as CH
 from editbrain_shell import controls as CT
 from editbrain_shell import faces as FC
@@ -503,7 +504,7 @@ class People(registry.Panel):
     # Menus.
 
     def more_menu(self, at):
-        m = M.Menu(self.ctx, "characters.panel", "Characters", help="panel/people", parent=self.list)
+        m = M.Menu(self.ctx, "characters.panel", TX.tr("Characters"), help="panel/people", parent=self.list)
         self.entries(m, None)
         m.exec(at)
         return True
@@ -513,7 +514,7 @@ class People(registry.Panel):
         pid = it.data(QtCore.Qt.ItemDataRole.UserRole) if it is not None else None
         e = self.ctx.engine
         me = next((p for p in FC.people(e)["people"] if p["id"] == pid), None)
-        m = M.Menu(self.ctx, "people.person" if me else "characters.panel", me["name"] if me else "Characters", help="panel/people", parent=self.list, own=True)
+        m = M.Menu(self.ctx, "people.person" if me else "characters.panel", me["name"] if me else TX.tr("Characters"), help="panel/people", parent=self.list, own=True)
         self.entries(m, me)
         m.exec(self.list.viewport().mapToGlobal(pos))
 
@@ -521,24 +522,24 @@ class People(registry.Panel):
         e = self.ctx.engine
         if me is not None:
             pid = me["id"]
-            m.do("Find their takes", lambda: self.find(who=[pid]))
+            m.do(TX.tr("Find their takes"), lambda: self.find(who=[pid]))
             n = len(CH.voice_takes(e, pid)) if me.get("standing", "character") == "character" else 0
-            m.do(f"Name their voice in {n} take{'s' if n != 1 else ''}" if n else "Name their voice", lambda: self.name_voice(pid),
-                 why=None if n else "no unnamed speaker talks mostly while they alone are in the shot")
-            script = m.sub("Name from the script")
+            m.do(TX.trn("Name their voice in {n} take", "Name their voice in {n} takes", n) if n else TX.tr("Name their voice"), lambda: self.name_voice(pid),
+                 why=None if n else TX.tr("no unnamed speaker talks mostly while they alone are in the shot"))
+            script = m.sub(TX.tr("Name from the script"))
             for n_ in getattr(self, "from_script", [])[:30]:
                 script.do(n_, lambda n_=n_: self.changed(pid, name=n_))
             if not getattr(self, "from_script", []):
-                script.none("No script brought in (the Page panel), or every name given")
+                script.none(TX.tr("No script brought in (the Page panel), or every name given"))
             m.sep()
-            same = m.sub("Same person as")
+            same = m.sub(TX.tr("Same person as"))
             others = [p for p in CH.characters(e) if p["id"] != pid]
             for p in others:
                 same.do(p["name"], lambda keep=p["id"]: self.merge(keep, pid))
             if not others:
                 same.none()
             out = me.get("standing", "character") != "character"  # (an occasional face, or marked: either is made a character)
-            m.do("Not a character", lambda: self.changed(pid, hidden=not out), checked=out)
+            m.do(TX.tr("Not a character"), lambda: self.changed(pid, hidden=not out), checked=out)
             m.sep()
         # The cast kept to who matters: several at once.
         m.command("characters.not_characters")
@@ -548,7 +549,7 @@ class People(registry.Panel):
         m.command("characters.find")
         m.command("characters.screen_time")
         m.command("people.find_all")
-        m.do("Show occasional faces and those marked not a character", self.toggle_everyone, checked=self.everyone)
+        m.do(TX.tr("Show occasional faces and those marked not a character"), self.toggle_everyone, checked=self.everyone)
         m.command("characters.rule")
 
     def named(self, who):

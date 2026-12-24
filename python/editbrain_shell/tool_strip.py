@@ -11,26 +11,28 @@ script's panel) gets a button of its own, dragged out the same way."""
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
+
 from . import actions as A
 from . import icons as I
 from . import layout as L
 
 # (panel kind, the action that shows it (its icon the strip's), the strip's name for it)
 TOOLS = [
-    ("mixer", "audio.mixer", "Mixer"),
-    ("inspector", "inspector.window", "Inspector"),
-    ("history", "window.history", "Undo history"),
-    ("colour", "colour.window", "Color"),
-    ("titler", "titler.window", "Titler"),
-    ("markers", "window.markers", "Markers"),
-    ("output", "output.window", "Output"),
-    ("transcript", "window.transcript", "Transcript"),
-    ("editlist", "window.editlist", "Edit list"),
-    ("pages", "window.page", "Page"),
-    ("performances", "window.performances", "Performances"),
-    ("people", "window.people", "Characters"),
-    ("tracking", "window.tracking", "Tracking"),
-    ("particles", "window.particles", "Particles"),
+    ("mixer", "audio.mixer", TX.tr_later("Mixer")),
+    ("inspector", "inspector.window", TX.tr_later("Inspector")),
+    ("history", "window.history", TX.tr_later("Undo history")),
+    ("colour", "colour.window", TX.tr_later("Color")),
+    ("titler", "titler.window", TX.tr_later("Titler")),
+    ("markers", "window.markers", TX.tr_later("Markers")),
+    ("output", "output.window", TX.tr_later("Output")),
+    ("transcript", "window.transcript", TX.tr_later("Transcript")),
+    ("editlist", "window.editlist", TX.tr_later("Edit list")),
+    ("pages", "window.page", TX.tr_later("Page")),
+    ("performances", "window.performances", TX.tr_later("Performances")),
+    ("people", "window.people", TX.tr_later("Characters")),
+    ("tracking", "window.tracking", TX.tr_later("Tracking")),
+    ("particles", "window.particles", TX.tr_later("Particles")),
 ]
 
 
@@ -106,8 +108,8 @@ class ToolStrip(QtWidgets.QToolBar):
 
     def menu(self, pos):
         from . import menus as M
-        m = M.Menu(A.Context(self.shell, self.shell.focused_panel()), "tool_strip", "Tool strip", help="task/layouts-and-keys", parent=self)
-        m.command("shell.tool_strip", "Open the tool strip" if self.compact else "Close the tool strip")
+        m = M.Menu(A.Context(self.shell, self.shell.focused_panel()), "tool_strip", TX.tr("Tool strip"), help="task/layouts-and-keys", parent=self)
+        m.command("shell.tool_strip", TX.tr("Open the tool strip") if self.compact else TX.tr("Close the tool strip"))
         m.command("shell.show_bins")
         m.exec(self.mapToGlobal(pos))
 

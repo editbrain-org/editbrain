@@ -15,6 +15,7 @@ import threading
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import characters as CH
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
@@ -438,7 +439,7 @@ class Performances(registry.Panel):
 
     def chosen_changed(self):
         n = len(self.chosen())
-        self.cut_button.setText(f"Cut {n} in, stacked" if n else "Cut in, stacked")
+        self.cut_button.setText(TX.tr("Cut {n} in, stacked", n=n) if n else "Cut in, stacked")
         self.cut_button.setEnabled(bool(n))
         self.hear_button.setEnabled(bool(self.list.currentItem() and self.list.currentItem().data(0, QtCore.Qt.ItemDataRole.UserRole) is not None))
 
@@ -523,21 +524,21 @@ class Performances(registry.Panel):
         it = self.list.currentItem()
         rd = self.reading_of(it) if it is not None else None
         n = len(self.chosen())
-        m = M.Menu(self.ctx, "performances.panel", rd["name"] if rd else "Performances", help="panel/performances", parent=self.list, own=True)
+        m = M.Menu(self.ctx, "performances.panel", rd["name"] if rd else TX.tr("Performances"), help="panel/performances", parent=self.list, own=True)
         m.command("performances.find")
-        m.command("performances.hear", why=None if rd else "choose a reading first")
+        m.command("performances.hear", why=None if rd else TX.tr("choose a reading first"))
         if rd is not None and it.flags() & QtCore.Qt.ItemFlag.ItemIsUserCheckable:
             ticked = it.checkState(0) == QtCore.Qt.CheckState.Checked
-            m.do("Untick it" if ticked else "Tick it to cut in",
+            m.do(TX.tr("Untick it") if ticked else TX.tr("Tick it to cut in"),
                  lambda: it.setCheckState(0, QtCore.Qt.CheckState.Unchecked if ticked else QtCore.Qt.CheckState.Checked))
-        m.command("performances.cut_in", f"Cut {n} in, stacked" if n else None, why=None if n else "tick the takes to cut in")
+        m.command("performances.cut_in", TX.tr("Cut {n} in, stacked", n=n) if n else None, why=None if n else TX.tr("tick the takes to cut in"))
         m.sep()
         scene, setup = (self.got["scene"], self.got["setup"]) if self.got else ("", "")
-        m.choice("Look in", [(s, PF.scope_label(s, scene or "…", setup or "…")) for s in PF.SCOPES], self.scope, self.set_scope)
-        m.do("Close readings too", lambda: self.close_toggle.setChecked(not self.close_too), checked=self.close_too)
-        m.choice("Faces", [("both", "Both"), ("on", "On camera"), ("off", "Off camera")], self.camera,
+        m.choice(TX.tr("Look in"), [(s, PF.scope_label(s, scene or "…", setup or "…")) for s in PF.SCOPES], self.scope, self.set_scope)
+        m.do(TX.tr("Close readings too"), lambda: self.close_toggle.setChecked(not self.close_too), checked=self.close_too)
+        m.choice(TX.tr("Faces"), [("both", TX.tr("Both")), ("on", TX.tr("On camera")), ("off", TX.tr("Off camera"))], self.camera,
                  lambda v: (self.camera_seg.set_value(v), self.set_camera(v)))
-        m.choice("Cut in", [("both", "Picture and sound"), ("picture", "Picture"), ("sound", "Sound")], self.what,
+        m.choice(TX.tr("Cut in"), [("both", TX.tr("Picture and sound")), ("picture", TX.tr("Picture")), ("sound", TX.tr("Sound"))], self.what,
                  lambda v: (self.what_seg.set_value(v), self.set_what(v)))
         m.exec(at)
 

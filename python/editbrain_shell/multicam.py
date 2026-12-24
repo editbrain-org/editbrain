@@ -1030,15 +1030,15 @@ def takes_action(ctx):
 
 
 # Clip ▸ Multicam: a multicam clip made of the clips chosen in a bin.
-MAKE_MENU = [("multicam.make_by_waveform", "By waveform"), ("multicam.make_by_timecode", "By timecode"),
-             ("multicam.make_by_in", "By in marks"), ("multicam.make_by_out", "By out marks")]
+MAKE_MENU = [("multicam.make_by_waveform", TX.tr_later("By waveform")), ("multicam.make_by_timecode", TX.tr_later("By timecode")),
+             ("multicam.make_by_in", TX.tr_later("By in marks")), ("multicam.make_by_out", TX.tr_later("By out marks"))]
 
 # Sequence ▸ Multicam. The grid's layout and pages are its own buttons and the latency a
 # setting: their homes are in actions.NOT_IN_BAR.
-MENU = [("multicam.grid", "Multicam grid"), ("multicam.source_grid", "Source monitor: every angle at once"), None,
-        ("multicam.scope_video", "Switch the picture"), ("multicam.scope_audio", "Switch the sound"), ("multicam.scope_both", "Switch both"), None,
-        ("multicam.step_previous", "Preview the previous angle"), ("multicam.step_next", "Preview the next angle"), None,
-        ("multicam.keep_pass", "Keep the live pass"), ("multicam.drop_pass", "Drop the live pass"), ("multicam.takes", "Takes…")]
+MENU = [("multicam.grid", TX.tr_later("Multicam grid")), ("multicam.source_grid", TX.tr_later("Source monitor: every angle at once")), None,
+        ("multicam.scope_video", TX.tr_later("Switch the picture")), ("multicam.scope_audio", TX.tr_later("Switch the sound")), ("multicam.scope_both", TX.tr_later("Switch both")), None,
+        ("multicam.step_previous", TX.tr_later("Preview the previous angle")), ("multicam.step_next", TX.tr_later("Preview the next angle")), None,
+        ("multicam.keep_pass", TX.tr_later("Keep the live pass")), ("multicam.drop_pass", TX.tr_later("Drop the live pass")), ("multicam.takes", TX.tr_later("Takes…"))]
 
 
 def chosen_in_bins(shell):

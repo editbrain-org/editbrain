@@ -12,6 +12,7 @@ import time
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import controls as C
 from editbrain_shell import help as H
 from editbrain_shell import menus as M
@@ -209,7 +210,7 @@ class History(registry.Panel):
             return self.ctx.panel_menu(at or self.table.viewport().mapToGlobal(pos))  # below the last step
         step = self.rows[n]
         m = M.Menu(self.ctx, "history.row", START if step is None else step["label"], help="panel/history", thing=step or {}, parent=self.table)
-        m.do("Go to this step", lambda: self.go(n), why="" if self.step_of(n) != self.head else "the project is at this step")
+        m.do(TX.tr("Go to this step"), lambda: self.go(n), why="" if self.step_of(n) != self.head else TX.tr("the project is at this step"))
         m.sep()
         m.command("editbrain.undo")
         m.command("editbrain.redo")

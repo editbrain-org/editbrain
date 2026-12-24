@@ -19,6 +19,7 @@ from fractions import Fraction
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain.qt import Monitor as Picture
+from editbrain import text as TX
 
 from . import actions as A
 from .actions import action
@@ -134,20 +135,20 @@ class Screening(QtWidgets.QWidget):
 
     def menu(self, at):
         from . import menus as M
-        m = M.Menu(A.Context(self.shell, self.shell.focused_panel()), "screening", "Full-screen playback", help="task/playing-and-marking", parent=self)
+        m = M.Menu(A.Context(self.shell, self.shell.focused_panel()), "screening", TX.tr("Full-screen playback"), help="task/playing-and-marking", parent=self)
         m.command("editbrain.play_stop")
-        m.command("editbrain.go_to_in", "Go to the in")
-        m.command("editbrain.go_to_out", "Go to the out")
+        m.command("editbrain.go_to_in", TX.tr("Go to the in"))
+        m.command("editbrain.go_to_out", TX.tr("Go to the out"))
         m.command("editbrain.match_frame")
         m.sep()
-        on = m.sub("Play on")
+        on = m.sub(TX.tr("Play on"))
         for name, label in screen_choices():
             on.command("shell.screening_screen", label, checked=(self.shell.engine.preferences(SCREEN).get(SCREEN) or "") == name, name=name)
         m.sep()
-        m.command("shell.screening_timecode", "Show timecode", checked=self.showing)
-        m.command("shell.screening_play_state", "Show how it plays (▶ 1×)", checked=self.state_shown)
+        m.command("shell.screening_timecode", TX.tr("Show timecode"), checked=self.showing)
+        m.command("shell.screening_play_state", TX.tr("Show how it plays (▶ 1×)"), checked=self.state_shown)
         m.sep()
-        m.command("shell.screening", "Leave full-screen playback")
+        m.command("shell.screening", TX.tr("Leave full-screen playback"))
         m.exec(at)
 
     def eventFilter(self, obj, e):

@@ -18,6 +18,7 @@ import shiboken6
 from PySide6 import QtCore, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 from editbrain_shell import menus as M
 
@@ -566,7 +567,7 @@ class ProjectMedia(registry.Panel):
     def files_menu(self, at):
         chosen = None if self.chosen_keys() else "choose files"
         lib = self.summary.get("library") or ""
-        m = M.Menu(self.ctx, "project_media", "Project media", help="panel/project_media")
+        m = M.Menu(self.ctx, "project_media", TX.tr("Project media"), help="panel/project_media")
         m.command("project_media.make_clips", why=chosen)
         m.sep()
         m.command("media.transcribe", why=chosen)
@@ -575,8 +576,8 @@ class ProjectMedia(registry.Panel):
         m.command("media.find_faces", why=chosen)
         m.command("media.delete_transcript", why=chosen)
         m.sep()
-        m.command("media.move_to_library", "Move to library…", why=chosen)
-        m.command("media.trash", "Move to Trash…", why=chosen)
+        m.command("media.move_to_library", TX.tr("Move to library…"), why=chosen)
+        m.command("media.trash", TX.tr("Move to Trash…"), why=chosen)
         m.sep()
         self.library_commands(m, lib)
         m.exec(at)
@@ -586,20 +587,20 @@ class ProjectMedia(registry.Panel):
         m.command("media.transcribe_not_done", why=none)
         m.command("media.find_faces_not_done", why=none)
         m.command("media.check_files", why=none, library=lib)
-        m.command("media.take_in", "Take in files put in its folder by hand…", why=none, library=lib or None)
-        m.command("media.bring_in", "Bring in the files it uses where they lie…",
-                  why=none or (None if self.summary.get("outside") else "every file of it is in its own folders"), library=lib or None)
+        m.command("media.take_in", TX.tr("Take in files put in its folder by hand…"), why=none, library=lib or None)
+        m.command("media.bring_in", TX.tr("Bring in the files it uses where they lie…"),
+                  why=none or (None if self.summary.get("outside") else TX.tr("every file of it is in its own folders")), library=lib or None)
 
     def more_menu(self, at):
-        m = M.Menu(self.ctx, "project_media", "Project media", help="panel/project_media")
+        m = M.Menu(self.ctx, "project_media", TX.tr("Project media"), help="panel/project_media")
         m.command("project_media.others", checked=self.others)
         m.command("project_media.read_again")
         m.sep()
         lib = self.summary.get("library") or ""
         self.library_commands(m, lib)
         m.sep()
-        m.command("media.gather", why=None if lib else "this project has no library yet",)
-        m.command("library.rename_folders", "Rename its folders to match…", why=None if lib else "this project has no library yet", library=lib or None)
+        m.command("media.gather", why=None if lib else TX.tr("this project has no library yet"),)
+        m.command("library.rename_folders", TX.tr("Rename its folders to match…"), why=None if lib else TX.tr("this project has no library yet"), library=lib or None)
         m.exec(at)
         return True
 

@@ -73,7 +73,7 @@ def menu(ctx, m):
         now = mode_of(ctx.engine.status())
     except Exception:  # noqa: BLE001
         now = None
-    sub = m.sub("Proxies")
+    sub = m.sub(TX.tr("Proxies"))
     for name, mode, title in MODES:
         sub.command(name, title, checked=now == mode)
     sub.sep()

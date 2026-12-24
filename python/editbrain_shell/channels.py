@@ -63,7 +63,7 @@ for _l, _n, _t in LAYOUTS:
 def add_menu(menu, ctx, targets=None):
     """A Channels submenu on `menu` (a menus.Menu): each layout a command, with its key,
     set on `targets` (else what is chosen)."""
-    sub = menu.sub("Channels")
+    sub = menu.sub(TX.tr("Channels"))
     for layout, name, text in LAYOUTS:
         if targets:
             sub.command(name, text, targets=targets)

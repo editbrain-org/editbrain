@@ -14,6 +14,7 @@ import json
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import characters as CH
 from editbrain_shell import controls as CT
 from editbrain_shell import faces as FC
@@ -347,7 +348,7 @@ class Found(registry.Panel):
 
     def menu(self, at):
         t = self.current()
-        m = M.Menu(self.ctx, "found.take", t["name"] if t else "Found", help="panel/found", parent=self.views, own=True)
+        m = M.Menu(self.ctx, "found.take", t["name"] if t else TX.tr("Found"), help="panel/found", parent=self.views, own=True)
         none = None if t else "choose a take first"
         m.command("found.load", why=none)
         m.command("found.play", why=none)
@@ -355,7 +356,7 @@ class Found(registry.Panel):
         m.command("found.next_match", why=one)
         m.command("found.previous_match", why=one)
         m.sep()
-        is_a = m.sub("It is a…")
+        is_a = m.sub(TX.tr("It is a…"))
         if t:
             cur = t["matches"][self.at.get(t["clip"], 0) % len(t["matches"])]
             for k in CH.LIST + ["single"]:

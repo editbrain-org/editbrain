@@ -26,6 +26,7 @@ import json
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import actions as A
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
@@ -223,8 +224,8 @@ class Picture(QtWidgets.QWidget):
         key = full(o.layer(), name)
         own, _ = o.at(name)
         m = M.Menu(o.ctx, "keyboard.key", A.shown(key), help="panel/keyboard", thing={"key": key}, parent=self)
-        m.do("Take the key off", lambda: o.unbind(key), why=None if own else "nothing is on it")
-        m.do("Reset the key", lambda: o.reset(key))
+        m.do(TX.tr("Take the key off"), lambda: o.unbind(key), why=None if own else TX.tr("nothing is on it"))
+        m.do(TX.tr("Reset the key"), lambda: o.reset(key))
         o.edits_entries(m)
         m.exec(at)
 
@@ -706,12 +707,12 @@ class Keyboard(registry.Panel):
             return self.ctx.panel_menu(self.table.viewport().mapToGlobal(at))
         name, s, k = self.list_rows[row]
         m = M.Menu(self.ctx, "keyboard.row", self.title(name), help=f"action/{name}", thing={"action": name}, parent=self.table)
-        m.do("Press a new key…" if k else "Press a key…", lambda: self.press_for(row))
+        m.do(TX.tr("Press a new key…") if k else TX.tr("Press a key…"), lambda: self.press_for(row))
         if k:
-            m.do("Add another key…", lambda: self.catcher.catch(
+            m.do(TX.tr("Add another key…"), lambda: self.catcher.catch(
                 f"Press another key for {self.title(name)} ({self.section_title(s)})…", lambda key: self.bind(key, name, section=s)))
-            m.do("Take the key off", lambda: self.unbind(k, section=s))
-            m.do("Reset the key", lambda: self.reset(k, section=s))
+            m.do(TX.tr("Take the key off"), lambda: self.unbind(k, section=s))
+            m.do(TX.tr("Reset the key"), lambda: self.reset(k, section=s))
         self.edits_entries(m)
         m.exec(self.table.viewport().mapToGlobal(at))
 
@@ -723,7 +724,7 @@ class Keyboard(registry.Panel):
         name = it.data(QtCore.Qt.ItemDataRole.UserRole)
         section = self.section
         m = M.Menu(self.ctx, "keyboard.command", self.title(name), help=f"action/{name}", thing={"action": name}, parent=self.commands)
-        m.do("Press a key for it…", lambda: self.catcher.catch(f"Press the keys for {self.title(name)} ({self.section_title(section)})… Escape gives up",
+        m.do(TX.tr("Press a key for it…"), lambda: self.catcher.catch(f"Press the keys for {self.title(name)} ({self.section_title(section)})… Escape gives up",
                                                                lambda key: self.bind(key, name, section=section)))
         self.edits_entries(m)
         m.exec(self.commands.viewport().mapToGlobal(at))

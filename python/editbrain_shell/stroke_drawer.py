@@ -24,6 +24,7 @@ import sys
 from PySide6 import QtCore, QtGui
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import speed as SP
 
 VIEW = "timeline.paint_drawers"  # a sequence's view: {track id: its paint drawer's height}
@@ -579,12 +580,12 @@ class StrokeDrawerCanvas:
         if hit is not None and hit[0] == "stroke" and (hit[1]["id"], hit[2]["id"]) not in o.paint_chosen:
             o.choose_strokes(hit[1], [hit[2]["id"]])
         M = _tl(self).M
-        m = M.Menu(o.ctx, "timeline.paint", "Paint", help="task/paint", thing={"track": track["id"]})
+        m = M.Menu(o.ctx, "timeline.paint", TX.tr("Paint"), help="task/paint", thing={"track": track["id"]})
         none = None if o.paint_chosen else "no strokes are chosen"
-        m.command("paint.extend_here", "Extend the chosen strokes to the playhead", why=none)
+        m.command("paint.extend_here", TX.tr("Extend the chosen strokes to the playhead"), why=none)
         m.command("timeline.remove_strokes", why=none)
         m.sep()
-        m.command("paint.window", "Paint on the monitor")
-        m.command("timeline.paint_drawers", "Close this paint drawer", track=track["id"])
-        m.command("timeline.paint_drawers_close", "Close every paint drawer")
+        m.command("paint.window", TX.tr("Paint on the monitor"))
+        m.command("timeline.paint_drawers", TX.tr("Close this paint drawer"), track=track["id"])
+        m.command("timeline.paint_drawers_close", TX.tr("Close every paint drawer"))
         return m

@@ -24,6 +24,7 @@ import time
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import automation as AU
 from editbrain_shell import buttons as B
 from editbrain_shell import correction as C
@@ -327,9 +328,9 @@ class Strip(QtWidgets.QFrame):
 
     def choose_route(self):
         o = self.owner
-        m = M.Menu(o.ctx, "mixer.strip", "Feeds", help="panel/mixer", thing={"track": self.track}, parent=self)
+        m = M.Menu(o.ctx, "mixer.strip", TX.tr("Feeds"), help="panel/mixer", thing={"track": self.track}, parent=self)
         now = o.routes.get(self.track, "")
-        m.command("audio.route", "Master", checked=not now, track=self.track, bus="")
+        m.command("audio.route", TX.tr("Master"), checked=not now, track=self.track, bus="")
         for b in o.bus_rows:
             m.command("audio.route", b["name"], checked=now == b["id"], track=self.track, bus=b["id"])
         m.sep()
@@ -340,7 +341,7 @@ class Strip(QtWidgets.QFrame):
         o = self.owner
         from editbrain_shell import menus as M
         now = o.automation_mode(self.track)
-        m = M.Menu(o.ctx, "mixer.automation", "Automation", help="panel/mixer", thing={"track": self.track}, parent=self)
+        m = M.Menu(o.ctx, "mixer.automation", TX.tr("Automation"), help="panel/mixer", thing={"track": self.track}, parent=self)
         for mode in AU.MODES:
             m.command("mixer.automation", AU.TITLES[mode], checked=mode == now, track=self.track, mode=mode)
         m.exec(self.auto.mapToGlobal(QtCore.QPoint(0, self.auto.height())))
@@ -357,27 +358,27 @@ class Strip(QtWidgets.QFrame):
     def contextMenuEvent(self, e):
         o = self.owner
         tid = self.track
-        m = M.Menu(o.ctx, "mixer.strip", self.name.text() or "Track", help="panel/mixer", thing={"track": tid}, parent=self, own=True)
+        m = M.Menu(o.ctx, "mixer.strip", self.name.text() or TX.tr("Track"), help="panel/mixer", thing={"track": tid}, parent=self, own=True)
         clip = "a clip's own levels: mute and solo are a sequence's" if tid < 0 else None
-        m.command("timeline.mute_tracks", "Unmute" if tid in o.muted else "Mute", why=clip, track=tid)
-        m.command("timeline.solo_tracks", "Unsolo" if tid in o.soloed else "Solo", why=clip, track=tid)
+        m.command("timeline.mute_tracks", TX.tr("Unmute") if tid in o.muted else TX.tr("Mute"), why=clip, track=tid)
+        m.command("timeline.solo_tracks", TX.tr("Unsolo") if tid in o.soloed else TX.tr("Solo"), why=clip, track=tid)
         nothing = None if self.target else "nothing here to set"
-        m.command("mixer.reset_level", "Reset the level to 0 dB", why=nothing, track=tid)
-        m.command("mixer.reset_pan", "Reset the pan", why=nothing, track=tid)
+        m.command("mixer.reset_level", TX.tr("Reset the level to 0 dB"), why=nothing, track=tid)
+        m.command("mixer.reset_pan", TX.tr("Reset the pan"), why=nothing, track=tid)
         if self.surround:
-            m.command("mixer.surround_panner", "Surround panner…", why=nothing, track=tid)
+            m.command("mixer.surround_panner", TX.tr("Surround panner…"), why=nothing, track=tid)
         # This strip's own: the bus it feeds and its automation, as its two buttons give.
         if not self.route.isHidden():
             now = o.routes.get(tid, "")
-            feeds = m.sub("Feeds")
-            feeds.command("audio.route", "Master", checked=not now, track=tid, bus="")
+            feeds = m.sub(TX.tr("Feeds"))
+            feeds.command("audio.route", TX.tr("Master"), checked=not now, track=tid, bus="")
             for b in o.bus_rows:
                 feeds.command("audio.route", b["name"], checked=now == b["id"], track=tid, bus=b["id"])
             feeds.sep()
             feeds.command("audio.add_bus")
         if not self.auto.isHidden():
             now = o.automation_mode(tid)
-            auto = m.sub("Automation")
+            auto = m.sub(TX.tr("Automation"))
             for mode in AU.MODES:
                 auto.command("mixer.automation", AU.TITLES[mode], checked=mode == now, track=tid, mode=mode)
         o.panel_entries(m, tid)
@@ -555,7 +556,7 @@ class BusStrip(QtWidgets.QFrame):
             self.owner.ctx.say(f"mixer: {ex}")
 
     def choose_layout(self):
-        m = M.Menu(self.owner.ctx, "mixer.strip", f"{self.title}: layout", help="panel/mixer", thing={"bus": self.bus}, parent=self)
+        m = M.Menu(self.owner.ctx, "mixer.strip", TX.tr("{panel}: layout", panel=self.title), help="panel/mixer", thing={"bus": self.bus}, parent=self)
         now = self.layout_button.text()
         for name in ("mono", "stereo", "5.1", "7.1"):
             m.command("audio.bus_layout", name, checked=name == now, bus=self.bus, layout=name)
@@ -564,7 +565,7 @@ class BusStrip(QtWidgets.QFrame):
     def contextMenuEvent(self, e):
         o = self.owner
         m = M.Menu(o.ctx, "mixer.strip", self.title, help="panel/mixer", thing={"bus": self.bus}, parent=self, own=True)
-        sub = m.sub("Layout")
+        sub = m.sub(TX.tr("Layout"))
         for name in ("mono", "stereo", "5.1", "7.1"):
             sub.command("audio.bus_layout", name, checked=name == self.layout_button.text(), bus=self.bus, layout=name)
         IU.chain_entries(m, self.seq, self.bus)
@@ -678,17 +679,17 @@ class Mixer(registry.Panel):
         track's automation, what the Mixer sets, a new bus."""
         if tid >= 0 and self.mode() == "track":
             m.sep()
-            every = m.sub("All tracks")
+            every = m.sub(TX.tr("All tracks"))
             for mode in AU.MODES:
                 every.command("mixer.automation_all", AU.TITLES[mode], mode=mode)
         m.sep()
         mode = self.ctx.args.get("mode", "track")
-        m.command("audio.mixer_tracks", "The Mixer sets the tracks", checked=mode != "clip")
-        m.command("audio.mixer_clips", "The Mixer sets the clips", checked=mode == "clip")
+        m.command("audio.mixer_tracks", TX.tr("The Mixer sets the tracks"), checked=mode != "clip")
+        m.command("audio.mixer_clips", TX.tr("The Mixer sets the clips"), checked=mode == "clip")
 
     def more_menu(self, at):
         """⋯, and a right-click between the strips: the Mixer's own."""
-        m = M.Menu(self.ctx, "mixer.strip", "Audio Mixer", help="panel/mixer", thing={}, parent=self.ctx._host, own=True)
+        m = M.Menu(self.ctx, "mixer.strip", TX.tr("Audio Mixer"), help="panel/mixer", thing={}, parent=self.ctx._host, own=True)
         m.command("audio.add_bus")
         self.panel_entries(m)
         m.exec(at)

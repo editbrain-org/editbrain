@@ -7,6 +7,7 @@ import subprocess
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import runtime
+from editbrain import text as TX
 
 from editbrain_shell import interface as I
 from editbrain_shell.actions import action
@@ -139,10 +140,10 @@ def fill_load_menu(sh, menu):
     from editbrain_shell import actions as A
     menu.clear()
     for name, path in I.listed():
-        menu.addAction(name + ("  (as installed)" if path is None else ""),
+        menu.addAction((TX.tr("{name}  (as installed)", name=name) if path is None else name),
                        lambda n=name: A.run(A.Context(sh, sh.focused_panel()), {"action": "shell.load_interface", "args": {"name": n}}))
     menu.addSeparator()
-    q = menu.addAction("From a file…", lambda: A.run(A.Context(sh, sh.focused_panel()), "shell.load_interface"))
+    q = menu.addAction(TX.tr("From a file…"), lambda: A.run(A.Context(sh, sh.focused_panel()), "shell.load_interface"))
     q.setData("shell.load_interface")
 
 

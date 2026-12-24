@@ -15,6 +15,7 @@ import sys
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from ... import actions as A
 from ... import buttons as B
 from ... import controls as C
@@ -940,10 +941,10 @@ class Modern(Face):
     def tool_menu(self, shell, kind, at):
         """A rail button's or edge tab's right-click: pin its tool, or put it back."""
         from ... import menus as M
-        m = M.Menu(A.Context(shell, shell.focused_panel()), "modern.tool", "Tool", help="task/layouts-and-keys")
+        m = M.Menu(A.Context(shell, shell.focused_panel()), "modern.tool", TX.tr("Tool"), help="task/layouts-and-keys")
         pinned = self.pinned(shell, kind)
-        m.command("modern.pin", "Pin it where it is", why="pinned already" if pinned else None, tool=kind)
-        m.command("modern.unpin", "Back into its drawer", why=None if pinned else "in its drawer already", tool=kind)
+        m.command("modern.pin", TX.tr("Pin it where it is"), why=TX.tr("pinned already") if pinned else None, tool=kind)
+        m.command("modern.unpin", TX.tr("Back into its drawer"), why=None if pinned else TX.tr("in its drawer already"), tool=kind)
         m.exec(at)
 
     def pinned(self, shell, kind):

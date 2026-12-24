@@ -26,6 +26,7 @@ import threading
 from PySide6 import QtCore, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from ... import transcripts as TS
 
 from ... import characters as CH
@@ -134,7 +135,7 @@ class Take(QtWidgets.QWidget):
         return st.timecode(self.rows[n]["start"] // st.frame_flicks())
 
     def menu(self, at):
-        m = M.Menu(self.ctx, "paper.take", "Take", help="panel/paper.source", own=True)
+        m = M.Menu(self.ctx, "paper.take", TX.tr("Take"), help="panel/paper.source", own=True)
         m.command("editbrain.splice_in")
         m.command("editbrain.overwrite")
         m.exec(at)
@@ -232,7 +233,7 @@ class Transcripts(QtWidgets.QWidget):
         return f"{self.names.get(r['item'], '')} · {r['start'] / F:.1f} s in"
 
     def menu(self, at):
-        m = M.Menu(self.ctx, "paper.transcripts", "Transcripts", help="panel/paper.source", own=True)
+        m = M.Menu(self.ctx, "paper.transcripts", TX.tr("Transcripts"), help="panel/paper.source", own=True)
         m.command("editbrain.splice_in")
         m.command("editbrain.overwrite")
         m.exec(at)
@@ -909,10 +910,10 @@ class SourcePage(registry.Panel):
             self.end_try(False)
 
     def more_menu(self, at):
-        m = M.Menu(self.ctx, "paper.source", "Source page", help="panel/paper.source")
+        m = M.Menu(self.ctx, "paper.source", TX.tr("Source page"), help="panel/paper.source")
         for k, title in VIEWS:
             m.do(title, lambda k=k: self.set_view(k), checked=self.view_name == k)
         m.sep()
-        m.command("paper.try_reading", why=None if self.view_name == "readings" and any(self.rows_of) else "choose words on the cut page first: Readings lists the takes saying them")
+        m.command("paper.try_reading", why=None if self.view_name == "readings" and any(self.rows_of) else TX.tr("choose words on the cut page first: Readings lists the takes saying them"))
         m.exec(at)
         return True

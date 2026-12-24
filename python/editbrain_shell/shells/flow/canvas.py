@@ -58,6 +58,7 @@ import math
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 
 from ... import controls as C
 from . import find as FIND
@@ -2794,23 +2795,23 @@ class Canvas(registry.Panel):
         """The thread's right-click: trim the join, a joint here, or this wire's joints taken away."""
         from ... import menus as M
         a, b, _ = self.seg_at(point)
-        m = M.Menu(self.ctx, "flow.thread", "The thread", help="panel/flow.canvas", parent=self.view)
+        m = M.Menu(self.ctx, "flow.thread", TX.tr("The thread"), help="panel/flow.canvas", parent=self.view)
         j = self.cards.index(b) if b in self.cards else None
-        m.do("Trim this join", lambda: (self.choose_join(j), self.trim_join()), why=None if j else "a closed scene's join: open it to trim")
-        m.do("Add a joint here", lambda: self.add_joint(point), key="Alt+double-click")
+        m.do(TX.tr("Trim this join"), lambda: (self.choose_join(j), self.trim_join()), why=None if j else TX.tr("a closed scene's join: open it to trim"))
+        m.do(TX.tr("Add a joint here"), lambda: self.add_joint(point), key="Alt+double-click")
         key = pair(a, b)
-        m.do("Remove this join's joints", lambda: self.remove_joint(key), why=None if self.joints.get(key) else "it has none")
+        m.do(TX.tr("Remove this join's joints"), lambda: self.remove_joint(key), why=None if self.joints.get(key) else TX.tr("it has none"))
         m.sep()
-        m.command("flow.tidy_wires", "Tidy the wires")
+        m.command("flow.tidy_wires", TX.tr("Tidy the wires"))
         m.exec(at)
 
     def joint_menu(self, joint, at):
         from ... import menus as M
-        m = M.Menu(self.ctx, "flow.thread", "Joint", help="panel/flow.canvas", parent=self.view)
-        m.do("Remove this joint", lambda: self.remove_joint(joint.key, joint.n), key="Alt+double-click")
-        m.do("Remove this join's joints", lambda: self.remove_joint(joint.key))
+        m = M.Menu(self.ctx, "flow.thread", TX.tr("Joint"), help="panel/flow.canvas", parent=self.view)
+        m.do(TX.tr("Remove this joint"), lambda: self.remove_joint(joint.key, joint.n), key="Alt+double-click")
+        m.do(TX.tr("Remove this join's joints"), lambda: self.remove_joint(joint.key))
         m.sep()
-        m.command("flow.tidy_wires", "Tidy the wires")
+        m.command("flow.tidy_wires", TX.tr("Tidy the wires"))
         m.exec(at)
 
     @registry.panel_action("flow.arrange_back", "Put the cards back as they were")
@@ -2835,23 +2836,23 @@ class Canvas(registry.Panel):
     def arrange_menu(self, m, keys):
         """Arrange's entries into `m` (a menus.Menu), for `keys` (the cards chosen)."""
         few = None if len(keys) >= 2 else "choose two or more cards first"
-        m.command("flow.arrange_row", "In a row", why=few, keys=keys)
-        m.command("flow.arrange_column", "In a column", why=few, keys=keys)
-        m.command("flow.arrange_grid", "As a grid", why=few, keys=keys)
-        m.command("flow.straighten", "Straighten onto the grid" if keys else "Straighten everything onto the grid", keys=keys)
+        m.command("flow.arrange_row", TX.tr("In a row"), why=few, keys=keys)
+        m.command("flow.arrange_column", TX.tr("In a column"), why=few, keys=keys)
+        m.command("flow.arrange_grid", TX.tr("As a grid"), why=few, keys=keys)
+        m.command("flow.straighten", TX.tr("Straighten onto the grid") if keys else TX.tr("Straighten everything onto the grid"), keys=keys)
         m.sep()
-        lay = m.sub("Lay out")
+        lay = m.sub(TX.tr("Lay out"))
         for how, title in DIRECTIONS:
             lay.command("flow.set_direction", title, checked=self.direction == how, how=how)
-        m.command("flow.set_wrap", "Wrap at the canvas's edge", checked=self.wrap, on=not self.wrap)
-        m.command("flow.set_roomy", "Leave room for a card between cards", checked=self.roomy(), on=not self.roomy())
-        m.command("flow.rows", "Tidy the whole cut", why=None if self.cards else "no cut here")
-        m.command("flow.tidy_wires", "Tidy the wires", why=None if self.segs else "no thread here")
-        m.command("flow.arrange_back", "Put back as they were", why=None if self.arranged.get(self.seq) else "nothing arranged yet")
+        m.command("flow.set_wrap", TX.tr("Wrap at the canvas's edge"), checked=self.wrap, on=not self.wrap)
+        m.command("flow.set_roomy", TX.tr("Leave room for a card between cards"), checked=self.roomy(), on=not self.roomy())
+        m.command("flow.rows", TX.tr("Tidy the whole cut"), why=None if self.cards else TX.tr("no cut here"))
+        m.command("flow.tidy_wires", TX.tr("Tidy the wires"), why=None if self.segs else TX.tr("no thread here"))
+        m.command("flow.arrange_back", TX.tr("Put back as they were"), why=None if self.arranged.get(self.seq) else TX.tr("nothing arranged yet"))
 
     def arrange_from_header(self):
         from ... import menus as M
-        m = M.Menu(self.ctx, "flow.arrange", "Arrange", help="panel/flow.canvas", parent=self.view)
+        m = M.Menu(self.ctx, "flow.arrange", TX.tr("Arrange"), help="panel/flow.canvas", parent=self.view)
         self.arrange_menu(m, self.chosen_keys())
         b = self.arrange_button
         m.exec(b.mapToGlobal(QtCore.QPoint(0, b.height())))
@@ -2861,19 +2862,19 @@ class Canvas(registry.Panel):
     def more_menu(self, at):
         """The bare canvas's right-click, and ⋯: showing shots or scenes, and arranging."""
         from ... import menus as M
-        m = M.Menu(self.ctx, "flow.canvas", "Flow", help="panel/flow.canvas")
+        m = M.Menu(self.ctx, "flow.canvas", TX.tr("Flow"), help="panel/flow.canvas")
         allc = bool(self.groups) and self.folded >= {g["key"] for g in self.groups}
         none = "no scenes in this cut" if not self.groups else None
-        m.command("flow.scenes", "Close every scene", why=none or ("every scene is closed" if allc else None), how="scenes")
-        m.command("flow.scenes", "Open every scene", why=none or (None if self.folded else "every scene is open"), how="shots")
+        m.command("flow.scenes", TX.tr("Close every scene"), why=none or (TX.tr("every scene is closed") if allc else None), how="scenes")
+        m.command("flow.scenes", TX.tr("Open every scene"), why=none or (None if self.folded else TX.tr("every scene is open")), how="shots")
         chosen = [c for c in self.cards if c.isSelected() and c.entry["kind"] == "item"]
-        m.command("flow.group_scene", why=None if chosen else "choose the cards to group first")
-        m.command("flow.ungroup_scene", why=None if chosen else "choose the cards first")
-        m.command("flow.billboards", "Billboards for every scene…", why=none)
-        m.command("flow.remove_billboards", "Remove every billboard", why=None if self.boards else "no scene has a billboard")
+        m.command("flow.group_scene", why=None if chosen else TX.tr("choose the cards to group first"))
+        m.command("flow.ungroup_scene", why=None if chosen else TX.tr("choose the cards first"))
+        m.command("flow.billboards", TX.tr("Billboards for every scene…"), why=none)
+        m.command("flow.remove_billboards", TX.tr("Remove every billboard"), why=None if self.boards else TX.tr("no scene has a billboard"))
         m.sep()
-        m.command("flow.tidy_wires", "Tidy the wires", why=None if self.segs else "no thread here")
-        self.arrange_menu(m.sub("Arrange"), self.chosen_keys())
+        m.command("flow.tidy_wires", TX.tr("Tidy the wires"), why=None if self.segs else TX.tr("no thread here"))
+        self.arrange_menu(m.sub(TX.tr("Arrange")), self.chosen_keys())
         m.exec(at)
         return True
 
@@ -2887,37 +2888,37 @@ class Canvas(registry.Panel):
         no_scene = None if g is not None else "this card is in no scene"
         closed = g is not None and g["key"] in self.folded
         if closed:
-            m.command("flow.open_scene", "Open the scene", key=key)
+            m.command("flow.open_scene", TX.tr("Open the scene"), key=key)
         else:
-            m.command("flow.close_scene", f"Close scene{named} into one card" if named else "Close the scene into one card", why=no_scene, key=key)
-        m.command("flow.mark_scene", f"Mark scene{named}" if named else "Mark the scene", why=no_scene, key=key)
-        m.command("flow.rename_scene", "Rename the scene…", why=no_scene, key=key)
+            m.command("flow.close_scene", TX.tr("Close scene {scene} into one card", scene=named.strip()) if named else TX.tr("Close the scene into one card"), why=no_scene, key=key)
+        m.command("flow.mark_scene", TX.tr("Mark scene {scene}", scene=named.strip()) if named else TX.tr("Mark the scene"), why=no_scene, key=key)
+        m.command("flow.rename_scene", TX.tr("Rename the scene…"), why=no_scene, key=key)
         own = g is not None and g["key"] in self.boards
-        m.command("flow.billboard", "Change billboard…" if own else "Make billboard…", why=no_scene, key=key)
-        m.command("flow.remove_billboard", "Remove billboard", key=key,
-                  why=no_scene or (None if own else "every scene's: Remove every billboard takes it off" if SC.EVERY in self.boards else "it has no billboard"))
+        m.command("flow.billboard", TX.tr("Change billboard…") if own else TX.tr("Make billboard…"), why=no_scene, key=key)
+        m.command("flow.remove_billboard", TX.tr("Remove billboard"), key=key,
+                  why=no_scene or (None if own else TX.tr("every scene's: Remove every billboard takes it off") if SC.EVERY in self.boards else TX.tr("it has no billboard")))
         m.sep()
         nowhere = "a gap is in no scene" if at is None else None
-        m.command("flow.join_prev_scene", "Join with the previous scene",
-                  why=nowhere or (None if self.scene_beside(at, False) is not None else "no scene before it"), key=at)
-        m.command("flow.join_next_scene", "Join with the next scene",
-                  why=nowhere or (None if self.scene_beside(at, True) is not None else "no scene after it"), key=at)
+        m.command("flow.join_prev_scene", TX.tr("Join with the previous scene"),
+                  why=nowhere or (None if self.scene_beside(at, False) is not None else TX.tr("no scene before it")), key=at)
+        m.command("flow.join_next_scene", TX.tr("Join with the next scene"),
+                  why=nowhere or (None if self.scene_beside(at, True) is not None else TX.tr("no scene after it")), key=at)
         if en is None:
             split = "right-click the card to split at"
         elif g is None or en["kind"] != "item":
             split = no_scene or "a gap is in no scene"
         else:
             split = "it is the scene's first card" if self.scene_ids(g)[:1] == [en.get("id")] else None
-        m.command("flow.split_scene", "Split the scene at this card", why=split, key=en["key"] if en is not None else None)
+        m.command("flow.split_scene", TX.tr("Split the scene at this card"), why=split, key=en["key"] if en is not None else None)
         if g is not None and g.get("borrowed"):
-            m.command("flow.keep_own_scene", "Keep the shots taken in as their own scene", key=key)
+            m.command("flow.keep_own_scene", TX.tr("Keep the shots taken in as their own scene"), key=key)
         m.sep()
         chosen = [c for c in self.cards if c.isSelected() and c.entry["kind"] == "item"]
-        m.command("flow.group_scene", why=None if chosen else "choose the cards to group first")
+        m.command("flow.group_scene", why=None if chosen else TX.tr("choose the cards to group first"))
         if en is None and g is not None:
             m.command("flow.ungroup_scene", key=key)
         else:
-            m.command("flow.ungroup_scene", why=None if chosen else "choose the cards first")
+            m.command("flow.ungroup_scene", why=None if chosen else TX.tr("choose the cards first"))
 
     def item_menu(self, it, at, point):
         """A card's, an open scene's or a closed scene's right-click at global `at` (scene
@@ -2928,36 +2929,36 @@ class Canvas(registry.Panel):
             it.setSelected(True)
         if isinstance(it, SC.Outline) or isinstance(it, SC.Stack):
             g = it.group
-            m = M.Menu(self.ctx, "flow.scene", f"Scene {g['name']}", help="panel/flow.canvas", thing=g, parent=self.view)
+            m = M.Menu(self.ctx, "flow.scene", TX.tr("Scene {scene}", scene=g["name"]), help="panel/flow.canvas", thing=g, parent=self.view)
             key = f"scene:{g['key']}"
             closed = g["key"] in self.folded
-            m.command("flow.match_frame", "Match frame (its first card)", key=key)
+            m.command("flow.match_frame", TX.tr("Match frame (its first card)"), key=key)
             m.sep()
             self.scene_menu(m, g, None)
             m.sep()
             keys = self.chosen_keys() if isinstance(it, SC.Stack) else [self.cards[i].entry["key"] for i in g["members"]]
-            self.arrange_menu(m.sub("Arrange"), keys)
+            self.arrange_menu(m.sub(TX.tr("Arrange")), keys)
             m.exec(at)
             return
         en = it.entry
         if en["kind"] == "loose":
-            m = M.Menu(self.ctx, "flow.card", en.get("name") or "Card", help="panel/flow.canvas", thing=en, parent=self.view)
-            m.command("editbrain.find_bin", "Find in bin", clip=en["clip"])
+            m = M.Menu(self.ctx, "flow.card", en.get("name") or TX.tr("Card"), help="panel/flow.canvas", thing=en, parent=self.view)
+            m.command("editbrain.find_bin", TX.tr("Find in bin"), clip=en["clip"])
             m.exec(at)
             return
         local = it.mapFromScene(point)
         frac = max(0.0, min(1.0, local.x() / max(it.width(), 1.0)))
         under = en["start"] + int(frac * en["dur"]) if self.by_length else None
-        m = M.Menu(self.ctx, "flow.card", "Gap" if en["kind"] == "gap" else (en.get("name") or "Card"), help="panel/flow.canvas", thing=en, parent=self.view)
+        m = M.Menu(self.ctx, "flow.card", TX.tr("Gap") if en["kind"] == "gap" else (en.get("name") or TX.tr("Card")), help="panel/flow.canvas", thing=en, parent=self.view)
         if en["kind"] == "item":
-            m.command("flow.match_frame", "Match frame", key=en["key"], at=under)
-        m.command("flow.play_from", "Play from here", key=en["key"], at=under)
+            m.command("flow.match_frame", TX.tr("Match frame"), key=en["key"], at=under)
+        m.command("flow.play_from", TX.tr("Play from here"), key=en["key"], at=under)
         if en["kind"] == "item":
-            m.command("editbrain.find_bin", "Find in bin", clip=en["clip"])
+            m.command("editbrain.find_bin", TX.tr("Find in bin"), clip=en["clip"])
         m.sep()
         self.scene_menu(m, self.group_of(self.cards.index(it)) if it in self.cards else None, en)
         m.sep()
-        self.arrange_menu(m.sub("Arrange"), self.chosen_keys())
+        self.arrange_menu(m.sub(TX.tr("Arrange")), self.chosen_keys())
         m.exec(at)
 
     # Match frame, and playing from a card.

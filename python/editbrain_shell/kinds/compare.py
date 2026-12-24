@@ -18,6 +18,7 @@ changed too is marked as a conflict, to be decided by watching."""
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import compare as C
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
@@ -568,8 +569,8 @@ class Compare(registry.Panel):
         return w
 
     def track_menu(self):
-        m = M.Menu(self.ctx, "compare", "Tracks", help="panel/compare")
-        m.do("All tracks", lambda: self.set_track(""), checked=not self.track)
+        m = M.Menu(self.ctx, "compare", TX.tr("Tracks"), help="panel/compare")
+        m.do(TX.tr("All tracks"), lambda: self.set_track(""), checked=not self.track)
         for t in order(self.labels):
             m.do(t, lambda t=t: self.set_track(t), checked=t == self.track)
         m.exec(self.track_b.mapToGlobal(QtCore.QPoint(0, self.track_b.height())))

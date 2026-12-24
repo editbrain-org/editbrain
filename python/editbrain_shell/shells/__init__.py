@@ -17,6 +17,7 @@ was. The switch keeps the main window where it is, and waits for play to stop.
 
 import os
 
+from editbrain import text as TX
 from .. import actions as A
 from .. import icons as I
 from .. import layout as L
@@ -252,7 +253,7 @@ def fill_menu(shell, menu):
     now = getattr(shell, "face", CLASSIC)
     first = menu.actions()[0] if menu.actions() else None
     for name, f in FACES.items():
-        q = menu.addAction(f.title)
+        q = menu.addAction(TX.tr(f.title))
         q.triggered.connect(lambda _=False, n=name: A.run(A.Context(shell, shell.focused_panel()),
                                                            {"action": "shell.use_face", "args": {"name": n}}))
         q.setCheckable(True)

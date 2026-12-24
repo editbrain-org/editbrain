@@ -58,7 +58,7 @@ def add_menu(m, rows):
         return
     clips = [r["id"] for r in have]
     read = have[0].get("alpha_read")
-    a = m.sub("Alpha", help="task/alpha")
+    a = m.sub(TX.tr("Alpha"), help="task/alpha")
     a.command("clip.alpha_straight", checked=read == "straight", clips=clips)
     a.command("clip.alpha_premultiplied", checked=read == "premultiplied", clips=clips)
     a.command("clip.alpha_ignore", checked=read == "ignore", clips=clips)

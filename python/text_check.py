@@ -188,6 +188,17 @@ def marked(bad):
                     bad.append(f"{rel}:{node.lineno}: the text names {sorted(named - given)} and is not given them: {text[:60]!r}")
                 elif given - named - {"{n}"}:
                     bad.append(f"{rel}:{node.lineno}: the text is given {sorted(given - named)} and does not name them: {text[:60]!r}")
+    # A text counted (trn) can't also be a text that is not: a catalog has one entry for it.
+    counted, plain = {}, set()
+    for path in C.sources():
+        rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
+        for c in C.calls(path):
+            if c["id"]:
+                counted.setdefault(c["id"], rel) if c["call"] == "trn" else plain.add((c["context"], c["id"]))
+        plain |= {("", text) for text, _note in C.declared(path)}
+    for text, rel in sorted(counted.items()):
+        if ("", text) in plain:
+            bad.append(f"{rel}: {text[:60]!r} is counted with trn() here and is a text of its own elsewhere: word one of them differently")
     return n
 
 

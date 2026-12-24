@@ -22,6 +22,7 @@ import os
 from PySide6 import QtCore, QtGui, QtWidgets
 import shiboken6
 
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 
 from .overflow import OverflowRow
@@ -1183,11 +1184,11 @@ class PageView(QtWidgets.QWidget):
     def order_menu(self, m):
         """The Order setups submenu: the three orders, the one every scene follows
         ticked, and the scene's own order given up."""
-        o = m.sub("Order setups", help="panel/pages")
+        o = m.sub(TX.tr("Order setups"), help="panel/pages")
         for by, title in ORDER_CHOICES.items():
             o.command("page.order_setups", title, checked=self.order_by == by and not self.own_order, by=by)
         o.sep()
-        o.command("page.setup_order", why=None if self.own_order else "this scene's setups were not moved by hand")
+        o.command("page.setup_order", why=None if self.own_order else TX.tr("this scene's setups were not moved by hand"))
 
     def move_setup(self, sid, to, shown=None):
         """Setup `sid` moved to place `to` among those `shown` (else all): the setups in
@@ -1391,9 +1392,9 @@ class PageView(QtWidgets.QWidget):
             m.section(f"{title} · {len(ids)}")
             for g in ids:
                 nt = len(g["takes"])
-                m.command("page.show_setup", f"{g['id']} · {nt} take{'s' if nt != 1 else ''}", setup=g["id"])
+                m.command("page.show_setup", TX.trn("{setup} · {n} take", "{setup} · {n} takes", nt, setup=g["id"]), setup=g["id"])
         m.sep()
-        m.command("page.show_all_setups", "Show all", why=None if hidden else "no setup is hidden")
+        m.command("page.show_all_setups", TX.tr("Show all"), why=None if hidden else TX.tr("no setup is hidden"))
         m.exec(at)
         return True
 
@@ -1483,27 +1484,27 @@ class PageView(QtWidgets.QWidget):
         none = None if self.groups else "this scene has no takes"
         hidden = self.grid.hidden
         shown = [g for g in self.groups if g["id"] not in hidden]
-        m = M.Menu(self.owner.ctx, "page.sheet", f"Scene {self.key} · page {page}" if page not in (None, "title") else f"Scene {self.key}",
+        m = M.Menu(self.owner.ctx, "page.sheet", TX.tr("Scene {scene} · page {page}", scene=self.key, page=page) if page not in (None, "title") else TX.tr("Scene {scene}", scene=self.key),
                    help="panel/pages", parent=self, own=True, thing={"scene": self.key, "page": page})
         m.command("page.hide_without_dialogue", checked=self.hide_silent)
         words = self.marked_words()
-        m.command("page.only_covering", f"Only setups that cover {words}" if words else None, checked=self.only_covering,
-                  why=None if words else "Shift-click lines on the page to mark a stretch first")
-        m.command("page.show_all_setups", why=none or (None if hidden else "no setup is hidden"))
+        m.command("page.only_covering", TX.tr("Only setups that cover {words}", words=words) if words else None, checked=self.only_covering,
+                  why=None if words else TX.tr("Shift-click lines on the page to mark a stretch first"))
+        m.command("page.show_all_setups", why=none or (None if hidden else TX.tr("no setup is hidden")))
         m.sep()
-        m.command("page.expand_all", why=none or (None if any(g["mode"] != "open" for g in shown) else "every setup showing is expanded"))
-        m.command("page.collapse_all", why=none or (None if any(g["mode"] == "open" for g in shown) else "every setup showing is one column"))
+        m.command("page.expand_all", why=none or (None if any(g["mode"] != "open" for g in shown) else TX.tr("every setup showing is expanded")))
+        m.command("page.collapse_all", why=none or (None if any(g["mode"] == "open" for g in shown) else TX.tr("every setup showing is one column")))
         m.command("page.find_setup", why=none)
         self.order_menu(m)
         m.sep()
-        m.command("page.close_all", why=None if self.grid.open else "no take is open over the page")
-        m.command("page.line_up_again", why=None if self.takes else "this scene has no takes")
-        m.command("page.slate_differences", why=None if self.takes else "this scene has no takes")
-        m.command("page.delete_chosen", why=None if self.chosen_takes() else "click a take's column first, to open it over the page")
+        m.command("page.close_all", why=None if self.grid.open else TX.tr("no take is open over the page"))
+        m.command("page.line_up_again", why=None if self.takes else TX.tr("this scene has no takes"))
+        m.command("page.slate_differences", why=None if self.takes else TX.tr("this scene has no takes"))
+        m.command("page.delete_chosen", why=None if self.chosen_takes() else TX.tr("click a take's column first, to open it over the page"))
         m.sep()
-        m.command("page.take_thumbnails", "Thumbnails over the setups", checked=self.grid.thumbs)
+        m.command("page.take_thumbnails", TX.tr("Thumbnails over the setups"), checked=self.grid.thumbs)
         m.command("page.mini_map", checked=self.mini_map)
-        m.command("page.original", "Show the text" if self.wants_original else "Show the PDF's own pages", why=None if self.has_pdf else "this scene's script is not a PDF")
+        m.command("page.original", TX.tr("Show the text") if self.wants_original else TX.tr("Show the PDF's own pages"), why=None if self.has_pdf else TX.tr("this scene's script is not a PDF"))
         m.command("page.previous_scene")
         m.command("page.next_scene")
         m.sep()

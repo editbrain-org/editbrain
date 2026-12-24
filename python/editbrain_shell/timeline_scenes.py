@@ -30,6 +30,7 @@ Preferences: `timeline.scene_grouping` (on or off) and `timeline.scene_size` ("l
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as C
 
 ON = "timeline.scene_grouping"
@@ -555,32 +556,32 @@ class View:
             at = scenes.index(i)
             prev = scenes[at - 1] if at > 0 and scenes[at - 1] == i - 1 else None
             nxt = scenes[at + 1] if at + 1 < len(scenes) and scenes[at + 1] == i + 1 else None
-            m.section(f"Scene {g['name']}")
-            m.do(f"Join with the previous scene ({us[prev]['group']['name']})" if prev is not None else "Join with the previous scene",
-                   (lambda: self.join([prev, i])) if prev is not None else None, why=None if prev is not None else "no scene right before it")
-            m.do(f"Join with the next scene ({us[nxt]['group']['name']})" if nxt is not None else "Join with the next scene",
-                   (lambda: self.join([i, nxt])) if nxt is not None else None, why=None if nxt is not None else "no scene right after it")
+            m.section(TX.tr("Scene {scene}", scene=g["name"]))
+            m.do(TX.tr("Join with the previous scene ({scene})", scene=us[prev]["group"]["name"]) if prev is not None else TX.tr("Join with the previous scene"),
+                   (lambda: self.join([prev, i])) if prev is not None else None, why=None if prev is not None else TX.tr("no scene right before it"))
+            m.do(TX.tr("Join with the next scene ({scene})", scene=us[nxt]["group"]["name"]) if nxt is not None else TX.tr("Join with the next scene"),
+                   (lambda: self.join([i, nxt])) if nxt is not None else None, why=None if nxt is not None else TX.tr("no scene right after it"))
             picked = sorted(self.chosen)
             run = len(picked) > 1 and all(us[k]["group"] for k in picked) and picked == list(range(picked[0], picked[-1] + 1))
-            m.do(f"Join the {len(picked)} chosen scenes" if len(picked) > 1 else "Join the chosen scenes",
-                   (lambda: self.join(picked)) if run else None, why=None if run else "choose scenes side by side (Shift-click)")
+            m.do(TX.tr("Join the {n} chosen scenes", n=len(picked)) if len(picked) > 1 else TX.tr("Join the chosen scenes"),
+                   (lambda: self.join(picked)) if run else None, why=None if run else TX.tr("choose scenes side by side (Shift-click)"))
             m.sep()
             if g["borrowed"] and not g["by_hand"]:
-                m.do("Keep the shots taken in as their own scene", lambda: self.keep_own(i))
+                m.do(TX.tr("Keep the shots taken in as their own scene"), lambda: self.keep_own(i))
             sx = self.spans(list(range(len(us))))[i]
             t = us[i]["start"] + (pos.x() - sx[0]) / max(sx[1] - sx[0], 1) * (us[i]["end"] - us[i]["start"])
             ids = self.pieces(i)
             piece = next((en["id"] for en in reversed(d["entries"]) if en["kind"] == "item" and en["id"] in ids and en["start"] <= t), None)
-            m.do("Split the scene here", (lambda: self.split(i, piece)) if piece is not None and piece != ids[0] else None,
-                   why=None if piece is not None and piece != ids[0] else "at its first piece")
-            m.do("Rename the scene…", lambda: self.rename(i))
-            m.do("Back to what the slates say", (lambda: self.name_unit(i, "")) if g["by_hand"] else None,
-                   why=None if g["by_hand"] else "not grouped by hand")
+            m.do(TX.tr("Split the scene here"), (lambda: self.split(i, piece)) if piece is not None and piece != ids[0] else None,
+                   why=None if piece is not None and piece != ids[0] else TX.tr("at its first piece"))
+            m.do(TX.tr("Rename the scene…"), lambda: self.rename(i))
+            m.do(TX.tr("Back to what the slates say"), (lambda: self.name_unit(i, "")) if g["by_hand"] else None,
+                   why=None if g["by_hand"] else TX.tr("not grouped by hand"))
             m.sep()
-        m.command("timeline.scene_grouping", "Scene grouping", checked=self.on)
+        m.command("timeline.scene_grouping", TX.tr("Scene grouping"), checked=self.on)
         for k, title in SIZES:
             m.command("timeline.scene_size", title, checked=self.size == k, size=k)
-        m.command("shell.settings", "Scene grouping settings…", area="Editing", find="Scene grouping")
+        m.command("shell.settings", TX.tr("Scene grouping settings…"), area="Editing", find="Scene grouping")
         return m
 
     # The notice over the foot of the tracks: a question, a suggestion.

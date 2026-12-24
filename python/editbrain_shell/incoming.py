@@ -7,6 +7,7 @@ again and Remove, each one engine command (the bin's actions)."""
 import os
 
 from PySide6 import QtCore, QtGui, QtWidgets
+from editbrain import text as TX
 
 DIDNT = ("failed", "rejected")  # a file that didn't come in
 ENDED = (*DIDNT, "cancelled")  # shown until removed or tried again
@@ -150,6 +151,6 @@ class Incoming(QtWidgets.QWidget):
         if j.state not in ENDED and j.state != "done":
             m.command("bin.cancel_incoming", **at)
         if j.state in ENDED:
-            m.command("bin.retry_incoming", why="it isn't media editbrain can read" if j.state == "rejected" else None, **at)
+            m.command("bin.retry_incoming", why=TX.tr("it isn't media editbrain can read") if j.state == "rejected" else None, **at)
             m.command("bin.remove_incoming", **at)
         m.exec(e.globalPos())

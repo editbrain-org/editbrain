@@ -11,6 +11,7 @@ is one undo step. Done (or Esc) stops editing."""
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import generated as GE
 from editbrain_shell import help as H
 from editbrain_shell import menus as M
@@ -125,9 +126,9 @@ class Title(registry.Panel):
 
     def panel_menu(self, at):
         """The tab's right-click: done with the title, or a new one."""
-        m = M.Menu(self.ctx, "title", "Title", help="task/titles", parent=self.ctx._host)
+        m = M.Menu(self.ctx, "title", TX.tr("Title"), help="task/titles", parent=self.ctx._host)
         editing = getattr(self.ctx._shell, "title_edit", None) is not None
-        m.command("title.done", "Done", why=None if editing else "no title is being edited")
+        m.command("title.done", TX.tr("Done"), why=None if editing else TX.tr("no title is being edited"))
         m.command("title.new")
         m.exec(at)
 

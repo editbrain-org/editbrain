@@ -10,6 +10,7 @@ panel forward, with waveforms and trims by dragging."""
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 
 from ... import controls as C
 
@@ -209,8 +210,8 @@ class Strip(registry.Panel):
 
     def more_menu(self, at):
         from ... import menus as M
-        m = M.Menu(self.ctx, "paper.strip", "Time strip", help="panel/paper.strip")
-        m.command("paper.group_tracks", why=None if self.tl and self.supers.get("by_kind") else "no tracks to group")
+        m = M.Menu(self.ctx, "paper.strip", TX.tr("Time strip"), help="panel/paper.strip")
+        m.command("paper.group_tracks", why=None if self.tl and self.supers.get("by_kind") else TX.tr("no tracks to group"))
         m.command("paper.full_timeline")
         m.exec(at)
         return True

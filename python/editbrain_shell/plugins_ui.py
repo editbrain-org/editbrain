@@ -12,6 +12,7 @@ import weakref
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
 from editbrain_shell import inserts_ui as IU
@@ -427,8 +428,8 @@ class Chooser(QtWidgets.QFrame):
         self.fill()
 
     def kind_menu(self):
-        m = M.Menu(self.ctx, "inserts", "Kind of effect", help="task/plugins", parent=self)
-        m.do("Every kind", lambda: self.set_cat(""), checked=not self.cat)
+        m = M.Menu(self.ctx, "inserts", TX.tr("Kind of effect"), help="task/plugins", parent=self)
+        m.do(TX.tr("Every kind"), lambda: self.set_cat(""), checked=not self.cat)
         for c, title in IU.CATEGORY_TITLES.items():
             m.do(title, lambda c=c: self.set_cat(c), checked=self.cat == c)
         m.exec(self.kind_b.mapToGlobal(QtCore.QPoint(0, self.kind_b.height())))

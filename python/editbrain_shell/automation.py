@@ -19,6 +19,8 @@ The mode is each track's, a view value of the sequence as mute is (not an undo s
 How hard what is recorded is reduced is the user's (REDUCE: Light, Medium, Heavy;
 Settings ▸ Sound), and Reduce keyframes does the same to keys already there."""
 
+from editbrain import text as TX
+
 AUTOMATION = "editbrain.automation"  # the sequence's view value: {"<track id>": mode}
 MODES = ("off", "read", "touch", "latch", "write")
 TITLES = {"off": "Off", "read": "Read", "touch": "Touch", "latch": "Latch", "write": "Write"}
@@ -26,7 +28,7 @@ LETTERS = {"off": "O", "read": "R", "touch": "T", "latch": "L", "write": "W"}
 DEFAULT = "read"
 REDUCE = "audio.automation_reduce"  # preference: how hard what is recorded is reduced
 STRENGTHS = ("light", "medium", "heavy")
-STRENGTH_TITLES = {"light": "Light", "medium": "Medium", "heavy": "Heavy"}
+STRENGTH_TITLES = {"light": TX.tr_later("Light"), "medium": TX.tr_later("Medium"), "heavy": TX.tr_later("Heavy")}
 REDUCE_DEFAULT = "medium"
 SILENT_DB = -96.0  # the fader at the bottom: silence, as the engine plays it
 

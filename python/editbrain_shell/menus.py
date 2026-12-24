@@ -27,6 +27,7 @@ import os
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import actions as A
 
 PAGE = "editbrain_help_page"  # a menu's property: the help page F1 gives off a command
@@ -119,15 +120,15 @@ def help_title(page):
     """What "Help on …" names for a help page."""
     if page.startswith("panel/"):
         k = registry.panels.get(page[6:])
-        return f"Help on the {k.title} panel" if k else "Help"
+        return TX.tr("Help on the {panel} panel", panel=TX.tr(k.title)) if k else TX.tr("Help")
     if page.startswith("action/"):
         a = A.ACTIONS.get(page[7:])
-        return f"Help on {a.title[0].lower() + a.title[1:]}" if a else "Help"
+        return TX.tr("Help on {command}", command=a.title[0].lower() + a.title[1:]) if a else TX.tr("Help")
     if page.startswith("task/"):
         from . import help as H
         path = os.path.join(H.HELP, "tasks", page[5:] + ".md")
-        return f"Help on {H.read(path)[0]}" if os.path.exists(path) else "Help"
-    return "Help"
+        return TX.tr("Help on {page}", page=H.read(path)[0]) if os.path.exists(path) else TX.tr("Help")
+    return TX.tr("Help")
 
 
 def fit_on_screen(at, size):
@@ -196,7 +197,7 @@ class Menu:
             q.setChecked(bool(checked))
         if why:
             q.setEnabled(False)
-            q.setToolTip(f"{a.title}: {why}")
+            q.setToolTip(TX.tr("{command}: {why}", command=a.title, why=why))
         q.triggered.connect(lambda _=False, name=name, args=args: self.run(name, args))
         return q
 
@@ -213,8 +214,8 @@ class Menu:
         q.triggered.connect(lambda _=False: fn())
         return q
 
-    def none(self, text="None"):
-        self.q.addAction(text).setEnabled(False)
+    def none(self, text=None):
+        self.q.addAction(text or TX.trc("nothing to list", "None")).setEnabled(False)
 
     def sub(self, title, help=None):
         s = Menu(self.ctx, None, help=help or self.help_page, thing=self.thing, qmenu=self.q.addMenu(title))
@@ -262,7 +263,7 @@ class Menu:
         pid = (self.panel or {}).get("id")
         if self.own and pid in self.shell.widgets:
             self.sep()
-            sub = self.sub("This panel")
+            sub = self.sub(TX.tr("This panel"))
             self.shell.panel_entries(sub, pid, QtGui.QCursor.pos())
         if self.help_page:
             self.sep()
@@ -307,5 +308,5 @@ def swatches(menu, current, choose, other=None, items=None):
         pix.fill(QtGui.QColor(hexa))
         menu.do(name, lambda h=hexa: choose(h), icon=QtGui.QIcon(pix), checked=(current == hexa) if current is not None else None)
     if other is not None:
-        menu.do("Other…", other)
-    menu.do("None", lambda: choose(None))
+        menu.do(TX.tr("Other…"), other)
+    menu.do(TX.trc("no color", "None"), lambda: choose(None))

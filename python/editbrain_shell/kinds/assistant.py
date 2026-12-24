@@ -29,6 +29,7 @@ import shiboken6
 from editbrain_shell import controls as CT
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import actions as A
 from editbrain_shell import ai_preview as P
 from editbrain_shell import preview_changes as PC
@@ -130,8 +131,8 @@ class Bubble(QtWidgets.QLabel):
     def contextMenuEvent(self, e):
         if self.ctx is None:
             return e.ignore()
-        m = M.Menu(self.ctx, "assistant", "Message", help="panel/assistant", parent=self, own=True)
-        m.do("Copy", self.copy, key=QtGui.QKeySequence(QtGui.QKeySequence.StandardKey.Copy).toString(QtGui.QKeySequence.SequenceFormat.NativeText))
+        m = M.Menu(self.ctx, "assistant", TX.tr("Message"), help="panel/assistant", parent=self, own=True)
+        m.do(TX.tr("Copy"), self.copy, key=QtGui.QKeySequence(QtGui.QKeySequence.StandardKey.Copy).toString(QtGui.QKeySequence.SequenceFormat.NativeText))
         m.exec(e.globalPos())
 
 
@@ -900,13 +901,13 @@ class Assistant(registry.Panel):
 
     def panel_menu(self, at):
         m = M.Menu(self.ctx, "assistant", NAME, help="panel/assistant", parent=self.ctx._host)
-        m.command("assistant.stop", "Stop the answer", why=None if self.busy() else "not working")
-        m.command("assistant.show_each", "Show each change", why=None if self.preview_card is not None else "no preview open")
-        m.command("assistant.new", "New conversation", why="working" if self.busy() else None)
+        m.command("assistant.stop", TX.tr("Stop the answer"), why=None if self.busy() else TX.tr("not working"))
+        m.command("assistant.show_each", TX.tr("Show each change"), why=None if self.preview_card is not None else TX.tr("no preview open"))
+        m.command("assistant.new", TX.tr("New conversation"), why=TX.tr("working") if self.busy() else None)
         m.sep()
-        m.command("assistant.refresh_models", "Refresh the model list", why=None if self.has_key() else "no key kept")
-        m.command("assistant.set_key", "Set API key…", why=None if self.SV.needs_key(self.service()) else "it needs none")
-        m.command("assistant.forget_key", "Forget API key", why=None if self.AI.api_key(self.service()) else "none kept")
+        m.command("assistant.refresh_models", TX.tr("Refresh the model list"), why=None if self.has_key() else TX.tr("no key kept"))
+        m.command("assistant.set_key", TX.tr("Set API key…"), why=None if self.SV.needs_key(self.service()) else TX.tr("it needs none"))
+        m.command("assistant.forget_key", TX.tr("Forget API key"), why=None if self.AI.api_key(self.service()) else TX.tr("none kept"))
         m.exec(at)
 
     def new_clicked(self):

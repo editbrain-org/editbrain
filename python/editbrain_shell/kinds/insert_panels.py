@@ -13,6 +13,7 @@ import math
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
 from editbrain_shell import inserts_ui as IU
@@ -204,7 +205,7 @@ class InsertPanel(registry.Panel):
         target, bus, insert = self.args()
         m = M.Menu(self.ctx, "inserts", self.kind_title, help=f"panel/{self.ctx.kind}" if hasattr(self.ctx, "kind") else "panel/mixer", own=True)
         if self.row:
-            m.command("audio.insert_on", "On", checked=self.row["on"], **self.where(on=not self.row["on"]))
+            m.command("audio.insert_on", TX.tr("On"), checked=self.row["on"], **self.where(on=not self.row["on"]))
             IU.chain_entries(m, target, bus)
             m.sep()
             m.command("audio.remove_insert", **self.where())
@@ -327,7 +328,7 @@ class Spectrum(QtWidgets.QWidget):
         params = {f"b{n}.freq": round(f_of(e.position().x(), self.width()), 1)}
         if int(self.panel.value(f"b{n}.type")) not in GAINLESS:
             params[f"b{n}.gain"] = round(max(-DB_RANGE, min(DB_RANGE, self.db_of(e.position().y()))), 1)
-        self.panel.set_params(params, False, f"Band {n}")
+        self.panel.set_params(params, False, TX.tr("Band {n}", n=n))
         self.update()
 
     def mouseReleaseEvent(self, e):
@@ -361,12 +362,12 @@ class EqPanel(InsertPanel):
             g = QtWidgets.QGridLayout(cell)
             g.setContentsMargins(0, 0, 0, 0)
             g.setSpacing(self.ctx.theme.size("space_1"))
-            on = CT.Toggle(self.ctx, f"Band {n}", True, lambda v, n=n: self.set_params({f"b{n}.on": 1.0 if v else 0.0}, True, f"Band {n}"))
+            on = CT.Toggle(self.ctx, TX.tr("Band {n}", n=n), True, lambda v, n=n: self.set_params({f"b{n}.on": 1.0 if v else 0.0}, True, TX.tr("Band {n}", n=n)))
             typ = CT.Button(self.ctx, "Peaking", kind="ghost", key=False)
             typ.clicked.connect(lambda _=False, n=n, b=typ: self.type_menu(n, b))
-            freq = CT.NumberField(self.ctx, 1000, LO_HZ, HI_HZ, 0, "Hz", on_change=lambda v, f, n=n: self.set_params({f"b{n}.freq": v}, f, f"Band {n}"), width=76)
-            gain = CT.NumberField(self.ctx, 0, -30, 30, 1, "dB", on_change=lambda v, f, n=n: self.set_params({f"b{n}.gain": v}, f, f"Band {n}"), width=76)
-            q = CT.NumberField(self.ctx, 1.0, 0.1, 30, 2, "Q", on_change=lambda v, f, n=n: self.set_params({f"b{n}.q": v}, f, f"Band {n}"), width=76)
+            freq = CT.NumberField(self.ctx, 1000, LO_HZ, HI_HZ, 0, "Hz", on_change=lambda v, f, n=n: self.set_params({f"b{n}.freq": v}, f, TX.tr("Band {n}", n=n)), width=76)
+            gain = CT.NumberField(self.ctx, 0, -30, 30, 1, "dB", on_change=lambda v, f, n=n: self.set_params({f"b{n}.gain": v}, f, TX.tr("Band {n}", n=n)), width=76)
+            q = CT.NumberField(self.ctx, 1.0, 0.1, 30, 2, "Q", on_change=lambda v, f, n=n: self.set_params({f"b{n}.q": v}, f, TX.tr("Band {n}", n=n)), width=76)
             for r, w in enumerate((on, typ, freq, gain, q)):
                 g.addWidget(w, r, 0)
             self.flow.addWidget(cell)
@@ -378,7 +379,7 @@ class EqPanel(InsertPanel):
         return True
 
     def type_menu(self, n, at):
-        m = M.Menu(self.ctx, "inserts", f"Band {n}", help="panel/eq")
+        m = M.Menu(self.ctx, "inserts", TX.tr("Band {n}", n=n), help="panel/eq")
         now = int(self.value(f"b{n}.type"))
         for i, name in enumerate(TYPES):
             m.do(name, lambda i=i: self.set_params({f"b{n}.type": float(i)}, True, f"Band {n} type"), checked=i == now)

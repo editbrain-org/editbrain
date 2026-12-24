@@ -28,6 +28,7 @@ a setting they differ on is blank, and setting it gives them all that value."""
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import correction as C
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
@@ -384,7 +385,7 @@ class Inspector(registry.Panel):
         self.clicked_last = None
 
     def panel_menu(self, at):
-        m = M.Menu(self.ctx, "inspector", "Inspector", help="panel/inspector", parent=self.ctx._host)
+        m = M.Menu(self.ctx, "inspector", TX.tr("Inspector"), help="panel/inspector", parent=self.ctx._host)
         m.command("inspector.lock_scale", checked=self.locked())
         m.command("inspector.flip_horizontal")
         m.command("inspector.flip_vertical")
@@ -400,17 +401,17 @@ class Inspector(registry.Panel):
         m.command("inspector.reset_matte")
         m.command("inspector.show_matte_track", checked=self.matte_shown())
         m.sep()
-        fx = m.sub("Effects", help="panel/inspector")
+        fx = m.sub(TX.tr("Effects"), help="panel/inspector")
         for name in ("inspector.add_blur", "inspector.add_sharpen", "inspector.add_vignette", "inspector.add_mosaic"):
             fx.command(name)
         fx.sep()
         fx.command("inspector.remove_effects")
-        ofx = m.sub("OpenFX", help="panel/inspector")
+        ofx = m.sub(TX.tr("OpenFX"), help="panel/inspector")
         for name in ("ofx.add", "ofx.remove", "ofx.render", "ofx.scan"):
             ofx.command(name)
         m.sep()
         m.command("inspector.linear_blend", checked=bool(self.infos and self.infos[0].get("linear")))
-        m.command("colour.window", "Correct it in the Color tab")
+        m.command("colour.window", TX.tr("Correct it in the Color tab"))
         m.exec(at)
 
     # What each section's own right-click offers, before what every section's does.
@@ -444,8 +445,8 @@ class Inspector(registry.Panel):
         panel's menu is ⋯ and the right-click outside every section."""
         m = M.Menu(self.ctx, "inspector", fold.title, help="panel/inspector", parent=self.ctx._host)
         if field is not None:
-            m.do(f"Reset {field.title}", lambda: field.changed(field.default, f"Reset {field.title}"),
-                 why=None if field.isEnabled() else "Nothing chosen has this setting")
+            m.do(TX.tr("Reset {setting}", setting=field.title), lambda: field.changed(field.default, f"Reset {field.title}"),
+                 why=None if field.isEnabled() else TX.tr("Nothing chosen has this setting"))
             m.sep()
         checks = {"inspector.lock_scale": self.locked, "inspector.show_matte_track": self.matte_shown,
                   "inspector.linear_blend": lambda: bool(self.infos and self.infos[0].get("linear"))}
@@ -460,7 +461,7 @@ class Inspector(registry.Panel):
         if own:
             m.sep()
         is_open = fold.sec.is_open()
-        m.do("Fold this section" if is_open else "Open this section", fold.sec.toggle)
+        m.do(TX.tr("Fold this section") if is_open else TX.tr("Open this section"), fold.sec.toggle)
         m.sep()
         m.command("inspector.copy_settings")
         m.command("inspector.paste_settings")
@@ -651,7 +652,7 @@ class Inspector(registry.Panel):
         return True
 
     def effects_menu(self, at):
-        m = M.Menu(self.ctx, "inspector", "Add effect", help="panel/inspector", parent=self.ctx._host)
+        m = M.Menu(self.ctx, "inspector", TX.tr("Add effect"), help="panel/inspector", parent=self.ctx._host)
         for name in ("inspector.add_blur", "inspector.add_sharpen", "inspector.add_vignette", "inspector.add_mosaic"):
             m.command(name)
         m.exec(at)
@@ -1125,12 +1126,12 @@ class Inspector(registry.Panel):
         c = self.caption
         if c is None:
             return
-        m = M.Menu(self.ctx, "captions", "Cue style", help="panel/captions")
+        m = M.Menu(self.ctx, "captions", TX.tr("Cue style"), help="panel/captions")
         try:
             styles = self.ctx.engine.caption_styles()
         except Exception:  # noqa: BLE001
             styles = []
-        m.command("captions.set", "The track's style", checked=not c.get("style"), item=c["item"], style=None)
+        m.command("captions.set", TX.tr("The track's style"), checked=not c.get("style"), item=c["item"], style=None)
         for st in styles:
             m.command("captions.set", st.get("name") or st["id"], checked=c.get("style") == st["id"], item=c["item"], style=st["id"])
         m.sep()

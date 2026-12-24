@@ -11,6 +11,7 @@ Everything goes through captions_ui's actions, so a key, a menu and a script do 
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import captions_ui as CU
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
@@ -131,15 +132,15 @@ class CaptionsPanel(registry.Panel):
             return []
 
     def track_menu(self):
-        m = M.Menu(self.ctx, "captions", "Caption track", help="panel/captions")
+        m = M.Menu(self.ctx, "captions", TX.tr("Caption track"), help="panel/captions")
         for t in self.tracks():
             m.do(CU.track_title(t), lambda t=t: self.show_track(t["id"]), checked=t["id"] == self.track)
         if not self.tracks():
-            m.none("No caption track yet")
+            m.none(TX.tr("No caption track yet"))
         m.sep()
         m.command("captions.new_track")
         if self.track:
-            lang = m.sub("Language")
+            lang = m.sub(TX.tr("Language"))
             now = (self.info or {}).get("language")
             for code, name in CU.LANGUAGES:
                 lang.command("captions.language", name, checked=code == now, track=self.track, language=code)
@@ -152,7 +153,7 @@ class CaptionsPanel(registry.Panel):
     # The footer: the track's standard and style.
 
     def standard_menu(self):
-        m = M.Menu(self.ctx, "captions", "Broadcast standard", help="panel/captions")
+        m = M.Menu(self.ctx, "captions", TX.tr("Broadcast standard"), help="panel/captions")
         now = self.info.get("standard")
         for sid, name in CU.STANDARDS:
             m.command("captions.standard", name, checked=sid == now, track=self.track, standard=sid)
@@ -161,7 +162,7 @@ class CaptionsPanel(registry.Panel):
         m.exec(self.standard_b.mapToGlobal(QtCore.QPoint(0, 0)))
 
     def style_menu(self):
-        m = M.Menu(self.ctx, "captions", "Track style", help="panel/captions")
+        m = M.Menu(self.ctx, "captions", TX.tr("Track style"), help="panel/captions")
         now = self.info.get("style") or "default"
         try:
             styles = self.ctx.engine.caption_styles()
@@ -265,25 +266,25 @@ class CaptionsPanel(registry.Panel):
 
     def row_menu(self, item, at):
         c = self.cue(item)
-        m = M.Menu(self.ctx, "captions", (c["text"].split("\n")[0][:30] if c else "Cue"), help="panel/captions", own=True)
+        m = M.Menu(self.ctx, "captions", (c["text"].split("\n")[0][:30] if c else TX.tr("Cue")), help="panel/captions", own=True)
         m.command("captions.edit_text")
         m.command("captions.split", at=None)
         m.command("captions.join", item=item)
-        nudge = m.sub("Nudge")
+        nudge = m.sub(TX.tr("Nudge"))
         for name in ("captions.in_earlier", "captions.in_later", "captions.out_earlier", "captions.out_later"):
             nudge.command(name, item=item)
         if c is not None:
-            m.command("captions.set", "Sound description", checked=c["sound"], item=item, sound=not c["sound"])
-            m.command("captions.set", "Italic", checked=c["italic"], item=item, italic=not c["italic"])
+            m.command("captions.set", TX.tr("Sound description"), checked=c["sound"], item=item, sound=not c["sound"])
+            m.command("captions.set", TX.tr("Italic"), checked=c["italic"], item=item, italic=not c["italic"])
             if c.get("position"):
-                m.command("captions.set", "Back to its style's place", item=item, position=None)
+                m.command("captions.set", TX.tr("Back to its style's place"), item=item, position=None)
         m.sep()
         m.command("captions.remove", item=item)
         m.exec(at)
         return True
 
     def more_menu(self, at):
-        m = M.Menu(self.ctx, "captions", "Captions", help="panel/captions")
+        m = M.Menu(self.ctx, "captions", TX.tr("Captions"), help="panel/captions")
         m.command("captions.make")
         m.command("captions.new_track")
         m.command("captions.add")
@@ -291,7 +292,7 @@ class CaptionsPanel(registry.Panel):
         m.command("captions.join")
         m.sep()
         m.command("captions.conform", track=self.track)
-        std = m.sub("Broadcast standard")
+        std = m.sub(TX.tr("Broadcast standard"))
         for sid, name in CU.STANDARDS:
             std.command("captions.standard", name, checked=sid == self.info.get("standard"), track=self.track, standard=sid)
         m.command("captions.styles")
@@ -383,16 +384,16 @@ class CueEditor(QtWidgets.QWidget):
         self.owner.list.setFocus()
 
     def speaker_menu(self):
-        m = M.Menu(self.ctx, "captions", "Speaker", help="panel/captions")
+        m = M.Menu(self.ctx, "captions", TX.tr("Speaker"), help="panel/captions")
         c = self.owner.cue(self.item) or {}
         names = sorted({r["speaker"] for r in self.owner.rows if r.get("speaker")})
         for n in names:
             m.do(n, lambda n=n: self.set(speaker=n), checked=n == c.get("speaker"))
         if not names:
-            m.none("No speakers on this track yet")
+            m.none(TX.tr("No speakers on this track yet"))
         m.sep()
-        m.do("None", lambda: self.set(speaker=""), checked=not c.get("speaker"))
-        m.do("New speaker…", self.new_speaker)
+        m.do(TX.tr("None"), lambda: self.set(speaker=""), checked=not c.get("speaker"))
+        m.do(TX.tr("New speaker…"), self.new_speaker)
         m.exec(self.speaker.mapToGlobal(QtCore.QPoint(0, self.speaker.height())))
 
     def new_speaker(self):

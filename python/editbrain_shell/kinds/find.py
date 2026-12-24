@@ -10,6 +10,7 @@ import threading
 from PySide6 import QtCore, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import controls as C
 from editbrain_shell import help as H
 from editbrain_shell import menus as M
@@ -163,12 +164,12 @@ class Find(registry.Panel):
             return self.ctx.panel_menu(at)
         self.list.setCurrentItem(item)
         m = M.Menu(self.ctx, "find.row", r["label"][:60], help="panel/find", parent=self.list, own=True)
-        m.command("find.load", "Load in the source monitor")
-        m.command("find.play", "Play it")
+        m.command("find.load", TX.tr("Load in the source monitor"))
+        m.command("find.play", TX.tr("Play it"))
         m.exec(at)
 
     def more_menu(self, at):
-        m = M.Menu(self.ctx, "find", "Find", help="panel/find", parent=self.list)
-        m.command("find.search", "Find again")
+        m = M.Menu(self.ctx, "find", TX.tr("Find"), help="panel/find", parent=self.list)
+        m.command("find.search", TX.tr("Find again"))
         m.exec(at)
         return True

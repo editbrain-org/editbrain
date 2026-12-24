@@ -13,6 +13,7 @@ import threading
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from . import actions as AC
 from . import controls as C
 from . import menus as M
@@ -132,7 +133,7 @@ def fill_recent_menu(shell, menu):
     try:
         listed = shell.engine.recent_projects()
     except Exception as ex:  # noqa: BLE001
-        menu.addAction(f"Can't list them: {ex}").setEnabled(False)
+        menu.addAction(TX.tr("Can't list them: {error}", error=ex)).setEnabled(False)
         return
     here = listed.get("open")
     paths = [p for p in listed.get("recent") or [] if p != here][:10]
@@ -414,20 +415,20 @@ class Window(QtWidgets.QWidget):
         p = self.project_of(path) or {}
         not_open = None if p.get("open") else "open the project first"
         m = M.Menu(self.ctx, "projects.window", p.get("name", ""), help="task/projects-and-libraries", own=True)
-        m.command("project.open", "Open", why="it is open" if p.get("open") else None, path=path)
-        m.command("project.duplicate", "Duplicate…", path=path)
-        m.command("project.rename", "Rename…", path=path)
-        m.command("project.people", "People…", why=not_open)
+        m.command("project.open", TX.tr("Open"), why=TX.tr("it is open") if p.get("open") else None, path=path)
+        m.command("project.duplicate", TX.tr("Duplicate…"), path=path)
+        m.command("project.rename", TX.tr("Rename…"), path=path)
+        m.command("project.people", TX.tr("People…"), why=not_open)
         m.sep()
-        m.command("project.copy_with_media", "Copy with media…", why=not_open)
-        m.command("project.copy_without_media", "Copy without media…", why=not_open)
-        m.command("project.bring_back", "Bring back…", why=None if not_open is None else "open the project the travel copy was made from")
+        m.command("project.copy_with_media", TX.tr("Copy with media…"), why=not_open)
+        m.command("project.copy_without_media", TX.tr("Copy without media…"), why=not_open)
+        m.command("project.bring_back", TX.tr("Bring back…"), why=None if not_open is None else TX.tr("open the project the travel copy was made from"))
         lib_id = (p.get("library") or {}).get("id")
-        m.command("media.bring_in", "Bring into its library the files it uses where they lie…",
-                  why=not_open or (None if p.get("outside") else "every file of it is in its library"), library=lib_id)
+        m.command("media.bring_in", TX.tr("Bring into its library the files it uses where they lie…"),
+                  why=not_open or (None if p.get("outside") else TX.tr("every file of it is in its library")), library=lib_id)
         m.sep()
-        m.command("project.trash", "Move to Trash…", path=path)
-        m.command("project.trash_with_media", "Delete with its media…", path=path)
+        m.command("project.trash", TX.tr("Move to Trash…"), path=path)
+        m.command("project.trash_with_media", TX.tr("Delete with its media…"), path=path)
         m.exec(at)
 
     def library_menu(self, lib, at):
@@ -435,27 +436,27 @@ class Window(QtWidgets.QWidget):
         name = library_name(row) if row else lib
         here = self.data.get("open")
         m = M.Menu(self.ctx, "projects.window", name, help="task/projects-and-libraries", own=True)
-        m.command("library.adopt", f"Adopt into {os.path.splitext(os.path.basename(here))[0]}" if here else "Adopt into the open project",
-                  why=None if here else "open the project to give it this library", library=lib)
-        m.command("library.rename_folders", "Rename its folders to match…", library=lib)
-        m.command("library.delete", "Delete…", library=lib, name=name)
+        m.command("library.adopt", TX.tr("Adopt into {project}", project=os.path.splitext(os.path.basename(here))[0]) if here else TX.tr("Adopt into the open project"),
+                  why=None if here else TX.tr("open the project to give it this library"), library=lib)
+        m.command("library.rename_folders", TX.tr("Rename its folders to match…"), library=lib)
+        m.command("library.delete", TX.tr("Delete…"), library=lib, name=name)
         m.exec(at)
 
     def folders_menu(self):
-        m = M.Menu(self.ctx, "projects.folders", "Project folders", help="task/projects-and-libraries", own=True)
-        m.command("project.add_folder", "Add a project folder…")
+        m = M.Menu(self.ctx, "projects.folders", TX.tr("Project folders"), help="task/projects-and-libraries", own=True)
+        m.command("project.add_folder", TX.tr("Add a project folder…"))
         folders = self.data.get("folders") or []
         if folders:
             m.sep()
             for f in folders:
-                m.command("project.remove_folder", f"Stop listing {f['name']} ({f['path']})", name=f["name"])
+                m.command("project.remove_folder", TX.tr("Stop listing {name} ({path})", name=f["name"], path=f["path"]), name=f["name"])
         m.exec(self.folders_b.mapToGlobal(QtCore.QPoint(0, self.folders_b.height())))
 
     def more_menu(self, at=None):
-        m = M.Menu(self.ctx, "projects.window", "Projects and libraries", help="task/projects-and-libraries", own=True)
-        m.command("project.new", "New project…")
-        m.command("project.close", "Close the open project")
-        m.command("projects.read_again", "Read again")
+        m = M.Menu(self.ctx, "projects.window", TX.tr("Projects and libraries"), help="task/projects-and-libraries", own=True)
+        m.command("project.new", TX.tr("New project…"))
+        m.command("project.close", TX.tr("Close the open project"))
+        m.command("projects.read_again", TX.tr("Read again"))
         m.exec(at if isinstance(at, QtCore.QPoint) else QtGui.QCursor.pos())
 
 

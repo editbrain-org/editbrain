@@ -14,6 +14,7 @@ import math
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import correction as C
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
@@ -153,30 +154,30 @@ class Colour(registry.Panel):
 
     def panel_menu(self, at):
         """The tab's right-click: what it corrects, and the correction's commands."""
-        m = M.Menu(self.ctx, "colour", "Color", help="task/colour", parent=self.ctx._host)
+        m = M.Menu(self.ctx, "colour", TX.tr("Color"), help="task/colour", parent=self.ctx._host)
         track = self.ctx.args.get("target") == "track"
-        m.command("colour.target_item", "Correct this use", checked=not track)
-        m.command("colour.target_track", "Correct the whole track", checked=track)
+        m.command("colour.target_item", TX.tr("Correct this use"), checked=not track)
+        m.command("colour.target_track", TX.tr("Correct the whole track"), checked=track)
         m.sep()
         m.command("colour.bypass")
         m.command("colour.reset")
         m.command("colour.copy")
-        m.command("colour.paste", why=None if getattr(self.ctx._shell, "copied_correction", None) else "no correction is copied")
+        m.command("colour.paste", why=None if getattr(self.ctx._shell, "copied_correction", None) else TX.tr("no correction is copied"))
         m.command("colour.copy_to_uses")
-        looks = m.sub("Looks and LUTs")
+        looks = m.sub(TX.tr("Looks and LUTs"))
         looks.command("colour.import_look")
         looks.command("colour.look_purpose")
         looks.command("colour.viewing_lut")
         m.command("colour.isolate")
-        sec = m.sub("Secondaries")
+        sec = m.sub(TX.tr("Secondaries"))
         sec.command("colour.pick_secondary")
         sec.command("colour.add_secondary")
         sec.command("colour.remove_secondary")
-        solo = m.sub("Solo")
+        solo = m.sub(TX.tr("Solo"))
         now = self.soloed() if self.info else None
         for part, title in (("shadows", "The shadows"), ("midtones", "The midtones"), ("highlights", "The highlights"), ("secondary", "The secondary shown")):
             solo.command("colour.solo_" + part, title, checked=bool(now) and now[0] == part)
-        solo.command("colour.solo_off", "Nothing")
+        solo.command("colour.solo_off", TX.tr("Nothing"))
         m.command("colour.reset_curve")
         m.sep()
         m.command("colour.layout")

@@ -7,6 +7,7 @@ which, with Render now. The work is the engine's (SetOfx, GetOfx)."""
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
 from editbrain_shell import menus as M
@@ -255,15 +256,15 @@ class OfxSection(QtWidgets.QWidget):
         host cannot run is grayed, with why."""
         self.plugins = {}
         cat = self.catalogue()
-        m = M.Menu(self.ctx, "ofx", "OpenFX effects", help="panel/inspector", parent=self.ctx._host, own=True)
+        m = M.Menu(self.ctx, "ofx", TX.tr("OpenFX effects"), help="panel/inspector", parent=self.ctx._host, own=True)
         groups = {}
         for p in cat.values():
             if not p.get("generator"):
                 groups.setdefault((p.get("group") or "Other").split("/")[0], []).append(p)
         if not groups:
-            m.command("ofx.scan", "No OpenFX plugins found: scan for them")
+            m.command("ofx.scan", TX.tr("No OpenFX plugins found: scan for them"))
         for g in sorted(groups, key=str.lower):
             sub = m.sub(g)
             for p in sorted(groups[g], key=lambda q: q["label"].lower()):
-                sub.command("ofx.add", p["label"], plugin=p["id"], why=None if p["usable"] else p.get("why") or "this host cannot run it")
+                sub.command("ofx.add", p["label"], plugin=p["id"], why=None if p["usable"] else p.get("why") or TX.tr("this host cannot run it"))
         m.exec(self.add_b.mapToGlobal(QtCore.QPoint(0, self.add_b.height())))

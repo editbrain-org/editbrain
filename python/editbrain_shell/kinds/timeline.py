@@ -204,8 +204,13 @@ BAR_H = 4  # the render bar's height, along the ruler's foot
 BAR_COLOURS = {"rendered": "#3fa34d", "may": "#e2c541", "will": "#d7443e", "rendering": "#3fa34d", "queued": "#3fa34d"}
 LINKED = "timeline.linked"  # preference: choosing a piece chooses its linked pieces with it (true unless false)
 AUTO_PATCH = "timeline.auto_patch"  # preference: the source's tracks follow the record tracks chosen (false unless true)
-COLUMN_TIPS = {"source": "the source tracks", "record": "the record tracks' selectors", "lock": "the tracks' locks",
-               "mute": "the tracks' mutes", "solo": "the tracks' solos"}
+COLUMN_TIPS = {  # column: what turns all of it (off, on)
+    "source": (TX.tr_later("Turn off all the source tracks"), TX.tr_later("Turn on all the source tracks")),
+    "record": (TX.tr_later("Turn off all the record tracks' selectors"), TX.tr_later("Turn on all the record tracks' selectors")),
+    "lock": (TX.tr_later("Turn off all the tracks' locks"), TX.tr_later("Turn on all the tracks' locks")),
+    "mute": (TX.tr_later("Turn off all the tracks' mutes"), TX.tr_later("Turn on all the tracks' mutes")),
+    "solo": (TX.tr_later("Turn off all the tracks' solos"), TX.tr_later("Turn on all the tracks' solos")),
+}
 # Preference: what a drag does, "overwrite" (unless set) or "insert"; Ctrl held flips it
 # for one drag (the drag-and-drop plan).
 EDIT_MODE = "timeline.edit_mode"
@@ -1573,7 +1578,7 @@ class Canvas(KD.DrawerCanvas, SD.StrokeDrawerCanvas, QtWidgets.QWidget):
             col = self.column_button_at(QtCore.QPointF(e.pos()))
             if col is not None:
                 state = self.owner.column_state(col)
-                QtWidgets.QToolTip.showText(e.globalPos(), f"Turn {'off' if state == 'all' else 'on'} all {COLUMN_TIPS[col]}", self)
+                QtWidgets.QToolTip.showText(e.globalPos(), TX.tr(COLUMN_TIPS[col][0 if state == "all" else 1]), self)
                 return True
             said = self.render_tip(e.pos())
             if said:
@@ -2813,7 +2818,7 @@ class Canvas(KD.DrawerCanvas, SD.StrokeDrawerCanvas, QtWidgets.QWidget):
             return  # mid-drag: a menu would take the mouse and leave the drag held
         if o.scene_grouping_showing() and self.in_lanes(pos):
             if o.scene_view.asking is None:
-                o.scene_view.menu(M.Menu(o.ctx, "timeline.scenes", "Scene grouping", help="panel/timeline", thing={"sequence": o.sequence}), pos).exec(e.globalPos())
+                o.scene_view.menu(M.Menu(o.ctx, "timeline.scenes", TX.tr("Scene grouping"), help="panel/timeline", thing={"sequence": o.sequence}), pos).exec(e.globalPos())
             return
         f = o.frame_flicks()
         at = round(max(0, round(self.flicks_at(pos.x()) / f)) * f) if pos.x() >= HEADER_W else 0
@@ -2821,8 +2826,8 @@ class Canvas(KD.DrawerCanvas, SD.StrokeDrawerCanvas, QtWidgets.QWidget):
             if pos.y() < RULER_H and pos.x() >= HEADER_W and o.sequence:
                 self.ruler_menu(at).exec(e.globalPos())
                 return
-            m = M.Menu(o.ctx, "timeline.source", "Source sequence", help="panel/timeline", thing={"sequence": o.sequence})
-            m.command("timeline.show_source", "Show the record sequence", on=False)
+            m = M.Menu(o.ctx, "timeline.source", TX.tr("Source sequence"), help="panel/timeline", thing={"sequence": o.sequence})
+            m.command("timeline.show_source", TX.tr("Show the record sequence"), on=False)
             m.sep()
             self.zoom_menu(m)
             m.exec(e.globalPos())
@@ -2836,10 +2841,10 @@ class Canvas(KD.DrawerCanvas, SD.StrokeDrawerCanvas, QtWidgets.QWidget):
         if (mk := self.marker_at(pos)) is not None:
             m = M.Menu(o.ctx, "timeline.marker", help="panel/markers", thing=mk[1])
             if mk[2] == "pair":
-                m.section("Boss" if mk[1]["kind"] == "boss" else "Worker")
+                m.section(TX.tr("Boss") if mk[1]["kind"] == "boss" else TX.tr("Worker"))
                 MR.pair_menu(m, o.ctx.engine, self, mk[1]["pair"], o.sequence)
             else:
-                m.section(mk[1].get("name") or ("Sequence marker" if mk[2] == "flag" else "Clip marker"))
+                m.section(mk[1].get("name") or (TX.tr("Sequence marker") if mk[2] == "flag" else TX.tr("Clip marker")))
                 MR.marker_menu(m, o.ctx.engine, self, mk[1], go=lambda r=mk[1]: o.seek_to(r["at"]), ctx=o.ctx, sequence=o.sequence)
             m.sep()
             m.command("marker.next")
@@ -2847,8 +2852,8 @@ class Canvas(KD.DrawerCanvas, SD.StrokeDrawerCanvas, QtWidgets.QWidget):
             m.exec(e.globalPos())
             return
         if pos.x() >= HEADER_W and TIME_H <= pos.y() < RULER_H and o.sequence:  # the Markers lane: a sequence marker here
-            m = M.Menu(o.ctx, "timeline.ruler", "Markers", help="panel/markers", thing={"at": at})
-            m.command("marker.add", "Add sequence marker here", target=o.sequence, at=at)
+            m = M.Menu(o.ctx, "timeline.ruler", TX.tr("Markers"), help="panel/markers", thing={"at": at})
+            m.command("marker.add", TX.tr("Add sequence marker here"), target=o.sequence, at=at)
             m.command("marker.next")
             m.command("marker.previous")
             m.exec(e.globalPos())
@@ -2857,10 +2862,10 @@ class Canvas(KD.DrawerCanvas, SD.StrokeDrawerCanvas, QtWidgets.QWidget):
             if pos.x() >= HEADER_W and o.sequence:
                 self.ruler_menu(at).exec(e.globalPos())
             elif o.sequence:  # above the track headers: the columns, and the patch
-                m = M.Menu(o.ctx, "timeline.columns", "Tracks", help="panel/timeline", thing={"sequence": o.sequence})
+                m = M.Menu(o.ctx, "timeline.columns", TX.tr("Tracks"), help="panel/timeline", thing={"sequence": o.sequence})
                 for col in ("source", "record", "lock", "mute", "solo"):
                     if col != "source" or o.source_names:
-                        m.command("timeline.column_all", f"Turn {'off' if o.column_state(col) == 'all' else 'on'} all {COLUMN_TIPS[col]}", column=col)
+                        m.command("timeline.column_all", TX.tr(COLUMN_TIPS[col][0 if o.column_state(col) == "all" else 1]), column=col)
                 m.sep()
                 m.command("timeline.auto_patching", checked=o.auto_patching)
                 m.exec(e.globalPos())
@@ -2868,12 +2873,12 @@ class Canvas(KD.DrawerCanvas, SD.StrokeDrawerCanvas, QtWidgets.QWidget):
         track = next((tr for tr, top, lh in self.lanes() if top <= pos.y() < top + lh), None)
         if track is None:
             # Under the tracks (or with none yet): the place to add one.
-            m = M.Menu(o.ctx, "timeline.empty", "Timeline", help="panel/timeline", thing={"sequence": o.sequence})
+            m = M.Menu(o.ctx, "timeline.empty", TX.tr("Timeline"), help="panel/timeline", thing={"sequence": o.sequence})
             if o.sequence:
-                m.command("timeline.new_video_track", "New picture track")
-                m.command("timeline.new_audio_track", "New sound track")
-                m.command("timeline.new_video_track_numbered", "New picture track numbered…")
-                m.command("timeline.new_audio_track_numbered", "New sound track numbered…")
+                m.command("timeline.new_video_track", TX.tr("New picture track"))
+                m.command("timeline.new_audio_track", TX.tr("New sound track"))
+                m.command("timeline.new_video_track_numbered", TX.tr("New picture track numbered…"))
+                m.command("timeline.new_audio_track_numbered", TX.tr("New sound track numbered…"))
                 m.sep()
                 self.zoom_menu(m)
             else:
@@ -2888,9 +2893,9 @@ class Canvas(KD.DrawerCanvas, SD.StrokeDrawerCanvas, QtWidgets.QWidget):
         if (band := self.transition_at(pos)) is not None:
             btrack, r, _ = band
             o.choose_transition(btrack["id"], r["item"], r.get("edge", ""))
-            m = M.Menu(o.ctx, "timeline.transition", f"Transition · {TR.name_of(r, btrack['kind'] == 'Audio')}", help="task/transitions", thing=r)
-            m.command("transition.box", "Change it…", at=o.cut_flicks(r), track=btrack["id"])
-            m.command("timeline.remove_transition", "Remove the transition")
+            m = M.Menu(o.ctx, "timeline.transition", TX.tr("Transition · {name}", name=TR.name_of(r, btrack["kind"] == "Audio")), help="task/transitions", thing=r)
+            m.command("transition.box", TX.tr("Change it…"), at=o.cut_flicks(r), track=btrack["id"])
+            m.command("timeline.remove_transition", TX.tr("Remove the transition"))
             m.exec(e.globalPos())
             return
         if (pt := self.edge_at(pos)) is not None and any(q[:2] == pt[:2] for q in o.points):
@@ -2913,82 +2918,82 @@ class Canvas(KD.DrawerCanvas, SD.StrokeDrawerCanvas, QtWidgets.QWidget):
         off = all(it.get("props", {}).get(OFF) is True for it in chosen)
         name = o.name_of(hit[1]) or "Clip"
         one = {it["id"] for it in chosen} <= {it["id"] for it in o.with_linked(*hit)}  # a clip and its own pieces
-        m = M.Menu(o.ctx, "timeline.clip", f"Clip · {name}" if one else f"{len(chosen)} pieces chosen",
+        m = M.Menu(o.ctx, "timeline.clip", TX.tr("Clip · {name}", name=name) if one else TX.tr("{n} pieces chosen", n=len(chosen)),
                    help="panel/timeline", thing={"items": [it["id"] for it in chosen], "at": at})
         m.command("editbrain.match_frame")
         if in_trim:  # Avid's Select Slip Trim and Select Slide Trim, on a clip in trim mode
-            m.command("timeline.slip_trim", "Slip")
-            m.command("timeline.slide_trim", "Slide")
-        sm = m.sub("Scene", help="panel/timeline")
-        sm.command("timeline.group_scene", "Group as a scene…")
-        sm.command("timeline.ungroup_scene", "Back to what the slates say")
-        sm.command("timeline.scene_grouping", "Scene grouping", checked=o.scene_view.on)
-        m.command("editbrain.find_bin", "Find its bin", clip=hit[1]["source"]["Clip"]["clip"] if "Clip" in (hit[1].get("source") or {}) else 0)
+            m.command("timeline.slip_trim", TX.tr("Slip"))
+            m.command("timeline.slide_trim", TX.tr("Slide"))
+        sm = m.sub(TX.tr("Scene"), help="panel/timeline")
+        sm.command("timeline.group_scene", TX.tr("Group as a scene…"))
+        sm.command("timeline.ungroup_scene", TX.tr("Back to what the slates say"))
+        sm.command("timeline.scene_grouping", TX.tr("Scene grouping"), checked=o.scene_view.on)
+        m.command("editbrain.find_bin", TX.tr("Find its bin"), clip=hit[1]["source"]["Clip"]["clip"] if "Clip" in (hit[1].get("source") or {}) else 0)
         mc = o.multicams.get(hit[1]["source"]["Clip"]["clip"]) if "Clip" in (hit[1].get("source") or {}) else None
         if mc is not None:  # a multicam piece: the angle it shows, first
             now = (hit[1].get("props") or {}).get("editbrain.angle") or mc[1]
-            am = m.sub("Angle", help="task/multicam")
+            am = m.sub(TX.tr("Angle"), help="task/multicam")
             for n, angle in enumerate(mc[0]):
                 am.command("multicam.piece_angle", f"{n + 1} · {angle}", checked=angle == now,
                            sequence=o.sequence, start=hit[1]["start"], end=hit[1]["start"] + hit[1]["dur"], angle=angle)
             am.sep()
-            am.command("multicam.grid", "Multicam grid", checked=MC.state(o.ctx._shell) is not None)
+            am.command("multicam.grid", TX.tr("Multicam grid"), checked=MC.state(o.ctx._shell) is not None)
             am.command("multicam.takes")
         said = getattr(self, "menu_word", None)
         self.menu_word = None
         if said is not None and said["word"] is not None:  # the word under the mouse
             w = said["transcript"]["words"][said["word"]]
-            ws = m.sub(f"Word \u201c{w['text']}\u201d", help="panel/transcript")
-            ws.command("transcript.remove_word", "Take it out", media=said["media"], word=said["word"])
-            ws.command("transcript.correct_word", "Correct it…", media=said["media"], word=said["word"])
-            ws.command("transcript.restore_word", "Bring it back as whisper heard it", media=said["media"], word=said["word"],
-                       why=None if "was" in w else "it is as whisper heard it")
-            ws.command("window.transcript", "Show the Transcript panel")
+            ws = m.sub(TX.tr("Word \u201c{word}\u201d", word=w["text"]), help="panel/transcript")
+            ws.command("transcript.remove_word", TX.tr("Take it out"), media=said["media"], word=said["word"])
+            ws.command("transcript.correct_word", TX.tr("Correct it…"), media=said["media"], word=said["word"])
+            ws.command("transcript.restore_word", TX.tr("Bring it back as whisper heard it"), media=said["media"], word=said["word"],
+                       why=None if "was" in w else TX.tr("it is as whisper heard it"))
+            ws.command("window.transcript", TX.tr("Show the Transcript panel"))
         if one and SUB.is_one(hit[1]):
-            sm = m.sub("Sub-master", help="panel/timeline")
-            sm.command("timeline.sub_master_again", "Make again", item=hit[1]["id"])
-            sm.command("timeline.sub_master_show", "Show what it was made from", item=hit[1]["id"])
-            sm.command("timeline.off_on", "Play the sub-master" if off else "Play what is under it instead")
-            sm.command("timeline.sub_master_send", "Send out by itself…", item=hit[1]["id"])
-            sm.command("timeline.sub_master_take_away", "Take away (the layers play again)", item=hit[1]["id"])
-        m.command("timeline.off_on", "Turn on" if off else "Turn off")
-        m.command("timeline.only_this", "Only this one")
+            sm = m.sub(TX.tr("Sub-master"), help="panel/timeline")
+            sm.command("timeline.sub_master_again", TX.tr("Make again"), item=hit[1]["id"])
+            sm.command("timeline.sub_master_show", TX.tr("Show what it was made from"), item=hit[1]["id"])
+            sm.command("timeline.off_on", TX.tr("Play the sub-master") if off else TX.tr("Play what is under it instead"))
+            sm.command("timeline.sub_master_send", TX.tr("Send out by itself…"), item=hit[1]["id"])
+            sm.command("timeline.sub_master_take_away", TX.tr("Take away (the layers play again)"), item=hit[1]["id"])
+        m.command("timeline.off_on", TX.tr("Turn on") if off else TX.tr("Turn off"))
+        m.command("timeline.only_this", TX.tr("Only this one"))
         if (hit[1].get("props") or {}).get(OUT_OF_SYNC):
-            m.command("timeline.move_into_sync", "Move into sync")
-            m.command("timeline.slip_into_sync", "Slip into sync")
+            m.command("timeline.move_into_sync", TX.tr("Move into sync"))
+            m.command("timeline.slip_into_sync", TX.tr("Slip into sync"))
         if o.side == "record" and any(it["id"] in {i["id"] for t in o.tracks if t["kind"] == "Video" for i in t["items"]} for it in chosen):
-            m.command("timeline.render_items", "Render with its effects" if one else "Render them with their effects")
+            m.command("timeline.render_items", TX.tr("Render with its effects") if one else TX.tr("Render them with their effects"))
         if "editbrain.title" in (hit[1].get("props") or {}):
-            m.command("title.edit", "Edit the title…", target=hit[1]["id"])
+            m.command("title.edit", TX.tr("Edit the title…"), target=hit[1]["id"])
         m.sep()
-        m.command("editbrain.lift", "Lift the chosen", chosen=True)
-        m.command("editbrain.extract", "Extract the chosen", chosen=True)
-        m.command("editbrain.add_edit", "Add edit at the playhead")
+        m.command("editbrain.lift", TX.tr("Lift the chosen"), chosen=True)
+        m.command("editbrain.extract", TX.tr("Extract the chosen"), chosen=True)
+        m.command("editbrain.add_edit", TX.tr("Add edit at the playhead"))
         ph = o.playhead_flicks()
         through = any(i["start"] == ph and i.get("through") for t in o.tracks if t["id"] not in o.tracks_off for i in t["items"])
-        m.command("editbrain.join_edit", why=None if through else "no through edit at the playhead on the selected tracks")
+        m.command("editbrain.join_edit", why=None if through else TX.tr("no through edit at the playhead on the selected tracks"))
         m.sep()
-        self.speed_menu(m.sub("Speed", help="task/speed"), chosen)
-        t = m.sub("Transition", help="task/transitions")
-        t.command("transition.quick", "Quick transition at the nearest cut")
+        self.speed_menu(m.sub(TX.tr("Speed"), help="task/speed"), chosen)
+        t = m.sub(TX.tr("Transition"), help="task/transitions")
+        t.command("transition.quick", TX.tr("Quick transition at the nearest cut"))
         t.command("transition.box")
         t.sep()
         for kind, title in TR.KINDS.items():
             t.command(f"transition.{kind}", title)
         t.sep()
-        t.command("transition.remove", "Remove the transition at the nearest cut")
+        t.command("transition.remove", TX.tr("Remove the transition at the nearest cut"))
         clips = sorted({it["source"]["Clip"]["clip"] for it in chosen if "Clip" in it.get("source", {})})
         # Copy and paste as one submenu, the clip's gain with its sound, its alpha with its
         # picture.
-        cp = m.sub("Copy and paste settings", help="panel/inspector")
-        cp.command("inspector.copy_settings", "Copy settings")
-        cp.command("inspector.paste_settings", "Paste settings")
-        cp.command("inspector.paste_settings_choose", "Paste settings…")
+        cp = m.sub(TX.tr("Copy and paste settings"), help="panel/inspector")
+        cp.command("inspector.copy_settings", TX.tr("Copy settings"))
+        cp.command("inspector.paste_settings", TX.tr("Paste settings"))
+        cp.command("inspector.paste_settings_choose", TX.tr("Paste settings…"))
         p = None
         if any(it in tr["items"] for tr in o.tracks if tr["kind"] == "Video" for it in chosen):
-            p = m.sub("Picture", help="panel/inspector")
+            p = m.sub(TX.tr("Picture"), help="panel/inspector")
             p.command("inspector.lock_scale")
-            p.command("inspector.window", "Show in the Inspector")
+            p.command("inspector.window", TX.tr("Show in the Inspector"))
             p.command("inspector.flip_horizontal")
             p.command("inspector.flip_vertical")
             p.command("inspector.reset_transform")
@@ -3001,24 +3006,24 @@ class Canvas(KD.DrawerCanvas, SD.StrokeDrawerCanvas, QtWidgets.QWidget):
             if hit[0]["kind"] == "Video" and "Clip" in (hit[1].get("source") or {}):
                 st_ = (hit[1].get("props") or {}).get("editbrain.stabilize")
                 p.sep()
-                sm = p.sub("Stabilize", help="task/stabilize")
-                sm.command("stabilize.analyse", "Analyze again" if st_ else "Analyze")
-                sm.command("stabilize.toggle", "Off (as it was)" if isinstance(st_, dict) and st_.get("on", True) else "On", why=None if st_ else "not analyzed")
-                sm.command("stabilize.lock", "Smooth (keep the camera's move)" if isinstance(st_, dict) and st_.get("mode") == "lock" else "Lock (as on a tripod)", why=None if st_ else "not analyzed")
+                sm = p.sub(TX.tr("Stabilize"), help="task/stabilize")
+                sm.command("stabilize.analyse", TX.tr("Analyze again") if st_ else TX.tr("Analyze"))
+                sm.command("stabilize.toggle", TX.tr("Off (as it was)") if isinstance(st_, dict) and st_.get("on", True) else TX.tr("On"), why=None if st_ else TX.tr("not analyzed"))
+                sm.command("stabilize.lock", TX.tr("Smooth (keep the camera's move)") if isinstance(st_, dict) and st_.get("mode") == "lock" else TX.tr("Lock (as on a tripod)"), why=None if st_ else TX.tr("not analyzed"))
                 sm.sep()
-                sm.command("stabilize.off", "Take it off", why=None if st_ else "not stabilized")
+                sm.command("stabilize.off", TX.tr("Take it off"), why=None if st_ else TX.tr("not stabilized"))
             if track["kind"] == "Video":  # frames in the picture clips, where the clips are
                 p.sep()
                 o.thumbs_menu(p)
-            fx = m.sub("Effects", help="panel/inspector")
+            fx = m.sub(TX.tr("Effects"), help="panel/inspector")
             for name in ("inspector.add_blur", "inspector.add_sharpen", "inspector.add_vignette", "inspector.add_mosaic"):
                 fx.command(name)
             fx.sep()
             fx.command("inspector.remove_effects")
-            c = m.sub("Color", help="task/colour")
-            c.command("colour.window", "Correct it in the Color tab")
+            c = m.sub(TX.tr("Color"), help="task/colour")
+            c.command("colour.window", TX.tr("Correct it in the Color tab"))
             c.command("colour.copy")
-            c.command("colour.paste", why=None if getattr(self.owner.ctx._shell, "copied_correction", None) else "no correction is copied")
+            c.command("colour.paste", why=None if getattr(self.owner.ctx._shell, "copied_correction", None) else TX.tr("no correction is copied"))
             c.command("colour.copy_to_uses")
             c.command("colour.bypass")
             c.command("colour.reset")
@@ -3028,25 +3033,25 @@ class Canvas(KD.DrawerCanvas, SD.StrokeDrawerCanvas, QtWidgets.QWidget):
                 AL.add_menu(p, o.ctx.engine.clips(clips))
         sound = [it["id"] for it in chosen if any(it in tr["items"] for tr in o.tracks if tr["kind"] == "Audio")]
         if sound:
-            a = m.sub("Sound", help="task/sound")
+            a = m.sub(TX.tr("Sound"), help="task/sound")
             if clips:
-                a.command("clip.gain", "Clip gain…", clips=clips)
+                a.command("clip.gain", TX.tr("Clip gain…"), clips=clips)
             channels.add_menu(a, o.ctx, sound)
-            a.command("timeline.waveforms", "Waveforms", checked=bool(o.waveforms))
-            a.command("audio.mixer", "Show the Audio Mixer")
-            a.command("audio.mixer_clips", "The Mixer sets the clips")
+            a.command("timeline.waveforms", TX.tr("Waveforms"), checked=bool(o.waveforms))
+            a.command("audio.mixer", TX.tr("Show the Audio Mixer"))
+            a.command("audio.mixer_clips", TX.tr("The Mixer sets the clips"))
         elif clips:
             m.command("clip.gain", clips=clips)
         if "Clip" in (hit[1].get("source") or {}):
-            mk = m.sub("Markers", help="panel/markers")
-            mk.command("marker.add", "Add marker here", target=hit[1]["id"], at=at)
+            mk = m.sub(TX.tr("Markers"), help="panel/markers")
+            mk.command("marker.add", TX.tr("Add marker here"), target=hit[1]["id"], at=at)
             if not o.pair:
-                mk.command("marker.set_boss", "Set Boss here", item=hit[1]["id"], at=at)
+                mk.command("marker.set_boss", TX.tr("Set Boss here"), item=hit[1]["id"], at=at)
             else:
                 mk.command("marker.break_pair")
         if one and track["kind"] == "Video" and "Clip" in (hit[1].get("source") or {}):
-            SHOTS.add_menu(m.sub("Shot", help="task/shots"), o.ctx, hit[1]["id"], (hit[1].get("props") or {}).get(SHOTS.PROP), o.shots.get(hit[1]["id"]))
-        self.track_colour(m.sub(f"{track['name']}: track color"), track)
+            SHOTS.add_menu(m.sub(TX.tr("Shot"), help="task/shots"), o.ctx, hit[1]["id"], (hit[1].get("props") or {}).get(SHOTS.PROP), o.shots.get(hit[1]["id"]))
+        self.track_colour(m.sub(TX.tr("{track}: track color", track=track["name"])), track)
         return m
 
     def speed_menu(self, m, chosen):
@@ -3054,18 +3059,18 @@ class Canvas(KD.DrawerCanvas, SD.StrokeDrawerCanvas, QtWidgets.QWidget):
         and how frames and sound go at a speed, each choice ticked."""
         from editbrain_shell import speed_ui as SU
         r = SP.rate(chosen[0]) if chosen else None
-        m.command("speed.box", "Speed…")
-        m.command("speed.freeze_frame", "Freeze frame at the playhead…")
-        m.command("speed.backwards", "Backwards", checked=bool(r and r[0] < 0), why="a freeze has no way round" if r and r[0] == 0 else None)
-        m.command("speed.normal", "Remove speed effect", why=None if any(SP.rate(it) for it in chosen) else "it plays at 100%")
-        m.command("speed.every_frame", "Play every frame (slow motion)")
-        m.command("speed.add_key", "Add a speed keyframe at the playhead")
+        m.command("speed.box", TX.tr("Speed…"))
+        m.command("speed.freeze_frame", TX.tr("Freeze frame at the playhead…"))
+        m.command("speed.backwards", TX.tr("Backwards"), checked=bool(r and r[0] < 0), why=TX.tr("a freeze has no way round") if r and r[0] == 0 else None)
+        m.command("speed.normal", TX.tr("Remove speed effect"), why=None if any(SP.rate(it) for it in chosen) else TX.tr("it plays at 100%"))
+        m.command("speed.every_frame", TX.tr("Play every frame (slow motion)"))
+        m.command("speed.add_key", TX.tr("Add a speed keyframe at the playhead"))
         m.sep()
-        fr = m.sub("Frames between the clip's", help="task/speed")
+        fr = m.sub(TX.tr("Frames between the clip's"), help="task/speed")
         now = SU.setting(chosen, "frames", "nearest")
         for k, title in SU.FRAMES:
             fr.command("speed.frames", title, checked=now == k, frames=k)
-        so = m.sub("Sound at a speed", help="task/speed")
+        so = m.sub(TX.tr("Sound at a speed"), help="task/speed")
         now = SU.setting(chosen, "sound", "left_out")
         for k, title in SU.SOUNDS:
             so.command("speed.sound", title, checked=now == k, sound=k)
@@ -3074,69 +3079,69 @@ class Canvas(KD.DrawerCanvas, SD.StrokeDrawerCanvas, QtWidgets.QWidget):
         """A chosen edit point: its sides, trimming, and the trim selections."""
         o = self.owner
         n = len(o.points)
-        m = M.Menu(o.ctx, "timeline.point", f"{n} edit point{'s' if n != 1 else ''} chosen", help="task/trimming", thing={"track": pt[0], "at": pt[1]})
-        m.command("timeline.side_out", "Take the end before", checked=all(q[2] == "out" for q in o.points))
-        m.command("timeline.side_in", "Take the start after", checked=all(q[2] == "in" for q in o.points))
-        m.command("timeline.side_both", "Take both sides (a roll)", checked=all(q[2] == "both" for q in o.points))
+        m = M.Menu(o.ctx, "timeline.point", TX.trn("{n} edit point chosen", "{n} edit points chosen", n), help="task/trimming", thing={"track": pt[0], "at": pt[1]})
+        m.command("timeline.side_out", TX.tr("Take the end before"), checked=all(q[2] == "out" for q in o.points))
+        m.command("timeline.side_in", TX.tr("Take the start after"), checked=all(q[2] == "in" for q in o.points))
+        m.command("timeline.side_both", TX.tr("Take both sides (a roll)"), checked=all(q[2] == "both" for q in o.points))
         m.sep()
-        m.command("timeline.trim_left_1", "Trim a frame earlier")
-        m.command("timeline.trim_right_1", "Trim a frame later")
-        m.command("timeline.trim_left_10", "Trim ten frames earlier")
-        m.command("timeline.trim_right_10", "Trim ten frames later")
-        m.command("timeline.let_go", "Let go of the edit points")
-        o.trim_sets_menu(m.sub("Trim selections"))
+        m.command("timeline.trim_left_1", TX.tr("Trim a frame earlier"))
+        m.command("timeline.trim_right_1", TX.tr("Trim a frame later"))
+        m.command("timeline.trim_left_10", TX.tr("Trim ten frames earlier"))
+        m.command("timeline.trim_right_10", TX.tr("Trim ten frames later"))
+        m.command("timeline.let_go", TX.tr("Let go of the edit points"))
+        o.trim_sets_menu(m.sub(TX.tr("Trim selections")))
         return m
 
     def lane_menu(self, track, at):
         """Empty space on a track."""
         o = self.owner
-        m = M.Menu(o.ctx, "timeline.lane", f"{track['name']} · empty", help="panel/timeline", thing={"track": track["id"], "at": at})
-        m.command("timeline.select_right", "Choose everything to the right")
-        m.command("timeline.select_left", "Choose everything to the left")
-        m.command("timeline.let_go", "Let go of what is chosen", why=None if o.selected or o.points or o.chosen_transition else "nothing is chosen")
+        m = M.Menu(o.ctx, "timeline.lane", TX.tr("{track} · empty", track=track["name"]), help="panel/timeline", thing={"track": track["id"], "at": at})
+        m.command("timeline.select_right", TX.tr("Choose everything to the right"))
+        m.command("timeline.select_left", TX.tr("Choose everything to the left"))
+        m.command("timeline.let_go", TX.tr("Let go of what is chosen"), why=None if o.selected or o.points or o.chosen_transition else TX.tr("nothing is chosen"))
         m.sep()
-        m.command("editbrain.mark_in", "Mark in at the playhead")
-        m.command("editbrain.mark_out", "Mark out at the playhead")
+        m.command("editbrain.mark_in", TX.tr("Mark in at the playhead"))
+        m.command("editbrain.mark_out", TX.tr("Mark out at the playhead"))
         m.command("editbrain.clear_marks")
         m.sep()
         m.command("timeline.new_video_track")
         m.command("timeline.new_audio_track")
-        self.zoom_menu(m.sub("Zoom"))
-        o.views_menu(m.sub("Timeline views"))
-        m.command("timeline.waveforms", "Waveforms", checked=bool(o.waveforms))
-        m.command("timeline.scene_grouping", "Scene grouping", checked=o.scene_view.on)
-        m.command("timeline.snapping", "Snapping", checked=o.snap)
-        m.command("timeline.linked", "Linked selection", checked=o.linked)
-        m.command("timeline.insert_mode", "Drag by insert", checked=o.insert_mode)
-        m.command("timeline.show_tools", "Show the tools strip", checked=o.tools_shown)
+        self.zoom_menu(m.sub(TX.tr("Zoom")))
+        o.views_menu(m.sub(TX.tr("Timeline views")))
+        m.command("timeline.waveforms", TX.tr("Waveforms"), checked=bool(o.waveforms))
+        m.command("timeline.scene_grouping", TX.tr("Scene grouping"), checked=o.scene_view.on)
+        m.command("timeline.snapping", TX.tr("Snapping"), checked=o.snap)
+        m.command("timeline.linked", TX.tr("Linked selection"), checked=o.linked)
+        m.command("timeline.insert_mode", TX.tr("Drag by insert"), checked=o.insert_mode)
+        m.command("timeline.show_tools", TX.tr("Show the tools strip"), checked=o.tools_shown)
         o.thumbs_menu(m)
-        m.command("timeline.keyframes", "Close the keyframe drawer" if o.drawer_of(track) else "Open the keyframe drawer", track=track["id"])
-        self.track_colour(m.sub(f"{track['name']}: track color"), track)
+        m.command("timeline.keyframes", TX.tr("Close the keyframe drawer") if o.drawer_of(track) else TX.tr("Open the keyframe drawer"), track=track["id"])
+        self.track_colour(m.sub(TX.tr("{track}: track color", track=track["name"])), track)
         return m
 
     def ruler_menu(self, at):
         """The time ruler: marks and markers here, the ends, zoom."""
         o = self.owner
-        m = M.Menu(o.ctx, "timeline.ruler", "Time ruler", help="panel/timeline", thing={"at": at})
-        m.command("timeline.mark_in_here", "Mark in here", at=at)
-        m.command("timeline.mark_out_here", "Mark out here", at=at)
+        m = M.Menu(o.ctx, "timeline.ruler", TX.tr("Time ruler"), help="panel/timeline", thing={"at": at})
+        m.command("timeline.mark_in_here", TX.tr("Mark in here"), at=at)
+        m.command("timeline.mark_out_here", TX.tr("Mark out here"), at=at)
         m.command("editbrain.clear_marks")
-        m.command("marker.add", "Add sequence marker here", why=o.refuses("marker.add"), target=o.sequence, at=at)
-        m.command("timeline.show_bottom_ruler", "Timecode along the foot too", checked=o.bottom_ruler)
-        m.command("timeline.lock_ruler", "Lock the time bar's height", checked=o.ruler_locked)
+        m.command("marker.add", TX.tr("Add sequence marker here"), why=o.refuses("marker.add"), target=o.sequence, at=at)
+        m.command("timeline.show_bottom_ruler", TX.tr("Timecode along the foot too"), checked=o.bottom_ruler)
+        m.command("timeline.lock_ruler", TX.tr("Lock the time bar's height"), checked=o.ruler_locked)
         if o.side == "record":
             m.sep()
-            r = m.sub("Render")
+            r = m.sub(TX.tr("Render"))
             r.command("timeline.render_in_out")
             r.command("timeline.render_needed")
-            r.command("timeline.render_items", why=None if o.selected else "choose picture clips first")
-            r.command("timeline.delete_renders_in_out", "Delete renders here", at=at)
+            r.command("timeline.render_items", why=None if o.selected else TX.tr("choose picture clips first"))
+            r.command("timeline.delete_renders_in_out", TX.tr("Delete renders here"), at=at)
             r.command("timeline.delete_renders_in_out")
             r.sep()
-            r.command("timeline.keep_renders", "Keep this sequence's renders", checked=o.keeps_renders())
-            r.command("renders.cache", "Render cache…")
-            r.command("timeline.background_renders", "Background rendering", checked=o.background_rendering())
-            r.command("timeline.show_render_bar", "Show the render bar", checked=getattr(o, "render_bar_shown", True))
+            r.command("timeline.keep_renders", TX.tr("Keep this sequence's renders"), checked=o.keeps_renders())
+            r.command("renders.cache", TX.tr("Render cache…"))
+            r.command("timeline.background_renders", TX.tr("Background rendering"), checked=o.background_rendering())
+            r.command("timeline.show_render_bar", TX.tr("Show the render bar"), checked=getattr(o, "render_bar_shown", True))
         m.sep()
         m.command("editbrain.go_to_start")
         m.command("editbrain.go_to_end")
@@ -3297,67 +3302,67 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
     # full titles are the items' tooltips, and the palette's. The tools are on the tools
     # strip and the numbered selections on their keys, not here.
     menu_groups = [
-        ("Tracks", [("timeline.new_video_track", "New picture track"), ("timeline.new_audio_track", "New sound track"),
-                    ("timeline.new_video_track_numbered", "New picture track numbered…"),
-                    ("timeline.new_audio_track_numbered", "New sound track numbered…"), ("audio.add_bus", "New bus"), None,
-                    ("timeline.rename_track", "Rename…"), ("timeline.delete_tracks", "Delete"), None,
-                    ("timeline.mute_tracks", "Mute or unmute"), ("timeline.solo_tracks", "Solo or unsolo"), ("timeline.lock_tracks", "Lock or unlock")]),
-        ("Super tracks", [("timeline.super_make", "Make of the tracks chosen"), ("timeline.super_collapse", "Collapse or expand"),
-                          ("timeline.super_rename", "Name…"), ("timeline.super_dissolve", "Dissolve")]),
-        ("Select", [("timeline.select_right", "Everything after the playhead"), ("timeline.select_left", "Everything before the playhead"),
-                    ("timeline.nearest_edit", "The nearest edit point"), ("timeline.let_go", "Let go"), None,
-                    ("timeline.all_tracks", "Every track"), ("timeline.invert_tracks", "Invert the track selection"),
-                    ("timeline.save_tracks", "Save the track selection as…")]),
-        ("Trim", [("trim.mode", "Trim mode"), None,
-                  ("timeline.trim_left_1", "One frame earlier"), ("timeline.trim_right_1", "One frame later"),
-                  ("timeline.trim_left_10", "Ten frames earlier"), ("timeline.trim_right_10", "Ten frames later"), None,
-                  ("timeline.side_out", "Take the end before"), ("timeline.side_in", "Take the start after"),
-                  ("timeline.side_both", "Take both sides (a roll)"), None,
-                  ("timeline.last_trim", "The last trim selection again"), None,
-                  ("trim.shows_both", "Trim shows both sides"), ("trim.shows_this", "Trim shows this side"), ("trim.shows_off", "Trim shows off")]),
-        ("Keyframes", [("timeline.keyframes", "Show or hide the drawers"), ("timeline.add_keyframe", "Add at the playhead"),
-                       ("timeline.delete_keyframes", "Delete the chosen"), ("timeline.reduce_keys", "Reduce"), None,
-                       ("timeline.key_mode", "Track or clip keyframes"), ("timeline.source_keys", "The source clip's own")]),
-        (None, [("timeline.snapping", "Snapping"), ("timeline.linked", "Linked selection"), ("timeline.insert_mode", "Drag by insert"),
-                ("timeline.auto_patching", "Auto-patching")]),
+        (TX.tr_later("Tracks"), [("timeline.new_video_track", TX.tr_later("New picture track")), ("timeline.new_audio_track", TX.tr_later("New sound track")),
+                    ("timeline.new_video_track_numbered", TX.tr_later("New picture track numbered…")),
+                    ("timeline.new_audio_track_numbered", TX.tr_later("New sound track numbered…")), ("audio.add_bus", TX.tr_later("New bus")), None,
+                    ("timeline.rename_track", TX.tr_later("Rename…")), ("timeline.delete_tracks", TX.tr_later("Delete")), None,
+                    ("timeline.mute_tracks", TX.tr_later("Mute or unmute")), ("timeline.solo_tracks", TX.tr_later("Solo or unsolo")), ("timeline.lock_tracks", TX.tr_later("Lock or unlock"))]),
+        (TX.tr_later("Super tracks"), [("timeline.super_make", TX.tr_later("Make of the tracks chosen")), ("timeline.super_collapse", TX.tr_later("Collapse or expand")),
+                          ("timeline.super_rename", TX.tr_later("Name…")), ("timeline.super_dissolve", TX.tr_later("Dissolve"))]),
+        (TX.tr_later("Select"), [("timeline.select_right", TX.tr_later("Everything after the playhead")), ("timeline.select_left", TX.tr_later("Everything before the playhead")),
+                    ("timeline.nearest_edit", TX.tr_later("The nearest edit point")), ("timeline.let_go", TX.tr_later("Let go")), None,
+                    ("timeline.all_tracks", TX.tr_later("Every track")), ("timeline.invert_tracks", TX.tr_later("Invert the track selection")),
+                    ("timeline.save_tracks", TX.tr_later("Save the track selection as…"))]),
+        (TX.tr_later("Trim"), [("trim.mode", TX.tr_later("Trim mode")), None,
+                  ("timeline.trim_left_1", TX.tr_later("One frame earlier")), ("timeline.trim_right_1", TX.tr_later("One frame later")),
+                  ("timeline.trim_left_10", TX.tr_later("Ten frames earlier")), ("timeline.trim_right_10", TX.tr_later("Ten frames later")), None,
+                  ("timeline.side_out", TX.tr_later("Take the end before")), ("timeline.side_in", TX.tr_later("Take the start after")),
+                  ("timeline.side_both", TX.tr_later("Take both sides (a roll)")), None,
+                  ("timeline.last_trim", TX.tr_later("The last trim selection again")), None,
+                  ("trim.shows_both", TX.tr_later("Trim shows both sides")), ("trim.shows_this", TX.tr_later("Trim shows this side")), ("trim.shows_off", TX.tr_later("Trim shows off"))]),
+        (TX.tr_later("Keyframes"), [("timeline.keyframes", TX.tr_later("Show or hide the drawers")), ("timeline.add_keyframe", TX.tr_later("Add at the playhead")),
+                       ("timeline.delete_keyframes", TX.tr_later("Delete the chosen")), ("timeline.reduce_keys", TX.tr_later("Reduce")), None,
+                       ("timeline.key_mode", TX.tr_later("Track or clip keyframes")), ("timeline.source_keys", TX.tr_later("The source clip's own"))]),
+        (None, [("timeline.snapping", TX.tr_later("Snapping")), ("timeline.linked", TX.tr_later("Linked selection")), ("timeline.insert_mode", TX.tr_later("Drag by insert")),
+                ("timeline.auto_patching", TX.tr_later("Auto-patching"))]),
         (None, []),
-        ("Zoom", [("timeline.zoom_in", "In"), ("timeline.zoom_out", "Out"), ("timeline.zoom_fit", "Whole sequence"),
-                  ("timeline.zoom_medium", "Medium"), ("timeline.zoom_close", "Close"), None,
-                  ("timeline.keep_medium", "Keep this as medium"), ("timeline.keep_close", "Keep this as close")]),
-        ("Show", [("timeline.waveforms", "Waveforms"), ("timeline.thumbnails", "Picture thumbnails, next style"),
-                  ("timeline.show_render_bar", "The render bar"), ("timeline.show_bottom_ruler", "Timecode along the foot"),
-                  ("timeline.lock_ruler", "Lock the time bar's height"),
-                  ("timeline.show_tools", "The tools strip"),
-                  ("timeline.show_source", "The source sequence"), ("timeline.paint_drawers", "Paint drawers"), None,
-                  ("timeline.taller", "Taller tracks"), ("timeline.shorter", "Shorter tracks"), None,
-                  ("timeline.save_view", "Save the view as…"), ("timeline.use_view", "Use a saved view…")]),
+        (TX.tr_later("Zoom"), [("timeline.zoom_in", TX.tr_later("In")), ("timeline.zoom_out", TX.tr_later("Out")), ("timeline.zoom_fit", TX.tr_later("Whole sequence")),
+                  ("timeline.zoom_medium", TX.tr_later("Medium")), ("timeline.zoom_close", TX.tr_later("Close")), None,
+                  ("timeline.keep_medium", TX.tr_later("Keep this as medium")), ("timeline.keep_close", TX.tr_later("Keep this as close"))]),
+        (TX.tr_later("Show"), [("timeline.waveforms", TX.tr_later("Waveforms")), ("timeline.thumbnails", TX.tr_later("Picture thumbnails, next style")),
+                  ("timeline.show_render_bar", TX.tr_later("The render bar")), ("timeline.show_bottom_ruler", TX.tr_later("Timecode along the foot")),
+                  ("timeline.lock_ruler", TX.tr_later("Lock the time bar's height")),
+                  ("timeline.show_tools", TX.tr_later("The tools strip")),
+                  ("timeline.show_source", TX.tr_later("The source sequence")), ("timeline.paint_drawers", TX.tr_later("Paint drawers")), None,
+                  ("timeline.taller", TX.tr_later("Taller tracks")), ("timeline.shorter", TX.tr_later("Shorter tracks")), None,
+                  ("timeline.save_view", TX.tr_later("Save the view as…")), ("timeline.use_view", TX.tr_later("Use a saved view…"))]),
     ]
     # The rest of the timeline's commands, grouped for its tab's Timeline commands (the full
     # list): each has its home on a key, a right-click or the tools strip.
     menu_more = [
-        ("Track selections", [("timeline.column_all", "A whole column on or off"), ("timeline.forget_tracks", "Delete a saved selection")]),
-        ("Track selections/Call up", [(f"timeline.recall_tracks_{n}", str(n)) for n in range(1, 10)]),
-        ("Track selections/Keep as", [(f"timeline.keep_tracks_{n}", str(n)) for n in range(1, 10)]),
-        ("Trim selections", [("timeline.keep_trim", "Keep in the next free slot"), ("timeline.rename_trim", "Name one…"),
-                             ("timeline.forget_trim", "Forget one…"), ("timeline.trim_typed", "Trim by the number typed")]),
-        ("Trim selections/Call up", [(f"timeline.recall_trim_{n}", str(n)) for n in range(1, 10)]),
-        ("Trim selections/Keep as", [(f"timeline.keep_trim_{n}", str(n)) for n in range(1, 10)]),
-        ("Tools", [(f"timeline.tool_{n}", t) for n, (t, _) in TOOLS.items()]),
-        ("Marks", [("timeline.mark_in_here", "Mark in at the playhead"), ("timeline.mark_out_here", "Mark out at the playhead")]),
-        ("Clips", [("timeline.off_on", "Turn off or on"), ("timeline.only_this", "Only this one"),
-                   ("timeline.delete_chosen", "Delete the chosen"),
-                   ("timeline.remove_transition", "Remove transition, or join through edits"),
-                   ("timeline.move_into_sync", "Move into sync"), ("timeline.slip_into_sync", "Slip into sync")]),
-        ("Chosen keyframes", [("timeline.keys_up", "Up a step"), ("timeline.keys_down", "Down a step"),
-                              ("timeline.keys_earlier", "A frame earlier"), ("timeline.keys_later", "A frame later"), None,
-                              ("timeline.solo_keys", "Solo off on the chosen tracks"), ("timeline.solo_keys_off", "Solo off on every track"),
-                              ("timeline.key_values", "Values by sound keys"), None]
+        (TX.tr_later("Track selections"), [("timeline.column_all", TX.tr_later("A whole column on or off")), ("timeline.forget_tracks", TX.tr_later("Delete a saved selection"))]),
+        (TX.tr_later("Track selections") + "/" + TX.tr_later("Call up"), [(f"timeline.recall_tracks_{n}", str(n)) for n in range(1, 10)]),
+        (TX.tr_later("Track selections") + "/" + TX.tr_later("Keep as"), [(f"timeline.keep_tracks_{n}", str(n)) for n in range(1, 10)]),
+        (TX.tr_later("Trim selections"), [("timeline.keep_trim", TX.tr_later("Keep in the next free slot")), ("timeline.rename_trim", TX.tr_later("Name one…")),
+                             ("timeline.forget_trim", TX.tr_later("Forget one…")), ("timeline.trim_typed", TX.tr_later("Trim by the number typed"))]),
+        (TX.tr_later("Trim selections") + "/" + TX.tr_later("Call up"), [(f"timeline.recall_trim_{n}", str(n)) for n in range(1, 10)]),
+        (TX.tr_later("Trim selections") + "/" + TX.tr_later("Keep as"), [(f"timeline.keep_trim_{n}", str(n)) for n in range(1, 10)]),
+        (TX.tr_later("Tools"), [(f"timeline.tool_{n}", t) for n, (t, _) in TOOLS.items()]),
+        (TX.tr_later("Marks"), [("timeline.mark_in_here", TX.tr_later("Mark in at the playhead")), ("timeline.mark_out_here", TX.tr_later("Mark out at the playhead"))]),
+        (TX.tr_later("Clips"), [("timeline.off_on", TX.tr_later("Turn off or on")), ("timeline.only_this", TX.tr_later("Only this one")),
+                   ("timeline.delete_chosen", TX.tr_later("Delete the chosen")),
+                   ("timeline.remove_transition", TX.tr_later("Remove transition, or join through edits")),
+                   ("timeline.move_into_sync", TX.tr_later("Move into sync")), ("timeline.slip_into_sync", TX.tr_later("Slip into sync"))]),
+        (TX.tr_later("Chosen keyframes"), [("timeline.keys_up", TX.tr_later("Up a step")), ("timeline.keys_down", TX.tr_later("Down a step")),
+                              ("timeline.keys_earlier", TX.tr_later("A frame earlier")), ("timeline.keys_later", TX.tr_later("A frame later")), None,
+                              ("timeline.solo_keys", TX.tr_later("Solo off on the chosen tracks")), ("timeline.solo_keys_off", TX.tr_later("Solo off on every track")),
+                              ("timeline.key_values", TX.tr_later("Values by sound keys")), None]
                              + [(f"timeline.keys_{w}", KF.INTERP_TITLES[w]) for w in KF.INTERPS]),
-        ("Paint drawers", [("timeline.paint_drawers_close", "Close every one"), ("timeline.remove_strokes", "Remove the chosen strokes")]),
-        ("Render", [("timeline.render_in_out", "In to out (else the whole sequence)"), ("timeline.render_needed", "Everything that needs it"),
-                    ("timeline.render_items", "The chosen clips, with their effects"), ("timeline.make_sub_master", "Make sub-master…"),
-                    ("timeline.delete_renders_in_out", "Delete renders in to out"), ("timeline.keep_renders", "Keep this sequence's renders"),
-                    ("renders.cache", "Render cache…"), ("renders.delete_unused", "Delete unused renders"), ("timeline.background_renders", "Background rendering")]),
+        (TX.tr_later("Paint drawers"), [("timeline.paint_drawers_close", TX.tr_later("Close every one")), ("timeline.remove_strokes", TX.tr_later("Remove the chosen strokes"))]),
+        (TX.tr_later("Render"), [("timeline.render_in_out", TX.tr_later("In to out (else the whole sequence)")), ("timeline.render_needed", TX.tr_later("Everything that needs it")),
+                    ("timeline.render_items", TX.tr_later("The chosen clips, with their effects")), ("timeline.make_sub_master", TX.tr_later("Make sub-master…")),
+                    ("timeline.delete_renders_in_out", TX.tr_later("Delete renders in to out")), ("timeline.keep_renders", TX.tr_later("Keep this sequence's renders")),
+                    ("renders.cache", TX.tr_later("Render cache…")), ("renders.delete_unused", TX.tr_later("Delete unused renders")), ("timeline.background_renders", TX.tr_later("Background rendering"))]),
     ]
 
     @staticmethod
@@ -4671,7 +4676,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
 
     def thumbs_menu(self, m):
         """The Video thumbnails submenu: the four styles, the one in use ticked."""
-        t = m.sub("Video thumbnails", help="panel/timeline")
+        t = m.sub(TX.tr("Video thumbnails"), help="panel/timeline")
         for style, title in THUMB_CHOICES.items():
             t.command("timeline.thumbnails", title, checked=self.thumbs == style, style=style)
 
@@ -6111,23 +6116,23 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
     def trim_sets_menu(self, m):
         """Timeline's Trim selections entries, built for a menu (the right-click on a chosen
         point; the menu bar has the fixed ones)."""
-        m.command("timeline.last_trim", "The last trim selection again", why=None if self.trim_recent else "none let go yet")
+        m.command("timeline.last_trim", TX.tr("The last trim selection again"), why=None if self.trim_recent else TX.tr("none let go yet"))
         kept = [n for n in range(1, 10) if str(n) in self.trim_sets]
         for n in kept:
             m.command(f"timeline.recall_trim_{n}", f"{n}: {self.trim_title(n)}")
         m.sep()
         free = next((n for n in range(1, 10) if str(n) not in self.trim_sets), 0)
         why = None if self.points else "choose edit points first"
-        slots = m.sub("Keep as")
+        slots = m.sub(TX.tr("Keep as"))
         if free:
-            slots.command(f"timeline.keep_trim_{free}", f"{free} (the next free one)", why=why)
+            slots.command(f"timeline.keep_trim_{free}", TX.tr("{n} (the next free one)", n=free), why=why)
             slots.sep()
         for n in range(1, 10):
             if n != free:
                 slots.command(f"timeline.keep_trim_{n}", f"{n}" + (f": {self.trim_title(n)}" if str(n) in self.trim_sets else ""), why=why)
         if kept:
-            names = m.sub("Rename")
-            gone = m.sub("Forget")
+            names = m.sub(TX.tr("Rename"))
+            gone = m.sub(TX.tr("Forget"))
             for n in kept:
                 names.command("timeline.rename_trim", f"{n}: {self.trim_title(n)}…", slot=n)
                 gone.command("timeline.forget_trim", f"{n}: {self.trim_title(n)}", slot=n)
@@ -6382,77 +6387,77 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
             m = M.Menu(self.ctx, "timeline.header", qmenu=m)
         tid = track["id"]
         m.section(header_text(track))
-        m.command("timeline.rename_track", "Rename…", track=tid)
-        m.command("timeline.mute_tracks", "Unmute" if tid in self.muted else "Mute", track=tid)
-        m.command("timeline.solo_tracks", "Unsolo" if tid in self.soloed else "Solo", track=tid)
-        m.command("timeline.lock_tracks", "Unlock" if locked(track) else "Lock", track=tid)
+        m.command("timeline.rename_track", TX.tr("Rename…"), track=tid)
+        m.command("timeline.mute_tracks", TX.tr("Unmute") if tid in self.muted else TX.tr("Mute"), track=tid)
+        m.command("timeline.solo_tracks", TX.tr("Unsolo") if tid in self.soloed else TX.tr("Solo"), track=tid)
+        m.command("timeline.lock_tracks", TX.tr("Unlock") if locked(track) else TX.tr("Lock"), track=tid)
         g = self.fold.group_of(tid)
-        sup = m.sub("Super track")
+        sup = m.sub(TX.tr("Super track"))
         chosen_now = [t for t in self.tracks if t["id"] not in self.tracks_off]
-        sup.command("timeline.super_make", f"Make of the {len(chosen_now)} tracks chosen" if len(chosen_now) > 1 else "Make of the tracks chosen",
-                    why=None if len(chosen_now) > 1 else "turn on the selectors of two or more tracks")
+        sup.command("timeline.super_make", TX.tr("Make of the {n} tracks chosen", n=len(chosen_now)) if len(chosen_now) > 1 else TX.tr("Make of the tracks chosen"),
+                    why=None if len(chosen_now) > 1 else TX.tr("turn on the selectors of two or more tracks"))
         none = None if g is not None else "this track is in no super track"
-        sup.command("timeline.super_collapse", "Expand into its tracks" if g is not None and g["collapsed"] else "Collapse into one lane", track=tid, why=none)
-        sup.command("timeline.super_rename", "Name…", track=tid, why=none)
-        sup.command("timeline.super_dissolve", "Dissolve", track=tid, why=none)
+        sup.command("timeline.super_collapse", TX.tr("Expand into its tracks") if g is not None and g["collapsed"] else TX.tr("Collapse into one lane"), track=tid, why=none)
+        sup.command("timeline.super_rename", TX.tr("Name…"), track=tid, why=none)
+        sup.command("timeline.super_dissolve", TX.tr("Dissolve"), track=tid, why=none)
         # What this track shows, and its size: on the track itself (a
         # right-click offers what relates to what was clicked).
-        size = m.sub("Height")
-        size.command("timeline.taller", "This track taller", track=tid)
-        size.command("timeline.shorter", "This track shorter", track=tid)
+        size = m.sub(TX.tr("Height"))
+        size.command("timeline.taller", TX.tr("This track taller"), track=tid)
+        size.command("timeline.shorter", TX.tr("This track shorter"), track=tid)
         size.sep()
-        size.command("timeline.taller", "Make every track taller")
-        size.command("timeline.shorter", "Make every track shorter")
+        size.command("timeline.taller", TX.tr("Make every track taller"))
+        size.command("timeline.shorter", TX.tr("Make every track shorter"))
         if track["kind"] == "Audio":
-            m.command("timeline.waveforms", "Waveforms", checked=bool(self.waveforms))
+            m.command("timeline.waveforms", TX.tr("Waveforms"), checked=bool(self.waveforms))
             # How tall this track's waveforms are drawn: how it looks, never how it sounds.
             now = float((self.track_wave_zooms or {}).get(str(tid), self.wave_zoom))
-            wz = m.sub("Waveform scale" + (f" ({now:g}×)" if now != 1 else ""))
-            wz.command("audio.wave_taller", "This track's taller", track=tid, why=None if self.waveforms else "waveforms are not shown")
-            wz.command("audio.wave_shorter", "This track's shorter", track=tid, why=None if self.waveforms and now > 1 else "as they are already" if self.waveforms else "waveforms are not shown")
-            wz.command("audio.wave_actual", "This track's as loud as they are", track=tid, why=None if now != 1 else "as they are already")
+            wz = m.sub(TX.tr("Waveform scale ({scale}×)", scale=f"{now:g}") if now != 1 else TX.tr("Waveform scale"))
+            wz.command("audio.wave_taller", TX.tr("This track's taller"), track=tid, why=None if self.waveforms else TX.tr("waveforms are not shown"))
+            wz.command("audio.wave_shorter", TX.tr("This track's shorter"), track=tid, why=None if self.waveforms and now > 1 else TX.tr("as they are already") if self.waveforms else TX.tr("waveforms are not shown"))
+            wz.command("audio.wave_actual", TX.tr("This track's as loud as they are"), track=tid, why=None if now != 1 else TX.tr("as they are already"))
         m.command("timeline.auto_patching", checked=getattr(self, "auto_patching", False))
-        m.command("timeline.delete_tracks", "Delete this track", tracks=[tid])
-        m.section("Tracks")
-        m.command("timeline.new_video_track", "New picture track")
-        m.command("timeline.new_audio_track", "New sound track")
-        m.command("timeline.new_video_track_numbered", "New picture track numbered…")
-        m.command("timeline.new_audio_track_numbered", "New sound track numbered…")
+        m.command("timeline.delete_tracks", TX.tr("Delete this track"), tracks=[tid])
+        m.section(TX.tr("Tracks"))
+        m.command("timeline.new_video_track", TX.tr("New picture track"))
+        m.command("timeline.new_audio_track", TX.tr("New sound track"))
+        m.command("timeline.new_video_track_numbered", TX.tr("New picture track numbered…"))
+        m.command("timeline.new_audio_track_numbered", TX.tr("New sound track numbered…"))
         chosen = [t for t in self.tracks if t["id"] not in self.tracks_off]
         if len(chosen) > 1 or (chosen and chosen[0]["id"] != tid):
-            m.command("timeline.delete_tracks", f"Delete the {len(chosen)} tracks chosen" if len(chosen) > 1 else f"Delete {header_text(chosen[0])} (chosen)")
-        m.command("timeline.all_tracks", "Select every track")
-        m.command("timeline.invert_tracks", "Invert the track selection")
+            m.command("timeline.delete_tracks", TX.tr("Delete the {n} tracks chosen", n=len(chosen)) if len(chosen) > 1 else TX.tr("Delete {track} (chosen)", track=header_text(chosen[0])))
+        m.command("timeline.all_tracks", TX.tr("Select every track"))
+        m.command("timeline.invert_tracks", TX.tr("Invert the track selection"))
         if track["kind"] == "Video":
             self.thumbs_menu(m)
-        self.views_menu(m.sub("Timeline views"))
-        sets = m.sub("Track selections")
+        self.views_menu(m.sub(TX.tr("Timeline views")))
+        sets = m.sub(TX.tr("Track selections"))
         kept = [n for n in range(1, 10) if str(n) in self.track_sets]
         for n in kept:
             sets.command(f"timeline.recall_tracks_{n}", f"{n}: {self.track_set_title(n)}")
         if not kept:
-            sets.none("None saved yet")
+            sets.none(TX.tr("None saved yet"))
         sets.sep()
-        sets.command("timeline.save_tracks", "Save the selection as…")
-        slots = sets.sub("Keep the selection in")
+        sets.command("timeline.save_tracks", TX.tr("Save the selection as…"))
+        slots = sets.sub(TX.tr("Keep the selection in"))
         for n in range(1, 10):
             slots.command(f"timeline.keep_tracks_{n}", f"{n}" + (f": {self.track_set_title(n)}" if str(n) in self.track_sets else ""))
         if kept:
-            gone = sets.sub("Delete")
+            gone = sets.sub(TX.tr("Delete"))
             for n in kept:
                 gone.command("timeline.forget_tracks", f"{n}: {self.track_set_title(n)}", slot=n)
-        m.section("Relative sync")
+        m.section(TX.tr("Relative sync"))
         if self.pair:
-            m.command("marker.break_pair", "Break the pair")
+            m.command("marker.break_pair", TX.tr("Break the pair"))
         elif getattr(self.ctx._shell, "pending_boss", None):
             # The Worker on this track at the playhead, the other chosen tracks of its kind sliding with it.
             boss = self.ctx._shell.pending_boss[0]
             with_ = [t["id"] for t in chosen if t["kind"] == track["kind"] and t["id"] != tid and not any(i["id"] == boss for i in t["items"])]
-            m.command("marker.set_worker", "Set Worker here, at the playhead" + (f" (with {len(with_)} more)" if with_ else ""), tracks=[tid, *with_])
-            m.command("marker.clear_boss", "Clear the waiting Boss")
+            m.command("marker.set_worker", TX.tr("Set Worker here, at the playhead (with {n} more)", n=len(with_)) if with_ else TX.tr("Set Worker here, at the playhead"), tracks=[tid, *with_])
+            m.command("marker.clear_boss", TX.tr("Clear the waiting Boss"))
         else:
-            m.command("marker.set_worker", "Set Worker here", why="set the Boss first: right-click a clip ▸ Markers ▸ Set Boss here")
-        m.section(f"{track['name']}: color")
+            m.command("marker.set_worker", TX.tr("Set Worker here"), why=TX.tr("set the Boss first: right-click a clip ▸ Markers ▸ Set Boss here"))
+        m.section(TX.tr("{track}: color", track=track["name"]))
         M.swatches(m, None, lambda h: self.set_color(track, h), other=lambda: self.pick_color(track), items=SWATCHES)
 
     @registry.panel_action("timeline.all_tracks", "Select every track")
@@ -6621,11 +6626,11 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         for n in names:
             m.command("timeline.use_view", n, name=n)
         if not names:
-            m.none("None saved yet")
+            m.none(TX.tr("None saved yet"))
         m.sep()
-        m.command("timeline.save_view", "Save the view as…")
+        m.command("timeline.save_view", TX.tr("Save the view as…"))
         if names:
-            gone = m.sub("Delete")
+            gone = m.sub(TX.tr("Delete"))
             for n in names:
                 gone.command("timeline.forget_view", n, name=n)
 

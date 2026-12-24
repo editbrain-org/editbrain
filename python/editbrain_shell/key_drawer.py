@@ -29,6 +29,7 @@ import time
 from PySide6 import QtCore, QtGui
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import keyframes as K
 from editbrain_shell import levels as V
 
@@ -1035,33 +1036,33 @@ class DrawerCanvas:
         M = _tl(self).M
         f = o.frame_flicks()
         at = round(self.flicks_at(pos.x()) / f) * f
-        m = M.Menu(o.ctx, "timeline.keys", "Keyframes", help="panel/timeline", thing={"track": track["id"], "at": at})
+        m = M.Menu(o.ctx, "timeline.keys", TX.tr("Keyframes"), help="panel/timeline", thing={"track": track["id"], "at": at})
         names = K.drawn(track, {})  # every line it has, soloed or not
         solo = K.solo_of(o.drawer_view(), track)
-        s = m.sub("Solo")
+        s = m.sub(TX.tr("Solo"))
         for name in names:
             s.command("timeline.solo_keys", K.label(name), checked=solo == name, track=track["id"], setting="" if solo == name else name)
         s.sep()
-        s.command("timeline.solo_keys", "Off on this track", track=track["id"], setting="", why=None if solo else "nothing is soloed here")
-        m.command("timeline.solo_keys_off", why=None if o.key_solo else "nothing is soloed")
+        s.command("timeline.solo_keys", TX.tr("Off on this track"), track=track["id"], setting="", why=None if solo else TX.tr("nothing is soloed here"))
+        m.command("timeline.solo_keys_off", why=None if o.key_solo else TX.tr("nothing is soloed"))
         m.sep()
-        m.command("timeline.add_keyframe", "Add keyframe at the playhead", track=track["id"])
-        m.command("timeline.delete_keyframes", why=None if o.key_chosen else "no keyframes are chosen")
+        m.command("timeline.add_keyframe", TX.tr("Add keyframe at the playhead"), track=track["id"])
+        m.command("timeline.delete_keyframes", why=None if o.key_chosen else TX.tr("no keyframes are chosen"))
         from editbrain_shell import automation as AU
-        red = m.sub("Reduce keyframes")
+        red = m.sub(TX.tr("Reduce keyframes"))
         for st in AU.STRENGTHS:
-            red.command("timeline.reduce_keys", f"{AU.STRENGTH_TITLES[st]} ({'the chosen' if o.key_chosen else 'this track'})", strength=st,
+            red.command("timeline.reduce_keys", (TX.tr("{strength} (the chosen)", strength=TX.tr(AU.STRENGTH_TITLES[st])) if o.key_chosen else TX.tr("{strength} (this track)", strength=TX.tr(AU.STRENGTH_TITLES[st]))), strength=st,
                         **({} if o.key_chosen else {"track": track["id"]}))
         if o.key_chosen:
-            way = m.sub("How the chosen keys move")
+            way = m.sub(TX.tr("How the chosen keys move"))
             for interp in K.INTERPS:
                 way.command(f"timeline.keys_{interp}", K.INTERP_TITLES[interp])
         m.sep()
         mine = K.track_keys(track, o.drawer_view())
-        whole = "its mix" if track["kind"] == "Audio" else "its montage"
-        m.command("timeline.key_mode", "Show the clips' keyframes" if mine else f"Show the track's keyframes ({whole})", track=track["id"])
+        whole = TX.tr("Show the track's keyframes (its mix)") if track["kind"] == "Audio" else TX.tr("Show the track's keyframes (its montage)")
+        m.command("timeline.key_mode", TX.tr("Show the clips' keyframes") if mine else whole, track=track["id"])
         if track["kind"] == "Audio":
-            m.command("timeline.key_values", "Values by the keys", checked=o.key_values)
-        m.command("timeline.keyframes", "Close this drawer", track=track["id"])
+            m.command("timeline.key_values", TX.tr("Values by the keys"), checked=o.key_values)
+        m.command("timeline.keyframes", TX.tr("Close this drawer"), track=track["id"])
         return m
 

@@ -21,6 +21,7 @@ import math
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from . import actions as A
 from .actions import FLICKS, action
 
@@ -609,11 +610,11 @@ def guides_menu(ctx, role, menu):
     """A monitor's Guides submenu on `menu` (a menus.Menu)."""
     g = guides_of(ctx, role)
     run = lambda **kw: A.run(ctx, {"action": "monitor.guides", "args": dict(monitor=role, **kw)})  # noqa: E731
-    m = menu.sub("Guides")
-    m.choice("Safe areas", list(SAFES.items()), g["safe"], lambda v: run(safe=v))
-    m.do("Center cross", lambda: run(centre=not g["centre"]), checked=g["centre"])
-    m.choice("Aspect", [("", "None")] + [(a, a) for a in ASPECTS], g["aspect"], lambda v: run(aspect=v))
-    m.choice("Outside the aspect", list(MASKS.items()), g["mask"], lambda v: run(mask=v))
+    m = menu.sub(TX.tr("Guides"))
+    m.choice(TX.tr("Safe areas"), list(SAFES.items()), g["safe"], lambda v: run(safe=v))
+    m.do(TX.tr("Center cross"), lambda: run(centre=not g["centre"]), checked=g["centre"])
+    m.choice(TX.tr("Aspect"), [("", "None")] + [(a, a) for a in ASPECTS], g["aspect"], lambda v: run(aspect=v))
+    m.choice(TX.tr("Outside the aspect"), list(MASKS.items()), g["mask"], lambda v: run(mask=v))
     m.sep()
     m.command("monitor.toggle_guides", monitor=role)
     return m
@@ -640,9 +641,9 @@ def matte(ctx, aspect="2.39"):
 
 def matte_menu(sh, menu):
     """The Sequence menu's Delivery matte: the aspects, and none."""
-    m = menu.addMenu("Delivery matte")
+    m = menu.addMenu(TX.tr("Delivery matte"))
     for a in ASPECTS:
         sh.menu_item(m, "sequence.matte", a, {"aspect": a})
     m.addSeparator()
-    sh.menu_item(m, "sequence.matte", "None", {"aspect": ""})
+    sh.menu_item(m, "sequence.matte", TX.tr_later("None"), {"aspect": ""})
     return m

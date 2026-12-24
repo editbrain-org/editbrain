@@ -50,6 +50,7 @@ import copy
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
 from editbrain_shell import particles as P
@@ -514,40 +515,40 @@ class Particles(registry.Panel):
         """A performed control's lane: clear what was performed on it. (A right-click
         cleared it at once before, with nothing to say it would.)"""
         from editbrain_shell import menus as M
-        m = M.Menu(self.ctx, "particles.lane", f"Performed · {name}", help="panel/particles", thing={"lane": name}, parent=self.lanes, own=True)
-        m.do("Clear this lane", lambda: self.clear_lane(name), why=None if (self.doc.get("keys") or {}).get(name) else "nothing is performed on it")
+        m = M.Menu(self.ctx, "particles.lane", TX.tr("Performed · {name}", name=name), help="panel/particles", thing={"lane": name}, parent=self.lanes, own=True)
+        m.do(TX.tr("Clear this lane"), lambda: self.clear_lane(name), why=None if (self.doc.get("keys") or {}).get(name) else TX.tr("nothing is performed on it"))
         m.exec(at)
 
     def look_menu(self, pos):
         from editbrain_shell import menus as M
-        m = M.Menu(self.ctx, "particles.look", "Look", help="panel/particles", parent=self.look)
+        m = M.Menu(self.ctx, "particles.look", TX.tr("Look"), help="panel/particles", parent=self.look)
         self.look_entries(m)
         m.exec(self.look.mapToGlobal(pos))
 
     def look_entries(self, m):
         none = None if self.doc is not None else "choose a particle clip first"
-        m.do("Save as a look…", self.save_look, why=none)
+        m.do(TX.tr("Save as a look…"), self.save_look, why=none)
         k = self.look.currentData() or ""
         if k.startswith("mine:"):
-            m.do(f"Delete the look {k[5:]}…", lambda: self.delete_look(k[5:]))
+            m.do(TX.tr("Delete the look {look}…", look=k[5:]), lambda: self.delete_look(k[5:]))
 
     def more_menu(self, at):
         """⋯ and a right-click: the particle clip's commands."""
         from editbrain_shell import menus as M
         none = None if self.doc is not None else "choose a particle clip first"
-        m = M.Menu(self.ctx, "particles.panel", "Particles", help="panel/particles", parent=self.root, own=True)
-        m.command("particles.new", "New particles…")
+        m = M.Menu(self.ctx, "particles.panel", TX.tr("Particles"), help="panel/particles", parent=self.root, own=True)
+        m.command("particles.new", TX.tr("New particles…"))
         m.sep()
         looks = [(self.look.itemData(i), self.look.itemText(i)) for i in range(self.look.count())]
         if self.doc is not None:
-            m.choice("Look", looks, self.look.currentData(), lambda v: self.look.setCurrentIndex(max(0, self.look.findData(v))))
-        m.do("Change seed", self.seed_button.click, why=none)
-        m.do("Fire on this frame", self.burst_button.click, why=none)
-        m.do("Listen", self.listen.click, why=none)
-        m.do("Record what I move", self.arm.toggle, checked=self.arm.isChecked(), why=none)
+            m.choice(TX.tr("Look"), looks, self.look.currentData(), lambda v: self.look.setCurrentIndex(max(0, self.look.findData(v))))
+        m.do(TX.tr("Change seed"), self.seed_button.click, why=none)
+        m.do(TX.tr("Fire on this frame"), self.burst_button.click, why=none)
+        m.do(TX.tr("Listen"), self.listen.click, why=none)
+        m.do(TX.tr("Record what I move"), self.arm.toggle, checked=self.arm.isChecked(), why=none)
         m.sep()
         self.look_entries(m)
-        m.do("Bake to media…", self.bake_button.click, why=none)
+        m.do(TX.tr("Bake to media…"), self.bake_button.click, why=none)
         m.exec(at)
         return True
 

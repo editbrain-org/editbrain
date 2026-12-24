@@ -11,6 +11,7 @@ setting None a banner says automatic masks are off."""
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
 from editbrain_shell import masking as MS
@@ -536,15 +537,15 @@ class MaskStack(QtWidgets.QWidget):
             self.owner.ctx.run("inspector.remove_mask_source")
 
     def add_menu(self):
-        m = M.Menu(self.ctx, "inspector.mask", "Add a mask")
+        m = M.Menu(self.ctx, "inspector.mask", TX.tr("Add a mask"))
         for k in ("rectangle", "ellipse"):
             m.command(f"inspector.add_mask_{k}")
-        m.command("inspector.draw_mask", "Spline (draw it with the pen)")
-        m.command("inspector.draw_polygon", "Polygon (draw it with the pen)")
-        m.command("inspector.add_mask_track", "Track matte")
-        m.command("inspector.add_mask_auto", "Automatic mask (click the object)")
+        m.command("inspector.draw_mask", TX.tr("Spline (draw it with the pen)"))
+        m.command("inspector.draw_polygon", TX.tr("Polygon (draw it with the pen)"))
+        m.command("inspector.add_mask_track", TX.tr("Track matte"))
+        m.command("inspector.add_mask_auto", TX.tr("Automatic mask (click the object)"))
         m.sep()
-        m.command("keyer.add_chroma", "Chroma key (opens the Keyer)")
-        m.command("keyer.add_luma", "Luma key")
-        m.command("keyer.add_difference", "Difference key")
+        m.command("keyer.add_chroma", TX.tr("Chroma key (opens the Keyer)"))
+        m.command("keyer.add_luma", TX.tr("Luma key"))
+        m.command("keyer.add_difference", TX.tr("Difference key"))
         m.exec(self.add_b.mapToGlobal(QtCore.QPoint(0, self.add_b.height())))

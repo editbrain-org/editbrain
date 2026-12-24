@@ -13,6 +13,7 @@ import sys
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import choosers
 from editbrain_shell import controls as CT
 from editbrain_shell import menus as M
@@ -642,7 +643,7 @@ class MakeBox(Box):
         super().__init__(ctx, "Make captions", "Make")
         e = shell_of(ctx).engine
         self.note("Cues from the transcript of what is cut in, kept to a broadcast standard. What can't keep to it is listed when they're made.")
-        self.section("From")
+        self.section(TX.tr("From"))
         self.range = CT.Segmented(self.ctx, [("marks", "In to out"), ("whole", "Whole sequence")], s["range"])
         self.form.addRow("Range", self.range)
         tracks = [(0, "A new caption track")] + [(t["id"], track_title(t)) for t in caption_tracks(e, seq)]
@@ -652,11 +653,11 @@ class MakeBox(Box):
         self.form.addRow("Language", self.language)
         self.purpose = CT.Segmented(self.ctx, PURPOSES, s["purpose"])
         self.form.addRow("Purpose", self.purpose)
-        self.section("Standard")
+        self.section(TX.tr("Standard"))
         self.standard = CT.Segmented(self.ctx, STANDARDS, s["standard"], on_change=lambda _k: self.changed())
         self.form.addRow(self.standard)
         self.rules = self.note()
-        self.section("Breaking")
+        self.section(TX.tr("Breaking"))
         self.speaker = CT.Segmented(self.ctx, [("dash", "Dash"), ("name", "Name"), ("none", "Nothing")], s["speaker"])
         self.form.addRow("Speaker change", self.speaker)
         self.cuts = CT.Toggle(self.ctx, "End a cue at a picture edit", bool(s["break_at_cuts"]))
@@ -866,7 +867,7 @@ class StylesBox(QtWidgets.QDialog):
                 shell_of(self.ctx).say(f"Caption styles: {ex}")
 
     def font_menu(self):
-        m = M.Menu(self.ctx, "captions", "Font", help="panel/captions")
+        m = M.Menu(self.ctx, "captions", TX.tr("Font"), help="panel/captions")
         now = (self.current() or {}).get("font", "Noto Sans")
         for f in ("Noto Sans", "Inter", "Roboto", "Open Sans", "Source Sans 3", "Lato", "Atkinson Hyperlegible"):
             m.do(f, lambda f=f: (self.set_value("font", f), self.show_style()), checked=f == now)

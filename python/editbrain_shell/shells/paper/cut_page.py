@@ -17,6 +17,7 @@ takes saying the chosen words. Set an anchor puts a sequence marker on the first
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 
 from ... import actions as A
 from ... import controls as C
@@ -443,7 +444,7 @@ class CutPage(registry.Panel):
 
     def more_menu(self, at):
         n = len(self.chosen)
-        m = M.Menu(self.ctx, "paper.cut", f"{n} word{'s' if n != 1 else ''} chosen" if n else "Cut page", help="panel/paper.cut", thing={"rows": sorted(self.chosen)})
+        m = M.Menu(self.ctx, "paper.cut", TX.trn("{n} word chosen", "{n} words chosen", n) if n else TX.tr("Cut page"), help="panel/paper.cut", thing={"rows": sorted(self.chosen)})
         none = None if n else "choose words first"
         m.command("paper.take_out", why=none)
         m.command("paper.lift", why=none)

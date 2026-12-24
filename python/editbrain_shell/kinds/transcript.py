@@ -37,6 +37,7 @@ import bisect
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import transcripts as TS
 from editbrain_shell import buttons as B
 from editbrain_shell import controls as CT
@@ -678,21 +679,21 @@ class Transcript(registry.Panel):
         m.command("editlist.add", why=none)
         m.command("transcript.choose_all")
         # Cutting by the words: as the buttons over the words do.
-        cut = m.sub("Cut by the words")
+        cut = m.sub(TX.tr("Cut by the words"))
         record = self.role == "record"
         seq = None if record else "show the record monitor's words first"
-        cut.command("transcript.insert", "Insert (splice in)")
-        cut.command("transcript.overwrite", "Overwrite")
-        cut.command("transcript.lift", "Lift, leaving a gap", why=seq)
-        cut.command("transcript.delete", "Delete, closing up", why=None if self.fixing else seq)
+        cut.command("transcript.insert", TX.tr("Insert (splice in)"))
+        cut.command("transcript.overwrite", TX.tr("Overwrite"))
+        cut.command("transcript.lift", TX.tr("Lift, leaving a gap"), why=seq)
+        cut.command("transcript.delete", TX.tr("Delete, closing up"), why=None if self.fixing else seq)
         cut.sep()
-        cut.command("transcript.select_pauses", "Select all pauses", why=seq)
-        cut.command("transcript.auto_mark", "Auto mark", checked=self.auto_mark_box.isChecked())
-        cut.command("transcript.clear_marks", "Clear the marks")
+        cut.command("transcript.select_pauses", TX.tr("Select all pauses"), why=seq)
+        cut.command("transcript.auto_mark", TX.tr("Auto mark"), checked=self.auto_mark_box.isChecked())
+        cut.command("transcript.clear_marks", TX.tr("Clear the marks"))
         m.sep()
         m.command("transcript.find")
-        m.command("transcript.find_next", why=None if self.matches else "nothing found")
-        m.command("transcript.find_previous", why=None if self.matches else "nothing found")
+        m.command("transcript.find_next", why=None if self.matches else TX.tr("nothing found"))
+        m.command("transcript.find_previous", why=None if self.matches else TX.tr("nothing found"))
         m.command("transcript.every_clip", checked=self.every_clip)
         m.command("transcript.cadence", checked=self.cadence)
         m.command("transcript.follow_on", checked=self.toggles[W.FOLLOW_ON].isChecked())
@@ -702,9 +703,9 @@ class Transcript(registry.Panel):
         if names:
             nosp = None if n and self.speaker_of(self.cursor if self.cursor in self.chosen else min(self.chosen)) else "choose a word with a speaker"
             m.command("transcript.rename_speaker", why=nosp)
-            m.command("transcript.set_speaker", why=None if n else "choose words first")
-            sub = m.sub("Show one speaker's lines")
-            sub.do("Every speaker", lambda: self.ctx.run("transcript.only_speaker", name=""), checked=self.only_speaker is None)
+            m.command("transcript.set_speaker", why=None if n else TX.tr("choose words first"))
+            sub = m.sub(TX.tr("Show one speaker's lines"))
+            sub.do(TX.tr("Every speaker"), lambda: self.ctx.run("transcript.only_speaker", name=""), checked=self.only_speaker is None)
             for name in names:
                 sub.do(name, lambda name=name: self.ctx.run("transcript.only_speaker", name=name), checked=self.only_speaker == name)
         m.sep()
@@ -717,8 +718,8 @@ class Transcript(registry.Panel):
         m.command("transcript.find_suspects", why=fix)
         m.sep()
         fixes = self.ctx.engine.word_fixes()
-        m.command("transcript.undo", why=None if fixes["undo"] else "no fix to undo")
-        m.command("transcript.redo", why=None if fixes["redo"] else "no fix undone")
+        m.command("transcript.undo", why=None if fixes["undo"] else TX.tr("no fix to undo"))
+        m.command("transcript.redo", why=None if fixes["redo"] else TX.tr("no fix undone"))
         m.exec(pos)
 
     # Its commands.

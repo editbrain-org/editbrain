@@ -11,6 +11,7 @@ A drag on a setting is tried as it goes and kept as one undo step."""
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 from editbrain_shell import correction as C
 from editbrain_shell import help as H
@@ -235,9 +236,9 @@ class Keyer(registry.Panel):
         return self.view_seg
 
     def more_menu(self, at):
-        m = M.Menu(self.ctx, "keyer", "Keyer", help="panel/keyer", parent=self.ctx._host)
+        m = M.Menu(self.ctx, "keyer", TX.tr("Keyer"), help="panel/keyer", parent=self.ctx._host)
         for k, title in KY.KEYERS:
-            m.command(f"keyer.add_{k}", f"Add a {title.lower()} key")
+            m.command(f"keyer.add_{k}", {"chroma": TX.tr("Add a chroma key"), "luma": TX.tr("Add a luma key"), "difference": TX.tr("Add a difference key")}[k])
         m.sep()
         m.command("keyer.toggle")
         m.command("keyer.pick")

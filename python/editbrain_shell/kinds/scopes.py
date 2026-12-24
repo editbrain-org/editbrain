@@ -14,6 +14,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
 from editbrain.qt import Monitor as Native
+from editbrain import text as TX
 from editbrain_shell import buttons as B
 from editbrain_shell import correction as C
 from editbrain_shell import help as H
@@ -203,20 +204,20 @@ class Scopes(registry.Panel):
         """A cell's right-click: its kind, and how many scopes (1 to 4)."""
         from editbrain_shell import menus as M
         ks = self.kinds()
-        m = M.Menu(self.ctx, "scopes", "Scope", help="panel/scopes", thing={"cell": cell.index, "kind": cell.kind}, parent=cell)
+        m = M.Menu(self.ctx, "scopes", TX.tr("Scope"), help="panel/scopes", thing={"cell": cell.index, "kind": cell.kind}, parent=cell)
         for k, title in KINDS:
             m.do(title, lambda k=k: self.set_kinds([k if i == cell.index else x for i, x in enumerate(ks)]), checked=cell.kind == k)
         m.sep()
-        m.choice("How many", [(n, f"{n} scope{'s' if n > 1 else ''}") for n in (1, 2, 3, 4)], len(ks), self.set_count)
+        m.choice(TX.tr("How many"), [(n, f"{n} scope{'s' if n > 1 else ''}") for n in (1, 2, 3, 4)], len(ks), self.set_count)
         # What is measured: a choice only where the picture shown is not the one worked on.
         try:
             aces = self.ctx.engine.color_management()["mode"] == "aces"
         except Exception:  # noqa: BLE001  (no project open)
             aces = False
         if aces:
-            m.choice("Measure", MEASURE, self.ctx.args.get("values", "shown"), self.set_values)
+            m.choice(TX.tr("Measure"), MEASURE, self.ctx.args.get("values", "shown"), self.set_values)
         else:
-            m.do("Measure", lambda: None, why="the project is not in ACES: the scopes measure the picture as it is")
+            m.do(TX.tr("Measure"), lambda: None, why=TX.tr("the project is not in ACES: the scopes measure the picture as it is"))
         m.exec(at)
 
     def set_values(self, values):

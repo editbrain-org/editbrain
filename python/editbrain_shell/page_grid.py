@@ -22,6 +22,7 @@ import re
 from PySide6 import QtCore, QtGui, QtWidgets
 import shiboken6
 
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 
 from . import pages as P
@@ -1032,9 +1033,9 @@ class Grid(P.PageColumn):
         if take is not None:
             m = M.Menu(self.view.owner.ctx, "page.take", take["name"], help="panel/pages", thing=dict(thing, take=take["clip"]), parent=self)
             self.take_entries(m, take, at, best_reading(take, line) if line is not None else None)
-            m.section(f"Setup {g['id']}")
+            m.section(TX.tr("Setup {setup}", setup=g["id"]))
         else:
-            m = M.Menu(self.view.owner.ctx, "page.setup", f"Setup {g['id']}", help="panel/pages", thing=thing, parent=self)
+            m = M.Menu(self.view.owner.ctx, "page.setup", TX.tr("Setup {setup}", setup=g["id"]), help="panel/pages", thing=thing, parent=self)
         self.setup_entries(m, g, alone=take is None)
         m.exec(at)
 
@@ -1050,12 +1051,12 @@ class Grid(P.PageColumn):
         opened = any(t["clip"] == take["clip"] for t in self.open)
         others = [t for t in self.open if t["clip"] != take["clip"]]
         if opened:
-            m.do("Close", lambda: self.close_take(take["clip"]))
+            m.do(TX.tr("Close"), lambda: self.close_take(take["clip"]))
         else:
-            m.do("Open over the page", lambda: self.open_take(take))
+            m.do(TX.tr("Open over the page"), lambda: self.open_take(take))
             if self.open:
-                m.do("Open beside those open", lambda: self.open_take(take, add=True))
-        m.command("page.close_all", "Close all", why=None if self.open else "no take is open over the page")
+                m.do(TX.tr("Open beside those open"), lambda: self.open_take(take, add=True))
+        m.command("page.close_all", TX.tr("Close all"), why=None if self.open else TX.tr("no take is open over the page"))
         passes = take["passes"] or []
         if passes:
             m.sep()
@@ -1065,15 +1066,15 @@ class Grid(P.PageColumn):
                 m.do(word(p), lambda: v.edit_note(take, p["n"], at))
             rest = [q for q in passes if p is None or q["n"] != p["n"]]
             if rest:
-                into = m if p is None and len(rest) <= self.NOTES_LISTED else m.sub("Note for another pass" if p is not None else "Note for a pass")
+                into = m if p is None and len(rest) <= self.NOTES_LISTED else m.sub(TX.tr("Note for another pass") if p is not None else TX.tr("Note for a pass"))
                 for q in rest:
                     into.do(word(q), lambda q=q: v.edit_note(take, q["n"], at))
         m.sep()
         # The key is beside the entry that does what it does: every take open over the page.
         delete = m.shell.key_text("page.delete_chosen")
-        m.do(f"Remove {take['name']} from scene {key}", lambda: v.remove_takes([take["clip"]]), key=delete if opened and not others else "")
+        m.do(TX.tr("Remove {take} from scene {scene}", take=take["name"], scene=key), lambda: v.remove_takes([take["clip"]]), key=delete if opened and not others else "")
         if others and opened:
-            m.do(f"Remove the {len(others) + 1} takes open over the page from scene {key}", lambda: v.remove_takes([t["clip"] for t in self.open]), key=delete)
+            m.do(TX.tr("Remove the {n} takes open over the page from scene {scene}", n=len(others) + 1, scene=key), lambda: v.remove_takes([t["clip"] for t in self.open]), key=delete)
 
     def setup_entries(self, m, g, alone=True):
         """A setup's entries in a menu. `alone`: the menu is the setup's own (not under a
@@ -1083,26 +1084,26 @@ class Grid(P.PageColumn):
         shown = self.shown_ids()
         k = shown.index(sid) if sid in shown else -1
         if g["mode"] == "open":
-            m.command("page.expand_setup", "Collapse to one column", setup=sid, how="comb")
+            m.command("page.expand_setup", TX.tr("Collapse to one column"), setup=sid, how="comb")
         else:
-            m.command("page.expand_setup", "Expand to its takes", setup=sid, how="open")
-        m.command("page.hide_setup", "Hide", setup=sid)
+            m.command("page.expand_setup", TX.tr("Expand to its takes"), setup=sid, how="open")
+        m.command("page.hide_setup", TX.tr("Hide"), setup=sid)
         m.sep()
-        m.command("page.move_setup_left", "Move left", setup=sid, why=None if k > 0 else "it is the first showing")
-        m.command("page.move_setup_right", "Move right", setup=sid, why=None if 0 <= k < len(shown) - 1 else "it is the last showing")
+        m.command("page.move_setup_left", TX.tr("Move left"), setup=sid, why=None if k > 0 else TX.tr("it is the first showing"))
+        m.command("page.move_setup_right", TX.tr("Move right"), setup=sid, why=None if 0 <= k < len(shown) - 1 else TX.tr("it is the last showing"))
         v.order_menu(m)
         m.sep()
         on = g.get("thumb", True)
-        m.do("Thumbnail", lambda: v.set_thumb(sid, not on), checked=on)
+        m.do(TX.tr("Thumbnail"), lambda: v.set_thumb(sid, not on), checked=on)
         takes = g["takes"]
         if len(takes) > 1 or alone:
             m.sep()
             if len(takes) == 1:
-                m.do(f"Remove {takes[0]['name']} from scene {key}", lambda: v.remove_takes([takes[0]["clip"]]))
+                m.do(TX.tr("Remove {take} from scene {scene}", take=takes[0]["name"], scene=key), lambda: v.remove_takes([takes[0]["clip"]]))
             else:
-                m.do(f"Remove setup {sid}'s {len(takes)} takes from scene {key}", lambda: v.remove_takes([t["clip"] for t in takes]))
+                m.do(TX.tr("Remove setup {setup}'s {n} takes from scene {scene}", setup=sid, n=len(takes), scene=key), lambda: v.remove_takes([t["clip"] for t in takes]))
                 if alone and len(takes) <= self.MENU_TAKES:
-                    one = m.sub("Remove one take")
+                    one = m.sub(TX.tr("Remove one take"))
                     for t in takes:
                         one.do(t["name"], lambda t=t: v.remove_takes([t["clip"]]))
 
