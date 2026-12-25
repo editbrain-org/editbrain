@@ -163,6 +163,7 @@ def reading(bad):
             expect(T.tr("{n} of {total}", n=2, total=9) == "⟦2 of 9⟧" and T.trn("{n} key changed", "{n} keys changed", 2) == "⟦2 keys changed⟧" and T.tr_later("Tasks") == "Tasks",
                    "the test language brackets a text and fills its values")
             T.set_language(None, d)
+            expect(T.tr("{text} and {context}", text="a", context="b") == "a and b" and T.trn("{n} {one}", "{n} {many}", 2, one="x", many="y") == "2 y", "a value may have any name")
             expect(T.tr("{n} of {total}", n=2, total=9) == "2 of 9" and T.trn("{n} key changed", "{n} keys changed", 1) == "1 key changed", "English is the text as the code has it")
         finally:
             T.set_language(None)

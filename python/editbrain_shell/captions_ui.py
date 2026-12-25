@@ -24,18 +24,19 @@ STANDARD = "editbrain.caption_standard"
 TRACK_STYLE = "editbrain.caption_style"
 LANGUAGE = "editbrain.language"
 PURPOSE = "editbrain.purpose"
-STANDARDS = [("us_broadcast", "US broadcast"), ("uk_broadcast", "UK broadcast"), ("streaming", "Streaming")]
-PURPOSES = [("captions", "Captions"), ("subtitles", "Subtitles"), ("forced", "Forced")]
+STANDARDS = [("us_broadcast", TX.tr_later("US broadcast")), ("uk_broadcast", TX.tr_later("UK broadcast")), ("streaming", TX.tr_later("Streaming"))]
+PURPOSES = [("captions", TX.tr_later("Captions")), ("subtitles", TX.tr_later("Subtitles")), ("forced", TX.tr_later("Forced"))]
 FORMATS = [("srt", "SRT"), ("vtt", "WebVTT"), ("scc", "SCC"), ("ttml", "TTML"), ("sbv", "SBV")]
 FORMAT_NOTES = {
-    "srt": "SubRip: plain timed text, read nearly everywhere.",
-    "vtt": "WebVTT: for the web, with places, speakers and italics.",
-    "scc": "SCC is CEA-608 for broadcast: 29.97 fps drop-frame, 32 columns, 4 rows, pop-on. Cues re-broken to fit are listed after.",
-    "ttml": "TTML (IMSC1): the broadcast and streaming delivery format.",
-    "sbv": "SBV: plain timed text for video sites.",
+    "srt": TX.tr_later("SubRip: plain timed text, read nearly everywhere."),
+    "vtt": TX.tr_later("WebVTT: for the web, with places, speakers and italics."),
+    "scc": TX.tr_later("SCC is CEA-608 for broadcast: 29.97 fps drop-frame, 32 columns, 4 rows, pop-on. Cues re-broken to fit are listed after."),
+    "ttml": TX.tr_later("TTML (IMSC1): the broadcast and streaming delivery format."),
+    "sbv": TX.tr_later("SBV: plain timed text for video sites."),
 }
-LANGUAGES = [("en-US", "English (US)"), ("en-GB", "English (UK)"), ("fr-FR", "French"), ("de-DE", "German"), ("es-ES", "Spanish"),
-             ("it-IT", "Italian"), ("pt-BR", "Portuguese (Brazil)"), ("nl-NL", "Dutch"), ("ja-JP", "Japanese"), ("zh-CN", "Chinese (simplified)")]
+LANGUAGES = [("en-US", TX.tr_later("English (US)")), ("en-GB", TX.tr_later("English (UK)")), ("fr-FR", TX.tr_later("French")), ("de-DE", TX.tr_later("German")),
+             ("es-ES", TX.tr_later("Spanish")), ("it-IT", TX.tr_later("Italian")), ("pt-BR", TX.tr_later("Portuguese (Brazil)")), ("nl-NL", TX.tr_later("Dutch")),
+             ("ja-JP", TX.tr_later("Japanese")), ("zh-CN", TX.tr_later("Chinese (simplified)"))]
 LAST = "shell.captions"  # what Make and Export used last: {"standard", "speaker", "break_at_cuts", "language", "purpose", "format"}
 
 
@@ -47,11 +48,14 @@ def shell_of(ctx):
 
 
 def language_name(code):
-    return dict(LANGUAGES).get(code, code or "No language")
+    name = dict(LANGUAGES).get(code)
+    return TX.tr(name) if name else code or TX.tr("No language")
 
 
 def standard_name(sid):
-    return dict(STANDARDS).get(sid, "US broadcast")
+    names = dict(STANDARDS)
+    name = names[sid] if sid in names else names["us_broadcast"]
+    return TX.tr(name)
 
 
 def last(e):
@@ -162,7 +166,7 @@ def say_report(ctx, what, report):
     """What a command couldn't keep to: said in the status bar (its first), the rest
     in the panel's banner."""
     if report:
-        shell_of(ctx).say(f"{what}: {len(report)} to look at - {report[0]}")
+        shell_of(ctx).say(TX.tr("{what}: {count} to look at - {first}", what=what, count=len(report), first=report[0]))
     p = panel(ctx)
     if p is not None:
         p.report = list(report or [])
@@ -198,9 +202,9 @@ def make(ctx, sequence=0, track=0, range="", language="", purpose="", standard="
     rules = {"standard": s["standard"], "speaker": s["speaker"], "break_at_cuts": bool(s["break_at_cuts"])}
     r = e.make_captions(seq, track=int(s["track"] or 0), frm=frm, to=to, rules=rules, language=s["language"], purpose=s["purpose"], label="Make captions")
     keep_last(e, **{k: s[k] for k in ("range", "language", "purpose", "standard", "speaker", "break_at_cuts")})
-    shell_of(ctx).say(f"{r['cues']} caption cues made to {standard_name(r.get('standard'))}" + (f"; {len(r['report'])} to look at" if r["report"] else ""))
+    shell_of(ctx).say(TX.tr("{count} caption cues made to {standard}", count=r['cues'], standard=standard_name(r.get('standard'))) + ("; " + TX.tr("{count} to look at", count=len(r['report'])) if r["report"] else ""))
     show(ctx, track=r["track"])
-    say_report(ctx, "Make captions", r["report"])
+    say_report(ctx, TX.tr("Make captions"), r["report"])
     return r["track"]
 
 
@@ -365,9 +369,9 @@ def conform(ctx, track=0, standard=""):
     One undo step."""
     tid = the_track(ctx, track)
     r = ctx.engine.conform_captions(tid, standard=standard)
-    shell_of(ctx).say(f"Conformed to {standard_name(r['standard'])}" + ("" if r["changed"] else ": nothing to change")
-                      + (f"; {len(r['report'])} still to look at" if r["report"] else ""))
-    say_report(ctx, "Conform", r["report"])
+    shell_of(ctx).say((TX.tr("Conformed to {standard}", standard=standard_name(r['standard'])) if r["changed"] else TX.tr("Conformed to {standard}: nothing to change", standard=standard_name(r['standard'])))
+                      + ("; " + TX.tr("{count} still to look at", count=len(r['report'])) if r["report"] else ""))
+    say_report(ctx, TX.tr("Conform"), r["report"])
     return r
 
 
@@ -417,9 +421,9 @@ def import_file(ctx, path="", sequence=0, track=0):
         if not path:
             return None
     r = e.import_captions(seq, path, track=int(track or 0), label="Import captions")
-    shell_of(ctx).say(f"{r['cues']} cues read from {os.path.basename(path)}")
+    shell_of(ctx).say(TX.tr("{count} cues read from {file}", count=r['cues'], file=os.path.basename(path)))
     show(ctx, track=r["track"])
-    say_report(ctx, "Import", r.get("report") or [])
+    say_report(ctx, TX.tr("Import"), r.get("report") or [])
     return r["track"]
 
 
@@ -446,8 +450,8 @@ def export_file(ctx, track=0, path="", format="", speakers=None, styling=None, a
         s.update(got)
     r = e.export_captions(int(s["track"]), s["path"], format=s["format"], strip_styling=not s["styling"], speakers=bool(s["speakers"]))
     keep_last(e, format=s["format"])
-    shell_of(ctx).say(f"{r['cues']} cues written to {os.path.basename(r['path'])}" + (f"; {len(r['report'])} re-broken" if r["report"] else ""))
-    say_report(ctx, "Export", r["report"])
+    shell_of(ctx).say(TX.tr("{count} cues written to {file}", count=r['cues'], file=os.path.basename(r['path'])) + ("; " + TX.tr("{count} re-broken", count=len(r['report'])) if r["report"] else ""))
+    say_report(ctx, TX.tr("Export"), r["report"])
     return r["path"]
 
 
@@ -640,21 +644,21 @@ class MakeBox(Box):
     (its rules said under it), and how speakers and shot changes break cues."""
 
     def __init__(self, ctx, seq, s):
-        super().__init__(ctx, "Make captions", "Make")
+        super().__init__(ctx, TX.tr("Make captions"), TX.tr("Make"))
         e = shell_of(ctx).engine
         self.note(TX.tr("Cues from the transcript of what is cut in, kept to a broadcast standard. What can't keep to it is listed when they're made."))
         self.section(TX.tr("From"))
         self.range = CT.Segmented(self.ctx, [("marks", TX.tr("In to out")), ("whole", TX.tr("Whole sequence"))], s["range"])
         self.form.addRow(TX.tr("Range"), self.range)
-        tracks = [(0, "A new caption track")] + [(t["id"], track_title(t)) for t in caption_tracks(e, seq)]
+        tracks = [(0, TX.tr("A new caption track"))] + [(t["id"], track_title(t)) for t in caption_tracks(e, seq)]
         self.track = self.chooser(tracks, s.get("track") or 0)
         self.form.addRow(TX.tr("Onto"), self.track)
-        self.language = self.chooser(LANGUAGES, s["language"])
+        self.language = self.chooser([(k, TX.tr(n)) for k, n in LANGUAGES], s["language"])
         self.form.addRow(TX.tr("Language"), self.language)
-        self.purpose = CT.Segmented(self.ctx, PURPOSES, s["purpose"])
+        self.purpose = CT.Segmented(self.ctx, [(k, TX.tr(n)) for k, n in PURPOSES], s["purpose"])
         self.form.addRow(TX.tr("Purpose"), self.purpose)
         self.section(TX.tr("Standard"))
-        self.standard = CT.Segmented(self.ctx, STANDARDS, s["standard"], on_change=lambda _k: self.changed())
+        self.standard = CT.Segmented(self.ctx, [(k, TX.tr(n)) for k, n in STANDARDS], s["standard"], on_change=lambda _k: self.changed())
         self.form.addRow(self.standard)
         self.rules = self.note()
         self.section(TX.tr("Breaking"))
@@ -674,13 +678,15 @@ class MakeBox(Box):
         sid = self.standard.value()
         x = self.standards.get(sid)
         if x:
-            speed = f"{x['max_cps']:.0f} characters a second" if x.get("max_cps") else f"{x['max_wpm']:.0f} words a minute"
-            self.rules.setText(f"{x['max_chars']} characters a line · {x['max_lines']} lines · {speed} · {x['min_seconds']:g} to {x['max_seconds']:g} s on screen · "
-                               f"{x['min_gap_frames']} frames between cues · on shot changes within {x['snap_frames']} frames · inside title-safe")
+            speed = TX.tr("{count} characters a second", count=f"{x['max_cps']:.0f}") if x.get("max_cps") else TX.tr("{count} words a minute", count=f"{x['max_wpm']:.0f}")
+            self.rules.setText(" · ".join([TX.tr("{count} characters a line", count=x['max_chars']), TX.tr("{count} lines", count=x['max_lines']), speed,
+                                           TX.tr("{low} to {high} s on screen", low=f"{x['min_seconds']:g}", high=f"{x['max_seconds']:g}"),
+                                           TX.tr("{count} frames between cues", count=x['min_gap_frames']),
+                                           TX.tr("on shot changes within {count} frames", count=x['snap_frames']), TX.tr("inside title-safe")]))
         else:
-            self.rules.setText({"us_broadcast": "FCC caption quality, CEA-608: 32 characters a line, 2 lines, 20 characters a second, 1 to 6 s.",
-                                "uk_broadcast": "Ofcom: 37 characters a line, 2 lines, 180 words a minute, 1 to 7 s.",
-                                "streaming": "42 characters a line, 2 lines, 20 characters a second, 5/6 to 7 s."}.get(sid, ""))
+            self.rules.setText({"us_broadcast": TX.tr("FCC caption quality, CEA-608: 32 characters a line, 2 lines, 20 characters a second, 1 to 6 s."),
+                                "uk_broadcast": TX.tr("Ofcom: 37 characters a line, 2 lines, 180 words a minute, 1 to 7 s."),
+                                "streaming": TX.tr("42 characters a line, 2 lines, 20 characters a second, 5/6 to 7 s.")}.get(sid, ""))
 
     def values(self):
         return {"range": self.range.value(), "track": self.track.value, "language": self.language.value, "purpose": self.purpose.value(),
@@ -692,7 +698,7 @@ class ExportBox(Box):
     styling, the file; whether the track keeps to its standard, said before."""
 
     def __init__(self, ctx, seq, s):
-        super().__init__(ctx, "Export captions", "Export")
+        super().__init__(ctx, TX.tr("Export captions"), TX.tr("Export"))
         self.e = shell_of(ctx).engine
         self.track = self.chooser([(t["id"], track_title(t)) for t in caption_tracks(self.e, seq)], s["track"])
         self.form.addRow(TX.tr("Track"), self.track)
@@ -721,7 +727,8 @@ class ExportBox(Box):
 
     def changed(self):
         fmt = self.format.value()
-        self.about.setText(FORMAT_NOTES.get(fmt, ""))
+        note = FORMAT_NOTES.get(fmt)
+        self.about.setText(TX.tr(note) if note else "")
         p = self.path.text()
         if p:
             self.path.setText(os.path.splitext(p)[0] + "." + fmt)
@@ -731,10 +738,10 @@ class ExportBox(Box):
             name = standard_name(got.get("standard"))
             if warned:
                 self.state.set_tone("warn")
-                self.state.set_text(f"{warned} cues break {name}", TX.tr("They are written as they are: Conform first to fix them."))
+                self.state.set_text(TX.tr("{count} cues break {name}", count=warned, name=name), TX.tr("They are written as they are: Conform first to fix them."))
             else:
                 self.state.set_tone("ok")
-                self.state.set_text(TX.tr("The track keeps to {name}", name=name), f"{len(got['cues'])} cues, none warned of.")
+                self.state.set_text(TX.tr("The track keeps to {name}", name=name), TX.tr("{count} cues, none warned of.", count=len(got['cues'])))
         except Exception:  # noqa: BLE001
             self.state.hide()
 
@@ -781,7 +788,7 @@ class StylesBox(QtWidgets.QDialog):
         fr.addWidget(self.font_b, 1)
         right.addLayout(fr)
         self.rows = {}
-        for key, name, lo, hi, unit, dec, k in (("size", "Size", 2, 15, "%", 1, 100), ("outline", "Outline", 0, 1, "", 2, 1), ("shadow", "Shadow", 0, 1, "", 2, 1)):
+        for key, name, lo, hi, unit, dec, k in (("size", TX.tr("Size"), 2, 15, "%", 1, 100), ("outline", TX.tr("Outline"), 0, 1, "", 2, 1), ("shadow", TX.tr("Shadow"), 0, 1, "", 2, 1)):
             self.rows[key] = (CT.ParamRow(self.ctx, name, lo, hi, lo, lo, unit, dec, on_change=lambda v, f, key=key, k=k: self.set_value(key, v / k, f)), k)
             right.addWidget(self.rows[key][0])
         cr = QtWidgets.QHBoxLayout()
@@ -840,7 +847,7 @@ class StylesBox(QtWidgets.QDialog):
             return
         self.filling = True
         try:
-            self.font_b.setText((st.get("font") or "Noto Sans") + "  ▾")
+            self.font_b.setText((st.get("font") or "Noto Sans") + "  ▾")  # not text
             for key, (row, k) in self.rows.items():
                 row.set_value(float(st.get(key, 0.0)) * k) if hasattr(row, "set_value") else None
             self.colour_b.setText(st.get("colour") or "white")
@@ -869,7 +876,7 @@ class StylesBox(QtWidgets.QDialog):
     def font_menu(self):
         m = M.Menu(self.ctx, "captions", TX.tr("Font"), help="panel/captions")
         now = (self.current() or {}).get("font", "Noto Sans")
-        for f in ("Noto Sans", "Inter", "Roboto", "Open Sans", "Source Sans 3", "Lato", "Atkinson Hyperlegible"):
+        for f in ("Noto Sans", "Inter", "Roboto", "Open Sans", "Source Sans 3", "Lato", "Atkinson Hyperlegible"):  # not text
             m.do(f, lambda f=f: (self.set_value("font", f), self.show_style()), checked=f == now)
         m.exec(self.font_b.mapToGlobal(QtCore.QPoint(0, self.font_b.height())))
 

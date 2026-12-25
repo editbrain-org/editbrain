@@ -51,13 +51,13 @@ class SetupWindow(QtWidgets.QDialog):
         card = self.plan.get("card")
         mem = self.fits.get("memory")
         rows = [
-            ("Card", f"{card['name']}, {card['gb']} GB" if card else TX.tr("no NVIDIA card found")),
-            ("Memory", f"{mem} GB" if mem else "unknown"),
-            ("Driver", str(self.plan.get("driver") or "not found")),
-            ("Install", (f"{self.plan['install']}, found and kept" + (f" · PyTorch {self.plan['torch']}" if self.plan.get("torch") else ""))
+            (TX.tr("Card"), f"{card['name']}, {card['gb']} GB" if card else TX.tr("no NVIDIA card found")),
+            (TX.tr("Memory"), f"{mem} GB" if mem else TX.tr("unknown")),
+            (TX.tr("Driver"), str(self.plan.get("driver") or TX.tr("not found"))),
+            (TX.tr("Install"), (TX.tr("{folder}, found and kept", folder=self.plan['install']) + (f" · PyTorch {self.plan['torch']}" if self.plan.get("torch") else ""))
              if self.plan.get("install") else TX.tr("none yet: a fresh one in {folder} ({SOFTWARE_GB} GB)", folder=self.plan['folder'], SOFTWARE_GB=GS.SOFTWARE_GB)),
-            ("Free disk", f"{self.plan.get('free_gb', 0)} GB"),
-            ("Makes here", ", ".join(self.titles(self.fits["workflows"])) if self.fits["ok"] else "nothing: " + self.fits["why"]),
+            (TX.tr("Free disk"), f"{self.plan.get('free_gb', 0)} GB"),
+            (TX.tr("Makes here"), ", ".join(self.titles(self.fits["workflows"])) if self.fits["ok"] else TX.tr("nothing: {why}", why=self.fits["why"])),
         ]
         for i, (k, v) in enumerate(rows):
             kl = QtWidgets.QLabel(k)
@@ -81,11 +81,11 @@ class SetupWindow(QtWidgets.QDialog):
             w = W.WORKFLOWS[wf]
             size = sum(m[3] for m in W.missing(models, wf)) / 1e9
             ok = wf in self.fits["workflows"]
-            b = QtWidgets.QCheckBox(f"{w['title']}" + (f"  ·  {size:.1f} GB to download" if size else "  ·  its models are there"))
+            b = QtWidgets.QCheckBox(f"{w['title']}  ·  " + (TX.tr("{size} GB to download", size=f"{size:.1f}") if size else TX.tr("its models are there")))
             b.setEnabled(ok)
             b.setChecked(ok and w["kind"] == "video")
             if not ok:
-                b.setToolTip(self.fits["why"] or "this machine doesn't run it")
+                b.setToolTip(self.fits["why"] or TX.tr("this machine doesn't run it"))
             b.toggled.connect(self.explain)
             self.boxes[wf] = b
             lay.addWidget(b)
@@ -139,8 +139,8 @@ class SetupWindow(QtWidgets.QDialog):
         chosen = self.chosen()
         gb = GS.plan_size(self.plan["folder"], chosen, self.plan.get("install"), self.torch.isChecked())
         free = self.plan.get("free_gb", 0)
-        self.total.setText(f"Downloads {gb:.1f} GB" + (f" · {free} GB free" if free else ""))
-        self.install.setText(f"Install {gb:.1f} GB" if gb else TX.tr("Install"))
+        self.total.setText(TX.tr("Downloads {size} GB", size=f"{gb:.1f}") + (" · " + TX.tr("{size} GB free", size=free) if free else ""))
+        self.install.setText(TX.tr("Install {size} GB", size=f"{gb:.1f}") if gb else TX.tr("Install"))
         can = not self.plan.get("blockers") and bool(chosen) and STATE["state"] != "running" and (not free or gb + 5 <= free)
         self.install.setEnabled(can)
         self.gb = gb
@@ -209,7 +209,7 @@ def setup_comfyui(ctx):
 @action("gen.settings", "Generative AI settings…")
 def generative_settings(ctx):
     """Settings ▸ Generative AI: what this machine may make, its ComfyUI, the card floor."""
-    ctx.shell.show_settings(area="Generative AI")
+    ctx.shell.show_settings(area="Generative AI")  # not text
     return "open"
 
 
@@ -219,12 +219,12 @@ def describe_key(key, problem):
     if not key:
         return "", None
     why = problem(key)
-    shape = f"{len(key)} character" + ("" if len(key) == 1 else "s")
+    shape = TX.trn("{n} character", "{n} characters", len(key))
     if ":" in key:
         a, _, b = key.partition(":")
-        shape += f" · two parts ({len(a)} and {len(b)})"
-    shape += f" · starts {key[:4]}… ends …{key[-3:]}" if len(key) >= 12 else ""
-    return (f"{shape} · {why}" if why else f"{shape} · looks right"), not why
+        shape += " · " + TX.tr("two parts ({first} and {second})", first=len(a), second=len(b))
+    shape += " · " + TX.tr("starts {start}… ends …{end}", start=key[:4], end=key[-3:]) if len(key) >= 12 else ""
+    return (f"{shape} · {why}" if why else shape + " · " + TX.tr("looks right")), not why
 
 
 def key_field(theme, hint, problem):
@@ -249,7 +249,7 @@ def key_field(theme, hint, problem):
 
     def follow(text):
         line, ok = describe_key(text, problem)
-        said.setText(line or "Nothing pasted yet")
+        said.setText(line or TX.tr("Nothing pasted yet"))
         colour = t.color("text_dim") if ok is None else (t.color("text_bright") if ok else t.color("record_monitor"))
         said.setStyleSheet(f"color: {colour.name()};")
     field.textChanged.connect(follow)
@@ -317,9 +317,9 @@ class KeyRow(QtWidgets.QWidget):
         elif why:
             text = TX.tr("The {title} key kept won't work: {why}. Paste it again and Keep it.", title=self.v.title, why=why)
         elif self.verdict is not None:
-            text = (TX.tr("✓ {title} takes the key: its models are in AI ▸ Generate a shot…", title=self.v.title) if not self.verdict else f"Not taken: {self.verdict}")
+            text = (TX.tr("✓ {title} takes the key: its models are in AI ▸ Generate a shot…", title=self.v.title) if not self.verdict else TX.tr("Not taken: {why}", why=self.verdict))
         else:
-            text = f"A {self.v.title} key is kept ({len(key)} characters). Test asks {self.v.title} whether it takes it."
+            text = TX.tr("A {title} key is kept ({count} characters). Test asks {title} whether it takes it.", title=self.v.title, count=len(key))
         self.head.setText(text)
         self.forget_b.setEnabled(bool(key))
         self.test_b.setEnabled(bool(key) and not why)
@@ -328,7 +328,7 @@ class KeyRow(QtWidgets.QWidget):
         key = self.v.key()
         if not key:
             return self.show_state()
-        self.head.setText(f"Asking {self.v.title}…")
+        self.head.setText(TX.tr("Asking {title}…", title=self.v.title))
         QtWidgets.QApplication.processEvents()
         self.verdict = self.v.test(key)
         self.show_state()
@@ -364,7 +364,7 @@ class KeyRow(QtWidgets.QWidget):
 
 def key_box(shell, vendor):
     """Settings ▸ Generative AI, at the vendor's key, its field ready to paste into."""
-    shell.show_settings(area="Generative AI")
+    shell.show_settings(area="Generative AI")  # not text
     w = getattr(shell, "settings_window", None)
     row = next((r for r in getattr(w, "rows", []) if getattr(r.s, "vendor", "") == vendor), None)
     if row is not None:

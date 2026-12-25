@@ -65,7 +65,7 @@ def ask_name(ctx, title, label, text=""):
     return d.textValue()
 
 
-ANOTHER = "Another folder…"  # the last choice among the project folders: one of your own
+ANOTHER = TX.tr_later("Another folder…")  # the last choice among the project folders: one of your own
 
 
 def new_folder(ctx, title, start=""):
@@ -97,10 +97,10 @@ def ask_folder(ctx, title, start=""):
         return new_folder(ctx, title, start)
     names = sorted(fs)
     there = next((n for n, p in fs.items() if start and os.path.abspath(start) == os.path.abspath(p)), names[0])
-    n, ok = QtWidgets.QInputDialog.getItem(ctx.shell.windows[0], title, TX.tr("Project folder:"), names + [ANOTHER], names.index(there), False)
+    n, ok = QtWidgets.QInputDialog.getItem(ctx.shell.windows[0], title, TX.tr("Project folder:"), names + [TX.tr(ANOTHER)], names.index(there), False)
     if not ok:
         return None
-    return new_folder(ctx, title, start or fs[there]) if n == ANOTHER else fs[n]
+    return new_folder(ctx, title, start or fs[there]) if n == TX.tr(ANOTHER) else fs[n]
 
 
 def opened(ctx, path):
@@ -109,9 +109,9 @@ def opened(ctx, path):
     ctx.shell.project_changed()
     lock = ctx.engine.status().project_lock
     if lock.read_only and not lock.free:
-        ctx.shell.say(f"{name_of(path)} is open read-only: on {lock.machine} ({lock.user}) too")
+        ctx.shell.say(TX.tr("{name} is open read-only: on {machine} ({user}) too", name=name_of(path), machine=lock.machine, user=lock.user))
     else:
-        ctx.shell.say(f"{name_of(path)} is open")
+        ctx.shell.say(TX.tr("{name} is open", name=name_of(path)))
 
 
 @action("project.window", "Projects and libraries…")
@@ -146,12 +146,12 @@ def new(ctx, name=None, folder=None):
         if not name:
             return
     if folder is None:
-        folder = ask_folder(ctx, "New project")
+        folder = ask_folder(ctx, TX.tr("New project"))
         if not folder:
             return
     path = file_for(folder, name)
     if os.path.exists(path):
-        raise RuntimeError(f"there is already a project called {name_of(path)} in {folder}")
+        raise RuntimeError(TX.tr("there is already a project called {name} in {folder}", name=name_of(path), folder=folder))
     with opening(ctx.shell, path):
         ctx.engine.open_project(path)
         opened(ctx, path)
@@ -176,13 +176,13 @@ def open_(ctx, path=None, name=None):
     of = next((p.get("backup_of") for p in ctx.engine.projects()["projects"] if p["path"] == path), None)
     if of:
         if name is None:
-            name = ask_name(ctx, TX.tr("Open a backup"), f"{name_of(path)} is the copy of {of} kept from before it was split into bins.\n"
-                            "To open it, it is copied as a project of its own. Its name:", f"{of} (restored)")
+            name = ask_name(ctx, TX.tr("Open a backup"), TX.tr("{backup} is the copy of {project} kept from before it was split into bins.\n"
+                                   "To open it, it is copied as a project of its own. Its name:", backup=name_of(path), project=of), f"{of} (restored)")
             if not name:
                 return
         to = file_for(os.path.dirname(path), name)
         if os.path.exists(to):
-            raise RuntimeError(f"there is already a project called {name_of(to)} there")
+            raise RuntimeError(TX.tr("there is already a project called {name} there", name=name_of(to)))
         with opening(ctx.shell, to):
             ctx.engine.restore_backup(path, to, open=True)
             opened(ctx, to)
@@ -198,7 +198,7 @@ def opening(shell, path):
     Opened, it goes on saying so until the shell has been free for a moment (the
     watchdog's FREE_S): a big project's engine settles for some seconds after the open,
     checking its renders and transcripts, and the shell waits on it meanwhile."""
-    shell.doing = f"Opening {name_of(path)}…"
+    shell.doing = TX.tr("Opening {name}…", name=name_of(path))
     shell.doing_till_free = False
     try:
         yield
@@ -218,7 +218,7 @@ def close(ctx):
     ctx.engine.close_project()
     ctx.shell.project_changed()
     ctx.shell.show_projects()
-    ctx.shell.say(f"{name_of(p['path'])} is closed")
+    ctx.shell.say(TX.tr("{name} is closed", name=name_of(p['path'])))
 
 
 @action("project.save", "Save now")
@@ -262,7 +262,7 @@ def duplicate(ctx, path=None, name=None):
             return
     to = file_for(os.path.dirname(path), name)
     ctx.engine.copy_project(path, to)
-    ctx.shell.say(f"{name_of(to)} made, a copy of {name_of(path)}")
+    ctx.shell.say(TX.tr("{name} made, a copy of {project}", name=name_of(to), project=name_of(path)))
     ctx.shell.projects_changed()
 
 
@@ -292,12 +292,12 @@ def trash(ctx, path=None, sure=False):
     "trashed"), or None if not asked to go on."""
     path = path or chosen(ctx)
     if ctx.engine.project(header=True).get("path") == path:
-        raise RuntimeError(f"{name_of(path)} is open: close it first")
-    if not sure and ctx.shell.ask(f"Move {name_of(path)} to the Trash? Its media stays where it is; the project can be put back from the Trash.",
-                                  {"trash": "Move to Trash"}) != "trash":
+        raise RuntimeError(TX.tr("{name} is open: close it first", name=name_of(path)))
+    if not sure and ctx.shell.ask(TX.tr("Move {name} to the Trash? Its media stays where it is; the project can be put back from the Trash.", name=name_of(path)),
+                                  {"trash": TX.tr("Move to Trash")}) != "trash":
         return
     said = ctx.engine.trash_project(path)
-    ctx.shell.say(f"{name_of(path)} is in the Trash")
+    ctx.shell.say(TX.tr("{name} is in the Trash", name=name_of(path)))
     ctx.shell.projects_changed()
     return said
 

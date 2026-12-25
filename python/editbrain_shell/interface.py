@@ -36,7 +36,7 @@ import zipfile
 from editbrain import runtime
 from editbrain import text as TX
 
-FORMAT, VERSION = "editbrain interface", 1
+FORMAT, VERSION = "editbrain interface", 1  # not text
 EXT = ".ebinterface"
 DEFAULT_NAME = "editbrain default"
 DEFAULT_ENV = "EDITBRAIN_DEFAULT_INTERFACE"  # set: the shell runs the default interface
@@ -183,7 +183,7 @@ def read(path):
     if info.get("format") != FORMAT:
         raise ValueError(TX.tr("{file} is not an editbrain interface package", file=os.path.basename(path)))
     if int(info.get("version", 0)) > VERSION:
-        raise ValueError(f"{os.path.basename(path)} was made by a newer editbrain (version {info.get('version')})")
+        raise ValueError(TX.tr("{file} was made by a newer editbrain (version {version})", file=os.path.basename(path), version=info.get("version")))
     return info
 
 

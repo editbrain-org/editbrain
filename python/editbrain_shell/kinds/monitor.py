@@ -254,7 +254,7 @@ class Readout(QtWidgets.QWidget):
         p.drawText(r, A.AlignRight | A.AlignVCenter, right)
 
 
-TONE_MAPPED = "Tone mapped"
+TONE_MAPPED = TX.tr_later("Tone mapped")
 
 
 class ProxyRow(QtWidgets.QWidget):
@@ -265,7 +265,7 @@ class ProxyRow(QtWidgets.QWidget):
     Painted, and repainted only as what it shows changes. It never holds a monitor
     wide: short of room the tag goes first, then the buttons (Play ▸ Proxies has them)."""
 
-    BUTTONS = [("originals", "Org"), ("auto", "Auto"), ("proxies", "Prx"), ("half", "1/2"), ("quarter", "1/4"), ("eighth", "1/8")]
+    BUTTONS = [("originals", TX.tr_later("Org")), ("auto", TX.tr_later("Auto")), ("proxies", TX.tr_later("Prx")), ("half", "1/2"), ("quarter", "1/4"), ("eighth", "1/8")]
     ACTION = {mode: name for name, mode, _ in PX.MODES}
     GAP, PAD = 2, 6
 
@@ -284,11 +284,16 @@ class ProxyRow(QtWidgets.QWidget):
 
     def buttons_width(self):
         fm = self.fontMetrics()
-        return sum(fm.horizontalAdvance(label) + 2 * self.PAD + self.GAP for _, label in self.BUTTONS) + 12 if self.buttons else 0
+        return sum(fm.horizontalAdvance(label) + 2 * self.PAD + self.GAP for _, label in self.labels()) + 12 if self.buttons else 0
+
+    @classmethod
+    def labels(cls):
+        """The buttons as shown: (mode, its label in the language)."""
+        return [(mode, TX.tr(label) if mode in ("originals", "auto", "proxies") else label) for mode, label in cls.BUTTONS]
 
     def sizeHint(self):
         """Room for the longest tag it may show and the buttons."""
-        return QtCore.QSize(self.fontMetrics().horizontalAdvance(TONE_MAPPED + " · Playing Auto ▸ 1/2 + 1/8") + 12 + self.buttons_width(), self.height())
+        return QtCore.QSize(self.fontMetrics().horizontalAdvance(TX.tr(TONE_MAPPED) + " · " + TX.tr("Playing Auto ▸ {what}", what="1/2 + 1/8")) + 12 + self.buttons_width(), self.height())
 
     def minimumSizeHint(self):
         return QtCore.QSize(0, self.height())
@@ -302,7 +307,7 @@ class ProxyRow(QtWidgets.QWidget):
             tag, warn = tag_of(status, mode, moving)
             # An HDR sequence on an ordinary screen: said first, what it comes from after.
             if status.color.startswith("rec2100") and self.owner.role == "record":
-                tag = TONE_MAPPED + (" · " + tag if tag else "")
+                tag = TX.tr(TONE_MAPPED) + (" · " + tag if tag else "")
         elif not status.session_open and active:
             tag, warn = "", False
         hd = getattr(self.owner, "hdr", None)
@@ -318,8 +323,8 @@ class ProxyRow(QtWidgets.QWidget):
         if (mode, tag, warn) != (self.mode, self.tag, self.warn):
             self.mode, self.tag, self.warn = mode, tag, warn
             tip = PX.SAID.get(mode, mode).capitalize() + (": " + tag if tag else "")
-            if tag.startswith(TONE_MAPPED):
-                tip += ". The sequence is HDR: this screen shows it tone mapped to Rec. 709; the scopes and HDR renders have its real values"
+            if tag.startswith(TX.tr(TONE_MAPPED)):
+                tip += ". " + TX.tr("The sequence is HDR: this screen shows it tone mapped to Rec. 709; the scopes and HDR renders have its real values")
             self.setToolTip(tip)
             self.update()
 
@@ -333,7 +338,7 @@ class ProxyRow(QtWidgets.QWidget):
         self.boxes = []
         if self.buttons and self.buttons_width() <= self.width():
             p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
-            for mode, label in reversed(self.BUTTONS):
+            for mode, label in reversed(self.labels()):
                 w = fm.horizontalAdvance(label) + 2 * self.PAD
                 r = QtCore.QRectF(x - w, 1, w, self.height() - 2)
                 on = mode == self.mode
@@ -392,7 +397,7 @@ SHORT = {"half": "1/2", "quarter": "1/4", "eighth": "1/8"}
 def short(kind):
     """A proxy kind as the buttons name it: "quarter-lb" is "1/4", "" (the original) "Org"."""
     if not kind:
-        return "Org"
+        return "Org"  # not text
     k = kind.split("-")[0]
     return SHORT.get(k, k)
 
@@ -401,14 +406,17 @@ def tag_of(status, mode, moving):
     """What the monitor's picture comes from, for its tag, and whether it warns: a size
     picked whose proxy isn't made says "No Proxy", the original showing in its place."""
     if any(l.proxy_not_made for l in status.layers):
-        return "No Proxy", True
-    order = ["Org", "1/2", "1/4", "1/8"]
+        return TX.tr("No Proxy"), True
+    order = ["Org", "1/2", "1/4", "1/8"]  # not text
     kinds = {short(l.proxy) for l in status.layers if l.shown_frame >= 0}
     if not kinds:
         return "", False
-    what = " + ".join(sorted(kinds, key=lambda k: order.index(k) if k in order else len(order)))
-    lead = {"auto": "Auto ▸ ", "proxies": "Prx ▸ "}.get(mode, "")
-    return ("Playing " if moving else "Showing ") + lead + what, False
+    what = " + ".join(TX.tr("Org") if k == "Org" else k for k in sorted(kinds, key=lambda k: order.index(k) if k in order else len(order)))
+    if mode == "auto":
+        return (TX.tr("Playing Auto ▸ {what}", what=what) if moving else TX.tr("Showing Auto ▸ {what}", what=what)), False
+    if mode == "proxies":
+        return (TX.tr("Playing Prx ▸ {what}", what=what) if moving else TX.tr("Showing Prx ▸ {what}", what=what)), False
+    return (TX.tr("Playing {what}", what=what) if moving else TX.tr("Showing {what}", what=what)), False
 
 
 class Held(QtWidgets.QWidget):
@@ -919,7 +927,7 @@ class Monitor(registry.Panel):
             self.group_seen = None
             self.follow_group()
         if self.role == "record":
-            hd["proxy"] = C.Segmented(ctx, [(mode, label) for mode, label in ProxyRow.BUTTONS], self.proxy_row.mode,
+            hd["proxy"] = C.Segmented(ctx, ProxyRow.labels(), self.proxy_row.mode,
                                       on_change=lambda mode: self.ctx.run(ProxyRow.ACTION[mode]))
             hd["proxy"].setToolTip(TX.tr("The playback picture: originals, Auto, proxies where made, or always half, a quarter, an eighth the size"))
             h.addWidget(hd["proxy"])
@@ -1050,7 +1058,7 @@ class Monitor(registry.Panel):
         auto_b = hd["mask_tools"].buttons.get("auto")
         if auto_b is not None:
             auto_b.setEnabled(ai)
-            auto_b.setToolTip(TX.tr("Auto mask: click the object for its matte, then Propagate") if ai else MS.AI_OFF)
+            auto_b.setToolTip(TX.tr("Auto mask: click the object for its matte, then Propagate") if ai else TX.tr(MS.AI_OFF))
         auto = ms.tool == "auto"
         hd["auto"].setVisible(auto)
         for key in ("mask_key", "mask_onion"):

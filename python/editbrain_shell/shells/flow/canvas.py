@@ -75,7 +75,7 @@ WRAP = "flow.wrap"  # the sequence's view value: false, laid out as one long row
 SCOPE = "flow.scope"  # the sequence's view value: "scenes" (every scene kept closed), "shots" (every one open), or "" (as chosen one by one)
 ROOMY = "flow.roomy"  # preference: true, tidying leaves a card's room between cards (every sequence)
 TIDIED = "flow.tidied"  # the sequence's view value: true while the canvas is as Tidy left it, laid out again after each edit to the cut
-DIRECTIONS = [("ltr", "Left to right"), ("rtl", "Right to left"), ("ttb", "Top to bottom"), ("btt", "Bottom to top")]
+DIRECTIONS = [("ltr", TX.tr_later("Left to right")), ("rtl", TX.tr_later("Right to left")), ("ttb", TX.tr_later("Top to bottom")), ("btt", TX.tr_later("Bottom to top"))]
 SOURCE_MIME = "application/x-editbrain-source"  # as kinds/monitor.py: the source monitor's clip
 OBJECTS_MIME = "application/x-editbrain-objects"  # as kinds/monitor.py: clips and sequences from a bin
 F = 705600000  # flicks a second
@@ -201,7 +201,7 @@ class Joint(QtWidgets.QGraphicsEllipseItem):
         super().mouseReleaseEvent(e)
         self.canvas.untidy()
         self.canvas.keep_joints()
-        self.canvas.commit("Move a joint")
+        self.canvas.commit(TX.tr_later("Move a joint"))
 
 
 def paint_now(p, t, body):
@@ -283,7 +283,7 @@ class Card(QtWidgets.QGraphicsObject):
         lw = fm.horizontalAdvance(length)
         p.setPen(t.color("text_dim"))
         p.drawText(QtCore.QRectF(r.width() - lw - 6, ty, lw, LABEL_H - 4), int(QtCore.Qt.AlignmentFlag.AlignVCenter), length)
-        name = "Gap" if gap else self.entry.get("name") or "?"
+        name = TX.tr("Gap") if gap else self.entry.get("name") or "?"
         p.setPen(t.color("text"))
         p.drawText(QtCore.QRectF(6, ty, max(0.0, r.width() - lw - 16), LABEL_H - 4), int(QtCore.Qt.AlignmentFlag.AlignVCenter),
                    fm.elidedText(name, QtCore.Qt.TextElideMode.ElideRight, max(0.0, r.width() - lw - 16)))
@@ -455,8 +455,8 @@ class Uses(QtWidgets.QGraphicsObject):
         uses = sum(len(r["ranges"]) for r in self.rows)
         p.setPen(t.color("text_dim"))
         p.drawText(QtCore.QRectF(10, 8, self.W - 20, fm.height()), int(QtCore.Qt.AlignmentFlag.AlignLeft),
-                   f"Source · {en.get('name') or '?'} · {self.canvas.length_text(en.get('clip_length') or 0)}")
-        p.drawText(QtCore.QRectF(10, 8, self.W - 20, fm.height()), int(QtCore.Qt.AlignmentFlag.AlignRight), f"used {uses} time{'s' if uses != 1 else ''}")
+                   TX.tr("Source · {name} · {length}", name=en.get("name") or "?", length=self.canvas.length_text(en.get("clip_length") or 0)))
+        p.drawText(QtCore.QRectF(10, 8, self.W - 20, fm.height()), int(QtCore.Qt.AlignmentFlag.AlignRight), TX.trn("used {n} time", "used {n} times", uses))
         bar = QtCore.QRectF(10, 14 + fm.height(), self.W - 20, 16)
         p.setPen(QtCore.Qt.PenStyle.NoPen)
         p.setBrush(t.color("sunken"))
@@ -709,7 +709,7 @@ class Canvas(registry.Panel):
         self.shelf = QtWidgets.QGraphicsRectItem()
         self.shelf.setZValue(3)
         self.scene.addItem(self.shelf)
-        self.shelf_label = QtWidgets.QGraphicsSimpleTextItem("Shelf: drop clips here, or Find's results", self.shelf)
+        self.shelf_label = QtWidgets.QGraphicsSimpleTextItem(TX.tr("Shelf: drop clips here, or Find's results"), self.shelf)
         self.view.horizontalScrollBar().valueChanged.connect(lambda _: self.lay_shelf())
         self.view.verticalScrollBar().valueChanged.connect(lambda _: self.lay_shelf())
         self.view.resized = lambda: (self.lay_shelf(), self.map.sync())
@@ -846,7 +846,7 @@ class Canvas(registry.Panel):
             self.scene.removeItem(snd)
         self.sounds = {}
         if not seq:
-            self.empty.setPlainText("Open a sequence in the record monitor: its cut shows here as cards on a thread.")
+            self.empty.setPlainText(TX.tr("Open a sequence in the record monitor: its cut shows here as cards on a thread."))
             self.empty.show()
             self.thread.setPath(QtGui.QPainterPath())
             return
@@ -855,7 +855,7 @@ class Canvas(registry.Panel):
             tl = e.timeline(seq)
         except Exception:  # noqa: BLE001  (gone: deleted, or another project opened while the monitor still named it)
             self.seq = 0
-            self.empty.setPlainText("Open a sequence in the record monitor: its cut shows here as cards on a thread.")
+            self.empty.setPlainText(TX.tr("Open a sequence in the record monitor: its cut shows here as cards on a thread."))
             self.empty.show()
             self.thread.setPath(QtGui.QPainterPath())
             self.map.sync()
@@ -864,7 +864,7 @@ class Canvas(registry.Panel):
         tracks = tl.get("tracks") or []
         picture = sorted((t for t in tracks if t.get("kind") == "Video"), key=lambda t: t.get("number", 0))
         if not picture:
-            self.empty.setPlainText("This sequence has no picture track to show as cards.")
+            self.empty.setPlainText(TX.tr("This sequence has no picture track to show as cards."))
             self.empty.show()
             return
         v1 = picture[0]
@@ -1043,7 +1043,7 @@ class Canvas(registry.Panel):
     def asked_aside(self):
         if getattr(self, "aside", None) is None:
             from editbrain_shell.aside import Aside
-            self.aside = Aside(self.ctx.engine, self.view, "flow aside")
+            self.aside = Aside(self.ctx.engine, self.view, "flow aside")  # not text
         return self.aside
 
     def ask_lengths(self, ids):
@@ -1391,7 +1391,7 @@ class Canvas(registry.Panel):
         self.scope = ""  # one by one now: Scenes (Shots) no longer kept
         self.ctx.engine.set_view(self.seq, SCOPE, "")
         self.show_scope()
-        self.commit("Close a scene" if on else "Open a scene")
+        self.commit(TX.tr_later("Close a scene") if on else TX.tr_later("Open a scene"))
         self.read_timer.start()
 
     def give_scene_room(self, key, at):
@@ -1483,7 +1483,7 @@ class Canvas(registry.Panel):
         finally:
             self.tidy_follows = False
         self.last_state = before  # closing (opening) and the tidy: one Ctrl+Z
-        self.put_in_rows("Close every scene" if how == "scenes" else "Open every scene")
+        self.put_in_rows(TX.tr_later("Close every scene") if how == "scenes" else TX.tr_later("Open every scene"))
         self.show_scope()
 
     def group_by_key(self, key):
@@ -1576,7 +1576,7 @@ class Canvas(registry.Panel):
             text, color, clip = got["text"], got.get("color"), got.get("clip")
         if color is not None:
             if not QtGui.QColor.isValidColorName(color):
-                raise RuntimeError(f"{color!r} is not a color: \"#rrggbb\"")
+                raise RuntimeError(TX.tr("{color} is not a color: \"#rrggbb\"", color=repr(color)))
             board = {"color": QtGui.QColor(color).name()}
         else:
             if clip is None or int(clip) not in self.scene_ids(g):
@@ -1587,7 +1587,7 @@ class Canvas(registry.Panel):
         elif text is None and own is not None and "text" in own:
             board["text"] = own["text"]
         self.boards[g["key"]] = board
-        self.keep_boards("Billboard")
+        self.keep_boards(TX.tr_later("Billboard"))
         return g["key"]
 
     @registry.panel_action("flow.remove_billboard", "Remove the scene's billboard")
@@ -1596,10 +1596,10 @@ class Canvas(registry.Panel):
         picture again, or the billboard every scene was given."""
         g = self.group_by_key(key)
         if g["key"] not in self.boards:
-            self.ctx.tip("This scene has no billboard of its own", self.view)
+            self.ctx.tip(TX.tr("This scene has no billboard of its own"), self.view)
             return None
         del self.boards[g["key"]]
-        self.keep_boards("Remove a billboard")
+        self.keep_boards(TX.tr_later("Remove a billboard"))
         return g["key"]
 
     @registry.panel_action("flow.billboards", "Give every scene a billboard…")
@@ -1618,9 +1618,9 @@ class Canvas(registry.Panel):
                 return self.remove_billboards()
             color = got.get("color")
         if color is None or not QtGui.QColor.isValidColorName(color):
-            raise RuntimeError(f"{color!r} is not a color: \"#rrggbb\"")
+            raise RuntimeError(TX.tr("{color} is not a color: \"#rrggbb\"", color=repr(color)))
         self.boards[SC.EVERY] = {"color": QtGui.QColor(color).name()}
-        self.keep_boards("Billboards for every scene")
+        self.keep_boards(TX.tr_later("Billboards for every scene"))
         return len(self.groups)
 
     @registry.panel_action("flow.remove_billboards", "Remove every billboard")
@@ -1628,10 +1628,10 @@ class Canvas(registry.Panel):
         """Every scene's billboard taken off, those given one by one too: each closed
         card shows its first shot's picture again."""
         if not self.boards:
-            self.ctx.tip("No scene has a billboard", self.view)
+            self.ctx.tip(TX.tr("No scene has a billboard"), self.view)
             return None
         self.boards = {}
-        self.keep_boards("Remove every billboard")
+        self.keep_boards(TX.tr_later("Remove every billboard"))
         return True
 
     def scene_or_card(self, key):
@@ -1664,7 +1664,7 @@ class Canvas(registry.Panel):
         g, start, end, name = self.scene_or_card(key)
         n = self.scene_beside(key, after)
         if n is None:
-            raise RuntimeError(f"no scene {'after' if after else 'before'} it in the cut")
+            raise RuntimeError(TX.tr("no scene after it in the cut") if after else TX.tr("no scene before it in the cut"))
         if g is not None:
             self.ctx.engine.join_scenes([g["key"], n["key"]], sequence=self.seq)
         else:  # a card in no scene becomes part of the scene beside it
@@ -1752,7 +1752,7 @@ class Canvas(registry.Panel):
         self.clear_space(stack)
         self.keep_places()  # a plain drag only places it
         self.untidy()
-        self.commit("Move a closed scene")
+        self.commit(TX.tr_later("Move a closed scene"))
 
     # Room between cards: never edge to edge, so a wire always has a lane.
 
@@ -1859,14 +1859,15 @@ class Canvas(registry.Panel):
         old = {k: [list(q) for q in v] for k, v in self.joints.items()}
         fixed, left = self.route_wires()
         if not fixed:
-            self.ctx.say(TX.tr("Flow: no wire passes under a card") if not left else f"Flow: {left} wire{'s' if left != 1 else ''} found no lane")
+            self.ctx.say(TX.tr("Flow: no wire passes under a card") if not left else TX.trn("Flow: {n} wire found no lane", "Flow: {n} wires found no lane", left))
             return 0
         self.arranged[self.seq] = {"__joints__": old}
         self.keep_joints()
         self.place_joints()
         self.thread_moved()
-        self.ctx.say(f"Flow: Tidied the wires: {fixed} routed round the cards" + (f", {left} found no lane" if left else "") + "; the cut is as it was")
-        self.commit("Tidy the wires")
+        self.ctx.say(TX.tr("Flow: Tidied the wires: {fixed} routed round the cards, {left} found no lane; the cut is as it was", fixed=fixed, left=left) if left
+                     else TX.tr("Flow: Tidied the wires: {fixed} routed round the cards; the cut is as it was", fixed=fixed))
+        self.commit(TX.tr_later("Tidy the wires"))
         return fixed
 
     def route_wires(self):
@@ -1996,13 +1997,14 @@ class Canvas(registry.Panel):
         self.close_notice()
         lines = []
         for c in cut:
-            way = TX.tr("ran past its last picture") if c["edge"] == "out" else TX.tr("led its first picture")
-            lines.append(f"{c['label']} {way} by {self.length_text(c['by'])}")
-        buttons = [("Leave them", self.close_notice), ("Show me", lambda: self.show_cut(cut))]
+            by = self.length_text(c["by"])
+            lines.append(TX.tr("{label} ran past its last picture by {length}", label=c["label"], length=by) if c["edge"] == "out"
+                         else TX.tr("{label} led its first picture by {length}", label=c["label"], length=by))
+        buttons = [(TX.tr("Leave them"), self.close_notice), (TX.tr("Show me"), lambda: self.show_cut(cut))]
         if offer:
-            buttons.append(("Let them run over again", lambda: (self.run_over(cut), self.close_notice()), "primary"))
-        self.notice = C.Banner(self.ctx, f"{len(cut)} sound{'s' if len(cut) != 1 else ''} cut at scene {group['name']}'s edges",
-                               "; ".join(lines) + ": now cut there.", tone="warn", buttons=buttons, closable=True, on_close=self.close_notice)
+            buttons.append((TX.tr("Let them run over again"), lambda: (self.run_over(cut), self.close_notice()), "primary"))
+        self.notice = C.Banner(self.ctx, TX.trn("{n} sound cut at scene {name}'s edges", "{n} sounds cut at scene {name}'s edges", len(cut), name=group["name"]),
+                               TX.tr("{sounds}: now cut there.", sounds="; ".join(lines)), tone="warn", buttons=buttons, closable=True, on_close=self.close_notice)
         self.notice_box.addWidget(self.notice)
         self.cut_shown, self.notice_of = 0, (self.seq, cut)
 
@@ -2038,7 +2040,7 @@ class Canvas(registry.Panel):
         if got.get("refused"):
             self.ctx.say(TX.tr("Flow: couldn't let them run over: {refused}", refused=got['refused']))
         elif got.get("kept"):
-            self.ctx.say(f"Flow: no room to run over on {', '.join(got['kept'])}")
+            self.ctx.say(TX.tr("Flow: no room to run over on {tracks}", tracks=", ".join(got["kept"])))
         self.read_timer.start()
 
     def link_cards(self):
@@ -2067,8 +2069,11 @@ class Canvas(registry.Panel):
 
         def used(en):
             return f"{self.length_text(en['source_in'])}–{self.length_text(en['source_in'] + en['dur'])}"
-        return (f"Cards {ea['no']} and {eb['no']} are both cut from {ea.get('name') or 'one clip'}: card {ea['no']} uses "
-                f"{used(ea)} of it, card {eb['no']} {used(eb)}. Choose either card to see every use of the clip.")
+        if ea.get("name"):
+            return TX.tr("Cards {a} and {b} are both cut from {name}: card {a} uses {used_a} of it, card {b} {used_b}. Choose either card to see every use of the clip.",
+                         a=ea["no"], b=eb["no"], name=ea["name"], used_a=used(ea), used_b=used(eb))
+        return TX.tr("Cards {a} and {b} are both cut from one clip: card {a} uses {used_a} of it, card {b} {used_b}. Choose either card to see every use of the clip.",
+                     a=ea["no"], b=eb["no"], used_a=used(ea), used_b=used(eb))
 
     # A card's sound.
 
@@ -2194,7 +2199,7 @@ class Canvas(registry.Panel):
                 key = g["key"]
         g = self.group_by_key(key)
         self.ctx.engine.set_marks(self.seq, g["start"], g["end"])
-        self.ctx.say(f"Flow: scene {g['name']} marked, {self.length_text(g['end'] - g['start'])}")
+        self.ctx.say(TX.tr("Flow: scene {name} marked, {length}", name=g["name"], length=self.length_text(g["end"] - g["start"])))
 
     def close_uses(self):
         if self.uses is not None:
@@ -2206,8 +2211,8 @@ class Canvas(registry.Panel):
         en = card.entry
         here = [(c.entry["source_in"], c.entry["dur"]) for c in self.cards if c.entry.get("clip") == en["clip"]]
         nos = [str(c.entry["no"]) for c in self.cards if c.entry.get("clip") == en["clip"]]
-        listed = nos[0] if len(nos) == 1 else ", ".join(nos[:-1]) + " and " + nos[-1]
-        rows = [{"name": f"This cut · card{'s' if len(nos) > 1 else ''} {listed}", "ranges": here, "here": True}]
+        this = TX.tr("This cut · card {no}", no=nos[0]) if len(nos) == 1 else TX.tr("This cut · cards {nos} and {last}", nos=", ".join(nos[:-1]), last=nos[-1])
+        rows = [{"name": this, "ranges": here, "here": True}]
         self.uses = Uses(self, card, rows)
         self.scene.addItem(self.uses)
         self.uses.setPos(card.mapToScene(QtCore.QPointF(0, card_height() + 10)))
@@ -2317,7 +2322,7 @@ class Canvas(registry.Panel):
         self.clear_space(card)
         self.keep_places()  # a plain drag only places it
         self.untidy()
-        self.commit("Move a card")
+        self.commit(TX.tr_later("Move a card"))
 
     def put_in(self, card):
         """A loose card let go: on a gap's card it fills the gap, on a card in the cut it
@@ -2498,7 +2503,7 @@ class Canvas(registry.Panel):
             what, before, after, at = mine.pop()
             self.restore(before)
             self.redos.setdefault(self.seq, []).append((what, before, after, at))
-            self.ctx.say(TX.tr("Flow: Undo {what}, on the canvas", what=what))
+            self.ctx.say(TX.tr("Flow: Undo {what}, on the canvas", what=TX.tr(what)))
             return what
         if not label:
             raise RuntimeError(TX.tr("nothing to undo"))
@@ -2515,7 +2520,7 @@ class Canvas(registry.Panel):
             what, before, after, at = mine.pop()
             self.restore(after)
             self.undos.setdefault(self.seq, []).append((what, before, after, at))
-            self.ctx.say(TX.tr("Flow: Redo {what}, on the canvas", what=what))
+            self.ctx.say(TX.tr("Flow: Redo {what}, on the canvas", what=TX.tr(what)))
             return what
         if not label:
             raise RuntimeError(TX.tr("nothing to redo"))
@@ -2558,7 +2563,7 @@ class Canvas(registry.Panel):
             self.placing = False
         self.thread_moved()
         self.keep_places()
-        self.ctx.say(f"Flow: {said}: {len(moved)} card{'s' if len(moved) != 1 else ''} moved on the canvas; the cut is as it was")
+        self.ctx.say(TX.trn("Flow: {said}: {n} card moved on the canvas; the cut is as it was", "Flow: {said}: {n} cards moved on the canvas; the cut is as it was", len(moved), said=TX.tr(said)))
         if commit:
             self.commit(said)
         return len(moved)
@@ -2630,17 +2635,17 @@ class Canvas(registry.Panel):
                         moved = True
             spans.append((x, x + u.width()))
             places[u.entry["key"]] = [round(x), round(GAP + r * pitch)]
-        return self.put_places(places, "Straightened")
+        return self.put_places(places, TX.tr_later("Straightened"))
 
     @registry.panel_action("flow.rows", "Tidy the whole cut")
-    def put_in_rows(self, what="Tidy the whole cut"):
+    def put_in_rows(self, what=TX.tr_later("Tidy the whole cut")):
         """Every card and closed scene laid out again in cut order, in the sequence's
         direction, wrapped at the canvas's edge unless Wrap is off; the thread's joints
         cleared and the wires tidied afresh (none passing under a card). The cut is not
         changed; Put back as they were puts the cards and the wires back."""
         old = {k: [list(q) for q in v] for k, v in self.joints.items()}
         self.joints = {}
-        n = self.put_places(self.lay_out(self.units(), GAP, GAP, room=self.room()), "Tidied", commit=False)
+        n = self.put_places(self.lay_out(self.units(), GAP, GAP, room=self.room()), TX.tr_later("Tidied"), commit=False)
         self.thread_moved()
         fixed, _ = self.route_wires()
         self.keep_joints()
@@ -2772,7 +2777,7 @@ class Canvas(registry.Panel):
         self.keep_joints()
         self.place_joints()
         self.thread_moved()
-        self.commit("Add a joint")
+        self.commit(TX.tr_later("Add a joint"))
 
     def remove_joint(self, key, n=None):
         """Joint `n` of the join `key` (pair()) taken away (none given, all of that wire's)."""
@@ -2789,7 +2794,7 @@ class Canvas(registry.Panel):
         self.keep_joints()
         self.place_joints()
         self.thread_moved()
-        self.commit("Remove a joint" if n is not None else "Remove the joints")
+        self.commit(TX.tr_later("Remove a joint") if n is not None else TX.tr_later("Remove the joints"))
 
     def thread_menu(self, point, at):
         """The thread's right-click: trim the join, a joint here, or this wire's joints taken away."""
@@ -2821,7 +2826,7 @@ class Canvas(registry.Panel):
         if not before:
             raise RuntimeError(TX.tr("nothing arranged yet"))
         joints = before.pop("__joints__", None)
-        n = self.put_places(before, "Put back", commit=False) if before else 0
+        n = self.put_places(before, TX.tr_later("Put back"), commit=False) if before else 0
         if joints is not None:  # the wires as they were too (Tidy the wires, Tidy the whole cut)
             self.joints = joints
             self.keep_joints()
@@ -2830,7 +2835,7 @@ class Canvas(registry.Panel):
             if not before:
                 self.ctx.say(TX.tr("Flow: Put back: the wires as they were"))
         self.arranged.pop(self.seq, None)  # putting back is not itself put back
-        self.commit("Put back as they were")
+        self.commit(TX.tr_later("Put back as they were"))
         return n or len(joints or {})
 
     def arrange_menu(self, m, keys):
@@ -2843,7 +2848,7 @@ class Canvas(registry.Panel):
         m.sep()
         lay = m.sub(TX.tr("Lay out"))
         for how, title in DIRECTIONS:
-            lay.command("flow.set_direction", title, checked=self.direction == how, how=how)
+            lay.command("flow.set_direction", TX.tr(title), checked=self.direction == how, how=how)
         m.command("flow.set_wrap", TX.tr("Wrap at the canvas's edge"), checked=self.wrap, on=not self.wrap)
         m.command("flow.set_roomy", TX.tr("Leave room for a card between cards"), checked=self.roomy(), on=not self.roomy())
         m.command("flow.rows", TX.tr("Tidy the whole cut"), why=None if self.cards else TX.tr("no cut here"))
@@ -2906,7 +2911,7 @@ class Canvas(registry.Panel):
         if en is None:
             split = TX.tr("right-click the card to split at")
         elif g is None or en["kind"] != "item":
-            split = no_scene or "a gap is in no scene"
+            split = no_scene or TX.tr("a gap is in no scene")
         else:
             split = TX.tr("it is the scene's first card") if self.scene_ids(g)[:1] == [en.get("id")] else None
         m.command("flow.split_scene", TX.tr("Split the scene at this card"), why=split, key=en["key"] if en is not None else None)

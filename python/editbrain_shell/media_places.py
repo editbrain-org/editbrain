@@ -70,5 +70,5 @@ def say_where(ctx, places=None):
         e.set_media_location(name, folder, read_only=True)
         said.append(name)
     left = unknown(ctx.shell)
-    ctx.shell.say(f"{len(said)} media location{'s' if len(said) != 1 else ''} set" + (f"; still not known: {', '.join(left)}" if left else ""))
+    ctx.shell.say(TX.trn("{n} media location set", "{n} media locations set", len(said)) + ("; " + TX.tr("still not known: {names}", names=', '.join(left)) if left else ""))
     return said

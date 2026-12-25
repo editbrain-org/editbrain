@@ -56,11 +56,11 @@ from editbrain_shell import help as H
 from editbrain_shell import particles as P
 from editbrain_shell.actions import FLICKS
 
-FROM = [("frame", "The whole frame"), ("above", "Above the frame"), ("below", "Below the frame"), ("point", "A point"), ("line", "A line"), ("track", "A tracked point")]
+FROM = [("frame", TX.tr_later("The whole frame")), ("above", TX.tr_later("Above the frame")), ("below", TX.tr_later("Below the frame")), ("point", TX.tr_later("A point")), ("line", TX.tr_later("A line")), ("track", TX.tr_later("A tracked point"))]
 # The sliders: (key in the document, label, low, high, decimals, unit, how the value goes in).
-NUMS = [("rate", "Amount", 0, 3000, 0, "/s"), ("life", "Life", 0.05, 30, 2, "s"), ("speed", "Speed", 0, 5, 3, ""), ("direction", "Direction", -360, 360, 0, "°"),
-        ("spread", "Spread", 0, 360, 0, "°"), ("gravity", "Gravity", -5, 5, 3, ""), ("wind", "Wind", -2, 2, 3, ""), ("size", "Size", 0.0005, 0.3, 4, ""),
-        ("opacity", "Opacity", 0, 1, 2, "")]
+NUMS = [("rate", TX.tr_later("Amount"), 0, 3000, 0, "/s"), ("life", TX.tr_later("Life"), 0.05, 30, 2, "s"), ("speed", TX.tr_later("Speed"), 0, 5, 3, ""), ("direction", TX.tr_later("Direction"), -360, 360, 0, "°"),
+        ("spread", TX.tr_later("Spread"), 0, 360, 0, "°"), ("gravity", TX.tr_later("Gravity"), -5, 5, 3, ""), ("wind", TX.tr_later("Wind"), -2, 2, 3, ""), ("size", TX.tr_later("Size"), 0.0005, 0.3, 4, ""),
+        ("opacity", TX.tr_later("Opacity"), 0, 1, 2, "")]
 RANGED = ("life", "speed", "size")  # kept as [lo, hi]: the field sets their middle, the spread kept
 # The controls a performance records (the engine reads them at each particle's birth).
 PERFORMED = ("rate", "speed", "direction", "spread", "gravity", "wind", "size")
@@ -216,8 +216,8 @@ class Particles(registry.Panel):
         self.look.customContextMenuRequested.connect(self.look_menu)
         form.addRow(TX.tr("Look"), self.look)
         self.sprite = QtWidgets.QComboBox()
-        for k, t in (("dot", "Soft dots"), ("puff", "Smoke puffs"), ("star", "Stars"), ("flake", "Snowflakes"), ("leaf", "Leaves"), ("ring", "Rings"),
-                     ("file", "A picture of your own…"), ("clip", "A clip's frames…")):
+        for k, t in (("dot", TX.tr("Soft dots")), ("puff", TX.tr("Smoke puffs")), ("star", TX.tr("Stars")), ("flake", TX.tr("Snowflakes")), ("leaf", TX.tr("Leaves")), ("ring", TX.tr("Rings")),
+                     ("file", TX.tr("A picture of your own…")), ("clip", TX.tr("A clip's frames…"))):
             self.sprite.addItem(t, k)
         self.sprite.activated.connect(lambda _i: self.changed("sprite"))
         form.addRow(TX.tr("Sprite"), self.sprite)
@@ -234,7 +234,7 @@ class Particles(registry.Panel):
         form.addRow(TX.tr("Spin"), spr)
         self.source = QtWidgets.QComboBox()
         for k, t in FROM:
-            self.source.addItem(t, k)
+            self.source.addItem(TX.tr(t), k)
         self.source.currentIndexChanged.connect(lambda _i: self.changed("from"))
         form.addRow(TX.tr("From"), self.source)
         self.where = QtWidgets.QWidget()
@@ -256,7 +256,7 @@ class Particles(registry.Panel):
         for key, label, lo, hi, dec, unit in NUMS:
             f = CT.NumberField(self.ctx, 0, lo, hi, dec, unit, on_change=lambda v, final, k=key: final and self.changed(k), width=90)
             self.fields[key] = f
-            form.addRow(label, f)
+            form.addRow(TX.tr(label), f)
         cols = QtWidgets.QWidget()
         cl = QtWidgets.QHBoxLayout(cols)
         cl.setContentsMargins(0, 0, 0, 0)
@@ -309,14 +309,14 @@ class Particles(registry.Panel):
         srow_w.setLayout(srow)
         form.addRow("", srow_w)
         self.react = {}
-        for key, label, hi, unit, tip in (("level", "Loudness", 100, "%", "How much their opacity follows the loudness"),
-                                          ("bass", "Bass", 300, "%", "How much their size swells with the bass"),
-                                          ("beats", "On each beat", 2000, "", "Particles thrown at once on each beat")):
+        for key, label, hi, unit, tip in (("level", TX.tr("Loudness"), 100, "%", TX.tr("How much their opacity follows the loudness")),
+                                          ("bass", TX.tr("Bass"), 300, "%", TX.tr("How much their size swells with the bass")),
+                                          ("beats", TX.tr("On each beat"), 2000, "", TX.tr("Particles thrown at once on each beat"))):
             f = CT.NumberField(self.ctx, 0, 0, hi, 0, unit, on_change=lambda v, final, kk=key: final and self.changed("react_" + kk), width=90)
             f.setToolTip(tip)
             self.react[key] = f
             form.addRow(label, f)
-        head = QtWidgets.QLabel("PERFORMING")
+        head = QtWidgets.QLabel(TX.tr("PERFORMING"))
         CT.heading(head, th)
         form.addRow(head)
         self.arm = CT.Toggle(self.ctx, TX.tr("Record what I move"), False, on_change=self.armed)
@@ -483,7 +483,7 @@ class Particles(registry.Panel):
                 f.setVisible(not music)
             snd = d.get("sound") or {}
             n = sum(1 for r in snd.get("frames") or [] if len(r) > 4 and r[4] >= 0.999)
-            self.heard.setText(f"Listened: {len(snd.get('frames') or [])} frames, {n} beats" if snd.get("frames") else TX.tr("Not listened yet"))
+            self.heard.setText(TX.tr("Listened: {frames} frames, {beats} beats", frames=len(snd.get('frames') or []), beats=n) if snd.get("frames") else TX.tr("Not listened yet"))
             for w in (self.where, self.track_box, self.source, *self.fields.values(), *self.react.values()):
                 lab = self.form.labelForField(w)
                 if lab is not None:
@@ -577,7 +577,7 @@ class Particles(registry.Panel):
         if self.filling or self.doc is None:
             return
         self.doc = self.ctx.engine.set_particles_look(self.clip, self.look.currentData())
-        self.ctx.say(f"Particles: looks like {self.look.currentText().lower()}")
+        self.ctx.say(TX.tr("Particles: looks like {look}", look=self.look.currentText().lower()))
         self.fill()
 
     def changed(self, what):
@@ -642,7 +642,7 @@ class Particles(registry.Panel):
             change["shape"] = self.shape.value()
         elif what == "blend":
             change["blend"] = "add" if self.glow.isChecked() else "over"
-        self.keep(f"{what} changed", **change)
+        self.keep(TX.tr("{what} changed", what=what), **change)
         self.fill()
 
     def bind_track(self, change):
@@ -683,17 +683,17 @@ class Particles(registry.Panel):
         frames the take covered (its other keys, and the controls not touched, as they were)."""
         take, self.take = self.take, {}
         self.takes += 1
-        self.keep(f"take {self.takes}", take={name: {str(f): v for f, v in moves.items()} for name, moves in take.items()})
+        self.keep(TX.tr("take {number}", number=self.takes), take={name: {str(f): v for f, v in moves.items()} for name, moves in take.items()})
         self.fill()
         self.lanes.updateGeometry()
         self.lanes.update()
 
     def set_lane(self, name, ks):
-        self.keep(f"{name} drawn", lane={name: {str(f): v for f, v in ks.items()}})
+        self.keep(TX.tr("{name} drawn", name=name), lane={name: {str(f): v for f, v in ks.items()}})
         self.lanes.update()
 
     def clear_lane(self, name):
-        self.keep(f"{name} cleared", lane={name: None})
+        self.keep(TX.tr("{name} cleared", name=name), lane={name: None})
         self.lanes.updateGeometry()
         self.lanes.update()
 
@@ -731,15 +731,16 @@ class Particles(registry.Panel):
             self.ctx.say(TX.tr("Particles: not baked: {error}", error=row['error']))
             return None
         cut = row["cut"] == "in the cut"
-        self.ctx.say(f"Particles: baked to {row['name']}.mov" + (", in the cut" if cut else "" if form == "prores" else " and its matte"))
+        self.ctx.say(TX.tr("Particles: baked to {name}.mov, in the cut", name=row['name']) if cut else TX.tr("Particles: baked to {name}.mov", name=row['name']) if form == "prores" else
+                     TX.tr("Particles: baked to {name}.mov and its matte", name=row['name']))
         return {"picture": row["picture"], "matte": row["matte"], "recipe": row["recipe"], "clip": row["clip"]}
 
     def new_seed(self):
         if self.doc is not None:
-            self.keep("another throw", next_seed=True)
+            self.keep(TX.tr("another throw"), next_seed=True)
 
     def burst_here(self):
         if self.doc is None or self.item is None:
             return
         p = self.ctx.engine.particles_here(self.item[0]["id"])["frame"]
-        self.keep(f"a burst on frame {p}", burst=120)
+        self.keep(TX.tr("a burst on frame {frame}", frame=p), burst=120)

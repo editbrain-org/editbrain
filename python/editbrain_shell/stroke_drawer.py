@@ -34,7 +34,12 @@ ROW, BAR = 16, 12  # a row's height and its bar's, at 100% text
 END_PX = 5  # pixels from a bar's end that take hold of the end
 DRAG_PX = 4
 TICK_W = 3  # a one-frame stroke's tick, at least this wide
-TOOL_TITLES = {"colour": "Color", "clone": "Clone", "blur": "Blur", "smear": "Smear", "heal": "Heal", "matte": "Matte", "erase": "Erase"}
+TOOL_TITLES = {"colour": TX.tr_later("Color"), "clone": TX.tr_later("Clone"), "blur": TX.tr_later("Blur"), "smear": TX.tr_later("Smear"), "heal": TX.tr_later("Heal"), "matte": TX.tr_later("Matte"), "erase": TX.tr_later("Erase")}
+
+
+def tool_title(tool):
+    """A paint tool's title in the language, or its name when it has none."""
+    return TX.tr(TOOL_TITLES[tool]) if tool in TOOL_TITLES else tool
 
 
 def _tl(obj):
@@ -314,7 +319,7 @@ class StrokeDrawerCanvas:
                 if tag is None:
                     tag = (r, thing, it, na, nb, held[4])
             col = t.color(f"paint_{thing['tool']}") if f"paint_{thing['tool']}" in t.colors else t.color("info")
-            name = f"{TOOL_TITLES.get(thing['tool'], thing['tool'])} {thing['id']}" + (" · whole item" if thing.get("whole_item") else "")
+            name = f"{tool_title(thing['tool'])} {thing['id']}" + (" · " + TX.tr("whole item") if thing.get("whole_item") else "")
             if thing.get("hidden"):
                 p.setPen(QtGui.QPen(t.color("text_dim"), 1, QtCore.Qt.PenStyle.DashLine))
                 p.setBrush(QtCore.Qt.BrushStyle.NoBrush)
@@ -337,11 +342,11 @@ class StrokeDrawerCanvas:
             r, s, it, na, nb, part = tag
             f = o.frame_flicks()
             if part == "start":
-                text = f"{TOOL_TITLES.get(s['tool'], s['tool'])} {s['id']}: from {o.timecode(round(na / f))}"
+                text = TX.tr("{stroke}: from {timecode}", stroke=f"{tool_title(s['tool'])} {s['id']}", timecode=o.timecode(round(na / f)))
             elif part == "end":
-                text = f"{TOOL_TITLES.get(s['tool'], s['tool'])} {s['id']}: to {o.timecode(round(nb / f) - 1)}"
+                text = TX.tr("{stroke}: to {timecode}", stroke=f"{tool_title(s['tool'])} {s['id']}", timecode=o.timecode(round(nb / f) - 1))
             else:
-                text = f"{TOOL_TITLES.get(s['tool'], s['tool'])} {s['id']}: {o.timecode(round(na / f))} to {o.timecode(round(nb / f) - 1)}"
+                text = TX.tr("{stroke}: {first} to {last}", stroke=f"{tool_title(s['tool'])} {s['id']}", first=o.timecode(round(na / f)), last=o.timecode(round(nb / f) - 1))
             n = round((nb - na) / f)
             text += f" ({n} frame{'s' if n != 1 else ''})"
             tw = fm.horizontalAdvance(text) + 12

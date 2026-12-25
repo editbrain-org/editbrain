@@ -10,9 +10,9 @@ from PySide6 import QtWidgets
 from editbrain import text as TX
 from .actions import fps
 
-CUSTOM = "Custom"
-FITS = {"fit": "Fit inside, bars round it", "fill": "Fill, cropping the overflow", "1:1": "1:1, pixel for pixel"}
-COLORS = {"rec709": "Rec. 709", "rec2100-pq": "HDR: Rec. 2100 PQ", "rec2100-hlg": "HDR: Rec. 2100 HLG"}
+CUSTOM = TX.tr_later("Custom")
+FITS = {"fit": TX.tr_later("Fit inside, bars round it"), "fill": TX.tr_later("Fill, cropping the overflow"), "1:1": TX.tr_later("1:1, pixel for pixel")}
+COLORS = {"rec709": TX.tr_later("Rec. 709"), "rec2100-pq": TX.tr_later("HDR: Rec. 2100 PQ"), "rec2100-hlg": TX.tr_later("HDR: Rec. 2100 HLG")}
 DEFAULT = ((1920, 1080), (24000, 1001))
 
 
@@ -34,7 +34,7 @@ class FormatDialog(QtWidgets.QDialog):
         self.preset = QtWidgets.QComboBox()
         for p in self.presets:
             self.preset.addItem(f"{p['name']}  {p['size'][0]}×{p['size'][1]}", p["name"])
-        self.preset.addItem(CUSTOM, CUSTOM)
+        self.preset.addItem(TX.tr(CUSTOM), CUSTOM)
         form.addRow(TX.tr("Format"), self.preset)
         sizes = QtWidgets.QHBoxLayout()
         self.width, self.height = QtWidgets.QSpinBox(), QtWidgets.QSpinBox()
@@ -52,12 +52,12 @@ class FormatDialog(QtWidgets.QDialog):
             self.rate.setToolTip(TX.tr("The sequence has items: its rate changes only while it is empty"))
         self.fit = QtWidgets.QComboBox()
         for k, label in FITS.items():
-            self.fit.addItem(label, k)
+            self.fit.addItem(TX.tr(label), k)
         self.fit.setCurrentIndex(max(0, self.fit.findData(fit)))
         form.addRow(TX.tr("Other sizes"), self.fit)
         self.color = QtWidgets.QComboBox()
         for k, label in COLORS.items():
-            self.color.addItem(label, k)
+            self.color.addItem(TX.tr(label), k)
         self.color.setCurrentIndex(max(0, self.color.findData(color)))
         self.color.setToolTip(TX.tr("What the sequence is composited and rendered in. HDR keeps HDR footage's range; on an ordinary screen the monitors show it tone mapped"))
         form.addRow(TX.tr("Color"), self.color)

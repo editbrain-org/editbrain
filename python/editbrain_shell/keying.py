@@ -131,7 +131,7 @@ class Picking:
             try:
                 r = self.e.pick_key_colour(self.item, *(a + p if moved else a), source=self.source)
                 c = [round(v * 255) for v in r["colour"]]
-                self.sh.say(f"Key color R {c[0]} G {c[1]} B {c[2]}")
+                self.sh.say(TX.tr("Key color R {red} G {green} B {blue}", red=c[0], green=c[1], blue=c[2]))
             except Exception as err:  # noqa: BLE001  (refused: said)
                 self.sh.say(f"keyer: {err}")
             self.end()
@@ -251,7 +251,7 @@ def use_this_frame(ctx):
     it now (before the key), kept in its library. Take it again if its correction changes."""
     item, k = _shown_key(ctx)
     r = ctx.engine.set_reference_frame(item, k["id"])
-    ctx.shell.say(f"Clean plate: frame {r.get('frame')}")
+    ctx.shell.say(TX.tr("Clean plate: frame {frame}", frame=r.get('frame')))
     follow(ctx.shell)
 
 

@@ -770,7 +770,7 @@ def check(layout):
         return f"not a layout: {e!r}"
     dup = {i for i in ids if ids.count(i) > 1}
     if dup:
-        return f"panels listed twice: {', '.join(sorted(dup))}"
+        return TX.tr("panels listed twice: {names}", names=', '.join(sorted(dup)))
     if layout.get("face") in HIDDEN_FACES:
-        return f"it is for {layout['face'].capitalize()}, which is switched off for now"
+        return TX.tr("it is for {face}, which is switched off for now", face=layout['face'].capitalize())
     return ""

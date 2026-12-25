@@ -129,13 +129,13 @@ class PanelFold(FoldStrip):
     stack it is the showing side of); `size` the group's before it folded, of `total`
     for the whole split: its share, kept in the layout and given back."""
 
-    TIP = "Folded: click to open it"
+    TIP = TX.tr_later("Folded: click to open it")
 
     def __init__(self, shell, hidden, group, size, total, vertical):
         super().__init__(shell, hidden, vertical)
         self.group = group
         self.size_before, self.total_before = size, max(total, 1)
-        self.setToolTip(self.TIP)
+        self.setToolTip(TX.tr(self.TIP))
 
     def open_size(self, total):
         """The size it opens to in a split `total` long now: the share it had (a window

@@ -23,10 +23,10 @@ def own_library(engine):
 
 
 # Asked at the first ingest on a machine with no media location.
-FIRST_LOCATION = ("Before the first ingest, editbrain needs a folder to keep media in (a media location). "
-                  "What you ingest is copied or converted into it, and your files stay where they are. "
-                  "A fast drive with room for your footage is best. It is asked once: "
-                  "Settings ▸ Media and ingest ▸ Media locations lists it, and takes more.")
+FIRST_LOCATION = TX.tr_later("Before the first ingest, editbrain needs a folder to keep media in (a media location). "
+                             "What you ingest is copied or converted into it, and your files stay where they are. "
+                             "A fast drive with room for your footage is best. It is asked once: "
+                             "Settings ▸ Media and ingest ▸ Media locations lists it, and takes more.")
 
 
 def choose_location(ctx, parent):
@@ -49,9 +49,9 @@ def choose_location(ctx, parent):
         offer = volumes.media_default()
         sh = getattr(ctx, "_shell", None) or getattr(ctx, "shell", None) or ctx
         if offer:
-            room = f"{offer['total'] / 1000 ** 3:,.0f} GB, {offer['free'] / 1000 ** 3:,.0f} GB free"
-            choice = sh.ask(TX.tr("{FIRST_LOCATION}\n\nThe largest drive on this machine is {drive} ({room}).", FIRST_LOCATION=FIRST_LOCATION, drive=offer['drive'], room=room),
-                            {"use": f"Use {offer['path']}", "choose": TX.tr("Choose another folder…")}, default="use")
+            room = TX.tr("{total} GB, {free} GB free", total=f"{offer['total'] / 1000 ** 3:,.0f}", free=f"{offer['free'] / 1000 ** 3:,.0f}")
+            choice = sh.ask(TX.tr("{FIRST_LOCATION}\n\nThe largest drive on this machine is {drive} ({room}).", FIRST_LOCATION=TX.tr(FIRST_LOCATION), drive=offer['drive'], room=room),
+                            {"use": TX.tr("Use {path}", path=offer['path']), "choose": TX.tr("Choose another folder…")}, default="use")
         else:
             choice = sh.ask(FIRST_LOCATION, {"choose": TX.tr("Choose the folder…")}, default="choose")
         d = ""
@@ -60,7 +60,7 @@ def choose_location(ctx, parent):
                 os.makedirs(offer["path"], exist_ok=True)
                 d = offer["path"]
             except OSError as ex:
-                ctx.say(f"{offer['path']} could not be made ({ex.strerror or ex}): choose a folder")
+                ctx.say(TX.tr("{path} could not be made ({problem}): choose a folder", path=offer['path'], problem=ex.strerror or ex))
                 choice = "choose"
         if choice == "choose":
             d = choosers.folder(ctx, TX.tr("A folder for media (a media location)"))
@@ -72,7 +72,7 @@ def choose_location(ctx, parent):
         return name
     # The storage table, when set, says where media goes: nothing to ask.
     if len(locs) > 1 and not e.status().storage:
-        return ctx.pick("Ingest", "Make this project's library in the media location:", sorted(locs))
+        return ctx.pick(TX.tr("Ingest"), TX.tr("Make this project's library in the media location:"), sorted(locs))
     return ""
 
 
@@ -96,7 +96,8 @@ def copied_first_words(plan):
     if not n:
         return ""
     every = n == plan.get("looked_at")
-    return f"{'They are' if every else 'Some are'} copied before they can be cut, not cut at once, because {plan.get('copied_first_why')}"
+    why = plan.get('copied_first_why')
+    return TX.tr("They are copied before they can be cut, not cut at once, because {why}", why=why) if every else TX.tr("Some are copied before they can be cut, not cut at once, because {why}", why=why)
 
 
 def ask_originals(ctx, paths, plan=None):
@@ -118,24 +119,29 @@ def ask_originals(ctx, paths, plan=None):
         ctx.say(TX.tr("Copied into the library as they are: outside every media location, files used where they are would be lost when their drive moves"))
         return True
     k = (plan.get("kinds") or [{}])[0]
-    what = k.get("what") or "these files"
+    what = k.get("what") or TX.tr("these files")
     if k.get("width"):
-        what += f", {k['width']} × {k['height']}"
+        what = TX.tr("{what}, {width} × {height}", what=what, width=k['width'], height=k['height'])
     every = plan["as_is"] == plan["looked_at"]
     n = plan["files"]
-    which = (f"{n} file{'s are' if n != 1 else ' is'}" if every else f"Some of the {n} files are") + f" {what}"
-    if len(plan.get("kinds") or []) > 1:
-        which += " and other kinds"
-    text = f"{which} and can be cut as {'they are' if n != 1 or not every else 'it is'}, with nothing encoded."
+    more = len(plan.get("kinds") or []) > 1
+    if every and more:
+        text = TX.trn("{n} file is {what} and other kinds and can be cut as it is, with nothing encoded.", "{n} files are {what} and other kinds and can be cut as they are, with nothing encoded.", n, what=what)
+    elif every:
+        text = TX.trn("{n} file is {what} and can be cut as it is, with nothing encoded.", "{n} files are {what} and can be cut as they are, with nothing encoded.", n, what=what)
+    elif more:
+        text = TX.tr("Some of the {count} files are {what} and other kinds and can be cut as they are, with nothing encoded.", count=n, what=what)
+    else:
+        text = TX.tr("Some of the {count} files are {what} and can be cut as they are, with nothing encoded.", count=n, what=what)
     if plan.get("advice"):  # what System analytics measured of this machine
         text += " " + plan["advice"]
     if inside:
         choice = ctx.ask(text, {"in_place": TX.tr("Use where they are") if n != 1 else TX.tr("Use where it is"), "copy": TX.tr("Copy as they are") if n != 1 else TX.tr("Copy as it is")})
     else:
-        text += (" They are outside every media location: used where they are, the project would lose them when their drive moves or"
-                 " another machine opens it. So they are copied into the library as they are." if n != 1 else
-                 " It is outside every media location: used where it is, the project would lose it when its drive moves or"
-                 " another machine opens it. So it is copied into the library as it is.")
+        text += " " + (TX.tr("They are outside every media location: used where they are, the project would lose them when their drive moves or"
+                             " another machine opens it. So they are copied into the library as they are.") if n != 1 else
+                       TX.tr("It is outside every media location: used where it is, the project would lose it when its drive moves or"
+                             " another machine opens it. So it is copied into the library as it is."))
         choice = ctx.ask(text, {"copy": TX.tr("Copy as they are") if n != 1 else TX.tr("Copy as it is")})
     if choice is None:
         return None
@@ -151,9 +157,11 @@ def ask_there(ctx, send):
     if not isinstance(got, dict):
         return got
     there = got["there"]
-    names = ", ".join(os.path.basename(f) for f in there[:3]) + (f" and {len(there) - 3} more" if len(there) > 3 else "")
+    names = ", ".join(os.path.basename(f) for f in there[:3])
+    if len(there) > 3:
+        names = TX.tr("{names} and {more} more", names=names, more=len(there) - 3)
     one = len(there) == 1
-    choice = ctx.ask(f"{names} {'is' if one else 'are'} in the library already.",
+    choice = ctx.ask(TX.tr("{names} is in the library already.", names=names) if one else TX.tr("{names} are in the library already.", names=names),
                      {"use": TX.tr("Use the one there") if one else TX.tr("Use the ones there"),
                       "again": TX.tr("Ingest it again, replacing it") if one else TX.tr("Ingest them again, replacing them")})
     return send(there="again" if choice == "again" else "use")

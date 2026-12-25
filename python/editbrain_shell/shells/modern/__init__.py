@@ -41,7 +41,7 @@ EDGE = 6  # the outer edge's grip, in points
 
 # (panel kind, the action that shows it, its name on the rail): the bins and Find (one
 # search over the footage, kinds/find.py) first, then every tool the tool strip has.
-RAIL = [("bins", "window.bins", "Bins"), ("find", "window.find", "Find")] + list(TOOLS)
+RAIL = [("bins", "window.bins", TX.tr_later("Bins")), ("find", "window.find", TX.tr_later("Find"))] + list(TOOLS)
 
 
 def default_layout():
@@ -76,7 +76,7 @@ class TopRow(QtWidgets.QToolBar):
     height it is, so nothing beneath changes size (while playing too)."""
 
     def __init__(self, shell, window):
-        super().__init__("Modern")
+        super().__init__("Modern")  # not text: the toolbar's own name
         self.setObjectName("modern_top")  # Qt keeps toolbars' places by name
         self.shell, self.window_ = shell, window
         self.setMovable(False)
@@ -585,7 +585,7 @@ class Drawer(QtWidgets.QWidget):
                         QtCore.QTimer.singleShot(50, find)
                     else:
                         # Never taken: out in the main window instead, rather than nowhere.
-                        self.shell.say(f"The {self.kind} drawer couldn't go onto {self.far.name()}; it is out here instead")
+                        self.shell.say(TX.tr("The {kind} drawer couldn't go onto {screen}; it is out here instead", kind=self.kind, screen=self.far.name()))
                         self.go(None)
                         self.place()
                         self.win().show()
@@ -656,7 +656,7 @@ class Rail(QtWidgets.QToolBar):
     lit while its drawer is out."""
 
     def __init__(self, face, shell, window):
-        super().__init__("Rail")
+        super().__init__("Rail")  # not text: the toolbar's own name
         self.face, self.shell = face, shell
         self.setOrientation(QtCore.Qt.Orientation.Vertical)
         self.setMovable(False)
@@ -667,6 +667,7 @@ class Rail(QtWidgets.QToolBar):
         self.setFont(font)
         self.buttons = {}
         for kind, action, name in RAIL:
+            name = TX.tr(name)
             icon_of = "shell.show_bins" if kind == "bins" else action
             pm = I.pixmap(icon_of, 22, shell.theme, self.devicePixelRatioF())
             q = QtGui.QAction(QtGui.QIcon(pm) if pm is not None else QtGui.QIcon(), name, self)
@@ -704,7 +705,7 @@ class Rail(QtWidgets.QToolBar):
 
 
 # The right edge's tabs: (panel kind, its action, the tab's name).
-EDGE_TABS = [("inspector", "inspector.window", "Inspector"), ("colour", "colour.window", "Color"), ("mixer", "audio.mixer", "Audio")]
+EDGE_TABS = [("inspector", "inspector.window", TX.tr_later("Inspector")), ("colour", "colour.window", TX.tr_later("Color")), ("mixer", "audio.mixer", TX.tr_later("Audio"))]
 
 
 class VTab(QtWidgets.QToolButton):
@@ -746,6 +747,7 @@ class EdgeTabs(QtWidgets.QWidget):
         v.setSpacing(m)
         self.buttons = {}
         for kind, action, name in EDGE_TABS:
+            name = TX.tr(name)
             b = VTab()
             b.shell_ = shell
             b.setText(name)
@@ -772,7 +774,7 @@ LOOK = T.FACE_LOOKS["modern"]
 
 @register
 class Modern(Face):
-    name, title = "modern", "Modern"
+    name, title = "modern", TX.tr_later("Modern")
     theme = LOOK
 
     def __init__(self):
@@ -1079,7 +1081,7 @@ for _n in ("modern.pin", "modern.unpin"):
 
 def _place():
     from ... import menus as M
-    M.PLACES["modern.tool"] = "a tool's button on Modern's rail, or its tab down the right edge"
+    M.PLACES["modern.tool"] = "a tool's button on Modern's rail, or its tab down the right edge"  # not text
 
 
 _place()

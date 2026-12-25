@@ -32,18 +32,18 @@ OUTSIDE = {"lift": [0.0] * 3, "gamma": [0.0] * 3, "gain": [1.0] * 3, "offset": [
 # The engine's ranges of each control (Correction in crates/engine/src/correction.rs).
 RANGES = {"lift": (-1.0, 1.0), "gamma": (-2.0, 2.0), "gain": (0.0, 4.0), "offset": (-1.0, 1.0)}
 WHEELS = {
-    "lift": {"title": "Lift", "reach": 0.25, "master": (-0.5, 0.5)},
-    "gamma": {"title": "Gamma", "reach": 0.5, "master": (-1.0, 1.0)},
-    "gain": {"title": "Gain", "reach": 0.5, "master": (-1.0, 1.0)},
-    "offset": {"title": "Offset", "reach": 0.25, "master": (-0.5, 0.5)},
+    "lift": {"title": TX.tr_later("Lift"), "reach": 0.25, "master": (-0.5, 0.5)},
+    "gamma": {"title": TX.tr_later("Gamma"), "reach": 0.5, "master": (-1.0, 1.0)},
+    "gain": {"title": TX.tr_later("Gain"), "reach": 0.5, "master": (-1.0, 1.0)},
+    "offset": {"title": TX.tr_later("Offset"), "reach": 0.25, "master": (-0.5, 0.5)},
 }
 # name, title, the slider's range, default, the typed range, decimals
 SLIDERS = [
-    ("contrast", "Contrast", (0.5, 2.0), 1.0, (0.0, 4.0), 3),
-    ("pivot", "Pivot", (0.0, 1.0), 0.435, (0.0, 1.0), 3),
-    ("saturation", "Saturation", (0.0, 2.0), 1.0, (0.0, 4.0), 3),
-    ("temperature", "Temperature", (-1.0, 1.0), 0.0, (-1.0, 1.0), 3),
-    ("tint", "Tint", (-1.0, 1.0), 0.0, (-1.0, 1.0), 3),
+    ("contrast", TX.tr_later("Contrast"), (0.5, 2.0), 1.0, (0.0, 4.0), 3),
+    ("pivot", TX.tr_later("Pivot"), (0.0, 1.0), 0.435, (0.0, 1.0), 3),
+    ("saturation", TX.tr_later("Saturation"), (0.0, 2.0), 1.0, (0.0, 4.0), 3),
+    ("temperature", TX.tr_later("Temperature"), (-1.0, 1.0), 0.0, (-1.0, 1.0), 3),
+    ("tint", TX.tr_later("Tint"), (-1.0, 1.0), 0.0, (-1.0, 1.0), 3),
 ]
 
 
@@ -107,7 +107,7 @@ def place(shell):
     if found is None:
         return None
     t, it = found
-    name = "the item"
+    name = TX.tr("the item")
     src = it.get("source")
     if isinstance(src, dict) and "Clip" in src:
         ob = e.objects(ids=[src["Clip"]["clip"]])
@@ -218,7 +218,7 @@ def paste_correction(ctx):
         p, t = _target(ctx)
         to = [t]
     ctx.engine.set_correction(to, cp["correction"], replace=True, label="Paste correction")
-    ctx.shell.say(f"Pasted the correction of {cp['name']} onto {len(to)} item{'s' if len(to) != 1 else ''}")
+    ctx.shell.say(TX.trn("Pasted the correction of {name} onto {n} item", "Pasted the correction of {name} onto {n} items", len(to), name=cp["name"]))
     shown = panel(ctx.shell)
     if shown is not None:
         shown.refresh()
@@ -240,7 +240,7 @@ def copy_to_uses(ctx):
         return
     mine = ctx.engine.correction(pl["item"])["correction"]
     ctx.engine.set_correction(others, mine, replace=True, label="Copy correction")
-    ctx.shell.say(f"Copied to {len(others)} other use{'s' if len(others) > 1 else ''} of {pl['name']}")
+    ctx.shell.say(TX.trn("Copied to {n} other use of {name}", "Copied to {n} other uses of {name}", len(others), name=pl["name"]))
 
 
 def look_library(ctx, p):
@@ -255,16 +255,16 @@ def look_library(ctx, p):
 
 def ask_made_for(ctx, name, now="", what="look"):
     """Ask what picture look `name` was made for: "rec709", "acescct", or None (put away)."""
-    said = f" It is said to be for {MADE_FOR[now]} now." if now in MADE_FOR else ""
+    said = " " + TX.tr("It is said to be for {picture} now.", picture=MADE_FOR[now]) if now in MADE_FOR else ""
     if what != "look":
-        return ctx.shell.ask(f"What picture was the {what} {name} made for?\n\n"
-                             "One made for Rec. 709 takes the picture as a screen shows it, after an ACES project's output transform. "
-                             "One made for ACEScct takes an ACES project's picture in place of that transform, and cannot be used in any other project.",
+        return ctx.shell.ask(TX.tr("What picture was the {what} {name} made for?", what=what, name=name) + "\n\n"
+                             + TX.tr("One made for Rec. 709 takes the picture as a screen shows it, after an ACES project's output transform.") + " "
+                             + TX.tr("One made for ACEScct takes an ACES project's picture in place of that transform, and cannot be used in any other project."),
                              MADE_FOR, default="rec709")
-    return ctx.shell.ask(f"What picture was the look {name} made for?{said}\n\n"
-                         "A look made for Rec. 709 is applied to the picture as a screen shows it; in an ACES project that goes "
-                         "by way of the output transform and back, and what is brighter than white is lost. "
-                         "A look made for ACEScct is applied to an ACES project's picture as it is, and to no other project's.",
+    return ctx.shell.ask(TX.tr("What picture was the look {name} made for?", name=name) + said + "\n\n"
+                         + TX.tr("A look made for Rec. 709 is applied to the picture as a screen shows it; in an ACES project that goes "
+                                 "by way of the output transform and back, and what is brighter than white is lost.") + " "
+                         + TX.tr("A look made for ACEScct is applied to an ACES project's picture as it is, and to no other project's."),
                          MADE_FOR, default=now if now in MADE_FOR else "rec709")
 
 
@@ -302,7 +302,8 @@ def viewing_lut(ctx, on=None):
     else:
         ctx.engine.set_preference("color.viewing_lut_off", True)
     why = (ctx.engine.color_management().get("viewing_lut") or {}).get("problem")
-    ctx.shell.say(f"Viewing LUT {v['name']} " + ("off" if not on else f"cannot be shown: {why}" if why else "on"))
+    ctx.shell.say(TX.tr("Viewing LUT {name} off", name=v["name"]) if not on else TX.tr("Viewing LUT {name} cannot be shown: {why}", name=v["name"], why=why) if why
+                  else TX.tr("Viewing LUT {name} on", name=v["name"]))
 
 
 @action("colour.look_purpose", "What this look is for…")
@@ -479,7 +480,7 @@ class SecondaryPick:
                         n = panel.sections.add_secondary(got["secondary"])
                         panel.solo(("secondary", n))
                         c = [round(v * 255) for v in got["color"]]
-                        sh.say(f"Secondary {n} picks R {c[0]} G {c[1]} B {c[2]}: soloed, so what it takes shows")
+                        sh.say(TX.tr("Secondary {n} picks R {red} G {green} B {blue}: soloed, so what it takes shows", n=n, red=c[0], green=c[1], blue=c[2]))
                     except Exception as err:  # noqa: BLE001  (refused: said)
                         sh.say(f"color: {err}")
                     self.end()

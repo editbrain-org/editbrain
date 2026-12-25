@@ -8,7 +8,7 @@ from editbrain import text as TX
 from . import controls as C
 
 PROP = "editbrain.sub_master"  # on a sub-master's item: {"name", "from", "to", "tracks", "made_of"}
-PLACES = [("cut", "On a new track above"), ("bin", "In a bin only")]
+PLACES = [("cut", TX.tr_later("On a new track above")), ("bin", TX.tr_later("In a bin only"))]
 
 
 def is_one(item):
@@ -36,7 +36,7 @@ class Box(QtWidgets.QDialog):
         lay.addWidget(took)
         self.sound = C.Toggle(ctx, TX.tr("Sound too, as a stereo mix"), False, lambda _on: None)
         lay.addWidget(self.sound)
-        self.place = C.Segmented(ctx, PLACES, "cut", lambda _key: None)
+        self.place = C.Segmented(ctx, [(k, TX.tr(t)) for k, t in PLACES], "cut", lambda _key: None)
         lay.addWidget(self.place)
         note = C.dim(QtWidgets.QLabel(TX.tr("Made in the sequence's own format, in the project's library. What it is made from stays as it is under it, so it can be made again after a change.")))
         note.setWordWrap(True)

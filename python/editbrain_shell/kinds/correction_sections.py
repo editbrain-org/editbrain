@@ -16,16 +16,16 @@ from editbrain_shell import controls as CT
 from editbrain_shell import correction as C
 from editbrain_shell import help as H
 
-CURVES = [("master", "Master"), ("red", "Red"), ("green", "Green"), ("blue", "Blue"), ("hue_hue", "Hue / Hue"),
+CURVES = [("master", TX.tr_later("Master")), ("red", TX.tr_later("Red")), ("green", TX.tr_later("Green")), ("blue", TX.tr_later("Blue")), ("hue_hue", "Hue / Hue"),
           ("hue_saturation", "Hue / Sat"), ("hue_luma", "Hue / Luma"), ("luma_saturation", "Luma / Sat")]
 VALUE = ("master", "red", "green", "blue")
 CHANNELS = {"red": (0, "danger"), "green": (1, "ok"), "blue": (2, "info")}  # its histogram's row, and the token it is drawn in
-RANGES = [("shadows", "Shadows"), ("midtones", "Midtones"), ("highlights", "Highlights")]
+RANGES = [("shadows", TX.tr_later("Shadows")), ("midtones", TX.tr_later("Midtones")), ("highlights", TX.tr_later("Highlights"))]
 RANGE_DEFAULT = {"shadows": 0.33, "shadows_soft": 0.3, "highlights": 0.67, "highlights_soft": 0.3}
 SECONDARIES = 4
 # A part's controls (a range's, a secondary's): its wheel is its offset's color, the
 # slider under it the offset's level; then these, name, title, range, default.
-PART_ROWS = [("gain", "Gain", (0.0, 2.0), 1.0), ("saturation", "Saturation", (0.0, 2.0), 1.0), ("contrast", "Contrast", (0.5, 2.0), 1.0)]
+PART_ROWS = [("gain", TX.tr_later("Gain"), (0.0, 2.0), 1.0), ("saturation", TX.tr_later("Saturation"), (0.0, 2.0), 1.0), ("contrast", TX.tr_later("Contrast"), (0.5, 2.0), 1.0)]
 
 
 def monotone(points, x):
@@ -194,7 +194,7 @@ class CurveEditor(QtWidgets.QWidget):
         if i is None:
             if len(pts) >= 32:
                 self.owner.finish()
-                self.owner.ctx.tip("A curve has 32 points at most", self)
+                self.owner.ctx.tip(TX.tr("A curve has 32 points at most"), self)
                 return
             x = self.from_px(e.position())[0]
             q = [x, min(1.0, max(0.0, curve_at(self.name, pts, x)))]
@@ -327,7 +327,7 @@ class Part:
     def __init__(self, owner, title, get, put, solo):
         Slider, Wheel = owner.sections.Slider, owner.sections.Wheel
         self.owner, self.get, self.put, self.solo = owner, get, put, solo
-        self.title = QtWidgets.QLabel(title)
+        self.title = QtWidgets.QLabel(TX.tr(title))
         self.s = CT.Lit(owner.ctx, "S", "solo", TX.tr("Solo: the record monitor shows, in black and white, how much of each pixel this takes"))
         self.s.clicked.connect(lambda: owner.sections.toggle_solo(self.solo))
         self.wheel = Wheel(PartOwner(self), "offset")  # as the panel's Offset wheel: the same reach
@@ -336,7 +336,7 @@ class Part:
         self.rows = {}
         for name, row_title, (lo, hi), default in PART_ROWS:
             self.rows[name] = Slider(owner, f"{title} {row_title.lower()}", lo, hi, default, lambda v, label, n=name: self.set_row(n, v, label))
-            self.rows[name].setToolTip(f"{title}: {row_title.lower()}")
+            self.rows[name].setToolTip(TX.tr("{part}: {control}", part=TX.tr(title), control=TX.tr(row_title).lower()))
 
     def head(self):
         w = QtWidgets.QWidget()
@@ -393,7 +393,7 @@ def part_grid(ctx, parts):
             g.addWidget(part.rows[name], r, col)
     g.addWidget(CT.dim(QtWidgets.QLabel(TX.tr("Level"))), 2, 0)
     for r, (_n, title, _range, _d) in enumerate(PART_ROWS, start=3):
-        g.addWidget(CT.dim(QtWidgets.QLabel(title)), r, 0)
+        g.addWidget(CT.dim(QtWidgets.QLabel(TX.tr(title))), r, 0)
     return w
 
 
@@ -411,7 +411,7 @@ class Sections:
         opened = self.ctx.engine.preferences(self.OPEN).get(self.OPEN)
         self.open = set(opened) if isinstance(opened, list) else set()
         self.sections = {}
-        for key, title in (("curves", "Curves"), ("ranges", "Ranges"), ("secondaries", "Secondaries")):
+        for key, title in (("curves", TX.tr("Curves")), ("ranges", TX.tr("Ranges")), ("secondaries", TX.tr("Secondaries"))):
             s = CT.Section(self.ctx, title, open=False, on_fold=lambda on, k=key: self.folded(k, on))
             H.tag(s, "panel/colour")
             self.sections[key] = s
@@ -446,7 +446,7 @@ class Sections:
     # Curves.
 
     def build_curves(self, sec):
-        self.curve_seg = CT.Segmented(self.ctx, CURVES, "master", on_change=self.chose_curve)
+        self.curve_seg = CT.Segmented(self.ctx, [(name, TX.tr(title)) for name, title in CURVES], "master", on_change=self.chose_curve)
         sec.add(self.curve_seg)
         self.editor = CurveEditor(self.owner)
         sec.add(self.editor)
@@ -470,7 +470,7 @@ class Sections:
         self.ranges_view = RangesView(self.owner)
         sec.add(self.ranges_view)
         self.range_rows = {}
-        for key, title in (("shadows", "Shadows end"), ("shadows_soft", "Fade"), ("highlights", "Highlights begin"), ("highlights_soft", "Fade")):
+        for key, title in (("shadows", TX.tr("Shadows end")), ("shadows_soft", TX.tr("Fade")), ("highlights", TX.tr("Highlights begin")), ("highlights_soft", TX.tr("Fade"))):
             row = CT.ParamRow(self.ctx, title, 0.0, 1.0, RANGE_DEFAULT[key], RANGE_DEFAULT[key], decimals=2,
                               on_change=lambda v, final, k=key: self.set_range(k, round(v, 3), "Color ranges" if final else None),
                               on_begin=lambda: self.owner.begin("Color ranges"), on_end=self.owner.finish)
@@ -526,7 +526,7 @@ class Sections:
         form.setContentsMargins(0, 0, 0, 0)
         form.setSpacing(int(self.ctx.theme.size("space_1")))
         switches = QtWidgets.QHBoxLayout()
-        self.sec_on = CT.Toggle(self.ctx, "On", True, on_change=lambda on: self.put_secondary({"off": not on}, "Secondary on" if on else "Secondary off"))
+        self.sec_on = CT.Toggle(self.ctx, TX.tr("On"), True, on_change=lambda on: self.put_secondary({"off": not on}, "Secondary on" if on else "Secondary off"))
         self.sec_invert = CT.Toggle(self.ctx, TX.tr("Invert"), False, on_change=lambda on: self.put_secondary({"invert": bool(on)}, "Invert the secondary"))
         self.sec_invert.setToolTip(TX.tr("Correct everything but what is picked"))
         switches.addWidget(self.sec_on)
@@ -534,18 +534,18 @@ class Sections:
         switches.addStretch(1)
         form.addLayout(switches)
         self.sec_rows = {}
-        for key, title, hi, unit in (("hue", "Hue", 360.0, "°"), ("hue_width", "Hue width", 180.0, "°"), ("hue_soft", "Hue fade", 90.0, "°"), ("saturation_soft", "Saturation fade", 0.5, ""), ("luma_soft", "Brightness fade", 0.5, "")):
+        for key, title, hi, unit in (("hue", TX.tr("Hue"), 360.0, "°"), ("hue_width", TX.tr("Hue width"), 180.0, "°"), ("hue_soft", TX.tr("Hue fade"), 90.0, "°"), ("saturation_soft", TX.tr("Saturation fade"), 0.5, ""), ("luma_soft", TX.tr("Brightness fade"), 0.5, "")):
             if key == "saturation_soft":
-                self.sec_sat = self.range_row(form, "Saturation", "saturation")
+                self.sec_sat = self.range_row(form, TX.tr("Saturation"), "saturation")
             if key == "luma_soft":
-                self.sec_luma = self.range_row(form, "Brightness", "luma")
+                self.sec_luma = self.range_row(form, TX.tr("Brightness"), "luma")
             row = CT.ParamRow(self.ctx, title, 0.0, hi, 0.0, None, unit=unit, decimals=0 if unit else 2,
                               on_change=lambda v, final, k=key: self.put_secondary({k: round(v, 3)}, "Secondary" if final else None),
                               on_begin=lambda: self.owner.begin("Secondary"), on_end=self.owner.finish)
             H.tag(row, "panel/colour")
             self.sec_rows[key] = row
             form.addWidget(row)
-        self.sec_part = Part(self.owner, "Correction", lambda: (self.secondary() or {}).get("controls") or {}, self.put_secondary_controls, ("secondary", 1))
+        self.sec_part = Part(self.owner, TX.tr_later("Correction"), lambda: (self.secondary() or {}).get("controls") or {}, self.put_secondary_controls, ("secondary", 1))
         form.addWidget(part_grid(self.ctx, [self.sec_part]))
         sec.add(self.sec_form)
 
@@ -605,7 +605,7 @@ class Sections:
         shown and soloed so what it takes is seen at once."""
         all_ = self.secondaries()
         if len(all_) >= SECONDARIES:
-            raise RuntimeError(f"A correction has {SECONDARIES} secondaries at most: remove one first")
+            raise RuntimeError(TX.tr("A correction has {n} secondaries at most: remove one first", n=SECONDARIES))
         all_.append({**(picked or {}), "controls": {}})
         self.sel = len(all_) - 1
         self.set_secondaries(all_, "Add a secondary")
@@ -652,12 +652,12 @@ class Sections:
                 sec.set_dot(False, "")
         if c is None:
             return
-        curves = [title for name, title in CURVES if (c.get("curves") or {}).get(name)]
+        curves = [TX.tr(title) for name, title in CURVES if (c.get("curves") or {}).get(name)]
         self.sections["curves"].set_dot(bool(curves), ", ".join(curves))
-        set_ranges = [title for name, title in RANGES if c.get(name)]
+        set_ranges = [TX.tr(title) for name, title in RANGES if c.get(name)]
         self.sections["ranges"].set_dot(bool(set_ranges), ", ".join(set_ranges))
         n = len(c.get("secondaries") or [])
-        self.sections["secondaries"].set_dot(n > 0, f"{n} secondar{'y' if n == 1 else 'ies'}")
+        self.sections["secondaries"].set_dot(n > 0, TX.trn("{n} secondary", "{n} secondaries", n))
         if "curves" in self.built:
             self.editor.update()
             self.reset_curve.setEnabled(bool((c.get("curves") or {}).get(self.editor.name)))

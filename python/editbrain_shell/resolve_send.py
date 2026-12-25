@@ -21,17 +21,17 @@ import sys
 from editbrain import text as TX
 
 FIRST = 1001
-BIN = "editbrain shots"
+BIN = "editbrain shots"  # not text
 
 
 def resolve_app():
     """Resolve's scripting object, or None with why."""
     if sys.platform.startswith("darwin"):
-        api = "/Library/Application Support/Blackmagic Design/DaVinci Resolve/Developer/Scripting"
-        lib = TX.tr("/Applications/DaVinci Resolve/DaVinci Resolve.app/Contents/Libraries/Fusion/fusionscript.so")
+        api = "/Library/Application Support/Blackmagic Design/DaVinci Resolve/Developer/Scripting"  # not text
+        lib = "/Applications/DaVinci Resolve/DaVinci Resolve.app/Contents/Libraries/Fusion/fusionscript.so"  # not text
     elif sys.platform.startswith("win"):
         api = os.path.join(os.environ.get("PROGRAMDATA", "C:/ProgramData"), "Blackmagic Design/DaVinci Resolve/Support/Developer/Scripting")
-        lib = TX.tr("C:/Program Files/Blackmagic Design/DaVinci Resolve/fusionscript.dll")
+        lib = "C:/Program Files/Blackmagic Design/DaVinci Resolve/fusionscript.dll"  # not text
     else:
         api = "/opt/resolve/Developer/Scripting"
         lib = "/opt/resolve/libs/Fusion/fusionscript.so"
@@ -44,7 +44,7 @@ def resolve_app():
         import DaVinciResolveScript as dvr
     except Exception as ex:  # noqa: BLE001  (its library not loading is said, not raised)
         return None, TX.tr("Resolve's scripting could not be loaded ({problem})", problem=ex)
-    app = dvr.scriptapp("Resolve")
+    app = dvr.scriptapp("Resolve")  # not text
     if app is None:
         return None, TX.tr("Resolve is not running, or its scripting is closed to other programs (Preferences ▸ System ▸ General ▸ External scripting using: Local)")
     return app, ""
@@ -91,15 +91,16 @@ def set_up(folder, comp):
     notes = []
     timeline.SetSetting("useCustomSettings", "1")
     if not (timeline.SetSetting("timelineResolutionWidth", str(w)) and timeline.SetSetting("timelineResolutionHeight", str(h))):
-        notes.append(f"the timeline could not be made {w}×{h}, the plate's size: set it in the timeline's settings before rendering")
+        notes.append(TX.tr("the timeline could not be made {width}×{height}, the plate's size: set it in the timeline's settings before rendering", width=w, height=h))
     item = (timeline.GetItemListInTrack("video", 1) or [None])[0]
     if item is None:
         return {"error": TX.tr("the timeline Resolve made has no clip")}
     if item.GetDuration() != frames:
-        notes.append(f"the timeline is {item.GetDuration()} frames and the plate {frames}: this Resolve project's frame rate is not the shot's ({side['rate'][0]}/{side['rate'][1]}), and a result of another length is not taken")
+        notes.append(TX.tr("the timeline is {got} frames and the plate {frames}: this Resolve project's frame rate is not the shot's ({rate}), and a result of another length is not taken",
+                           got=item.GetDuration(), frames=frames, rate=f"{side['rate'][0]}/{side['rate'][1]}"))
     if comp and os.path.isfile(comp):
         if not item.ImportFusionComp(comp):
-            notes.append("the composition was not taken: bring it in on the clip in the Fusion page (Fusion ▸ Import Fusion Composition)")
+            notes.append(TX.tr("the composition was not taken: bring it in on the clip in the Fusion page (Fusion ▸ Import Fusion Composition)"))
     out = {"project": project.GetName(), "timeline": timeline.GetName(), "frames": item.GetDuration(), "render": None, "result": result}
     # A render job only where Resolve can write: asked for one elsewhere it stops on a message.
     volumes = app.GetMediaStorage().GetMountedVolumeList() or []
@@ -111,16 +112,17 @@ def set_up(folder, comp):
         if job:
             out["render"] = job
         else:
-            notes.append(f"no render job could be added: render OpenEXR frames from Deliver into {result}")
+            notes.append(TX.tr("no render job could be added: render OpenEXR frames from Deliver into {folder}", folder=result))
     else:
-        notes.append(f"Resolve writes only inside its media storage, and the shot's folder is outside it: no render job is added. Render OpenEXR frames from Deliver into a folder in its media storage and move them to {result}, "
-                     "or add the folder shots go in to Resolve's media storage (Preferences ▸ System ▸ Media Storage) and send again")
+        notes.append(TX.tr("Resolve writes only inside its media storage, and the shot's folder is outside it: no render job is added. Render OpenEXR frames from Deliver into a folder in its media storage and move them to {folder}, "
+                           "or add the folder shots go in to Resolve's media storage (Preferences ▸ System ▸ Media Storage) and send again", folder=result))
     app.OpenPage("fusion")
     out["note"] = "; ".join(notes)
     return out
 
 
 def main():
+    TX.set_language(os.environ.get("EDITBRAIN_LANGUAGE"))  # the shell's, which started this (docs/text.md)
     if len(sys.argv) < 2:
         print(json.dumps({"error": "resolve_send.py <the shot's folder> [<its composition>]"}))
         return 2

@@ -28,8 +28,11 @@ ABOUT = {  # mode: its command's help
     "quarter": TX.tr_later("Always the quarter-size proxy (LB), parked too. Where one isn't made the original\nshows and the monitor says \"No Proxy\"; Make missing proxies makes them. This machine's choice, kept."),
     "eighth": TX.tr_later("Always the eighth-size proxy (LB), parked too. Where one isn't made the original\nshows and the monitor says \"No Proxy\"; Make missing proxies makes them. This machine's choice, kept."),
 }
-SAID = {"auto": "Auto", "proxies": "proxies where made", "half": "half-size proxies", "quarter": "quarter-size proxies",
-        "eighth": "eighth-size proxies", "originals": "originals"}
+SAID = {"auto": TX.tr_later("Playing Auto"), "proxies": TX.tr_later("Playing proxies where made"),
+        "half": TX.tr_later("Playing half-size proxies (where one isn't made, the original shows and the monitor says No Proxy; Make missing proxies makes them)"),
+        "quarter": TX.tr_later("Playing quarter-size proxies (where one isn't made, the original shows and the monitor says No Proxy; Make missing proxies makes them)"),
+        "eighth": TX.tr_later("Playing eighth-size proxies (where one isn't made, the original shows and the monitor says No Proxy; Make missing proxies makes them)"),
+        "originals": TX.tr_later("Playing originals")}
 
 
 def mode_of(status):
@@ -43,7 +46,7 @@ def mode_of(status):
 def _set(mode, title):
     def run(ctx):
         ctx.engine.set_proxy(mode=mode, save_as_default=True)
-        ctx.shell.say(f"Playing {SAID[mode]}" + (" (where one isn't made, the original shows and the monitor says No Proxy; Make missing proxies makes them)" if mode in ("half", "quarter", "eighth") else ""))
+        ctx.shell.say(TX.tr(SAID[mode]))
         return mode
     run.__doc__ = ABOUT[mode]
     return run
@@ -87,5 +90,7 @@ def not_made_note(status):
     if not missing:
         return ""
     f, spec = missing[0]
-    more = f" and {len(missing) - 1} more" if len(missing) > 1 else ""
-    return f"No proxy: {f}{more} ({spec.split('-')[0]}), showing the original. Right-click the monitor ▸ Proxies ▸ Make missing proxies"
+    if len(missing) > 1:
+        return TX.tr("No proxy: {file} and {more} more ({size}), showing the original. Right-click the monitor ▸ Proxies ▸ Make missing proxies",
+                     file=f, more=len(missing) - 1, size=spec.split("-")[0])
+    return TX.tr("No proxy: {file} ({size}), showing the original. Right-click the monitor ▸ Proxies ▸ Make missing proxies", file=f, size=spec.split("-")[0])

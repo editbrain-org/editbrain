@@ -39,29 +39,29 @@ from editbrain_shell.overflow import narrow_combo
 
 # (format, label, extension, who reads it, what it carries, ready)
 FORMATS = [
-    ("otio", "OTIO (OpenTimelineIO)", "otio", "Resolve, Avid 2025.6 and later, Premiere (beta), Kdenlive, Hiero, RV",
-     "Every track, cuts and dissolves, markers, each clip's file and timecode. Levels, pan, keyframes and picture settings ride along "
-     "in editbrain's own notes: editbrain reads them back, other systems ignore them.", True),
-    ("edl", "EDL (CMX 3600)", "edl", "every edit system, color suite and online",
-     "The picture cut of each picture track (one list each) with up to four sound tracks beside V1: cuts, dissolves, reels, "
-     "clip names and file names in comments, markers as locators. No levels, keyframes or effects.", True),
-    ("xml", "FCP 7 XML (Final Cut Pro 7, Premiere)", "xml", "Premiere, Resolve, Final Cut Pro 7, Lightworks",
-     "Every track, cuts and dissolves, linked picture and sound, markers, each clip's file and timecode, and each sound clip's "
-     "level and pan. No keyframes, picture settings or color.", True),
-    ("fcpxml", "FCPXML (Final Cut Pro)", "fcpxml", "Final Cut Pro, Resolve",
-     "Every track, the first picture track as Final Cut's primary storyline and the others connected to it, dissolves on the "
-     "first picture track, markers, each clip's file and timecode. No levels, keyframes, picture settings or color.", True),
-    ("aaf", "AAF (Pro Tools, Avid)", "aaf", "Pro Tools, Media Composer, Resolve and Fairlight",
-     "Every track, cuts and dissolves, markers, and the sound itself with handles for the mix, each clip's level and pan as "
-     "you hear them. Picture goes by file, reel and timecode, for the other system to link.", True),
-    ("ale", "ALE (Avid Log Exchange)", "ale", "Media Composer, Resolve, dailies and color systems",
-     "A log of the clips the cut uses, each once: name, tape, start, end and duration of the whole clip, its tracks and file. "
-     "Not the cut itself: send it beside an EDL.", True),
+    ("otio", TX.tr_later("OTIO (OpenTimelineIO)"), "otio", TX.tr_later("Resolve, Avid 2025.6 and later, Premiere (beta), Kdenlive, Hiero, RV"),
+     TX.tr_later("Every track, cuts and dissolves, markers, each clip's file and timecode. Levels, pan, keyframes and picture settings ride along "
+     "in editbrain's own notes: editbrain reads them back, other systems ignore them."), True),
+    ("edl", TX.tr_later("EDL (CMX 3600)"), "edl", TX.tr_later("every edit system, color suite and online"),
+     TX.tr_later("The picture cut of each picture track (one list each) with up to four sound tracks beside V1: cuts, dissolves, reels, "
+     "clip names and file names in comments, markers as locators. No levels, keyframes or effects."), True),
+    ("xml", TX.tr_later("FCP 7 XML (Final Cut Pro 7, Premiere)"), "xml", TX.tr_later("Premiere, Resolve, Final Cut Pro 7, Lightworks"),
+     TX.tr_later("Every track, cuts and dissolves, linked picture and sound, markers, each clip's file and timecode, and each sound clip's "
+     "level and pan. No keyframes, picture settings or color."), True),
+    ("fcpxml", TX.tr_later("FCPXML (Final Cut Pro)"), "fcpxml", TX.tr_later("Final Cut Pro, Resolve"),
+     TX.tr_later("Every track, the first picture track as Final Cut's primary storyline and the others connected to it, dissolves on the "
+     "first picture track, markers, each clip's file and timecode. No levels, keyframes, picture settings or color."), True),
+    ("aaf", TX.tr_later("AAF (Pro Tools, Avid)"), "aaf", TX.tr_later("Pro Tools, Media Composer, Resolve and Fairlight"),
+     TX.tr_later("Every track, cuts and dissolves, markers, and the sound itself with handles for the mix, each clip's level and pan as "
+     "you hear them. Picture goes by file, reel and timecode, for the other system to link."), True),
+    ("ale", TX.tr_later("ALE (Avid Log Exchange)"), "ale", TX.tr_later("Media Composer, Resolve, dailies and color systems"),
+     TX.tr_later("A log of the clips the cut uses, each once: name, tape, start, end and duration of the whole clip, its tracks and file. "
+     "Not the cut itself: send it beside an EDL."), True),
 ]
 # How an AAF's sound goes: (label, value, what it means).
-SOUNDS = [("Inside the AAF", "embed", "One file to send: the sound clips' media, with handles, inside the AAF"),
-          ("WAV files beside it", "beside", "The sound clips' media as Broadcast WAVs in a folder next to the AAF, which links to them"),
-          ("Not carried", "link", "No media: sound refers to its files by path and timecode, as picture does")]
+SOUNDS = [(TX.tr_later("Inside the AAF"), "embed", TX.tr_later("One file to send: the sound clips' media, with handles, inside the AAF")),
+          (TX.tr_later("WAV files beside it"), "beside", TX.tr_later("The sound clips' media as Broadcast WAVs in a folder next to the AAF, which links to them")),
+          (TX.tr_later("Not carried"), "link", TX.tr_later("No media: sound refers to its files by path and timecode, as picture does"))]
 FORMAT = {f[0]: f for f in FORMATS}
 # An EDL's frame rates: (label, num, den).
 RATES = [("23.976", 24000, 1001), ("24", 24, 1), ("25", 25, 1), ("29.97", 30000, 1001), ("30", 30, 1),
@@ -84,7 +84,7 @@ def bins(e):
     except Exception:  # noqa: BLE001
         return []
     objs = [o for o in objs if not (o.get("props") or {}).get("editbrain.scene_of")]  # a scene's takes (the Page's): no bin
-    return sorted(((o["id"], (o.get("props") or {}).get("editbrain.name") or "Bin") for o in objs), key=lambda b: b[1].lower())
+    return sorted(((o["id"], (o.get("props") or {}).get("editbrain.name") or TX.tr("Bin")) for o in objs), key=lambda b: b[1].lower())
 
 
 @registry.panel("interchange", "Interchange")
@@ -118,7 +118,7 @@ class Interchange(registry.Panel):
         form.addRow(TX.tr("Sequence"), row)
         self.format = narrow_combo(QtWidgets.QComboBox())
         for key, label, *_rest, ready in FORMATS:
-            self.format.addItem(label, key)
+            self.format.addItem(TX.tr(label), key)
             if not ready:
                 item = self.format.model().item(self.format.count() - 1)
                 item.setEnabled(False)
@@ -150,8 +150,8 @@ class Interchange(registry.Panel):
         srow = QtWidgets.QHBoxLayout()
         self.sound = narrow_combo(QtWidgets.QComboBox())
         for label, value, tip in SOUNDS:
-            self.sound.addItem(label, value)
-            self.sound.setItemData(self.sound.count() - 1, tip, QtCore.Qt.ItemDataRole.ToolTipRole)
+            self.sound.addItem(TX.tr(label), value)
+            self.sound.setItemData(self.sound.count() - 1, TX.tr(tip), QtCore.Qt.ItemDataRole.ToolTipRole)
         self.sound.setToolTip(TX.tr("How the sound goes with the AAF"))
         self.sound.currentIndexChanged.connect(self.sound_changed)
         srow.addWidget(self.sound)
@@ -272,7 +272,7 @@ class Interchange(registry.Panel):
         self.sequence.blockSignals(True)
         self.sequence.clear()
         for sid, name in sequences(e):
-            self.sequence.addItem(name + ("  (in the record monitor)" if sid == record else ""), sid)
+            self.sequence.addItem(TX.tr("{name}  (in the record monitor)", name=name) if sid == record else name, sid)
         i = self.sequence.findData(keep)
         self.sequence.setCurrentIndex(max(0, i))
         self.sequence.blockSignals(False)
@@ -313,7 +313,7 @@ class Interchange(registry.Panel):
         key = self.format.currentData()
         f = FORMAT.get(key)
         if f:
-            self.carries.setText(f"Read by {f[3]}.\n{f[4]}")
+            self.carries.setText(TX.tr("Read by {who}.", who=TX.tr(f[3])) + "\n" + TX.tr(f[4]))
         aaf = key == "aaf"
         for w in (self.sound_label, self.sound, self.handles_label, self.handles):
             w.setVisible(aaf)
@@ -366,7 +366,7 @@ class Interchange(registry.Panel):
         from editbrain_shell import choosers as CH
         f = FORMAT.get(self.format.currentData())
         start = self.out_path.text().strip() or os.path.expanduser("~/Movies" if sys.platform == "darwin" else "~/Videos")
-        got = CH.file(self.ctx, TX.tr("Send to"), start, f"{f[1]} (*.{f[2]})", save=True)
+        got = CH.file(self.ctx, TX.tr("Send to"), start, f"{TX.tr(f[1])} (*.{f[2]})", save=True)
         if got:
             if not got.lower().endswith("." + f[2]):
                 got += "." + f[2]
@@ -389,7 +389,7 @@ class Interchange(registry.Panel):
     def send(self):
         path = self.out_path.text().strip()
         if not path:
-            self.say_result("Say where to write it.", None)
+            self.say_result(TX.tr("Say where to write it."), None)
             return
         if os.path.exists(path):
             ok = QtWidgets.QMessageBox.question(self.root, TX.tr("Send"), TX.tr("{file} is there already. Write over it?", file=os.path.basename(path)))
@@ -401,15 +401,15 @@ class Interchange(registry.Panel):
             args["sound"] = self.sound.currentData()
             args["handles"] = self.handles.value()
             if args["sound"] != "link":
-                self.say_result("Writing the AAF and its sound…", None)
+                self.say_result(TX.tr("Writing the AAF and its sound…"), None)
                 QtWidgets.QApplication.processEvents()
         got = self.run("interchange.export", args)
         if got is not None:
             self.last = ("export", got)
             files = got.get("files") or []
             where = os.path.dirname(files[0]) if files else ""
-            self.say_result(f"Sent {self.sequence.currentText().split('  (')[0]} as {got.get('format', '').upper()}: "
-                            + files_text(files) + (f"\nin {where}" if where else ""), got.get("report"))
+            self.say_result(TX.tr("Sent {name} as {format}: {files}", name=self.sequence.currentText().split("  (")[0], format=got.get("format", "").upper(), files=files_text(files))
+                            + ("\n" + TX.tr("in {where}", where=where) if where else ""), got.get("report"))
 
     def bring_in(self):
         path = self.in_path.text().strip()
@@ -420,8 +420,9 @@ class Interchange(registry.Panel):
         if got is not None:
             self.last = ("import", got)
             missing = got.get("missing") or []
-            self.say_result(f"Made a sequence of {os.path.basename(path)}: {got.get('placed', 0)} placed"
-                            + (f", {len(missing)} not found (a red marker where each was)" if missing else ", every clip found"), got.get("report"))
+            self.say_result(TX.tr("Made a sequence of {file}: {placed} placed, {missing} not found (a red marker where each was)", file=os.path.basename(path), placed=got.get("placed", 0),
+                                  missing=len(missing)) if missing
+                            else TX.tr("Made a sequence of {file}: {placed} placed, every clip found", file=os.path.basename(path), placed=got.get("placed", 0)), got.get("report"))
             self.fill_sequences()
 
     def run(self, name, args):

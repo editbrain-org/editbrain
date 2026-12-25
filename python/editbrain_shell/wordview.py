@@ -21,6 +21,8 @@ import bisect
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
+
 from . import transcripts as TS
 
 from .theme import SPEAKER_COLOURS
@@ -455,7 +457,7 @@ class Words(QtWidgets.QWidget):
             n = self.at(QtCore.QPointF(e.pos()))
             t = self.turn_at(QtCore.QPointF(e.pos()))
             if t is not None:
-                QtWidgets.QToolTip.showText(e.globalPos(), f"{t[2]}: double-click to rename" if hasattr(self.p, "rename_speaker") else t[2], self)
+                QtWidgets.QToolTip.showText(e.globalPos(), TX.tr("{speaker}: double-click to rename", speaker=t[2]) if hasattr(self.p, "rename_speaker") else t[2], self)
             elif n is not None:
                 QtWidgets.QToolTip.showText(e.globalPos(), self.p.word_tip(n), self)
             else:

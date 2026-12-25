@@ -106,13 +106,13 @@ class Performances(registry.Panel):
         self.make_scopes("", "")
         self.close_toggle = CT.Toggle(self.ctx, TX.tr("Close readings too"), self.close_too, self.set_close)
         self.camera_seg = CT.Segmented(self.ctx, [("both", TX.tr("Both")), ("on", TX.tr("On camera")), ("off", TX.tr("Off camera"))], self.camera, self.set_camera)
-        self.camera_seg.setToolTip(PF.CAMERA_TIP)
+        self.camera_seg.setToolTip(TX.tr(PF.CAMERA_TIP))
         lay.addWidget(self.camera_seg, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
         # The Characters panel's filters, here too (docs/characters-spec.md): the shot the
         # reading is said in, and who is in it.
         shot_row = QtWidgets.QHBoxLayout()
         shot_row.setSpacing(sp)
-        self.shot_seg = CT.Segmented(self.ctx, [(k, CH.SHOT_SHORT[k]) for k in CH.SIZE_KEYS + ["two"]], self.shots, self.set_shots, multi=True)
+        self.shot_seg = CT.Segmented(self.ctx, [(k, TX.tr(CH.SHOT_SHORT[k])) for k in CH.SIZE_KEYS + ["two"]], self.shots, self.set_shots, multi=True)
         self.shot_seg.setToolTip(TX.tr("Only readings said in these kinds of shot (none chosen: any): extreme close-up, close-up, medium close-up, medium, wide, "
                                  "two-shot; a size and 2-shot together, a two-shot of that size. From the faces found (the Characters panel)"))
         shot_row.addWidget(self.shot_seg)
@@ -217,7 +217,7 @@ class Performances(registry.Panel):
         items = [(s, PF.scope_short(s, scene or "…", setup or "…")) for s in PF.SCOPES]
         self.scope_seg = CT.Segmented(self.ctx, items, self.scope, self.set_scope)
         for s, b in self.scope_seg.buttons.items():
-            b.setToolTip("Look in: " + PF.scope_label(s, scene or "…", setup or "…").lower())
+            b.setToolTip(TX.tr("Look in: {where}", where=PF.scope_label(s, scene or "…", setup or "…").lower()))
         # The slot emptied first: each search made the buttons again and added another
         # stretch before them, so they walked across the panel a step a click.
         while self.scope_slot.count():
@@ -365,7 +365,7 @@ class Performances(registry.Panel):
 
     def reading(self, k, n):
         if self.busy and not getattr(self, "closed", False) and not self.list.topLevelItemCount():
-            self.count.setText(f"Reading the takes… {k} of {n}")
+            self.count.setText(TX.tr("Reading the takes… {k} of {n}", k=k, n=n))
 
     def found_them(self, got, found):
         self.busy = False
@@ -398,7 +398,7 @@ class Performances(registry.Panel):
             self.list.addTopLevelItem(head)
             for k, rd in by[setup]:
                 name = rd["name"] + (f" · {rd['n']}" if rd["n"] > 1 else "")
-                reading = "as written" if rd["status"] == PF.AS_WRITTEN else f"“{rd['said']}”"
+                reading = TX.tr("as written") if rd["status"] == PF.AS_WRITTEN else f"“{rd['said']}”"
                 where = PF.camera_words(rd)
                 if where:
                     reading = where + (f" ({', '.join(rd['people'])})" if rd.get("camera") and rd["people"] else "") + " · " + reading
@@ -409,15 +409,19 @@ class Performances(registry.Panel):
                 it.setCheckState(0, QtCore.Qt.CheckState.Unchecked)
                 if rd["status"] != PF.AS_WRITTEN:
                     it.setForeground(1, th.color("warn"))
-                it.setToolTip(1, f"{rd['said']}\n{rd['exact']} of {len(self.got['tokens'])} words as marked"
-                                 + (f", {rd['extra']} more said" if rd["extra"] else "") + (f" · {rate}" if rate else ""))
+                it.setToolTip(1, f"{rd['said']}\n" + TX.tr("{exact} of {total} words as marked", exact=rd["exact"], total=len(self.got["tokens"]))
+                                 + (", " + TX.tr("{n} more said", n=rd["extra"]) if rd["extra"] else "") + (f" · {rate}" if rate else ""))
                 self.list.addTopLevelItem(it)
         self.list.blockSignals(False)
         n = sum(len(v) for v in by.values())
         hidden = PF.left_out_words(self.found, unread) + PF.unread_words(unread)
-        self.count.setText(f"{n} reading{'s' if n != 1 else ''} found" + (f" in {len({r['clip'] for k_, r in (x for v in by.values() for x in v)})} takes" if n else "")
-                           + (" · click to load, double-click or Space to hear, tick to cut in" if n else
-                              "" if hidden else " · try the whole scene or project, or close readings too") + hidden)
+        if n:
+            takes = len({r["clip"] for k_, r in (x for v in by.values() for x in v)})
+            found = (TX.trn("{n} reading found in {takes} takes", "{n} readings found in {takes} takes", n, takes=takes)
+                     + " · " + TX.tr("click to load, double-click or Space to hear, tick to cut in"))
+        else:
+            found = TX.tr("0 readings found") + ("" if hidden else " · " + TX.tr("try the whole scene or project, or close readings too"))
+        self.count.setText(found + hidden)
         self.chosen_changed()
 
     def rate(self):
@@ -481,7 +485,7 @@ class Performances(registry.Panel):
         """The reading chosen in the list played in the source monitor, marked round its words."""
         it = it if isinstance(it, QtWidgets.QTreeWidgetItem) else self.list.currentItem()
         if self.reading_of(it) is None:
-            self.ctx.tip("Choose a reading in the list first", self.list)
+            self.ctx.tip(TX.tr("Choose a reading in the list first"), self.list)
             return False
         self.load(it, play=True)
         return True
@@ -493,7 +497,7 @@ class Performances(registry.Panel):
         (else its first word): picture and sound, picture or sound as chosen. One undo step."""
         chosen = self.chosen()
         if not chosen or self.got is None:
-            self.ctx.tip("Tick the takes to cut in", self.list)
+            self.ctx.tip(TX.tr("Tick the takes to cut in"), self.list)
             return False
         chosen.sort(key=lambda r: (-r["score"], r["name"], r["n"]))
         try:
@@ -503,9 +507,9 @@ class Performances(registry.Panel):
             return False
         self.say("")
         by_words = [x["name"] for x in placed if x.get("by") == "words"]
-        how = (TX.tr(" · lined up by their waveforms") if not by_words else
-               f" · {', '.join(by_words)} by {'its' if len(by_words) == 1 else 'their'} words alone (no clear match in the sound)")
-        self.ctx.say(f"Cut {len(placed)} performance{'s' if len(placed) != 1 else ''} in, stacked over the cut" + how)
+        how = (TX.tr("lined up by their waveforms") if not by_words else
+               TX.trn("{names} by its words alone (no clear match in the sound)", "{names} by their words alone (no clear match in the sound)", len(by_words), names=", ".join(by_words)))
+        self.ctx.say(TX.trn("Cut {n} performance in, stacked over the cut", "Cut {n} performances in, stacked over the cut", len(placed)) + " · " + how)
         return placed
 
     # Its menu: ⋯, and a right-click anywhere in it.

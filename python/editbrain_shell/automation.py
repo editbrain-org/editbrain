@@ -23,7 +23,7 @@ from editbrain import text as TX
 
 AUTOMATION = "editbrain.automation"  # the sequence's view value: {"<track id>": mode}
 MODES = ("off", "read", "touch", "latch", "write")
-TITLES = {"off": "Off", "read": "Read", "touch": "Touch", "latch": "Latch", "write": "Write"}
+TITLES = {"off": TX.tr_later("Off"), "read": TX.tr_later("Read"), "touch": TX.tr_later("Touch"), "latch": TX.tr_later("Latch"), "write": TX.tr_later("Write")}
 LETTERS = {"off": "O", "read": "R", "touch": "T", "latch": "L", "write": "W"}
 DEFAULT = "read"
 REDUCE = "audio.automation_reduce"  # preference: how hard what is recorded is reduced

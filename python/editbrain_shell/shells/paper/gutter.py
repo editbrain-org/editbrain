@@ -30,10 +30,10 @@ class Gutter(registry.Panel):
         self.what.setToolTip(TX.tr("What an edit takes: the record tracks of picture, of sound, or both (the timeline's track selectors)"))
         v.addWidget(self.what)
         v.addSpacing(int(ctx.theme.size("space_3")))
-        for text, command in (("Insert", "editbrain.splice_in"), ("Overwrite", "editbrain.overwrite")):
+        for text, command in ((TX.tr("Insert"), "editbrain.splice_in"), (TX.tr("Overwrite"), "editbrain.overwrite")):
             v.addWidget(C.Button(ctx, text, command=command))
         v.addSpacing(int(ctx.theme.size("space_3")))
-        for text, command in (("Take out", "paper.take_out"), ("Lift", "paper.lift")):
+        for text, command in ((TX.tr("Take out"), "paper.take_out"), (TX.tr("Lift"), "paper.lift")):
             v.addWidget(C.Button(ctx, text, command=command))
         v.addStretch(1)
         self.seq = 0

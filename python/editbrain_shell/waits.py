@@ -137,7 +137,7 @@ def now():
     msg, since = got
     try:
         kind = msg.WhichOneof("kind")
-        return f"{kind} {getattr(msg, kind).WhichOneof('kind')} ({(time.perf_counter() - since) * 1000:.0f} ms in)"
+        return f"{kind} {getattr(msg, kind).WhichOneof('kind')} ({(time.perf_counter() - since) * 1000:.0f} ms in)"  # not text: written to waits.log
     except Exception:  # noqa: BLE001
         return None
 
@@ -190,18 +190,19 @@ def ranked(rows, notice_ms=1000, top=15):
     and the shell's call nearest it, by the time they took in all."""
     if not rows:
         return TX.tr("No waits written down yet (waits.log is empty).\n")
-    out = [f"Waits written down from {rows[0][0]} to {rows[-1][0]} (waits.log)", ""]
-    for kind, title in (("stall", "The shell not answering (the busy notice shows past 1 s)"),
-                        ("wait", f"Engine requests the shell waited on (each {WAIT_MS} ms or more)")):
+    out = [TX.tr("Waits written down from {first} to {last} (waits.log)", first=rows[0][0], last=rows[-1][0]), ""]
+    for kind, title in (("stall", TX.tr("The shell not answering (the busy notice shows past 1 s)")),
+                        ("wait", TX.tr("Engine requests the shell waited on (each {ms} ms or more)", ms=WAIT_MS))):
         groups = {}
         for _, k, ms, what, where in rows:
             if k == kind:
                 groups.setdefault((what, where.split(" < ")[0]), []).append(ms)
         out.append(f"{title}: {sum(len(v) for v in groups.values())}")
         if not groups:
-            out.append("  none")
+            out.append("  " + TX.tr("none"))
         else:
-            out.append(f"  {'in all':>8} {'times':>5} {'typical':>8} {'longest':>8} {'notice':>6}  waiting on  /  where")
+            heads = [TX.tr("in all"), TX.tr("times"), TX.tr("typical"), TX.tr("longest"), TX.tr("notice"), TX.tr("waiting on  /  where")]
+            out.append(f"  {heads[0]:>8} {heads[1]:>5} {heads[2]:>8} {heads[3]:>8} {heads[4]:>6}  {heads[5]}")
             for (what, where), ms in sorted(groups.items(), key=lambda g: -sum(g[1]))[:top]:
                 over = sum(1 for m in ms if m >= notice_ms)
                 out.append(f"  {sum(ms) / 1000:7.1f}s {len(ms):5} {statistics.median(ms):6.0f}ms {max(ms):6.0f}ms {over or '':>6}  "

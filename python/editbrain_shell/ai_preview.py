@@ -39,8 +39,9 @@ class Bar(C.Banner):
         who = value.get("from") or "AI"
         self.title.setText(f"{who} preview")
         self.title.show()
-        self.text.setText(f"“{value.get('label') or 'edits'}”" + (f" ({n} edit{'s' if n != 1 else ''})" if n else "")
-                          + " — playing on the record monitor, not kept yet")
+        label = value.get('label') or TX.tr("edits")
+        self.text.setText(TX.trn("“{label}” ({n} edit) — playing on the record monitor, not kept yet", "“{label}” ({n} edits) — playing on the record monitor, not kept yet", n, label=label) if n
+                          else TX.tr("“{label}” — playing on the record monitor, not kept yet", label=label))
         self.show()
 
 
@@ -66,7 +67,7 @@ def answer(shell, choice):
     if not p:
         return False
     shell.engine.set_preference(ANSWER + str(p.get("id")), choice)
-    shell.say(("Keeping" if choice == "keep" else "Dropping") + f" the AI's “{p.get('label') or 'edits'}”")
+    shell.say(TX.tr("Keeping the AI's “{label}”", label=p.get('label') or TX.tr("edits")) if choice == "keep" else TX.tr("Dropping the AI's “{label}”", label=p.get('label') or TX.tr("edits")))
     return True
 
 

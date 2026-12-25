@@ -179,7 +179,7 @@ def correct_word(ctx, media="", word=-1, text=None):
         from PySide6 import QtWidgets
         w = TS.of(ctx.engine, media)["words"][word]
         text, ok = QtWidgets.QInputDialog.getText(QtWidgets.QApplication.activeWindow() or ctx.shell.windows[0], TX.tr("Correct the word"),
-                                                  f"What is said here (whisper heard “{w.get('was', w['text'])}”):", text=w["text"])
+                                                  TX.tr("What is said here (whisper heard “{heard}”):", heard=w.get('was', w['text'])), text=w["text"])
         if not ok:
             return
     if not text.strip():
@@ -226,10 +226,10 @@ def ask_transcription(ctx):
         return True
     stops = TSU.blockers()
     choices = ({} if stops else {"install": TX.tr("Set it up for me (about 6 GB)")})
-    choices.update({"command": "Show me the command", "choose": "It's installed elsewhere…", "without": "Ingest without transcribing"})
-    choice = sh.ask(f"Transcribe when ingesting is on, but the transcriber isn't set up on this machine ({why}). "
-                    f"editbrain can install it in {TSU.FOLDER}, or give you the command to run yourself."
-                    + (f" It can't install it now: {'; '.join(stops)}." if stops else ""), choices)
+    choices.update({"command": TX.tr("Show me the command"), "choose": TX.tr("It's installed elsewhere…"), "without": TX.tr("Ingest without transcribing")})
+    choice = sh.ask(TX.tr("Transcribe when ingesting is on, but the transcriber isn't set up on this machine ({why}). "
+                          "editbrain can install it in {folder}, or give you the command to run yourself.", why=why, folder=TSU.FOLDER)
+                    + (" " + TX.tr("It can't install it now: {reasons}.", reasons='; '.join(stops)) if stops else ""), choices)
     if choice is None:
         return False
     if choice == "install":
@@ -320,16 +320,22 @@ def transcribe(ctx, keys=None, again=None):
     if done and again is None:
         fixed = [k for k in done if info[k].transcript_fixed]
         n = len(done)
-        text = (f"{n} of the {len(keys)} chosen ha{'s' if n == 1 else 've'} a transcript already." if len(keys) > 1 else TX.tr("It has a transcript already."))
+        text = (TX.trn("{n} of the {total} chosen has a transcript already.", "{n} of the {total} chosen have a transcript already.", n, total=len(keys)) if len(keys) > 1 else TX.tr("It has a transcript already."))
         if fixed:
             words = sum(info[k].transcript_fixed for k in fixed)
-            who = TX.tr("it loses its") if len(done) == 1 else f"{len(fixed)} of them lose{'s' if len(fixed) == 1 else ''} their"
-            text += f" Transcribed again, {who} fixes: {words} word{'s' if words != 1 else ''} taken out or typed over."
+            if len(done) == 1:
+                text += " " + TX.trn("Transcribed again, it loses its fixes: {n} word taken out or typed over.", "Transcribed again, it loses its fixes: {n} words taken out or typed over.", words)
+            elif len(fixed) == 1:
+                text += " " + TX.trn("Transcribed again, {count} of them loses their fixes: {n} word taken out or typed over.",
+                                     "Transcribed again, {count} of them loses their fixes: {n} words taken out or typed over.", words, count=len(fixed))
+            else:
+                text += " " + TX.trn("Transcribed again, {count} of them lose their fixes: {n} word taken out or typed over.",
+                                     "Transcribed again, {count} of them lose their fixes: {n} words taken out or typed over.", words, count=len(fixed))
         else:
-            text += " Transcribed again, the new transcript replaces it."
-        choices = {"again": "Transcribe again"}
+            text += " " + TX.tr("Transcribed again, the new transcript replaces it.")
+        choices = {"again": TX.tr("Transcribe again")}
         if new:
-            choices["new"] = f"Only the {len(new)} without"
+            choices["new"] = TX.tr("Only the {count} without", count=len(new))
         answer = ctx.shell.ask(text, choices)
         if answer is None:
             return None
@@ -345,7 +351,7 @@ def transcribe(ctx, keys=None, again=None):
             raise
         jobs = e.transcribe(keys, again=again)
     queued = sum(1 for j in jobs if j["state"] in ("queued", "running"))
-    ctx.shell.say(f"Transcribing {queued} file{'s' if queued != 1 else ''}" if queued else TX.tr("Nothing to transcribe"))
+    ctx.shell.say(TX.trn("Transcribing {n} file", "Transcribing {n} files", queued) if queued else TX.tr("Nothing to transcribe"))
     return jobs
 
 
@@ -360,7 +366,7 @@ def transcribe_not_done(ctx):
             raise
         jobs = ctx.engine.transcribe()
     queued = sum(1 for j in jobs if j["state"] in ("queued", "running"))
-    ctx.shell.say(f"Transcribing {queued} file{'s' if queued != 1 else ''}" if queued else TX.tr("Every file with sound is transcribed"))
+    ctx.shell.say(TX.trn("Transcribing {n} file", "Transcribing {n} files", queued) if queued else TX.tr("Every file with sound is transcribed"))
     return jobs
 
 
@@ -371,7 +377,7 @@ def choose_tools(ctx, why):
         return False
     from PySide6 import QtWidgets
     from . import choosers as CH
-    d = CH.folder(ctx, f"The transcription tools folder (with {runtime.venv_python('venv')} in it)", over=QtWidgets.QApplication.activeWindow())
+    d = CH.folder(ctx, TX.tr("The transcription tools folder (with {python} in it)", python=runtime.venv_python('venv')), over=QtWidgets.QApplication.activeWindow())
     if not d:
         return False
     ctx.engine.set_preference(TRANSCRIBE_TOOLS, d)
@@ -387,7 +393,7 @@ def cancel_transcribe(ctx, keys=None):
         tab = PM.tab(ctx)
         keys = tab.chosen_keys() if tab is not None else []
     n = ctx.engine.cancel_transcribe(keys)["cancelled"]
-    ctx.shell.say(f"Stopped transcribing {n} file{'s' if n != 1 else ''}" if n else TX.tr("Nothing was being transcribed"))
+    ctx.shell.say(TX.trn("Stopped transcribing {n} file", "Stopped transcribing {n} files", n) if n else TX.tr("Nothing was being transcribed"))
 
 
 @action("media.delete_transcript", "Delete transcript…")
@@ -404,15 +410,16 @@ def delete_transcript(ctx, keys=None, sure=False):
     if not have:
         raise RuntimeError(TX.tr("none of them has a transcript"))
     n = len(have)
-    text = f"Delete the transcript{'s' if n != 1 else ''} of {n} file{'s' if n != 1 else ''}?"
+    text = TX.trn("Delete the transcript of {n} file?", "Delete the transcripts of {n} files?", n)
     fixed = sum(info[k].transcript_fixed for k in have)
     if fixed:
-        text += f" The fixes go with {'it' if n == 1 else 'them'}: {fixed} word{'s' if fixed != 1 else ''} taken out or typed over."
-    text += " Transcribe makes one again."
-    if not sure and ctx.shell.ask(text, {"delete": "Delete"}) != "delete":
+        text += " " + (TX.trn("The fixes go with it: {n} word taken out or typed over.", "The fixes go with it: {n} words taken out or typed over.", fixed) if n == 1 else
+                       TX.trn("The fixes go with them: {n} word taken out or typed over.", "The fixes go with them: {n} words taken out or typed over.", fixed))
+    text += " " + TX.tr("Transcribe makes one again.")
+    if not sure and ctx.shell.ask(text, {"delete": TX.tr("Delete")}) != "delete":
         return None
     got = e.delete_transcript(have)
-    ctx.shell.say(f"Deleted {got['deleted']} transcript{'s' if got['deleted'] != 1 else ''}")
+    ctx.shell.say(TX.trn("Deleted {n} transcript", "Deleted {n} transcripts", got['deleted']))
     from . import project_media as PM
     PM.refresh(ctx.shell)
     changed()
@@ -445,11 +452,11 @@ def find_speakers(ctx, keys=None, again=None):
     have = [k for k in keys if k in info and info[k].transcript_speakers]
     if have and again is None:
         n = len(have)
-        text = (f"{n} of the {len(keys)} chosen ha{'s' if n == 1 else 've'} speakers found already." if len(keys) > 1 else TX.tr("Its speakers were found already."))
-        text += " Found again, the names given to them are lost; the words and fixes are kept."
+        text = (TX.trn("{n} of the {total} chosen has speakers found already.", "{n} of the {total} chosen have speakers found already.", n, total=len(keys)) if len(keys) > 1 else TX.tr("Its speakers were found already."))
+        text += " " + TX.tr("Found again, the names given to them are lost; the words and fixes are kept.")
         choices = {"again": TX.tr("Find them again")}
         if len(have) < len(keys):
-            choices["new"] = f"Only the {len(keys) - len(have)} without"
+            choices["new"] = TX.tr("Only the {count} without", count=len(keys) - len(have))
         answer = ctx.shell.ask(text, choices)
         if answer is None:
             return None
@@ -465,7 +472,7 @@ def find_speakers(ctx, keys=None, again=None):
             raise
         jobs = e.transcribe(todo, speakers=True)
     queued = sum(1 for j in jobs if j["state"] in ("queued", "running"))
-    ctx.shell.say(f"Finding the speakers of {queued} file{'s' if queued != 1 else ''}" if queued else TX.tr("Nothing to find"))
+    ctx.shell.say(TX.trn("Finding the speakers of {n} file", "Finding the speakers of {n} files", queued) if queued else TX.tr("Nothing to find"))
     return jobs
 
 

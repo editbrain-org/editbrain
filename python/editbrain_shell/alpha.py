@@ -6,7 +6,7 @@ from editbrain import text as TX
 from .actions import action
 from .colour import clips_here
 
-READS = {"straight": "Straight", "premultiplied": "Premultiplied", "ignore": "Ignored"}
+READS = {"straight": TX.tr_later("Straight"), "premultiplied": TX.tr_later("Premultiplied"), "ignore": TX.tr_later("Ignored")}
 
 
 def with_alpha(ctx, clips):
@@ -19,7 +19,9 @@ def with_alpha(ctx, clips):
 
 def say(ctx, clips, info):
     n = len(clips)
-    ctx.shell.say(f"{n} clip{'s' if n != 1 else ''}: alpha {READS[info['alpha_read']].lower()}{', inverted' if info['alpha_invert'] else ''}")
+    read = TX.tr(READS[info["alpha_read"]]).lower()
+    ctx.shell.say(TX.trn("{n} clip: alpha {read}, inverted", "{n} clips: alpha {read}, inverted", n, read=read) if info["alpha_invert"]
+                  else TX.trn("{n} clip: alpha {read}", "{n} clips: alpha {read}", n, read=read))
     return info
 
 

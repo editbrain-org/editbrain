@@ -252,7 +252,7 @@ class MakeBox(QtWidgets.QWidget):
         self.sound_box.hide()
         self.length.setRange(1, 20)
         if not self.fits["ok"] or not wf:
-            self.info.setText(f"This machine doesn't make shots itself: {self.fits['why'] or 'nothing it runs fits'}.")
+            self.info.setText(TX.tr("This machine doesn't make shots itself: {why}.", why=self.fits["why"] or TX.tr("nothing it runs fits")))
             self.make.setEnabled(False)
             return
         video = m["kind"] == "video"
@@ -277,16 +277,23 @@ class MakeBox(QtWidgets.QWidget):
         lines = []
         if to:
             size, rate = to["size"], to["rate"]
-            lines.append(f"For: {to['name'] or 'the sequence'} · " + (f"{size[0]}×{size[1]}" if size else "its size not set yet") + f" · {rate[0] / rate[1]:.3f} fps")
+            lines.append(for_line(to))
             if ask:
-                lines.append(f"Model makes: {ask.get('width')}×{ask.get('height')}" + (f" at {ask.get('fps')} fps" if video and ask.get("fps") else "")
-                             + (f", delivered at {size[0]}×{size[1]}" if size else ""))
+                made = dict(width=ask.get("width"), height=ask.get("height"))
+                if video and ask.get("fps") and size:
+                    lines.append(TX.tr("Model makes: {width}×{height} at {fps} fps, delivered at {to_width}×{to_height}", fps=ask.get("fps"), to_width=size[0], to_height=size[1], **made))
+                elif video and ask.get("fps"):
+                    lines.append(TX.tr("Model makes: {width}×{height} at {fps} fps", fps=ask.get("fps"), **made))
+                elif size:
+                    lines.append(TX.tr("Model makes: {width}×{height}, delivered at {to_width}×{to_height}", to_width=size[0], to_height=size[1], **made))
+                else:
+                    lines.append(TX.tr("Model makes: {width}×{height}", **made))
         else:
-            lines.append("For: no sequence yet (kept as the model makes it)")
-        lines.append(f"Takes about: {max(1, round((p.get('about_s') or 60) / 60))} min on this machine · free")
-        lines.append(f"Called: {p.get('name', '')}")
-        lines.append("Comes in to: the project's library, its Generated bin")
-        lines.append("While it's made, editing waits: playback is held until the shot is in the bin and ComfyUI has stopped, giving the card back.")
+            lines.append(TX.tr("For: no sequence yet (kept as the model makes it)"))
+        lines.append(TX.tr("Takes about: {minutes} min on this machine · free", minutes=max(1, round((p.get("about_s") or 60) / 60))))
+        lines.append(TX.tr("Called: {name}", name=p.get("name", "")))
+        lines.append(TX.tr("Comes in to: the project's library, its Generated bin"))
+        lines.append(TX.tr("While it's made, editing waits: playback is held until the shot is in the bin and ComfyUI has stopped, giving the card back."))
         self.info.setText("\n".join(lines))
         self.make.setEnabled(True)
 
@@ -323,69 +330,88 @@ class MakeBox(QtWidgets.QWidget):
         r = p.get("video")
         if r:
             lo, hi = r["limits"]
-            vline = (f"Uses: {r['dur_s']:.1f} s of {r['name']}" + (" (as when it was made)" if self.kept_video
-                                                                   else " (the record monitor's marked piece of the cut)" if r.get("sequence") else " (the source monitor's marked range)")
-                     + f"; it takes {lo:g} to {hi:g} s" + (f", so cut to {hi:g} s" if r["dur_s"] >= hi - 0.01 else ""))
+            cut = r["dur_s"] >= hi - 0.01
+            uses = dict(seconds=f"{r['dur_s']:.1f}", name=r["name"], low=f"{lo:g}", high=f"{hi:g}")
+            if self.kept_video:
+                vline = (TX.tr("Uses: {seconds} s of {name} (as when it was made); it takes {low} to {high} s, so cut to {high} s", **uses) if cut
+                         else TX.tr("Uses: {seconds} s of {name} (as when it was made); it takes {low} to {high} s", **uses))
+            elif r.get("sequence"):
+                vline = (TX.tr("Uses: {seconds} s of {name} (the record monitor's marked piece of the cut); it takes {low} to {high} s, so cut to {high} s", **uses) if cut
+                         else TX.tr("Uses: {seconds} s of {name} (the record monitor's marked piece of the cut); it takes {low} to {high} s", **uses))
+            else:
+                vline = (TX.tr("Uses: {seconds} s of {name} (the source monitor's marked range); it takes {low} to {high} s, so cut to {high} s", **uses) if cut
+                         else TX.tr("Uses: {seconds} s of {name} (the source monitor's marked range); it takes {low} to {high} s", **uses))
         to, body = p.get("for"), p.get("asks") or {}
         lines = []
         if to:
             size, rate = to["size"], to["rate"]
-            lines.append(f"For: {to['name'] or 'the sequence'} · " + (f"{size[0]}×{size[1]}" if size else "its size not set yet") + f" · {rate[0] / rate[1]:.3f} fps")
+            lines.append(for_line(to))
         else:
-            lines.append("For: no sequence yet (kept as the service makes it)")
+            lines.append(TX.tr("For: no sequence yet (kept as the service makes it)"))
         asks = [str(body.get(k)) for k in ("aspect_ratio", "resolution") if body.get(k)]
         if video and body.get("duration") is not None:
-            asks.append(f"{str(body['duration']).rstrip('s')} s" + (" (trimmed to your length)" if float(str(body["duration"]).rstrip("s")) > self.length.value() else ""))
+            seconds = str(body["duration"]).rstrip("s")
+            asks.append(TX.tr("{seconds} s (trimmed to your length)", seconds=seconds) if float(seconds) > self.length.value() else TX.tr("{seconds} s", seconds=seconds))
         if m.get("sound"):
             asks.append(dict(map(tuple, self.gens.get("sounds") or [])).get(sound or "no_music", "").lower())
         title = m["vendor_title"]
-        lines.append(f"Asks {title} for: " + ", ".join(asks) + (f"; delivered at {to['size'][0]}×{to['size'][1]}" if to and to["size"] else ""))
+        if to and to["size"]:
+            lines.append(TX.tr("Asks {service} for: {asks}; delivered at {width}×{height}", service=title, asks=", ".join(asks), width=to["size"][0], height=to["size"][1]))
+        else:
+            lines.append(TX.tr("Asks {service} for: {asks}", service=title, asks=", ".join(asks)))
         key = (name, self.length.value(), sound)
         q = self.quotes.get(key)
         self.make.setEnabled(False)
         if q is None:
-            lines.append("Costs: asking the service…")
+            lines.append(TX.tr("Costs: asking the service…"))
             self.make.setText(TX.tr("Make"))
             self.ask_price(name, self.length.value() if video else None, sound)
         elif isinstance(q, str):
-            lines.append(f"Costs: the service didn't say ({q})")
+            lines.append(TX.tr("Costs: the service didn't say ({why})", why=q))
             self.make.setText(TX.tr("Make"))
         else:
             lim = q["limit"]
             about = "about " if q.get("worded") and q["usd"] is not None else ""
             if q.get("worded"):
-                self.info.setToolTip(f"{title} gives this model's price in words, so the price is worked out from them:\n\n{q['worded']}")
+                self.info.setToolTip(TX.tr("{service} gives this model's price in words, so the price is worked out from them:\n\n{worded}", service=title, worded=q["worded"]))
             else:
                 self.info.setToolTip("")
-            lines.append("Costs: " + (f"{about}${q['usd']:.2f}" if q["usd"] is not None else f"not said by the service ({q.get('worded') or 'no price given'})")
-                         + (" (worked out from its rate, before any discount)" if about else "") + ", on your account"
-                         + (f" · this month ${q['spent']:.2f} of ${lim:.0f}" if lim is not None else f" · this month ${q['spent']:.2f}, no limit"))
+            if about:
+                costs = TX.tr("Costs: about ${usd} (worked out from its rate, before any discount), on your account", usd=f"{q['usd']:.2f}")
+            elif q["usd"] is not None:
+                costs = TX.tr("Costs: ${usd}, on your account", usd=f"{q['usd']:.2f}")
+            else:
+                costs = TX.tr("Costs: not said by the service ({worded}), on your account", worded=q.get("worded") or TX.tr("no price given"))
+            lines.append(costs + " · " + (TX.tr("this month ${spent} of ${limit}", spent=f"{q['spent']:.2f}", limit=f"{lim:.0f}") if lim is not None
+                                          else TX.tr("this month ${spent}, no limit", spent=f"{q['spent']:.2f}")))
             if q["over"]:
-                lines.append(f"Not sent: {q['over']}")
+                lines.append(TX.tr("Not sent: {why}", why=q["over"]))
             else:
                 self.make.setEnabled(not missing)
-            self.make.setText((f"Make for {'about ' if q.get('worded') else ''}${q['usd']:.2f}") if q["usd"] is not None else TX.tr("Make (price not said)"))
+            self.make.setText((TX.tr("Make for about ${usd}", usd=f"{q['usd']:.2f}") if q.get("worded") else TX.tr("Make for ${usd}", usd=f"{q['usd']:.2f}")) if q["usd"] is not None
+                              else TX.tr("Make (price not said)"))
         if vline:
             lines.append(vline)
-        task = {"extend": "Continues the video past its end", "edit": "Changes the video as your words say, as long as it is",
-                "motion": "Gives the frame's subject the video's movement", "reference": "A new shot, guided by the video"}.get(m.get("task"))
+        task = {"extend": TX.tr("Continues the video past its end"), "edit": TX.tr("Changes the video as your words say, as long as it is"),
+                "motion": TX.tr("Gives the frame's subject the video's movement"), "reference": TX.tr("A new shot, guided by the video")}.get(m.get("task"))
         if task:
             lines.append(task)
         if starts and self.kept_start:
             where = self.kept_start[1] or {}
-            lines.append(f"Starts from: the frame it started from before ({where.get('name') or 'a sequence'}, {where.get('timecode') or ''}), kept with its clip")
+            lines.append(TX.tr("Starts from: the frame it started from before ({name}, {timecode}), kept with its clip", name=where.get("name") or TX.tr("a sequence"), timecode=where.get("timecode") or ""))
         elif starts:
-            lines.append("Starts from: the record monitor's frame as it stands")
-            lines.append(f"Goes off this machine: your words and that frame{' and the video' if vline else ''}, to {title} (asked before your footage is sent)")
+            lines.append(TX.tr("Starts from: the record monitor's frame as it stands"))
+            lines.append(TX.tr("Goes off this machine: your words and that frame and the video, to {service} (asked before your footage is sent)", service=title) if vline
+                         else TX.tr("Goes off this machine: your words and that frame, to {service} (asked before your footage is sent)", service=title))
         elif vline:
-            lines.append(f"Goes off this machine: your words and the video, to {title} (asked before your footage is sent)")
+            lines.append(TX.tr("Goes off this machine: your words and the video, to {service} (asked before your footage is sent)", service=title))
         else:
-            lines.append(f"Goes off this machine: your words, to {title}")
+            lines.append(TX.tr("Goes off this machine: your words, to {service}", service=title))
         if missing:
-            lines.append(f"Can't make it yet: {missing}")
-        lines.append(f"Called: {p.get('name', '')}")
-        lines.append("Comes in to: the project's library, its Generated bin")
-        lines.append("Editing goes on while it's made: AI ▸ Show jobs follows it.")
+            lines.append(TX.tr("Can't make it yet: {missing}", missing=missing))
+        lines.append(TX.tr("Called: {name}", name=p.get("name", "")))
+        lines.append(TX.tr("Comes in to: the project's library, its Generated bin"))
+        lines.append(TX.tr("Editing goes on while it's made: AI ▸ Show jobs follows it."))
         self.info.setText("\n".join(lines))
 
     def ask_price(self, name, seconds, sound=None):
@@ -446,6 +472,15 @@ class MakeBox(QtWidgets.QWidget):
         self.explain()
 
 
+def for_line(to):
+    """The line saying which sequence a shot is made for."""
+    size, rate = to["size"], to["rate"]
+    name, fps = to["name"] or TX.tr("the sequence"), f"{rate[0] / rate[1]:.3f}"
+    if size:
+        return TX.tr("For: {name} · {width}×{height} · {fps} fps", name=name, width=size[0], height=size[1], fps=fps)
+    return TX.tr("For: {name} · its size not set yet · {fps} fps", name=name, fps=fps)
+
+
 def clock(secs):
     secs = int(secs)
     return f"{secs // 60}:{secs % 60:02d}"
@@ -469,7 +504,7 @@ def run(shell, s):
         raise RuntimeError(TX.tr("a service's shot is made from the Make box, its price said first"))
     LAST.clear()
     LAST.update(s)
-    ask = dict(to_generate(s), by="the Generate panel")
+    ask = dict(to_generate(s), by="the Generate panel")  # not text
     r = e.generate(**ask)
     if r.get("ask") == "offsite":
         # Footage going off site is theirs to allow (some productions forbid it): a
@@ -515,8 +550,10 @@ def follow(shell, status):
             mine.add(job)  # asked before the engine had it in its status
             continue
         if j["state"] == "made":
-            cost = f" for ${j['usd']:.2f}" if j.get("usd") is not None else ""
-            shell.say(f"Made in {j['seconds']:.0f} s{cost}: it's in the Generated bin" + (f"; {j['cut']}" if j.get("cut") else ""))
+            took = f"{j['seconds']:.0f}"
+            said = (TX.tr("Made in {seconds} s for ${usd}: it's in the Generated bin", seconds=took, usd=f"{j['usd']:.2f}") if j.get("usd") is not None
+                    else TX.tr("Made in {seconds} s: it's in the Generated bin", seconds=took))
+            shell.say(said + (f"; {j['cut']}" if j.get("cut") else ""))
         elif j["error"].startswith("made, but"):
             shell.say("M" + j["error"][1:])
         else:
@@ -676,20 +713,22 @@ def show_recipe(ctx, ids=()):
         raise RuntimeError(TX.tr("choose a clip made here (it keeps what made it)"))
     o = (ctx.engine.objects(ids=(made[0],)) or [{}])[0]
     p = o.get("props") or {}
-    lines = [f"Name: {p.get('editbrain.name', '')}",
-             f"Made with: {(ctx.engine.generated(made[0]) or {}).get('made_with') or p.get('gen.workflow')} ({p.get('gen.where', '')})",
-             f"Prompt: {p.get('gen.prompt', '')}", f"Seed: {p.get('gen.seed')}", f"Made: {p.get('gen.made', '')}", f"Format: {p.get('gen.format', '')}"]
+    lines = [TX.tr("Name: {name}", name=p.get("editbrain.name", "")),
+             TX.tr("Made with: {model} ({where})", model=(ctx.engine.generated(made[0]) or {}).get("made_with") or p.get("gen.workflow"), where=p.get("gen.where", "")),
+             TX.tr("Prompt: {prompt}", prompt=p.get("gen.prompt", "")), TX.tr("Seed: {seed}", seed=p.get("gen.seed")), TX.tr("Made: {when}", when=p.get("gen.made", "")),
+             TX.tr("Format: {format}", format=p.get("gen.format", ""))]
     asked = p.get("gen.asked") or {}
     if asked:
-        lines.append("Asked for: " + ", ".join(f"{k} {v}" for k, v in asked.items() if k not in ("image",)))
+        lines.append(TX.tr("Asked for: {asked}", asked=", ".join(f"{k} {v}" for k, v in asked.items() if k not in ("image",))))
     started = p.get("gen.started_from") or {}
     if started:
-        lines.append(f"Started from: {started.get('name') or 'a sequence'}, {started.get('timecode') or 'frame ' + str(started.get('frame'))} (the frame is kept with the clip)")
+        lines.append(TX.tr("Started from: {name}, {timecode} (the frame is kept with the clip)", name=started.get("name") or TX.tr("a sequence"),
+                           timecode=started.get("timecode") or TX.tr("frame {frame}", frame=started.get("frame"))))
     vf = p.get("gen.video_from") or {}
     if vf:
-        lines.append(f"From the video: {vf.get('name')}, {vf.get('in_s')} s to {vf.get('out_s')} s")
+        lines.append(TX.tr("From the video: {name}, {start} s to {end} s", name=vf.get("name"), start=vf.get("in_s"), end=vf.get("out_s")))
     if p.get("gen.cost_usd") is not None:
-        lines.append(f"Cost: ${float(p['gen.cost_usd']):.2f}")
+        lines.append(TX.tr("Cost: ${usd}", usd=f"{float(p['gen.cost_usd']):.2f}"))
     QtWidgets.QMessageBox.information(ctx.shell.windows[0], TX.tr("What made it"), "\n".join(lines))
     return lines
 
@@ -749,11 +788,12 @@ class JobsBox(QtWidgets.QWidget):
         for i, j in enumerate(jobs):
             so_far = time.time() - j["started"]
             about = j.get("about_s")
-            step = {"queued": "queued at the service", "running": "being made"}.get(j.get("stage"), j.get("stage") or "")
-            making = f"Making · {clock(so_far)}" + (f" of about {clock(about)}" if about else "") + (f" · {step}" if step else "")
-            state = {"making": making, "made": f"Ready ({j['seconds']:.0f} s)" if j.get("seconds") else "Ready", "failed": f"Failed: {j['error']}"}.get(j["state"], j["state"])
-            made_with = j["title"] if j["service"] else j["title"].split(":")[0] + " · this machine"
-            cost = (f"${j['usd']:.2f}" if j.get("usd") is not None else "not said") if j["service"] else "free"
+            step = {"queued": TX.tr("queued at the service"), "running": TX.tr("being made")}.get(j.get("stage"), j.get("stage") or "")
+            making = (TX.tr("Making · {so_far} of about {whole}", so_far=clock(so_far), whole=clock(about)) if about else TX.tr("Making · {so_far}", so_far=clock(so_far))) + (f" · {step}" if step else "")
+            state = {"making": making, "made": TX.tr("Ready ({seconds} s)", seconds=f"{j['seconds']:.0f}") if j.get("seconds") else TX.tr("Ready"),
+                     "failed": TX.tr("Failed: {problem}", problem=j["error"])}.get(j["state"], j["state"])
+            made_with = j["title"] if j["service"] else j["title"].split(":")[0] + " · " + TX.tr("this machine")
+            cost = (f"${j['usd']:.2f}" if j.get("usd") is not None else TX.tr("not said")) if j["service"] else TX.tr("free")
             for col, text in enumerate((j["name"], made_with, cost, state)):
                 self.table.setItem(i, col, QtWidgets.QTableWidgetItem(text))
             self.table.removeCellWidget(i, 4)

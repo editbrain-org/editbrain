@@ -18,16 +18,16 @@ def entries(shell):
         if not needs:
             out.append((a.title, a.name, shell.key_text(a.name)))
     for n in sorted(shell.named(shell.LAYOUTS)):
-        out.append((f"Layout: {n}", {"action": "shell.use_layout", "args": {"name": n}}, ""))
+        out.append((TX.tr("Layout: {name}", name=n), {"action": "shell.use_layout", "args": {"name": n}}, ""))
     for n in sorted(shell.named(shell.KEYMAPS)):
-        out.append((f"Keymap: {n}", {"action": "shell.use_keymap", "args": {"name": n}}, ""))
+        out.append((TX.tr("Keymap: {name}", name=n), {"action": "shell.use_keymap", "args": {"name": n}}, ""))
     for kind, title in A.plugin_panels():
-        out.append((f"Panel: {title}", {"action": "window.plugin_panel", "args": {"kind": kind}}, ""))
+        out.append((TX.tr("Panel: {title}", title=title), {"action": "window.plugin_panel", "args": {"kind": kind}}, ""))
     return out
 
 
 # Words other editors (and people) use, each with the words editbrain's commands use for it.
-SYNONYMS = {
+SYNONYMS = {  # not text
     "cut": ["add edit", "splice", "extract"], "razor": ["add edit"], "blade": ["add edit"], "split": ["add edit"],
     "join": ["through edit"], "insert": ["splice"], "delete": ["lift", "extract", "remove", "trash"], "ripple": ["extract", "trim"],
     "crossfade": ["dissolve", "transition"], "fade": ["dissolve", "dip", "transition"], "cross": ["dissolve"],

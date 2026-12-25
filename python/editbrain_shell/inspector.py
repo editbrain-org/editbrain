@@ -14,15 +14,15 @@ from .actions import action
 PANEL = "inspector"
 # The engine's blend modes (media::composite::BlendMode), as the menu shows them.
 BLENDS = [
-    ("normal", "Normal"), ("dissolve", "Dissolve"), None,
-    ("darken", "Darken"), ("multiply", "Multiply"), ("colour_burn", "Color Burn"), ("linear_burn", "Linear Burn"), ("darker_colour", "Darker Color"), None,
-    ("lighten", "Lighten"), ("screen", "Screen"), ("colour_dodge", "Color Dodge"), ("add", "Add (Linear Dodge)"), ("lighter_colour", "Lighter Color"), None,
-    ("overlay", "Overlay"), ("soft_light", "Soft Light"), ("hard_light", "Hard Light"), ("vivid_light", "Vivid Light"), ("linear_light", "Linear Light"), ("pin_light", "Pin Light"), ("hard_mix", "Hard Mix"), None,
-    ("difference", "Difference"), ("exclusion", "Exclusion"), ("subtract", "Subtract"), ("divide", "Divide"), None,
-    ("hue", "Hue"), ("saturation", "Saturation"), ("colour", "Color"), ("luminosity", "Luminosity"),
+    ("normal", TX.tr_later("Normal")), ("dissolve", TX.tr_later("Dissolve")), None,
+    ("darken", TX.tr_later("Darken")), ("multiply", TX.tr_later("Multiply")), ("colour_burn", TX.tr_later("Color Burn")), ("linear_burn", TX.tr_later("Linear Burn")), ("darker_colour", TX.tr_later("Darker Color")), None,
+    ("lighten", TX.tr_later("Lighten")), ("screen", TX.tr_later("Screen")), ("colour_dodge", TX.tr_later("Color Dodge")), ("add", TX.tr_later("Add (Linear Dodge)")), ("lighter_colour", TX.tr_later("Lighter Color")), None,
+    ("overlay", TX.tr_later("Overlay")), ("soft_light", TX.tr_later("Soft Light")), ("hard_light", TX.tr_later("Hard Light")), ("vivid_light", TX.tr_later("Vivid Light")), ("linear_light", TX.tr_later("Linear Light")), ("pin_light", TX.tr_later("Pin Light")), ("hard_mix", TX.tr_later("Hard Mix")), None,
+    ("difference", TX.tr_later("Difference")), ("exclusion", TX.tr_later("Exclusion")), ("subtract", TX.tr_later("Subtract")), ("divide", TX.tr_later("Divide")), None,
+    ("hue", TX.tr_later("Hue")), ("saturation", TX.tr_later("Saturation")), ("colour", TX.tr_later("Color")), ("luminosity", TX.tr_later("Luminosity")),
 ]
-ALPHAS = [("use", "Use it"), ("ignore", "Ignore it"), ("invert", "Invert it")]
-PLACES = [("outside", "Outside"), ("centre", "Center"), ("inside", "Inside")]
+ALPHAS = [("use", TX.tr_later("Use it")), ("ignore", TX.tr_later("Ignore it")), ("invert", TX.tr_later("Invert it"))]
+PLACES = [("outside", TX.tr_later("Outside")), ("centre", TX.tr_later("Center")), ("inside", TX.tr_later("Inside"))]
 DEFAULTS = {"position": [0.0, 0.0], "scale": [1.0, 1.0], "rotation": 0.0, "anchor": [0.0, 0.0], "flip": [False, False],
             "crop": [0.0, 0.0, 0.0, 0.0], "opacity": 1.0, "blend": "normal", "alpha": "use",
             "corner_radius": 0.0, "border": False, "border_width": 4.0, "border_colour": [1.0, 1.0, 1.0], "border_opacity": 1.0,
@@ -34,9 +34,9 @@ TRANSFORM = ("position", "scale", "rotation", "anchor", "flip", "crop")
 COMPOSITING = ("opacity", "blend", "alpha")
 EFFECTS = ("effects",)
 MASK = ("mask_shape", "mask_centre", "mask_size", "mask_feather", "mask_invert")
-MASKS = [("none", "None"), ("rectangle", "Rectangle"), ("ellipse", "Ellipse")]
+MASKS = [("none", TX.tr_later("None")), ("rectangle", TX.tr_later("Rectangle")), ("ellipse", TX.tr_later("Ellipse"))]
 MATTE = ("matte_track", "matte")
-MATTES = [("alpha", "Alpha"), ("alpha_inverted", "Alpha inverted"), ("luma", "Luma"), ("luma_inverted", "Luma inverted")]
+MATTES = [("alpha", TX.tr_later("Alpha")), ("alpha_inverted", TX.tr_later("Alpha inverted")), ("luma", TX.tr_later("Luma")), ("luma_inverted", TX.tr_later("Luma inverted"))]
 # Each effect (media::effects), as the Inspector shows it: its title, then each setting:
 # (name, title, lowest, highest, the slider's ends, shown times, unit, notch, decimals).
 # A blur's direction is a choice.
@@ -50,7 +50,7 @@ EFFECT_KINDS = {
     "despill": ("Despill", [("amount", "Amount", 0, 1, (0, 100), 100, "%", 1.0, 0), ("channel", "Screen channel (R, G, B)", 0, 2, (0, 2), 1, "", 1.0, 0),
                             ("method", "Clamp (0 average)", 0, 1, (0, 1), 1, "", 1.0, 0)]),
 }
-DIRECTIONS = [("both", "Both ways"), ("horizontal", "Across"), ("vertical", "Down")]
+DIRECTIONS = [("both", TX.tr_later("Both ways")), ("horizontal", TX.tr_later("Across")), ("vertical", TX.tr_later("Down"))]
 EFFECT_DEFAULTS = {"blur": {"radius": 10.0, "direction": "both"}, "sharpen": {"amount": 1.0, "radius": 1.5},
                    "vignette": {"amount": -0.5, "size": 0.5, "feather": 0.5, "roundness": 0.0}, "mosaic": {"size": 24.0},
                    "despill": {"channel": 1.0, "amount": 1.0, "method": 0.0}}
@@ -100,8 +100,8 @@ def item_name(shell, it):
     if isinstance(src, dict) and "Clip" in src:
         ob = shell.engine.objects(ids=[src["Clip"]["clip"]])
         if ob:
-            return ob[0]["props"].get("editbrain.name", "the item")
-    return "the item"
+            return ob[0]["props"].get("editbrain.name", TX.tr("the item"))
+    return TX.tr("the item")
 
 
 def common(infos):
@@ -138,7 +138,9 @@ def _shown(ctx):
     if p is None:
         h = ctx.shell.widgets.get(PANEL)
         err = getattr(h, "error", None)
-        raise RuntimeError("the Inspector didn't open" + (f": {" | ".join(err[1].strip().splitlines()[-4:])}" if err else ""))
+        if err:
+            raise RuntimeError(TX.tr("the Inspector didn't open: {why}", why=" | ".join(err[1].strip().splitlines()[-4:])))
+        raise RuntimeError(TX.tr("the Inspector didn't open"))
     p.refresh()
     return p
 
@@ -146,7 +148,7 @@ def _shown(ctx):
 def _items(ctx):
     p = _shown(ctx)
     if not p.items():
-        raise RuntimeError(p.clip_note or "Nothing to change: choose a picture item in the timeline, or park the record monitor on one")
+        raise RuntimeError(p.clip_note or TX.tr("Nothing to change: choose a picture item in the timeline, or park the record monitor on one"))
     return p, p.items()
 
 
@@ -377,7 +379,7 @@ def add_mask_auto(ctx):
     from . import masking as MS
     p, item = _one(ctx)
     if ctx.engine.ai_policy().get("level") == "none":
-        raise RuntimeError(MS.AI_OFF)
+        raise RuntimeError(TX.tr(MS.AI_OFF))
     sid = ctx.engine.add_matte_source(item, kind="auto", label="Add an automatic mask")
     _added(ctx, p, item, sid)
     m = getattr(ctx.shell, "mask_show", None)
@@ -404,7 +406,7 @@ def freeze_mask(ctx):
     (and under the AI setting None). In the background; one undo step when done."""
     p, item, s = _chosen_auto(ctx)
     r = ctx.engine.freeze_matte_source(item, s["id"])
-    ctx.shell.say(f"Freezing {r.get('frames', 0)} frames of the automatic mask…")
+    ctx.shell.say(TX.trn("Freezing {n} frame of the automatic mask…", "Freezing {n} frames of the automatic mask…", r.get("frames", 0)))
     ms = p.mask_stack
     ms.freezing = True
     ms.owner.follow_timer.start()

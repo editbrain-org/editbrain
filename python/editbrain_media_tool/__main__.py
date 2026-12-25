@@ -76,12 +76,12 @@ class DrivesTab(QtWidgets.QWidget):
             if w is not None:
                 w.deleteLater()
         self.segs = {}
-        for c, text in enumerate(("DRIVE", "WHERE ON THIS MACHINE", "FREE", "FOR THIS JOB")):
+        for c, text in enumerate((TX.tr("DRIVE"), TX.tr("WHERE ON THIS MACHINE"), TX.tr("FREE"), TX.tr("FOR THIS JOB"))):
             self.grid.addWidget(CT.heading(QtWidgets.QLabel(text), self.ctx.theme), 0, c)
         self.list = D.drives(self.tool.engine)
         for r, d in enumerate(self.list, 1):
             name = QtWidgets.QLabel(d["name"])
-            sub = f"{d['parts']} librar{'y part' if d['parts'] == 1 else 'y parts'}" if d["online"] else "not there now"
+            sub = TX.trn("{n} library part", "{n} library parts", d["parts"]) if d["online"] else TX.tr("not there now")
             box = QtWidgets.QVBoxLayout()
             box.setSpacing(0)
             box.addWidget(name)
@@ -91,7 +91,7 @@ class DrivesTab(QtWidgets.QWidget):
             self.grid.addWidget(holder, r, 0)
             self.grid.addWidget(CT.dim(QtWidgets.QLabel(d["path"])), r, 1)
             self.grid.addWidget(QtWidgets.QLabel(f"{D.size_text(d['free'])} of {D.size_text(d['total'])}" if d["total"] else "—"), r, 2)
-            seg = CT.Segmented(self.ctx, D.MODES, self.tool.job.mode(d["name"]), on_change=lambda m, n=d["name"]: self.picked(n, m))
+            seg = CT.Segmented(self.ctx, [(mode, TX.tr(label)) for mode, label in D.MODES], self.tool.job.mode(d["name"]), on_change=lambda m, n=d["name"]: self.picked(n, m))
             if not d["online"]:
                 for k in (D.LOOK, D.WRITE):
                     seg.buttons[k].setEnabled(False)
@@ -155,7 +155,7 @@ class DrivesTab(QtWidgets.QWidget):
         self.same.setEnabled(False)
 
     def add_drive(self):
-        path = QtWidgets.QFileDialog.getExistingDirectory(self, "A drive or folder media is kept in")
+        path = QtWidgets.QFileDialog.getExistingDirectory(self, TX.tr("A drive or folder media is kept in"))
         if not path:
             return
         name, ok = QtWidgets.QInputDialog.getText(self, TX.tr("Add a drive"), TX.tr("Its name (as this machine's media locations name it):"),
@@ -187,7 +187,7 @@ class Tool(QtWidgets.QWidget):
         lay.setContentsMargins(sp, sp, sp, sp)
         top = QtWidgets.QHBoxLayout()
         top.addWidget(CT.strong(QtWidgets.QLabel(TITLE)))
-        top.addWidget(CT.dim(QtWidgets.QLabel(f"· this machine: {socket.gethostname()}")))
+        top.addWidget(CT.dim(QtWidgets.QLabel(TX.tr("· this machine: {name}", name=socket.gethostname()))))
         top.addStretch(1)
         self.strip = CT.dim(QtWidgets.QLabel())  # the job's drives, always in sight
         top.addWidget(self.strip)
@@ -239,13 +239,13 @@ class Tool(QtWidgets.QWidget):
     def job_changed(self):
         j = self.job
         parts = []
-        for mode, label in ((D.WRITE, "Can write"), (D.LOOK, "Look only")):
+        for mode, label in ((D.WRITE, TX.tr("Can write")), (D.LOOK, TX.tr("Look only"))):
             names = j.named(mode)
             if names:
                 parts.append(f"{label}: {', '.join(names)}")
-        text = " · ".join(parts) if parts else "No drives chosen for this job yet"
+        text = " · ".join(parts) if parts else TX.tr("No drives chosen for this job yet")
         if parts and not j.started:
-            text += "  (not in use till Use these drives)"
+            text += "  " + TX.tr("(not in use till Use these drives)")
         self.strip.setText(text)
         # The Work tab writes into its library: offered only those whose parts are all on
         # drives the job may write to (and only once the drives are in use).
@@ -290,12 +290,12 @@ class Tool(QtWidgets.QWidget):
         try:
             moving = [m for m in self.engine.moves().get("moves", []) if m.get("state") == "copying"]
             if moving:
-                said.append(f"{len(moving)} library part{'s are' if len(moving) > 1 else ' is'} being moved (stopped, a move carries on "
-                            "when it is moved there again)")
+                said.append(TX.trn("{n} library part is being moved (stopped, a move carries on when it is moved there again)",
+                                   "{n} library parts are being moved (stopped, a move carries on when it is moved there again)", len(moving)))
             taking = [j for j in self.engine.status().ingest if j.state in ("queued", "running")]
             if taking:
-                said.append(f"{len(taking)} file{'s are' if len(taking) > 1 else ' is'} being taken in (pieces kept by Keep footage "
-                            "would be left without their cuts relinked to them)")
+                said.append(TX.trn("{n} file is being taken in (pieces kept by Keep footage would be left without their cuts relinked to them)",
+                                   "{n} files are being taken in (pieces kept by Keep footage would be left without their cuts relinked to them)", len(taking)))
         except Exception as ex:  # noqa: BLE001  (an engine gone already has nothing to cut short)
             print(f"asking what is still going: {ex}")
         return "; ".join(said)[:1].upper() + "; ".join(said)[1:] + "." if said else ""
@@ -303,7 +303,7 @@ class Tool(QtWidgets.QWidget):
     def closeEvent(self, e):
         if self.work.running():
             box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Icon.Question, TITLE,
-                                        "The Work tab is still working. Stop it, or keep it going in the tray?", parent=self)
+                                        TX.tr("The Work tab is still working. Stop it, or keep it going in the tray?"), parent=self)
             stop = box.addButton(TX.tr("Stop"), QtWidgets.QMessageBox.ButtonRole.DestructiveRole)
             keep = box.addButton(TX.tr("Keep going in the tray"), QtWidgets.QMessageBox.ButtonRole.AcceptRole) if self.tray is not None else None
             box.addButton(QtWidgets.QMessageBox.StandardButton.Cancel)
@@ -323,7 +323,7 @@ class Tool(QtWidgets.QWidget):
         doing = self.still_doing()
         if doing:
             box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Icon.Warning, TITLE,
-                                        f"{doing}\n\nClosing stops this now. Wait for it to finish, or close anyway?", parent=self)
+                                        doing + "\n\n" + TX.tr("Closing stops this now. Wait for it to finish, or close anyway?"), parent=self)
             anyway = box.addButton(TX.tr("Close anyway"), QtWidgets.QMessageBox.ButtonRole.DestructiveRole)
             wait = box.addButton(TX.tr("Wait"), QtWidgets.QMessageBox.ButtonRole.RejectRole)
             box.setDefaultButton(wait)

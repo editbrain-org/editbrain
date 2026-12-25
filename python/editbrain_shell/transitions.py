@@ -58,8 +58,9 @@ def keep_defaults(e, d):
 
 def name_of(row, sound):
     """A transition's name as the timeline and tips say it."""
-    name = KINDS.get(row["kind"], row["kind"])
-    return f"{name} ({CURVES.get(row.get('curve'), '').lower()})" if sound else name
+    name = TX.tr(KINDS[row["kind"]]) if row["kind"] in KINDS else row["kind"]
+    curve = TX.tr(CURVES[row.get('curve')]).lower() if row.get('curve') in CURVES else ""
+    return f"{name} ({curve})" if sound else name
 
 
 def shortened(rows, rate, what):
@@ -69,10 +70,13 @@ def shortened(rows, rate, what):
         return None
     r = min(short, key=lambda r: r["before"] + r["after"])
     got = r["before"] + r["after"]
+    what = TX.tr(what)
     if r.get("edge"):
-        return f"{what} shortened to {length_label(got, rate) if got else 'nothing'}: it plays inside the item, which leaves no more room"
-    return (f"{what} shortened to {length_label(got, rate) if got else 'nothing'}: "
-            f"the media runs {r['before']} frames before the cut and {r['after']} after it")
+        return TX.tr("{what} shortened to {length}: it plays inside the item, which leaves no more room", what=what, length=length_label(got, rate)) if got else \
+            TX.tr("{what} shortened to nothing: it plays inside the item, which leaves no more room", what=what)
+    if got:
+        return TX.tr("{what} shortened to {length}: the media runs {before} frames before the cut and {after} after it", what=what, length=length_label(got, rate), before=r['before'], after=r['after'])
+    return TX.tr("{what} shortened to nothing: the media runs {before} frames before the cut and {after} after it", what=what, before=r['before'], after=r['after'])
 
 
 def length_label(frames, rate):
@@ -90,7 +94,7 @@ def put(ctx, kind=None, remove=False):
         raise RuntimeError(TX.tr("no transition {kind}", kind=repr(kind)))
     r = ctx.engine.transition_at_cut(kind=kind or "", remove=remove)
     rate = tuple(r["rate"])
-    said = [t for t in (shortened(r["picture"], rate, KINDS[r["kind"]]), shortened(r["sound"], rate, "Sound dissolve")) if t]
+    said = [t for t in (shortened(r["picture"], rate, KINDS[r["kind"]]), shortened(r["sound"], rate, TX.tr_later("Sound dissolve"))) if t]
     if said:
         ctx.shell.show_tip("; ".join(said))
     return r["picture"] + r["sound"]
@@ -185,10 +189,10 @@ class TransitionBox(QtWidgets.QFrame):
         self.counted = d["frames"]  # each offered length in frames at this rate, as the engine counts it
         g = QtWidgets.QGridLayout(self)
         names = ", ".join(t["name"] for t in tracks)
-        g.addWidget(QtWidgets.QLabel(f"<b>Transition</b> on {names} at {self.timecode()}"), 0, 0, 1, 6)
+        g.addWidget(QtWidgets.QLabel(TX.tr("<b>Transition</b> on {tracks} at {timecode}", tracks=names, timecode=self.timecode())), 0, 0, 1, 6)
         self.kind = QtWidgets.QComboBox()
         for k, title in (KINDS if not self.sound else {"dissolve": KINDS["dissolve"]}).items():
-            self.kind.addItem(title, k)
+            self.kind.addItem(TX.tr(title), k)
         self.kind.setCurrentIndex(max(0, self.kind.findData(now["kind"] if now else d["kind"])))
         g.addWidget(QtWidgets.QLabel(TX.tr("Kind")), 1, 0)
         g.addWidget(self.kind, 1, 1, 1, 5)
@@ -205,7 +209,7 @@ class TransitionBox(QtWidgets.QFrame):
         g.addWidget(self.plays, 3, 3, 1, 3)
         if now:
             got = now["before"] + now["after"]
-            self.plays.setText(f"plays {length_label(got, rate)}" + (", shortened to the handles" if now["shortened"] else ""))
+            self.plays.setText(TX.tr("plays {length}, shortened to the handles", length=length_label(got, rate)) if now["shortened"] else TX.tr("plays {length}", length=length_label(got, rate)))
         g.addWidget(QtWidgets.QLabel(TX.tr("Where")), 4, 0)
         self.align = QtWidgets.QComboBox()
         for a, title in ALIGNS.items():
@@ -214,14 +218,14 @@ class TransitionBox(QtWidgets.QFrame):
         g.addWidget(self.align, 4, 1, 1, 5)
         self.curve = QtWidgets.QComboBox()
         for c, title in CURVES.items():
-            self.curve.addItem(title, c)
+            self.curve.addItem(TX.tr(title), c)
         self.curve.setCurrentIndex(max(0, self.curve.findData(now.get("curve") if now else d["curve"])))
         if self.sound:
             g.addWidget(QtWidgets.QLabel(TX.tr("Curve")), 5, 0)
             g.addWidget(self.curve, 5, 1, 1, 5)
         row = QtWidgets.QHBoxLayout()
-        for text, fn in (("Apply", self.apply), ("Remove", self.remove), ("Make default", self.make_default)):
-            b = QtWidgets.QPushButton(text)
+        for text, fn in ((TX.tr_later("Apply"), self.apply), (TX.tr_later("Remove"), self.remove), (TX.tr_later("Make default"), self.make_default)):
+            b = QtWidgets.QPushButton(TX.tr(text))
             b.setObjectName(text.lower().replace(" ", "_"))
             b.clicked.connect(fn)
             row.addWidget(b)
@@ -288,7 +292,7 @@ class TransitionBox(QtWidgets.QFrame):
         except Exception as err:  # noqa: BLE001
             self.ctx.shell.say(TX.tr("Transition: {problem}", problem=err))
             return
-        tip = shortened(rows, self.rate, "Sound dissolve" if self.sound else KINDS[kind])
+        tip = shortened(rows, self.rate, TX.tr_later("Sound dissolve") if self.sound else KINDS[kind])
         if tip:
             self.ctx.shell.show_tip(tip)
         self.close()
@@ -314,8 +318,16 @@ class TransitionBox(QtWidgets.QFrame):
             if n == self.frames.value():
                 d[what] = length
         keep_defaults(e, d)
-        name = f"{CURVES[d['curve']].lower()} dissolve" if self.sound else KINDS[d["kind"]].lower()
-        self.ctx.shell.show_tip(f"Quick Transition on {what} is now a{'n' if name[0] in 'aeiou' else ''} {name} of {length_label(self.frames.value(), self.rate)}")
+        english = CURVES[d['curve']].lower() if self.sound else KINDS[d["kind"]].lower()  # English says "an" before a vowel
+        name = TX.tr("{curve} dissolve", curve=TX.tr(CURVES[d['curve']]).lower()) if self.sound else TX.tr(KINDS[d["kind"]]).lower()
+        length = length_label(self.frames.value(), self.rate)
+        if self.sound:
+            tip = TX.tr("Quick Transition on sound is now an {name} of {length}", name=name, length=length) if english[0] in 'aeiou' else \
+                TX.tr("Quick Transition on sound is now a {name} of {length}", name=name, length=length)
+        else:
+            tip = TX.tr("Quick Transition on picture is now an {name} of {length}", name=name, length=length) if english[0] in 'aeiou' else \
+                TX.tr("Quick Transition on picture is now a {name} of {length}", name=name, length=length)
+        self.ctx.shell.show_tip(tip)
 
 
 @action("transition.default_length", "Quick transition's length")

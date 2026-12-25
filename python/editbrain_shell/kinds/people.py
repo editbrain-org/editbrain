@@ -106,11 +106,11 @@ class People(registry.Panel):
         row.addWidget(self.scene, 1)
         form.addLayout(row)
         form.addWidget(QtWidgets.QLabel(TX.tr("Shot")))
-        self.size_seg = CT.Segmented(self.ctx, [(k, CH.SHOT_SHORT[k]) for k in FIRST], [s for s in self.shots if s in FIRST], self.set_shots, multi=True)
+        self.size_seg = CT.Segmented(self.ctx, [(k, TX.tr(CH.SHOT_SHORT[k])) for k in FIRST], [s for s in self.shots if s in FIRST], self.set_shots, multi=True)
         self.size_seg.setToolTip(TX.tr("Any of these: extreme close-up, close-up, medium close-up, medium, wide (by how much of the frame the face fills), two-shot. "
                                  "A size and Two-shot together: a two-shot of that size. Over the shoulder is a close-up"))
         form.addWidget(self.size_seg, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
-        self.more_seg = CT.Segmented(self.ctx, [(k, CH.SHOT_SHORT[k]) for k in MORE], [s for s in self.shots if s in MORE], self.set_shots, multi=True)
+        self.more_seg = CT.Segmented(self.ctx, [(k, TX.tr(CH.SHOT_SHORT[k])) for k in MORE], [s for s in self.shots if s in MORE], self.set_shots, multi=True)
         self.more_seg.setToolTip(TX.tr("Three-shot, a group of four or more, or no one in shot (inserts, hands, an empty room)"))
         form.addWidget(self.more_seg, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
         self.camera_seg = CT.Segmented(self.ctx, [("", TX.tr("Seen")), ("speaking", TX.tr("Speaking")), ("off", TX.tr("Off camera"))], self.camera, self.set_camera)
@@ -252,13 +252,14 @@ class People(registry.Panel):
         self.make_pictures(cast)
         n = len(cast)
         seldom = got.get("occasional", 0)
-        extras = [f"{seldom} occasional face{'' if seldom == 1 else 's'}"] if seldom and not self.everyone else []
+        extras = [TX.trn("{n} occasional face", "{n} occasional faces", seldom)] if seldom and not self.everyone else []
         if few:
-            extras.append(f"{few} more seen fewer than {least} times: faces in the crowd")
+            extras.append(TX.tr("{few} more seen fewer than {least} times: faces in the crowd", few=few, least=least))
         if out and not self.everyone:
-            extras.append(f"{out} marked not a character")
-        self.summary.setToolTip(CH.rule_words(got.get("rule")) + " Someone you name, or mark a character, is one whatever it says. Settings ▸ Project changes it.")
-        self.summary.setText(f"{n} character{'' if n == 1 else 's'} found in the takes read so far" + (f" ({'; '.join(extras)})" if extras else "") if n or out else
+            extras.append(TX.tr("{count} marked not a character", count=out))
+        self.summary.setToolTip(CH.rule_words(got.get("rule")) + " " + TX.tr("Someone you name, or mark a character, is one whatever it says. Settings ▸ Project changes it."))
+        self.summary.setText((TX.trn("{n} character found in the takes read so far ({more})", "{n} characters found in the takes read so far ({more})", n, more="; ".join(extras)) if extras
+                              else TX.trn("{n} character found in the takes read so far", "{n} characters found in the takes read so far", n)) if n or out else
                              TX.tr("No faces found yet: Find faces in every take, or right-click files on the Project media tab ▸ Find faces"))
         j = FC.jobs(self.ctx._shell)
         if self.busy:
@@ -266,9 +267,10 @@ class People(registry.Panel):
         elif j.busy():
             left = j.left()
             secs = j.seconds_left()
-            self.progress.setText(f"Reading the takes: {j.finished:,} done, {left:,} to go" + (f" (about {FC.spoken(secs)})" if secs else ""))
+            self.progress.setText(TX.tr("Reading the takes: {done} done, {left} to go (about {time})", done=f"{j.finished:,}", left=f"{left:,}", time=FC.spoken(secs)) if secs
+                                  else TX.tr("Reading the takes: {done} done, {left} to go", done=f"{j.finished:,}", left=f"{left:,}"))
         elif j.failed:
-            self.progress.setText(f"{len(j.failed)} file{'s' if len(j.failed) != 1 else ''} couldn't be read: {j.failed[-1][1]}")
+            self.progress.setText(TX.trn("{n} file couldn't be read: {why}", "{n} files couldn't be read: {why}", len(j.failed), why=j.failed[-1][1]))
         else:
             self.progress.setText("")
         self.say_search()
@@ -353,7 +355,7 @@ class People(registry.Panel):
             said = CH.describe(self.ctx.engine, a["who"], a["shots"], a["scenes"], a["reframes"], a["camera"], a["mode"])
         except Exception:  # noqa: BLE001  (no project)
             said = ""
-        self.asking.setText("Find: " + said)
+        self.asking.setText(TX.tr("Find: {what}", what=said))
         self.mode_seg.setEnabled(len(a["who"]) > 1)
         self.camera_seg.setEnabled(bool(a["who"]))
 
@@ -426,7 +428,7 @@ class People(registry.Panel):
 
     def reading(self, k, n):
         if self.busy and n:
-            self.progress.setText(f"Working out the shots of {n:,} take{'s' if n != 1 else ''}: {k:,} done")
+            self.progress.setText(TX.trn("Working out the shots of {takes} take: {done} done", "Working out the shots of {takes} takes: {done} done", n, takes=f"{n:,}", done=f"{k:,}"))
 
     def looked(self, got):
         self.busy = False
@@ -436,11 +438,15 @@ class People(registry.Panel):
         self.find_button.setEnabled(True)
         self.progress.setText("")
         if isinstance(got, str):
-            self.say(f"Couldn't look: {got}", "warn")
+            self.say(TX.tr("Couldn't look: {problem}", problem=got), "warn")
             return
         if not got["takes"]:
-            unread = f" {got['unread']:,} take{'s' if got['unread'] != 1 else ''} there haven't been read for faces yet." if got["unread"] else ""
-            self.say(f"Nothing found for {got['label']}." + unread + (" No take there has been read for faces: Find faces in every take." if not got["read"] and not unread else ""))
+            said = [TX.tr("Nothing found for {label}.", label=got["label"])]
+            if got["unread"]:
+                said.append(TX.trn("{takes} take there haven't been read for faces yet.", "{takes} takes there haven't been read for faces yet.", got["unread"], takes=f"{got['unread']:,}"))
+            elif not got["read"]:
+                said.append(TX.tr("No take there has been read for faces: Find faces in every take."))
+            self.say(" ".join(said))
             return
         self.say("")
         CH.show(self.ctx._shell, got, next_to=self.ctx.panel["id"])
@@ -477,8 +483,8 @@ class People(registry.Panel):
         if got is None:
             self.now.setText(TX.tr("At the playhead: no take whose faces were found."))
             return
-        kind = " · ".join(x for x in (CH.SHOT_NAMES[got["size"]] if got["size"] else "", CH.SHOT_NAMES[got["count"]] if got["count"] != "single" or not got["size"] else "") if x)
-        self.now.setText(f"At the playhead: {', '.join(got['people']) or 'no one'} · {kind}")
+        kind = " · ".join(x for x in (TX.tr(CH.SHOT_NAMES[got["size"]]) if got["size"] else "", TX.tr(CH.SHOT_NAMES[got["count"]]) if got["count"] != "single" or not got["size"] else "") if x)
+        self.now.setText(TX.tr("At the playhead: {people} · {kind}", people=", ".join(got["people"]), kind=kind) if got["people"] else TX.tr("At the playhead: no one · {kind}", kind=kind))
 
     @registry.panel_action("characters.screen_time", "Work out each character's screen time in the sequence")
     def screen_time(self):
@@ -487,7 +493,7 @@ class People(registry.Panel):
         [{"name", "seen", "speaks"}] in seconds, the most seen first."""
         st = self.ctx.monitors["record"]
         if not st.sequence:
-            self.ctx.tip("Load a sequence in the record monitor first", self.times_button)
+            self.ctx.tip(TX.tr("Load a sequence in the record monitor first"), self.times_button)
             return []
         try:
             rows = CH.screen_time(self.ctx.engine, st.sequence)
@@ -495,8 +501,8 @@ class People(registry.Panel):
             self.times.setText(TX.tr("Couldn't work it out: {problem}", problem=ex))
             return []
         clock = lambda s: f"{int(s) // 60}:{int(s) % 60:02d}"  # noqa: E731
-        self.times.setText("\n".join(f"{r['name']}: on screen {clock(r['seen'])}, speaks {clock(r['speaks'])}" for r in rows)
-                           or "No character is in it (or its takes weren't read for faces).")
+        self.times.setText("\n".join(TX.tr("{name}: on screen {seen}, speaks {speaks}", name=r["name"], seen=clock(r["seen"]), speaks=clock(r["speaks"])) for r in rows)
+                           or TX.tr("No character is in it (or its takes weren't read for faces)."))
         self.cut.set_open(True)
         self.cut_folded(True)
         return rows
@@ -570,7 +576,7 @@ class People(registry.Panel):
         e = self.ctx.engine
         pids = self.named(who) if who else self.chosen()
         if not pids:
-            self.ctx.tip("Choose characters in the list first (Ctrl+click or Shift+click for several)", self.list)
+            self.ctx.tip(TX.tr("Choose characters in the list first (Ctrl+click or Shift+click for several)"), self.list)
             return 0
         out = {p["id"] for p in CH.characters(e, everyone=True) if p.get("standing", "character") != "character"}
         n = CH.set_hidden(e, pids, not all(p in out for p in pids) if hide is None else bool(hide))
@@ -586,7 +592,7 @@ class People(registry.Panel):
         e = self.ctx.engine
         keep = set(self.named(who)) if who else set(self.chosen())
         if not keep:
-            self.ctx.tip("Choose the main cast in the list first (Ctrl+click or Shift+click for several)", self.list)
+            self.ctx.tip(TX.tr("Choose the main cast in the list first (Ctrl+click or Shift+click for several)"), self.list)
             return 0
         rest = [p["id"] for p in CH.characters(e) if p["id"] not in keep]
         if not who and rest and self.ctx.ask(f"Keep {len(keep)} as the characters, and mark the other {len(rest)} not a character?\n\n"
@@ -605,11 +611,11 @@ class People(registry.Panel):
         what it comes to; a script gives either number. The rule as it then is."""
         if share is None and takes is None:
             from .. import settings
-            settings.open_settings(self.ctx, area="Project", find="A character is")
+            settings.open_settings(self.ctx, area="Project", find="A character is")  # not text
             return self.ctx.engine.characters().get("rule")
         got = self.ctx.engine.set_character_rule(share=share, takes=takes)
         self.later()
-        self.ctx.say(f"{got['characters']} character{'' if got['characters'] == 1 else 's'} by the rule ({got['were']} before)")
+        self.ctx.say(TX.trn("{n} character by the rule ({were} before)", "{n} characters by the rule ({were} before)", got["characters"], were=got["were"]))
         return got["rule"]
 
     @registry.panel_action("characters.fewer_takes", "Mark those in fewer than so many takes not characters…")
@@ -623,7 +629,7 @@ class People(registry.Panel):
         e = self.ctx.engine
         ps = CH.characters(e)
         if not ps:
-            self.ctx.tip("No characters found yet", self.list)
+            self.ctx.tip(TX.tr("No characters found yet"), self.list)
             return 0
         most = max(len(p.get("media") or []) for p in ps)
         if takes is None:
@@ -631,12 +637,12 @@ class People(registry.Panel):
             d.setWindowTitle(TX.tr("Not characters: in few takes"))
             d.setInputMode(QtWidgets.QInputDialog.InputMode.IntInput)
             d.setIntRange(1, most + 1)
-            d.setOkButtonText("Mark them")
+            d.setOkButtonText(TX.tr("Mark them"))
 
             def said(n):
                 m = e.set_character(fewer_takes=n, dry_run=True)
-                d.setLabelText(f"Mark everyone in fewer than this many takes not a character.\n"
-                               f"{m} of {len(ps)} would be marked, {len(ps) - m} kept (the most seen is in {most} takes).")
+                d.setLabelText(TX.tr("Mark everyone in fewer than this many takes not a character.\n"
+                                     "{marked} of {total} would be marked, {kept} kept (the most seen is in {most} takes).", marked=m, total=len(ps), kept=len(ps) - m, most=most))
             d.intValueChanged.connect(said)
             start = min(max(int(self.ctx.engine.preferences(FEWER_PREF).get(FEWER_PREF) or 5), 1), most + 1)
             d.setIntValue(start)
@@ -647,7 +653,7 @@ class People(registry.Panel):
             e.set_preference(FEWER_PREF, takes)
         n = e.set_character(fewer_takes=int(takes))
         self.later()
-        self.ctx.say(f"{n} marked not a character: in fewer than {int(takes)} takes")
+        self.ctx.say(TX.tr("{count} marked not a character: in fewer than {takes} takes", count=n, takes=int(takes)))
         return n
 
     def toggle_everyone(self):
@@ -661,7 +667,7 @@ class People(registry.Panel):
     def name_voice(self, pid):
         n = CH.name_voice(self.ctx.engine, pid)
         name = FC.names(self.ctx.engine).get(pid, "them")
-        self.ctx.say(f"{name}'s voice named in {n} take{'s' if n != 1 else ''}" if n else TX.tr("No speaker to name as {name}", name=name))
+        self.ctx.say(TX.trn("{name}'s voice named in {n} take", "{name}'s voice named in {n} takes", n, name=name) if n else TX.tr("No speaker to name as {name}", name=name))
 
     def merge(self, keep, gone):
         try:

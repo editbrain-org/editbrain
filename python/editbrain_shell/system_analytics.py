@@ -28,17 +28,18 @@ def summary(ctx):
     try:
         a = ctx.engine.analytics()
     except Exception:  # noqa: BLE001
-        return "Not measured"
+        return TX.tr("Not measured")
     if a.get("measuring"):
-        return f"Measuring: {a['measuring']}"
+        return TX.tr("Measuring: {what}", what=a["measuring"])
     r = a.get("results")
     if a.get("other_machine"):
         return TX.tr("Measured on another machine ({other_machine}): measure this one", other_machine=a['other_machine'])
     if not r:
-        return "Not measured yet: the render bar uses rough figures" + (f" (the last try: {a['failed']})" if a.get("failed") else "")
+        return (TX.tr("Not measured yet: the render bar uses rough figures (the last try: {problem})", problem=a["failed"]) if a.get("failed")
+                else TX.tr("Not measured yet: the render bar uses rough figures"))
     when = _day(time.localtime(r.get("at", 0)))
     first = (a.get("lines") or [""])[0]
-    return f"Measured {when}" + (f" · {first}" if first else "")
+    return TX.tr("Measured {when}", when=when) + (f" · {first}" if first else "")
 
 
 class AnalyticsWindow(QtWidgets.QDialog):
@@ -88,7 +89,7 @@ class AnalyticsWindow(QtWidgets.QDialog):
     def start(self):
         try:
             got = self.shell.engine.measure_machine()
-            self.shell.say(f"Measuring this machine on {got.get('kinds', 0)} kinds of picture")
+            self.shell.say(TX.trn("Measuring this machine on {n} kind of picture", "Measuring this machine on {n} kinds of picture", got.get("kinds", 0)))
         except Exception as ex:  # noqa: BLE001
             self.head.setText(f"<b>Can't measure:</b> {ex}")
             return
@@ -118,14 +119,14 @@ class AnalyticsWindow(QtWidgets.QDialog):
         self.elsewhere.setVisible(bool(other) and not measuring)
         if other:
             self.elsewhere.set_text(TX.tr("Measured on another machine"),
-                                    f"{other}. This one is {a.get('this_machine', 'different')}: Measure this machine to measure it.")
+                                    TX.tr("{other}. This one is {this}: Measure this machine to measure it.", other=other, this=a.get("this_machine", TX.tr("different"))))
         if measuring:
-            self.head.setText(f"<b>Measuring this machine:</b> {measuring}…")
+            self.head.setText(TX.tr("<b>Measuring this machine:</b> {what}…", what=measuring))
         elif r:
             when = _day(time.localtime(r.get("at", 0))) + time.strftime(" at %H:%M", time.localtime(r.get("at", 0)))
             mem = r.get("gpu_memory") or 0
-            gpu = r.get("gpu_name", "") + (f" ({mem / 2 ** 30:.0f} GB of video memory)" if mem else "")
-            self.head.setText(f"<b>Measured {when}</b> · {r.get('threads', 0)} decode threads · {gpu}")
+            gpu = TX.tr("{name} ({gb} GB of video memory)", name=r.get("gpu_name", ""), gb=f"{mem / 2 ** 30:.0f}") if mem else r.get("gpu_name", "")
+            self.head.setText(TX.tr("<b>Measured {when}</b>", when=when) + " · " + TX.trn("{n} decode thread", "{n} decode threads", r.get("threads", 0)) + f" · {gpu}")
         else:
             self.head.setText("<b>Not measured yet.</b> The render bar uses rough figures until it is."
                               + (f"<br>The last try: {a['failed']}" if a.get("failed") else ""))

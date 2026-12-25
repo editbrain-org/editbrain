@@ -53,7 +53,7 @@ def find_bin(ctx, clip=0):
             continue
         shown = show.fn(ctx, ids=[held["clip"]])
         if shown:
-            ctx.shell.say(f"{held['name'] or 'the clip'} is in {held['bins'][0]['name'] or 'its bin'}")
+            ctx.shell.say(TX.tr("{clip} is in {bin}", clip=held['name'] or TX.tr("the clip"), bin=held['bins'][0]['name'] or TX.tr("its bin")))
             return {"clip": held["clip"], "bin": shown[held["clip"]]}
     raise RuntimeError(TX.tr("that clip is in no bin"))
 

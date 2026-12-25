@@ -30,8 +30,8 @@ from editbrain_shell import output as O
 
 PRESET = QtCore.Qt.ItemDataRole.UserRole
 JOB = QtCore.Qt.ItemDataRole.UserRole
-SIZES = [("preset", "The preset's"), ("sequence", "The sequence's"), ("half", "Half"), ("own", "My own")]
-REFRAMES = [("crop", "Crop to fill"), ("fit", "Fit, black bars"), ("blur", "Fit over a blurred fill")]
+SIZES = [("preset", TX.tr_later("The preset's")), ("sequence", TX.tr_later("The sequence's")), ("half", TX.tr_later("Half")), ("own", TX.tr_later("My own"))]
+REFRAMES = [("crop", TX.tr_later("Crop to fill")), ("fit", TX.tr_later("Fit, black bars")), ("blur", TX.tr_later("Fit over a blurred fill"))]
 
 
 def bar(done, width=12):
@@ -92,7 +92,7 @@ class Output(registry.Panel):
         self.size = QtWidgets.QComboBox()
         self.size.setFocusPolicy(QtCore.Qt.FocusPolicy.ClickFocus)
         for k, t in SIZES:
-            self.size.addItem(t, k)
+            self.size.addItem(TX.tr(t), k)
         self.size.currentIndexChanged.connect(self.changed)
         self.own_w, self.own_h = QtWidgets.QSpinBox(), QtWidgets.QSpinBox()
         for s in (self.own_w, self.own_h):
@@ -114,7 +114,7 @@ class Output(registry.Panel):
         self.reframe = QtWidgets.QComboBox()
         self.reframe.setFocusPolicy(QtCore.Qt.FocusPolicy.ClickFocus)
         for k, t in REFRAMES:
-            self.reframe.addItem(t, k)
+            self.reframe.addItem(TX.tr(t), k)
         self.reframe.currentIndexChanged.connect(self.changed)
         self.offset = QtWidgets.QSlider(QtCore.Qt.Orientation.Horizontal)
         self.offset.setRange(-100, 100)
@@ -197,8 +197,8 @@ class Output(registry.Panel):
         self.takeover.setToolTip(TX.tr("Full speed, never held; editing goes on"))
         q.addWidget(self.queue_mode)
         q.addStretch(1)
-        for text, fn, name in (("Cancel", self.cancel_chosen, "output.cancel_render"), ("Show", self.show_chosen, "output.show_render"),
-                               ("Clear finished", self.clear_finished, "output.clear_finished")):
+        for text, fn, name in ((TX.tr("Cancel"), self.cancel_chosen, "output.cancel_render"), (TX.tr("Show"), self.show_chosen, "output.show_render"),
+                               (TX.tr("Clear finished"), self.clear_finished, "output.clear_finished")):
             b = H.tag(QtWidgets.QPushButton(text), name)
             b.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
             b.clicked.connect(fn)
@@ -246,7 +246,7 @@ class Output(registry.Panel):
         bold = self.presets.font()
         bold.setBold(True)
         for group, ps in O.groups(presets):
-            g = QtWidgets.QTreeWidgetItem([group])
+            g = QtWidgets.QTreeWidgetItem([TX.tr(group)])
             g.setFlags(QtCore.Qt.ItemFlag.ItemIsEnabled)
             g.setFont(0, bold)
             self.presets.addTopLevelItem(g)
@@ -362,11 +362,11 @@ class Output(registry.Panel):
         else:
             w = f"{seq['size'][0]}×{seq['size'][1]}" if seq["size"] else TX.tr("no size of its own")
             fps = seq["rate"][0] / seq["rate"][1]
-            self.seq_label.setText(f"Sequence: {seq['name']}   {w}  {fps:.3f}".rstrip("0").rstrip(".") + " fps")
+            self.seq_label.setText(TX.tr("Sequence: {name}   {size}  {rate} fps", name=seq["name"], size=w, rate=f"{fps:.3f}".rstrip("0").rstrip(".")))
         labels = self.caption_labels() if self.built else []
         if labels and self.caption_track.value not in dict(labels):
             self.caption_track.value = labels[0][0]
-        self.caption_track.setText((dict(labels).get(self.caption_track.value) or "No caption track") + "  ▾")
+        self.caption_track.setText((dict(labels).get(self.caption_track.value) or TX.tr("No caption track")) + "  ▾")
         self.caption_track.setVisible(self.captions.value() != "none")
         self.captions_row.setVisible(bool(labels))
         if self.captions_label is not None:
@@ -378,7 +378,7 @@ class Output(registry.Panel):
             self.what.setText(TX.tr("Choose a preset"))
             return
         v = p.get("video")
-        codec = (v["codec"] if v else "no picture") + ", " + p["audio"]["codec"] + (f" {p['audio']['bitrate']}" if p["audio"].get("bitrate") else "")
+        codec = (v["codec"] if v else TX.tr("no picture")) + ", " + p["audio"]["codec"] + (f" {p['audio']['bitrate']}" if p["audio"].get("bitrate") else "")
         self.what.setText(f"<b>{p['name']}</b>: {p.get('note', '')}<br>.{p['ext']}, {codec}")
         self.size_row.setVisible(bool(v))
         own = self.size.currentData() == "own"
@@ -388,9 +388,9 @@ class Output(registry.Panel):
             self.reframe_row.setVisible(False)
             self.warn.setText("")
             return
-        labels = {"preset": "The preset's" + (f" {p['size'][0]}×{p['size'][1]}" if p.get("size") else " (the sequence's)"),
-                  "sequence": "The sequence's" + (f" {seq['size'][0]}×{seq['size'][1]}" if seq["size"] else ""),
-                  "half": "Half" + (f" {O.even(seq['size'][0] / 2)}×{O.even(seq['size'][1] / 2)}" if seq["size"] else ""), "own": "My own"}
+        labels = {"preset": TX.tr("The preset's {size}", size=f"{p['size'][0]}×{p['size'][1]}") if p.get("size") else TX.tr("The preset's (the sequence's)"),
+                  "sequence": TX.tr("The sequence's {size}", size=f"{seq['size'][0]}×{seq['size'][1]}") if seq["size"] else TX.tr("The sequence's"),
+                  "half": TX.tr("Half {size}", size=f"{O.even(seq['size'][0] / 2)}×{O.even(seq['size'][1] / 2)}") if seq["size"] else TX.tr("Half"), "own": TX.tr("My own")}
         for i, (k, _t) in enumerate(SIZES):
             self.size.setItemText(i, labels[k])
         typed = self.typed_name().strip()
@@ -433,8 +433,8 @@ class Output(registry.Panel):
         out = []
         for x in r["reads"]:
             if x["seconds"] > r["seconds"] > 0:
-                out.append(f"Reading {x['bytes'] / 1e9:.1f} GB from {x['location'] or 'outside the media locations'} at {x['mb_s']:,.0f} MB/s "
-                           f"takes about {O.clock(x['seconds'])}, slower than real time: rendering reads originals")
+                out.append(TX.tr("Reading {size} GB from {where} at {speed} MB/s takes about {time}, slower than real time: rendering reads originals",
+                                 size=f"{x['bytes'] / 1e9:.1f}", where=x["location"] or TX.tr("outside the media locations"), speed=f"{x['mb_s']:,.0f}", time=O.clock(x["seconds"])))
         return out
 
     def on_status(self, st):
@@ -446,10 +446,10 @@ class Output(registry.Panel):
         pick = None
         for j in st.renders:
             if j.state in ("rendering", "held"):
-                left = f"  {O.clock(j.seconds_left)} left" if j.seconds_left else ""
-                prog = f"{bar(j.done)}  {j.done * 100:.0f}%{left}" + ("  held while playing" if j.state == "held" else "")
+                left = "  " + TX.tr("{time} left", time=O.clock(j.seconds_left)) if j.seconds_left else ""
+                prog = f"{bar(j.done)}  {j.done * 100:.0f}%{left}" + ("  " + TX.tr("held while playing") if j.state == "held" else "")
             elif j.state == "done":
-                prog = f"done in {O.clock(j.seconds)}"
+                prog = TX.tr("done in {time}", time=O.clock(j.seconds))
             else:
                 prog = "canceled" if j.state == "cancelled" else j.state  # the state's name is the engine's; shown spelled as the rest is
             it = QtWidgets.QTreeWidgetItem([f"{j.sequence} · {j.preset}", prog, j.note])
@@ -494,7 +494,7 @@ class Output(registry.Panel):
         """Render the record monitor's sequence with the preset and settings chosen here."""
         s = self.current()
         if not s["preset"]:
-            self.ctx.tip("Choose a preset", self.presets)
+            self.ctx.tip(TX.tr("Choose a preset"), self.presets)
             return
         self.ctx.run("output.render", name=self.typed_name(), **s)
         self.set_name(self.default_name)  # the next render's name is the default again
@@ -575,7 +575,7 @@ class Output(registry.Panel):
         """Cancel the render chosen in the queue."""
         j = self.chosen_job()
         if j is None:
-            self.ctx.tip("Choose a render in the queue", self.queue)
+            self.ctx.tip(TX.tr("Choose a render in the queue"), self.queue)
             return
         try:
             self.ctx.engine.cancel_render(j)

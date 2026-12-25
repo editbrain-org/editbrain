@@ -72,7 +72,7 @@ class Label(QtWidgets.QWidget):
 
 class ToolStrip(QtWidgets.QToolBar):
     def __init__(self, shell, window):
-        super().__init__("Tools")
+        super().__init__(TX.tr("Tools"))
         self.shell = shell
         self.setOrientation(QtCore.Qt.Orientation.Vertical)
         self.setMovable(False)
@@ -91,7 +91,7 @@ class ToolStrip(QtWidgets.QToolBar):
         self.label_action = self.addWidget(self.label)
         self.label_action.setVisible(False)
         self.show_chevron()
-        self.bins = self.add("bins", "Bins", "shell.show_bins", self.bins_clicked)
+        self.bins = self.add("bins", TX.tr("Bins"), "shell.show_bins", self.bins_clicked)
         self.bins.setToolTip(self.tip("shell.show_bins"))
         self.addSeparator()
         for kind, action, name in TOOLS:
@@ -141,7 +141,7 @@ class ToolStrip(QtWidgets.QToolBar):
         b = self.widgetForAction(self.chevron)
         if b is not None:
             b.setToolButtonStyle(QtCore.Qt.ToolButtonStyle.ToolButtonIconOnly)
-        self.chevron.setToolTip(self.tip("shell.tool_strip") + (": open it" if self.compact else ": close it to this"))
+        self.chevron.setToolTip(TX.tr("{tip}: open it", tip=self.tip("shell.tool_strip")) if self.compact else TX.tr("{tip}: close it to this", tip=self.tip("shell.tool_strip")))
 
     def set_compact(self, on):
         """Closed (on): the chevron alone, the strip just wide enough for it; open: every

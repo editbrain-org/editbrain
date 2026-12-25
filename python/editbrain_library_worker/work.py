@@ -19,7 +19,7 @@ from editbrain import text as TX
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 STAGES = ("faces", "transcribe", "waveforms", "proxies")
-NAMES = {"faces": "Find faces", "transcribe": "Transcribe", "waveforms": "Waveforms", "proxies": "Proxies"}
+NAMES = {"faces": TX.tr_later("Find faces"), "transcribe": TX.tr_later("Transcribe"), "waveforms": TX.tr_later("Waveforms"), "proxies": TX.tr_later("Proxies")}
 
 
 def program(name):
@@ -59,8 +59,8 @@ def editbrain_open():
     return True
 
 
-REFUSED = ("Editbrain is open: the media tool's Work tab hands this work to it (it does it in the "
-           "background while you edit), or Bin ▸ Project media in editbrain.")
+REFUSED = TX.tr_later("Editbrain is open: the media tool's Work tab hands this work to it (it does it in the "
+                      "background while you edit), or Bin ▸ Project media in editbrain.")
 
 
 class Handover(threading.Thread):
@@ -132,7 +132,7 @@ class Handover(threading.Thread):
                 waiting = {s: n for s, n in left.items() if n}
                 self.done = max(0, self.total - sum(min(n, len(self.keys[s])) for s, n in waiting.items()))
                 self.stage = next(iter(waiting), None)
-                self.now = [f"{NAMES[s]}: {n:,} left" for s, n in waiting.items()]
+                self.now = [TX.tr("{stage}: {n} left", stage=TX.tr(NAMES[s]), n=f"{n:,}") for s, n in waiting.items()]
                 self.on_change()
                 if not waiting:
                     break
@@ -150,7 +150,7 @@ class Handover(threading.Thread):
                         e.cancel_proxies(keys)
                 log("handed work canceled in editbrain")
         except Exception as ex:  # noqa: BLE001  (editbrain closed: its engine went with the work)
-            self.error = f"editbrain closed before it was done; Start again to do the rest here ({ex})"
+            self.error = TX.tr("editbrain closed before it was done; Start again to do the rest here ({problem})", problem=ex)
             log(f"handed work: {ex}")
         finally:
             if e is not None:
@@ -169,9 +169,9 @@ class PrivateEngine:
     worker. EDITBRAIN_SOCKET names it, so editbrain's launcher never takes it for the
     user's own engine."""
 
-    def __init__(self, socket=None, name="The library worker"):
+    def __init__(self, socket=None, name=None):
         self.socket = socket or os.path.join(runtime.runtime_dir(), "editbrain", "library-worker.sock")
-        self.name = name
+        self.name = name or TX.tr("The library worker")
         self.proc = None
 
     def start(self, timeout=60.0):
@@ -403,7 +403,7 @@ class Runner(threading.Thread):
                 self.on_change()
                 r = subprocess.run([exe, "--library", paths[part], "peaks"] + [str(m.id) for m in batch], capture_output=True, text=True)
                 if r.returncode != 0:
-                    why = (r.stderr or r.stdout).strip().splitlines()[-1:] or ["the ingest tool failed"]
+                    why = (r.stderr or r.stdout).strip().splitlines()[-1:] or [TX.tr("the ingest tool failed")]
                     for m in batch:
                         self.fail(m, why[0])
                 self.done += len(batch)

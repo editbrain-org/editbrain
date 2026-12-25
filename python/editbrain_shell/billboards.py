@@ -223,7 +223,7 @@ class Box(QtWidgets.QDialog):
             foot.addWidget(C.Button(ctx, TX.tr("Remove every billboard") if every else TX.tr("Remove billboard"), kind="danger", on_click=self.remove, key=False))
         foot.addStretch(1)
         foot.addWidget(C.Button(ctx, TX.tr("Cancel"), on_click=self.reject, key=False))
-        make = ("Change billboards" if now else "Make billboards") if every else ("Change billboard" if now else "Make billboard")
+        make = (TX.tr("Change billboards") if now else TX.tr("Make billboards")) if every else (TX.tr("Change billboard") if now else TX.tr("Make billboard"))
         self.ok = C.Button(ctx, make, kind="primary", on_click=self.accept, key="Enter")
         self.ok.setDefault(True)
         foot.addWidget(self.ok)

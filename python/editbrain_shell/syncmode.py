@@ -205,7 +205,7 @@ class Bar(C.Banner):
     rule 7), its keys in chips, not in the buttons' words."""
 
     def __init__(self, sh):
-        super().__init__(C.ShellCtx(sh), "Sync mode", "", tone="warn",
+        super().__init__(C.ShellCtx(sh), TX.tr("Sync mode"), "", tone="warn",
                          buttons=[(TX.tr("Make the synced clip"), lambda: run(self.sh, finish), "primary", TX.tr("Enter")),
                                   (TX.tr("Clear"), lambda: run(self.sh, clear), "secondary", TX.tr("Esc")),
                                   (TX.tr("Turn off Sync mode"), lambda: run(self.sh, turn_off), "ghost", False)])
@@ -266,7 +266,7 @@ def sound_tracks(ctx, clips=()):
         raise RuntimeError(TX.tr("that clip has no sound"))
     levels = o["props"].get("editbrain.source_levels") or {}
     d = QtWidgets.QDialog(ctx.shell.windows[0] if getattr(ctx.shell, "windows", None) else None)
-    d.setWindowTitle(f"Sound tracks that play · {o['props'].get('editbrain.name', '')}")
+    d.setWindowTitle(TX.tr("Sound tracks that play · {name}", name=o["props"].get("editbrain.name", "")))
     lay = QtWidgets.QVBoxLayout(d)
     lay.addWidget(QtWidgets.QLabel(TX.tr("Cuts of it from now on play the ticked tracks; the rest come in turned off.\nCuts already made keep theirs (Turn on in the timeline).")))
     ticks = {}

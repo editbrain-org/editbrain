@@ -25,12 +25,12 @@ LIB = QtCore.Qt.ItemDataRole.UserRole + 1  # an unused library's row: its id
 
 def size_words(n):
     n = int(n or 0)
-    return f"{n / 1e9:,.0f} GB" if n >= 1e9 else f"{n / 1e6:,.0f} MB" if n >= 1e6 else "under 1 MB"
+    return f"{n / 1e9:,.0f} GB" if n >= 1e9 else f"{n / 1e6:,.0f} MB" if n >= 1e6 else TX.tr("under 1 MB")
 
 
 def files_words(n):
     n = int(n or 0)
-    return f"{n:,} file{'' if n == 1 else 's'}"
+    return TX.trn("{files} file", "{files} files", n, files=f"{n:,}")
 
 
 def library_name(lib):
@@ -54,7 +54,8 @@ def when_words(secs, now=None):
 
 def part_words(p):
     where = p.get("location") or os.path.basename((p.get("path") or "").rstrip("/"))
-    return f"{where} · {size_words(p.get('bytes'))}" + ("" if p.get("online", True) else " (not connected)")
+    part = f"{where} · {size_words(p.get('bytes'))}"
+    return part if p.get("online", True) else TX.tr("{part} (not connected)", part=part)
 
 
 def counts_words(p):
@@ -63,10 +64,11 @@ def counts_words(p):
     if p.get("backup_of"):
         return TX.tr("a backup: opens as a copy")
     bits = []
-    for key, one in (("sequences", "sequence"), ("bins", "bin"), ("files", "file")):
+    for key in ("sequences", "bins", "files"):
         n = p.get(key)
         if n is not None:
-            bits.append(f"{n:,} {one}{'' if n == 1 else 's'}")
+            many = f"{n:,}"
+            bits.append(TX.trn("{sequences} sequence", "{sequences} sequences", n, sequences=many) if key == "sequences" else TX.trn("{bins} bin", "{bins} bins", n, bins=many) if key == "bins" else files_words(n))
     return " · ".join(bits)
 
 
@@ -102,11 +104,13 @@ def delete(ctx, library, name="", sure=False):
     name = name or library
     if not sure:
         files = sum(p["files"] for p in plan["parts"])
-        text = (f"Goes to the Trash: {len(plan['parts'])} folder{'s' if len(plan['parts']) != 1 else ''}, with {files:,} cop{'ies' if files != 1 else 'y'} "
-                f"ingest made ({size_words(sum(p['bytes'] for p in plan['parts']))}) and its waveforms, proxies, thumbnails and transcripts."
-                + (f"\nStays: {plan['in_place']} original{'s' if plan['in_place'] != 1 else ''} used in place, and every copy's camera original." if plan["in_place"]
-                   else "\nStays: every copy's camera original."))
-        d = TypedDialog(QtWidgets.QApplication.activeWindow() or ctx.shell.windows[0], f"Delete the library {name}", text, name, "Move all to Trash")
+        # translators: {folders} is "1 folder" or "3 folders"
+        text = (TX.trn("Goes to the Trash: {folders}, with {copies} copy ingest made ({size}) and its waveforms, proxies, thumbnails and transcripts.",
+                       "Goes to the Trash: {folders}, with {copies} copies ingest made ({size}) and its waveforms, proxies, thumbnails and transcripts.", files,
+                       folders=TX.trn("{n} folder", "{n} folders", len(plan["parts"])), copies=f"{files:,}", size=size_words(sum(p["bytes"] for p in plan["parts"])))
+                + "\n" + (TX.trn("Stays: {n} original used in place, and every copy's camera original.", "Stays: {n} originals used in place, and every copy's camera original.", plan["in_place"])
+                          if plan["in_place"] else TX.tr("Stays: every copy's camera original.")))
+        d = TypedDialog(QtWidgets.QApplication.activeWindow() or ctx.shell.windows[0], TX.tr("Delete the library {name}", name=name), text, name, TX.tr("Move all to Trash"))
         if not d.exec():
             return None
     r = e.delete_library(library)
@@ -210,11 +214,11 @@ class Window(QtWidgets.QWidget):
         foot.addWidget(close)
         foot.addWidget(self.open_b)
         lay.addLayout(foot)
-        QtGui.QShortcut(QtGui.QKeySequence("Escape"), self, self.close)
-        for k in ("Return", "Enter"):
+        QtGui.QShortcut(QtGui.QKeySequence("Escape"), self, self.close)  # not text
+        for k in ("Return", "Enter"):  # not text
             QtGui.QShortcut(QtGui.QKeySequence(k), self.tree, self.open_chosen, context=QtCore.Qt.ShortcutContext.WidgetShortcut)
         # The project chosen: renamed, duplicated, to the Trash, deleted with its media.
-        for k, name in (("F2", "project.rename"), ("Ctrl+D", "project.duplicate"), ("Delete", "project.trash"), ("Shift+Delete", "project.trash_with_media")):
+        for k, name in (("F2", "project.rename"), ("Ctrl+D", "project.duplicate"), ("Delete", "project.trash"), ("Shift+Delete", "project.trash_with_media")):  # not text
             QtGui.QShortcut(QtGui.QKeySequence(k), self.tree, lambda n=name: self.on_chosen(n), context=QtCore.Qt.ShortcutContext.WidgetShortcut)
         self.enable()
 
@@ -302,9 +306,9 @@ class Window(QtWidgets.QWidget):
         by_folder = {}
         for p in d.get("projects") or []:
             by_folder.setdefault(p.get("folder"), []).append(p)
-        groups = [(f"Projects · {f['name']}", f["name"]) for f in d.get("folders") or []]
+        groups = [(TX.tr("Projects · {folder}", folder=f["name"]), f["name"]) for f in d.get("folders") or []]
         if None in by_folder:
-            groups.append(("Opened lately, elsewhere", None))
+            groups.append((TX.tr("Opened lately, elsewhere"), None))
         for title, folder in groups:
             head = self.heading(title)
             self.tree.addTopLevelItem(head)
@@ -313,7 +317,7 @@ class Window(QtWidgets.QWidget):
             if not listed:
                 QtWidgets.QTreeWidgetItem(head, [TX.tr("No projects here yet")]).setForeground(0, t.color("text_dim"))
             for p in listed:
-                name = p["name"] + ("  · open" if p.get("open") else "") + (f"  · {p['lock']['user']} has it open" if (p.get("lock") or {}).get("user") and not p.get("open") else "")
+                name = p["name"] + ("  · " + TX.tr("open") if p.get("open") else "") + ("  · " + TX.tr("{user} has it open", user=p["lock"]["user"]) if (p.get("lock") or {}).get("user") and not p.get("open") else "")
                 it = QtWidgets.QTreeWidgetItem(head, [name, counts_words(p), when_words(p.get("modified"))])
                 it.setData(0, PATH, p["path"])
                 it.setToolTip(0, p["path"])
@@ -322,7 +326,7 @@ class Window(QtWidgets.QWidget):
                     f.setBold(True)
                     it.setFont(0, f)
                 if p.get("backup_of"):  # kept from before bins: opened, it is copied first
-                    it.setText(0, it.text(0) + "  · a backup: opens as a copy")
+                    it.setText(0, it.text(0) + "  · " + TX.tr("a backup: opens as a copy"))
                     it.setForeground(0, t.color("text_dim"))
                 if p.get("error"):
                     it.setForeground(1, t.color("warn"))
@@ -335,27 +339,27 @@ class Window(QtWidgets.QWidget):
                 if p.get("outside"):
                     self.detail(it, TX.tr("Uses where it lies"), ", ".join(f"{os.path.basename(o['place'].rstrip('/')) or o['place']} · {files_words(o['files'])}" for o in p["outside"]))
                 if p.get("uses"):
-                    self.detail(it, TX.tr("Uses files of"), ", ".join(f"{u.get('name') or u['id']} ({files_words(u['files'])}{'' if u.get('online', True) else ', not connected'})" for u in p["uses"]))
+                    self.detail(it, TX.tr("Uses files of"), ", ".join(f"{u.get('name') or u['id']} ({files_words(u['files'])})" if u.get("online", True) else TX.tr("{library} ({files}, not connected)", library=u.get("name") or u["id"], files=files_words(u["files"])) for u in p["uses"]))
                 if p.get("shares_with"):
-                    self.detail(it, TX.tr("Shares media with"), ", ".join(f"{s['name']} ({files_words(s['files'])} of its library)" for s in p["shares_with"]))
+                    self.detail(it, TX.tr("Shares media with"), ", ".join(TX.tr("{project} ({files} of its library)", project=s["name"], files=files_words(s["files"])) for s in p["shares_with"]))
                 it.setExpanded(p["path"] in opened or (p.get("open") and not opened))
                 if p["path"] == chosen:
                     it.setSelected(True)
         unused = d.get("unused") or []
         if unused:
-            head = self.heading("Libraries no project uses")
+            head = self.heading(TX.tr("Libraries no project uses"))
             self.tree.addTopLevelItem(head)
             head.setExpanded(True)
             for lib in unused:
                 made = (lib.get("made_for") or {}).get("name")
                 name = library_name(lib)
                 where = ", ".join(part_words(x) for x in lib.get("parts") or [])
-                it = QtWidgets.QTreeWidgetItem(head, [name + (f"  · made for {made}" if made else ""), where, files_words(lib.get("media"))])
+                it = QtWidgets.QTreeWidgetItem(head, [name + ("  · " + TX.tr("made for {project}", project=made) if made else ""), where, files_words(lib.get("media"))])
                 it.setToolTip(0, "\n".join(x.get("path", "") for x in lib.get("parts") or []))
                 it.setData(0, LIB, lib["id"])
                 it.setForeground(2, t.color("text_dim"))
         if not d.get("folders") and not d.get("projects"):
-            self.tree.addTopLevelItem(self.heading("No project folders yet: Folders ▸ Add a project folder…, or New… to make a project"))
+            self.tree.addTopLevelItem(self.heading(TX.tr("No project folders yet: Folders ▸ Add a project folder…, or New… to make a project")))
         self.enable()
 
     def rows(self):

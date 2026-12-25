@@ -224,13 +224,13 @@ def say_progress(shell):
         j.said_at = now
         done, n = j.finished + len(j.failed), j.left()
         left = j.seconds_left()
-        shell.say(f"Finding faces: {done:,} of {done + n:,} files" + (f" · {j.waiting_words()}" if j.waiting_for_play else "")
-                  + (f" · {spoken(left)} left" if left and left >= 1 and not j.waiting_for_play else ""))
+        shell.say(TX.tr("Finding faces: {done} of {total} files", done=f"{done:,}", total=f"{done + n:,}") + (f" · {j.waiting_words()}" if j.waiting_for_play else "")
+                  + (" · " + TX.tr("{time} left", time=spoken(left)) if left and left >= 1 and not j.waiting_for_play else ""))
     elif not j.said_end:
         j.said_end = True
         if j.finished or j.failed:
-            shell.say(f"Faces found in {j.finished:,} file{'s' if j.finished != 1 else ''}"
-                      + (f"; {len(j.failed)} couldn't be read" if j.failed else ""))
+            shell.say(TX.trn("Faces found in {files} file", "Faces found in {files} files", j.finished, files=f"{j.finished:,}")
+                      + ("; " + TX.tr("{n} couldn't be read", n=len(j.failed)) if j.failed else ""))
         else:
             shell.say(TX.tr("Every picture file's faces are found"))
 
@@ -259,7 +259,7 @@ def find_faces(ctx, keys=None, again=False):
     got = ctx.engine.find_faces(media=keys, again=again)
     jobs(ctx.shell).asked()
     n = got["queued"]
-    ctx.shell.say(f"Finding faces in {n} file{'s' if n != 1 else ''} in the background" if n else TX.tr("Their faces are being found already"))
+    ctx.shell.say(TX.trn("Finding faces in {n} file in the background", "Finding faces in {n} files in the background", n) if n else TX.tr("Their faces are being found already"))
     return got
 
 

@@ -86,7 +86,7 @@ def watch_side(sh, side, say=False):
     for m in monitors_of(sh):
         m.body.update()
     if say:
-        sh.say(f"Trim watches the {'end before' if side == 'out' else 'start after'} the cut")
+        sh.say(TX.tr("Trim watches the end before the cut") if side == "out" else TX.tr("Trim watches the start after the cut"))
 
 
 def picture_enter(sh, role):
@@ -107,7 +107,7 @@ def monitors_of(sh):
 
 def set_shows(sh, choice):
     if choice not in dict(CHOICES):
-        raise ValueError(f"Trim shows is one of {', '.join(k for k, _ in CHOICES)}, not {choice!r}")
+        raise ValueError(TX.tr("Trim shows is one of {choices}, not {choice}", choices=", ".join(k for k, _ in CHOICES), choice=repr(choice)))
     sh.trim_shows = choice
     sh.trim_followed = None
     try:
@@ -117,7 +117,7 @@ def set_shows(sh, choice):
     tl = timeline_of(sh)
     if tl is not None:
         follow(tl)
-    sh.say(f"Trim shows: {dict(CHOICES)[choice]}")
+    sh.say(TX.tr("Trim shows: {what}", what=TX.tr(dict(CHOICES)[choice])))
 
 
 def frame_of(at, rate):
@@ -342,9 +342,9 @@ def tab_text(sh, role):
         it = next((i for i in track["items"] if (i["start"] == a if role == "source" else i["start"] + i["dur"] == b)), None)  # of several, the one shown
         name = tl.names.get(it["source"]["Clip"]["clip"], "") if it is not None and isinstance(it.get("source"), dict) and "Clip" in it["source"] else ""
         first = role == "source"
-        what = (TX.tr("Its first frame") if first else TX.tr("Its last frame")) if seg[0] == "slip" else ("Before it" if first else "After it")
+        what = (TX.tr("Its first frame") if first else TX.tr("Its last frame")) if seg[0] == "slip" else (TX.tr("Before it") if first else TX.tr("After it"))
         count = tl.trim_counts.get("out", 0)
-        bits = ["Trim", "Slip" if seg[0] == "slip" else "Slide", what, track["label"]] + ([name] if name else []) + ([f"{count:+d}".replace("-", "−")] if count else [])
+        bits = [TX.tr("Trim"), TX.tr("Slip") if seg[0] == "slip" else TX.tr("Slide"), what, track["label"]] + ([name] if name else []) + ([f"{count:+d}".replace("-", "−")] if count else [])
         return " · ".join(bits)
     if role == "source":
         it = next((i for i in track["items"] if i["start"] + i["dur"] == at), None)
@@ -355,7 +355,7 @@ def tab_text(sh, role):
     name = ""
     if it is not None and isinstance(it.get("source"), dict) and "Clip" in it["source"]:
         name = tl.names.get(it["source"]["Clip"]["clip"], "")
-    bits = ["Trim", side, track["label"]] + ([name] if name else []) + ([f"{count:+d}".replace("-", "−")] if count else [])
+    bits = [TX.tr("Trim"), side, track["label"]] + ([name] if name else []) + ([f"{count:+d}".replace("-", "−")] if count else [])
     return " · ".join(bits)
 
 
@@ -393,7 +393,7 @@ def dual_toggle(ctx):
     sh = ctx.shell
     on = not dual(sh)
     sh.engine.set_preference(DUAL, on)
-    sh.say(f"Trim plays {'both pictures' if on else 'the watched picture only'}")
+    sh.say(TX.tr("Trim plays both pictures") if on else TX.tr("Trim plays the watched picture only"))
 
 
 @action("trim.watch_other", "Trim: watch the other side")

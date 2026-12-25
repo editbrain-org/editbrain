@@ -165,7 +165,7 @@ def desktop_scale():
 KEYMAP, KEYMAPS, ACTIONS = "shell.keymap", "shell.keymaps", "shell.actions"
 KEYS = "shell.keys"  # the keys in use (the defaults with the keymap's changes made), for anyone reading
 ROLES = {1: "record", 2: "source"}
-STOP_TO_RESIZE = "Stop play to resize"
+STOP_TO_RESIZE = TX.tr_later("Stop play to resize")
 TIP_MS = 2000  # the tip stays this long after the last refusal
 SAVE_AFTER_MS = 500
 
@@ -489,7 +489,7 @@ class Group(QtWidgets.QTabWidget):
         self.header_slot.setSpacing(int(t.size("space_2")))
         cl.addLayout(self.header_slot)
         # Over the bins in a window with no tool strip: the way back to them.
-        self.bins_button = QtWidgets.QToolButton(text="Bins")
+        self.bins_button = QtWidgets.QToolButton(text=TX.tr("Bins"))
         self.bins_button.setAutoRaise(True)
         self.bins_button.setToolTip(TX.tr("Show the bins again (Esc in a tool)"))
         self.bins_button.setProperty("editbrain_help", "shell.show_bins")
@@ -886,7 +886,7 @@ class Window(QtWidgets.QMainWindow):
         # The window's tips ("Stop play to resize" among them): a child window of this
         # one, as a window of its own costs 160 to 250 ms to show while the engine
         # presents into the monitors; kept clear of the monitors' pictures (show_tip).
-        self.tip = QtWidgets.QLabel(STOP_TO_RESIZE, self)
+        self.tip = QtWidgets.QLabel(TX.tr(STOP_TO_RESIZE), self)
         self.tip.setAttribute(QtCore.Qt.WidgetAttribute.WA_NativeWindow)
         self.tip.setBackgroundRole(QtGui.QPalette.ColorRole.ToolTipBase)
         self.tip.setForegroundRole(QtGui.QPalette.ColorRole.ToolTipText)
@@ -1596,7 +1596,7 @@ def desktop_scaled():
             except (ValueError, IndexError):
                 continue
             if abs(sx - 1.0) > 1e-3:
-                return f"{name} scaled by {sx:.3g}"
+                return TX.tr("{name} scaled by {scale}", name=name, scale=f"{sx:.3g}")
             name = ""
     return ""
 
@@ -1728,7 +1728,7 @@ class Shell:
         self.changes = {}
         km = engine.preferences(KEYMAP).get(KEYMAP)
         if km is not None and A.check(km):
-            self.say(f"the saved keymap is not used: {A.check(km)}")
+            self.say(TX.tr("the saved keymap is not used: {problem}", problem=A.check(km)))
         elif km is not None:
             A.use_base(A.base_of(km))
             self.changes = A.changes_of(km)
@@ -1752,10 +1752,10 @@ class Shell:
         app.editbrain_menu_watch = True
         self.drop_watch = _drops.watch(app, install=False)
         saved = engine.preferences(LAYOUT).get(LAYOUT)
-        problem = L.check(saved) if saved else "none saved"
+        problem = L.check(saved) if saved else TX.tr("none saved")
         if saved and problem:
             self.say(TX.tr("the saved layout is not used: {problem}", problem=problem))
-        _starting.mark("settings and panels")
+        _starting.mark("settings and panels")  # not text
         self.project_path = None
         # The project first, the windows after. With the windows built and shown and the
         # project opened after, they stand undrawn, or drawn empty, for as long as that
@@ -1815,11 +1815,11 @@ class Shell:
         poll.start()
 
     def warn_scaled(self, how):
-        text = (f"The desktop is scaled to a fractional size ({how}). The screen is then drawn larger and shrunk to fit, "
-                "which slows editbrain's monitors: playback can miss frames.\n\nSet the desktop's scale to 100% in the "
-                "system's Display settings, and make editbrain bigger with its own Interface size "
-                "(Settings ▸ Appearance and scale) instead.")
-        if self.ask(text, {"ok": "OK", "never": "Don't warn again"}) == "never":
+        text = TX.tr("The desktop is scaled to a fractional size ({how}). The screen is then drawn larger and shrunk to fit, "
+                     "which slows editbrain's monitors: playback can miss frames.\n\nSet the desktop's scale to 100% in the "
+                     "system's Display settings, and make editbrain bigger with its own Interface size "
+                     "(Settings ▸ Appearance and scale) instead.", how=how)
+        if self.ask(text, {"ok": TX.tr("OK"), "never": TX.tr("Don't warn again")}) == "never":
             self.engine.set_preference(A.WARN_SCALED, False)
 
     # Projects.
@@ -1856,7 +1856,7 @@ class Shell:
         recent = [r for r in listed if os.path.isfile(r)]
         reason = ""
         if how == "last" and listed and not recent:
-            reason = f"The last project, {P.name_of(listed[0])}, isn't where it was ({os.path.dirname(listed[0])})."
+            reason = TX.tr("The last project, {name}, isn't where it was ({folder}).", name=P.name_of(listed[0]), folder=os.path.dirname(listed[0]))
         path = recent[0] if recent else None
         while True:
             if path is None:
@@ -1871,17 +1871,17 @@ class Shell:
                 if got[0] == "new":
                     return "project.new"
                 path = got[1]
-            _busy_notice.say(f"Opening {P.name_of(path)}…", step="project")
+            _busy_notice.say(TX.tr("Opening {name}…", name=P.name_of(path)), step="project")
             try:
                 with P.opening(self, path):
                     self.engine.open_project(path)
                 _starting.mark(f"opening {P.name_of(path)}")
                 if self.read_index(P.name_of(path)):
-                    _starting.mark("reading its transcripts")
+                    _starting.mark("reading its transcripts")  # not text
                 return ""
             except Exception as e:  # noqa: BLE001
-                self.say(f"{P.name_of(path)} did not open: {e}")
-                reason = f"{P.name_of(path)} didn't open: {e}"
+                self.say(TX.tr("{name} did not open: {problem}", name=P.name_of(path), problem=e))
+                reason = TX.tr("{name} didn't open: {problem}", name=P.name_of(path), problem=e)
                 path = None
 
     def inventory(self):
@@ -1901,7 +1901,7 @@ class Shell:
             _busy_notice.say(f"{n:,} project{'s' if n != 1 else ''}, {m:,} librar{'ies' if m != 1 else 'y'}", step="inventory")
         except Exception as e:  # noqa: BLE001  (never in the way of starting)
             self.say(TX.tr("at start: {problem}", problem=e))
-        _starting.mark("projects and libraries")
+        _starting.mark("projects and libraries")  # not text
 
     # How long a project's transcripts may still be being read before the start-up
     # notice says so and waits for them, and how often it looks.
@@ -1929,13 +1929,13 @@ class Shell:
             if time.monotonic() - t0 >= self.INDEX_GRACE_S:
                 most = max(most, left)
                 waited = True
-                say(f"Reading {name}'s transcripts: {most - left:,} of {most:,}…" if most > 1 else f"Reading {name}'s transcripts…")
+                say(TX.tr("Reading {name}'s transcripts: {done} of {total}…", name=name, done=f"{most - left:,}", total=f"{most:,}") if most > 1 else TX.tr("Reading {name}'s transcripts…", name=name))
             time.sleep(self.INDEX_EVERY_S)
 
     def started(self):
         """The windows are up and have drawn: the start-up notice goes (the watchdog's
         from here), and how long each stage took is written in the log."""
-        _starting.mark("first draw")
+        _starting.mark("first draw")  # not text
         _busy_notice.ready()
         line = _starting.said()
         if line:
@@ -1952,14 +1952,14 @@ class Shell:
             recent = [r for r in listed if os.path.isfile(r)]
             reason = ""
             if how == "last" and listed and not recent:
-                reason = f"The last project, {P.name_of(listed[0])}, isn't where it was ({os.path.dirname(listed[0])})."
+                reason = TX.tr("The last project, {name}, isn't where it was ({folder}).", name=P.name_of(listed[0]), folder=os.path.dirname(listed[0]))
             if recent:
                 try:
                     with P.opening(self, recent[0]):
                         self.engine.open_project(recent[0])
                 except Exception as e:  # noqa: BLE001
-                    self.say(f"{P.name_of(recent[0])} did not open: {e}")
-                    reason = f"The last project, {P.name_of(recent[0])}, didn't open: {e}"
+                    self.say(TX.tr("{name} did not open: {problem}", name=P.name_of(recent[0]), problem=e))
+                    reason = TX.tr("The last project, {name}, didn't open: {problem}", name=P.name_of(recent[0]), problem=e)
             if not self.engine.project(header=True).get("open"):
                 _projects_window.open_window(self)
                 # Asked up front which project, rather than left with an empty editor.
@@ -1989,9 +1989,10 @@ class Shell:
             self.say(TX.tr("Title files: {problem}", problem=e))
             return
         if got.get("taken"):
-            self.say(f"{got['taken']} title{'s' if got['taken'] != 1 else ''} changed elsewhere taken in from {'their files' if got['taken'] != 1 else 'its file'}")
+            self.say(TX.trn("{n} title changed elsewhere taken in from its file", "{n} titles changed elsewhere taken in from their files", got["taken"]))
         if got.get("both"):
-            self.say(f"{got['both']} title{'s' if got['both'] != 1 else ''} changed here and elsewhere: this project's kept, the other saved beside it")
+            self.say(TX.trn("{n} title changed here and elsewhere: this project's kept, the other saved beside it",
+                            "{n} titles changed here and elsewhere: this project's kept, the other saved beside it", got["both"]))
 
     def project_changed(self, show_edit=True):
         """A project opened, closed or renamed: the windows say which, and the bins of the
@@ -2387,7 +2388,7 @@ class Shell:
         `at`, the event's place on the screen, if given)."""
         if not self.playing:
             return False
-        self.show_tip(STOP_TO_RESIZE, widget, at)
+        self.show_tip(TX.tr(STOP_TO_RESIZE), widget, at)
         return True
 
     def show_tip(self, text, widget=None, at=None):
@@ -2566,7 +2567,7 @@ class Shell:
             self.settings_window.update()
         bad = _icons.check_all(self.theme)
         if bad:
-            self.say(f"Icons drawn as built in, yours can't be read: {', '.join(os.path.basename(p) for p in bad)}")
+            self.say(TX.tr("Icons drawn as built in, yours can't be read: {names}", names=", ".join(os.path.basename(p) for p in bad)))
 
     def load_theme(self, value=...):
         """Use the theme the preference names (... : the one in use, its file read
@@ -3886,7 +3887,7 @@ class Shell:
         if pid is None and kind == "bin":
             pid = next((i for i in self.widgets if self.widgets[i].panel["kind"] == "bins"), None)
         if pid is None:
-            self.say(f"no {'bin' if kind == 'bin' else kind} is open" if not monitor else TX.tr("no {monitor} monitor is open", monitor=monitor))
+            self.say(TX.tr("no {kind} is open", kind=kind) if not monitor else TX.tr("no {monitor} monitor is open", monitor=monitor))
             return
         self.show_panel(pid, keep_monitor=keep_monitor)
 
@@ -3904,12 +3905,12 @@ class Shell:
             return
         if self.playing:
             self.scale_owed = True
-            self.say(f"the interface goes to {round(scale)}% when play stops")
+            self.say(TX.tr("the interface goes to {percent}% when play stops", percent=round(scale)))
             return
         if self.relaunch is None:  # run inside something else (a check): it cannot start again
-            self.say(f"the interface goes to {round(scale)}% when editbrain starts again")
+            self.say(TX.tr("the interface goes to {percent}% when editbrain starts again", percent=round(scale)))
             return
-        self.say(f"the interface goes to {round(scale)}%")
+        self.say(TX.tr("the interface goes to {percent}%", percent=round(scale)))
         self.quit(relaunch=True)
 
     def show_settings(self, area=None, find=None):
@@ -4020,16 +4021,18 @@ class Shell:
             return
         n = len(waiting)
         lib = os.path.basename(waiting[0].library)
-        choice = self.ask(f"{n} file{'s' if n != 1 else ''} were left waiting to ingest into {lib} when an ingest stopped part way "
-                          f"(editbrain or its engine closed while it went). They start only if you say so.",
+        choice = self.ask(TX.trn("{n} file were left waiting to ingest into {library} when an ingest stopped part way "
+                                 "(editbrain or its engine closed while it went). They start only if you say so.",
+                                 "{n} files were left waiting to ingest into {library} when an ingest stopped part way "
+                                 "(editbrain or its engine closed while it went). They start only if you say so.", n, library=lib),
                           {"carry": TX.tr("Carry on ingesting"), "show": TX.tr("Show them")})
         if choice == "carry":
             self.engine.carry_on_ingest()
-            self.say(f"Carrying on with {n} file{'s' if n != 1 else ''} left waiting from before (Window ▸ Jobs)")
+            self.say(TX.trn("Carrying on with {n} file left waiting from before (Window ▸ Jobs)", "Carrying on with {n} files left waiting from before (Window ▸ Jobs)", n))
         if choice in ("carry", "show"):
             _jobs.open_popup(self)
         else:
-            self.say(f"{n} file{'s' if n != 1 else ''} left waiting to ingest from before: Window ▸ Jobs has them")
+            self.say(TX.trn("{n} file left waiting to ingest from before: Window ▸ Jobs has them", "{n} files left waiting to ingest from before: Window ▸ Jobs has them", n))
 
     def quit(self, relaunch=False, stop_engine=False):
         """Save and quit; with `relaunch`, to start again at a new size. Asked to quit
@@ -4051,20 +4054,24 @@ class Shell:
                 left = [j for j in self.engine.status().ingest if j.state == "waiting"]
             except Exception:  # noqa: BLE001
                 left = []
-            if left and self.ask(f"{len(left)} file{'s' if len(left) != 1 else ''} left waiting to ingest from before, not started. "
-                                 "They stay waiting, and editbrain asks about them when it opens.",
-                                 {"quit": "Quit"}) is None:
+            if left and self.ask(TX.trn("{n} file left waiting to ingest from before, not started. They stay waiting, and editbrain asks about them when it opens.",
+                                        "{n} files left waiting to ingest from before, not started. They stay waiting, and editbrain asks about them when it opens.", len(left)),
+                                 {"quit": TX.tr("Quit")}) is None:
                 return False
         if renders or ingests:
-            what = " and ".join(p for p in (
-                f"{len(renders)} render{'s' if len(renders) != 1 else ''}" if renders else "",
-                f"{len(ingests)} file{'s' if len(ingests) != 1 else ''} ingesting" if ingests else "") if p)
-            them = 'them' if renders and ingests or len(renders) + len(ingests) > 1 else 'it'
-            if self.stopping_engine:
-                choices = {"wait": TX.tr("Stop once they finish"), "cancel": TX.tr("Cancel {them}, quit and stop the engine", them=them)}
+            if renders and ingests:
+                going = TX.tr("{renders} and {ingesting} still going.", renders=TX.trn("{n} render", "{n} renders", len(renders)),
+                              ingesting=TX.trn("{n} file ingesting", "{n} files ingesting", len(ingests)))
+            elif renders:
+                going = TX.trn("{n} render still going.", "{n} renders still going.", len(renders))
             else:
-                choices = {"go": TX.tr("Quit; they carry on in the engine"), "wait": TX.tr("Quit once they finish"), "cancel": TX.tr("Cancel {them} and quit", them=them)}
-            choice = self.ask(f"{what[:1].upper()}{what[1:]} still going.", choices)
+                going = TX.trn("{n} file ingesting still going.", "{n} files ingesting still going.", len(ingests))
+            many = bool(renders and ingests or len(renders) + len(ingests) > 1)
+            if self.stopping_engine:
+                choices = {"wait": TX.tr("Stop once they finish"), "cancel": TX.tr("Cancel them, quit and stop the engine") if many else TX.tr("Cancel it, quit and stop the engine")}
+            else:
+                choices = {"go": TX.tr("Quit; they carry on in the engine"), "wait": TX.tr("Quit once they finish"), "cancel": TX.tr("Cancel them and quit") if many else TX.tr("Cancel it and quit")}
+            choice = self.ask(going, choices)
             if choice is None:
                 self.stopping_engine = False
                 return False

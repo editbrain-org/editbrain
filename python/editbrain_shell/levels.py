@@ -124,7 +124,7 @@ def clip_gain(ctx, db=None, clips=None):
     if db is None:
         from PySide6 import QtWidgets
         n = len(clips)
-        db, ok = QtWidgets.QInputDialog.getDouble(ctx.shell.windows[0], "Clip gain", f"Gain for {n} clip{'s' if n != 1 else ''}, in dB (before its levels):",
+        db, ok = QtWidgets.QInputDialog.getDouble(ctx.shell.windows[0], TX.tr("Clip gain"), TX.trn("Gain for {n} clip, in dB (before its levels):", "Gain for {n} clips, in dB (before its levels):", n),
                                                   0.0 if now == -math.inf else round(now, 1), BOTTOM_DB, TOP_DB, 1)
         if not ok:
             return None

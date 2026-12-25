@@ -21,10 +21,10 @@ from .actions import action
 GATED = {"gen.shot": ("local", "Generating a shot"), "gen.still": ("local", "Generating a still"), "gen.shot_from_frame": ("local", "Generating a shot"),
          "gen.again": ("local", "Generating it again"), "gen.again_clip": ("local", "Generating it again"), "gen.edit_prompt": ("local", "Generating it again"),
          "gen.setup": ("local", "Setting up ComfyUI (it makes a test shot)"), "window.assistant": ("service", "The Assistant (it talks to Claude, a service)")}
-ABOUT = {"none": "Nothing is made by a model: no generated shots, stills or voices, no dialogue synthesis, no Assistant.",
-         "local": "Models that run on this machine only: shots made by ComfyUI here, voices and dialogue made here. Nothing is sent to a service: no footage, voice or words leave.",
-         "services": "Everything on this machine, and services with your keys (Higgsfield, fal.ai, ElevenLabs) and the Assistant (Claude)."}
-TOOLS = "Transcribing, finding speakers, lining up words and finding faces are tools, not generation: every level has them."
+ABOUT = {"none": TX.tr_later("Nothing is made by a model: no generated shots, stills or voices, no dialogue synthesis, no Assistant."),
+         "local": TX.tr_later("Models that run on this machine only: shots made by ComfyUI here, voices and dialogue made here. Nothing is sent to a service: no footage, voice or words leave."),
+         "services": TX.tr_later("Everything on this machine, and services with your keys (Higgsfield, fal.ai, ElevenLabs) and the Assistant (Claude).")}
+TOOLS = TX.tr_later("Transcribing, finding speakers, lining up words and finding faces are tools, not generation: every level has them.")
 
 
 def held(shell, name):
@@ -49,7 +49,7 @@ def follow_menu(menu, q, name, shell):
 
 
 def badge_text(p):
-    words = "No AI" if p["level"] == "none" else "AI: " + AP.SHORT[p["level"]].lower()
+    words = TX.tr("No AI") if p["level"] == "none" else TX.tr("AI: {level}", level=TX.tr(AP.SHORT[p["level"]]).lower())
     return ("🔒 " if p["locked"] else "") + words
 
 
@@ -72,7 +72,9 @@ class Badge(QtWidgets.QToolButton):
             return
         p = AP.policy(self.shell.engine)
         self.setText(badge_text(p))
-        self.setToolTip(f"This production: {AP.SAY[p['level']]}" + (f" — locked by {p['by']}, {p['at'].replace('T', ' ')}" if p["locked"] else "") + ". Click to see or change it.")
+        has = TX.tr(AP.SAY[p["level"]])
+        self.setToolTip(TX.tr("This production: {level} — locked by {who}, {when}. Click to see or change it.", level=has, who=p["by"], when=p["at"].replace("T", " ")) if p["locked"]
+                        else TX.tr("This production: {level}. Click to see or change it.", level=has))
         self.show()
 
 
@@ -108,7 +110,7 @@ class PolicyBox(QtWidgets.QDialog):
         self.about = QtWidgets.QLabel()
         self.about.setWordWrap(True)
         v.addWidget(self.about)
-        tools = QtWidgets.QLabel(TOOLS)
+        tools = QtWidgets.QLabel(TX.tr(TOOLS))
         tools.setWordWrap(True)
         C.dim(tools)
         v.addWidget(tools)
@@ -173,12 +175,12 @@ class PolicyBox(QtWidgets.QDialog):
         self.show_fields()
 
     def chosen(self, level):
-        self.about.setText(ABOUT.get(level, ""))
+        self.about.setText(TX.tr(ABOUT[level]) if level in ABOUT else "")
 
     def show_fields(self):
         locked = self.policy["locked"]
         when = self.policy["at"].replace("T", " ")
-        self.lock_note.setText(f"Locked by {self.policy['by'] or 'someone'}, {when}: changing it needs its password, or the recovery code given when it was locked."
+        self.lock_note.setText(TX.tr("Locked by {who}, {when}: changing it needs its password, or the recovery code given when it was locked.", who=self.policy["by"] or TX.tr("someone"), when=when)
                                if locked else TX.tr("Unlocked: anyone who opens the project can change it. Lock it so changing it needs a password."))
         for w, show in ((self.secret, locked), (self.keep, locked), (self.lock, not locked), (self.pw1, not locked and self.lock.isChecked()),
                         (self.pw2, not locked and self.lock.isChecked())):
@@ -204,7 +206,8 @@ class PolicyBox(QtWidgets.QDialog):
         except Exception as ex:  # noqa: BLE001 (a wrong password, too short)
             return self.say(str(ex))
         refresh_badges(self.shell)
-        self.shell.say(f"This production now has {AP.SAY[r['level']]}" + (", locked" if r["locked"] else ""))
+        has = TX.tr(AP.SAY[r["level"]])
+        self.shell.say(TX.tr("This production now has {level}, locked", level=has) if r["locked"] else TX.tr("This production now has {level}", level=has))
         if r.get("recovery"):
             self.code.setText(r["recovery"])
             self.code_box.show()
@@ -252,8 +255,9 @@ def ai_policy(ctx):
 def ask_new(ctx):
     """A new project asked which AI it allows (This machine and services, all of it, if
     the question is left); the level set."""
-    key = ctx.shell.ask("Which AI does this production allow? (AI ▸ AI in this production… changes it later, and can lock it.)\n\n"
-                        f"No AI — {ABOUT['none']}\n\nThis machine only — {ABOUT['local']}\n\nThis machine and services — {ABOUT['services']}",
+    key = ctx.shell.ask(TX.tr("Which AI does this production allow? (AI ▸ AI in this production… changes it later, and can lock it.)") + "\n\n"
+                        + "\n\n".join(f"{title} — {TX.tr(ABOUT[level])}" for level, title in (("none", TX.tr("No AI")), ("local", TX.tr("This machine only")),
+                                                                                             ("services", TX.tr("This machine and services")))),
                         {"services": TX.tr("This machine and services"), "local": TX.tr("This machine only"), "none": TX.tr("No AI")})
     level = key if key in AP.LEVELS else "services"
     try:

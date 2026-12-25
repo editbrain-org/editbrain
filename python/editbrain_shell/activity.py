@@ -11,11 +11,13 @@ service's), a shot made on this machine, an Avid project being converted and fac
 a Find faces shows only as a status message that goes), looked at twice a second (no
 engine call)."""
 
+from editbrain import text as TX
 from PySide6 import QtCore, QtGui, QtWidgets
 
 ENDED = ("done", "failed", "cancelled", "full", "moved", "rejected")
 FAILED = ("failed", "full", "rejected")
 TURN_MS = 50
+INGEST_MARK = "\u200b"  # leads the ingest's tip line (nothing shown): the jobs list, which has its own rows for ingest, leaves that line out
 
 
 def parts_of(st):
@@ -25,34 +27,36 @@ def parts_of(st):
     live = [j for j in jobs if j.state not in ENDED]
     if live:
         ended = [j for j in jobs if j.state in ENDED]
-        short.append(f"Ingesting {len(ended) + 1} of {len(jobs)}" + (" (paused)" if st.ingest_paused else ""))
+        short.append(TX.tr("Ingesting {n} of {total} (paused)", n=len(ended) + 1, total=len(jobs)) if st.ingest_paused else TX.tr("Ingesting {n} of {total}", n=len(ended) + 1, total=len(jobs)))
         running = [j for j in live if j.state == "running"]
-        tips.append(f"Ingest: {len(running)} running, {len(live) - len(running)} waiting, {len(ended)} finished of {len(jobs)}")
+        tips.append(INGEST_MARK + TX.tr("Ingest: {running} running, {waiting} waiting, {finished} finished of {total}", running=len(running), waiting=len(live) - len(running), finished=len(ended), total=len(jobs)))
     failed |= {f"ingest:{j.library}#{j.job}" for j in jobs if j.state in FAILED}
     tr = list(st.transcribing)
     live = [j for j in tr if j.state in ("queued", "running")]
     if live:
-        short.append(f"Transcribing {len(live)}")
+        short.append(TX.tr("Transcribing {count}", count=len(live)))
         tips.append(transcribing_line(tr))
     failed |= {f"transcribe:{j.key}" for j in tr if j.state == "failed"}
     renders = [r for r in st.renders if r.state in ("queued", "rendering", "held")]
     if renders:
-        short.append(f"Rendering {len(renders)}")
-        tips.append(f"Renders: {len(renders)} going")
+        short.append(TX.tr("Rendering {count}", count=len(renders)))
+        tips.append(TX.tr("Renders: {count} going", count=len(renders)))
     failed |= {f"render:{r.id}" for r in st.renders if r.state == "failed"}
     m = st.proxy_maker
     if m.queued or m.making:
-        short.append(f"Proxies {len(m.queued) + (1 if m.making else 0)}")
-        tips.append(f"Proxies: {len(m.queued)} clip{'s' if len(m.queued) != 1 else ''} queued" + (" (waiting while it plays)" if m.paused else ""))
+        short.append(TX.tr("Proxies {count}", count=len(m.queued) + (1 if m.making else 0)))
+        tips.append(TX.trn("Proxies: {n} clip queued (waiting while it plays)", "Proxies: {n} clips queued (waiting while it plays)", len(m.queued)) if m.paused
+                    else TX.trn("Proxies: {n} clip queued", "Proxies: {n} clips queued", len(m.queued)))
     if st.HasField("optical_flow") and st.optical_flow.left:
         o = st.optical_flow
-        short.append(f"Optical flow {o.left}")
-        tips.append(f"Optical flow: {o.left} retimed item{'s' if o.left != 1 else ''} to make" + (" (waiting while it plays)" if o.held else "")
-                    + (f"; the last couldn't be made: {o.problem}" if o.problem else ""))
+        short.append(TX.tr("Optical flow {count}", count=o.left))
+        flow = (TX.trn("Optical flow: {n} retimed item to make (waiting while it plays)", "Optical flow: {n} retimed items to make (waiting while it plays)", o.left) if o.held
+                else TX.trn("Optical flow: {n} retimed item to make", "Optical flow: {n} retimed items to make", o.left))
+        tips.append(flow + ("; " + TX.tr("the last couldn't be made: {problem}", problem=o.problem) if o.problem else ""))
     if st.HasField("bin_reading"):
         b = st.bin_reading
-        short.append("Reading bins")
-        tips.append(f"Bins: {b.done} of {b.total} read")
+        short.append(TX.tr("Reading bins"))
+        tips.append(TX.tr("Bins: {done} of {total} read", done=b.done, total=b.total))
     return short, tips, failed
 
 
@@ -92,7 +96,7 @@ def transcribing_line(jobs, now=None):
         return ""
     total = len(finished) + len(running) + len(waiting)
     speakers = all(j.speakers_only for j in running + waiting)
-    head = "Finding speakers" if speakers else "Transcription"
+    head = TX.tr("Finding speakers") if speakers else TX.tr("Transcription")
 
     def each(kind):
         """The seconds one file of this kind takes, from the last 20 done, or None."""
@@ -114,12 +118,12 @@ def transcribing_line(jobs, now=None):
             known = False
     on = []
     for j in running:
-        doing = j.stage or ("finding who speaks" if j.speakers_only else "transcribing")
-        pct = f" {j.progress * 100:.0f}%" if doing == "hearing the words" and 0.01 <= j.progress < 1 else ""
+        doing = j.stage or (TX.tr("finding who speaks") if j.speakers_only else TX.tr("transcribing"))
+        pct = f" {j.progress * 100:.0f}%" if j.stage == "hearing the words" and 0.01 <= j.progress < 1 else ""
         on.append(doing + pct)
     failed = sum(1 for j in finished if j.state == "failed")
-    parts = [f"{len(finished) + len(running)} of {total}"] + on + ([f"{failed} failed"] if failed else [])
-    parts.append(f"{spoken(left)} left" if known and left > 0 else "working out the time left" if not known else "")
+    parts = [TX.tr("{n} of {total}", n=len(finished) + len(running), total=total)] + on + ([TX.tr("{count} failed", count=failed)] if failed else [])
+    parts.append(TX.tr("{time} left", time=spoken(left)) if known and left > 0 else TX.tr("working out the time left") if not known else "")
     return f"{head}: " + " · ".join(p for p in parts if p)
 
 
@@ -128,11 +132,11 @@ def faces_line(fj):
     failed, and about how long the rest should take."""
     done, left = fj.finished + len(fj.failed), fj.left()
     secs = fj.seconds_left()
-    parts = [f"{done:,} of {done + left:,}", f"reading {fj.current_name}" if fj.current_name else "",
-             f"{len(fj.reading)} at once" if len(fj.reading) > 1 else ""]
-    parts += [fj.waiting_words() if fj.waiting_for_play else "", f"{len(fj.failed)} failed" if fj.failed else "",
-              "" if fj.waiting_for_play else f"{spoken(secs)} left" if secs and secs >= 1 else "working out the time left"]
-    return "Faces: " + " · ".join(p for p in parts if p)
+    parts = [TX.tr("{n} of {total}", n=f"{done:,}", total=f"{done + left:,}"), TX.tr("reading {name}", name=fj.current_name) if fj.current_name else "",
+             TX.tr("{count} at once", count=len(fj.reading)) if len(fj.reading) > 1 else ""]
+    parts += [fj.waiting_words() if fj.waiting_for_play else "", TX.tr("{count} failed", count=len(fj.failed)) if fj.failed else "",
+              "" if fj.waiting_for_play else TX.tr("{time} left", time=spoken(secs)) if secs and secs >= 1 else TX.tr("working out the time left")]
+    return TX.tr("Faces: {parts}", parts=" · ".join(p for p in parts if p))
 
 
 def shell_parts(shell):
@@ -142,24 +146,24 @@ def shell_parts(shell):
     try:
         from editbrain_shell import transcribe_setup as TS
         if TS.STATE.get("state") == "running":
-            short.append("Setting up whisper")
-            tips.append(f"Transcriber setup: {TS.STATE.get('step') or 'starting'}")
+            short.append(TX.tr("Setting up whisper"))
+            tips.append(TX.tr("Transcriber setup: {step}", step=TS.STATE.get("step") or TX.tr("starting")))
     except Exception:  # noqa: BLE001
         pass
     try:
         from editbrain_shell import gen_setup as GS
         if GS.STATE.get("state") == "running":
-            short.append("Setting up a service")
-            tips.append(f"Service setup: {GS.STATE.get('said') or 'starting'}")
+            short.append(TX.tr("Setting up a service"))
+            tips.append(TX.tr("Service setup: {step}", step=GS.STATE.get("said") or TX.tr("starting")))
     except Exception:  # noqa: BLE001
         pass
     c = getattr(shell, "avid_conversion", None)
     if c is not None:
         if c.running():
             short.append(c.short())
-            tips.append(f"Avid conversion: {c.last}")
+            tips.append(TX.tr("Avid conversion: {step}", step=c.last))
         elif c.failed:
-            tips.append(f"Avid conversion stopped: {c.error or c.last}")
+            tips.append(TX.tr("Avid conversion stopped: {why}", why=c.error or c.last))
             failed.add("avid:conversion")
     try:
         from editbrain_shell import project_copy as PC
@@ -193,17 +197,17 @@ def shell_parts(shell):
         tips.append(lining["tip"])
     g = getattr(shell, "generating", None)
     if g:
-        short.append("Making a shot")
-        tips.append(f"Making “{g.get('label', 'a shot')}” on this machine")
+        short.append(TX.tr("Making a shot"))
+        tips.append(TX.tr("Making “{name}” on this machine", name=g.get("label", TX.tr("a shot"))))
     j = getattr(shell, "face_jobs", None)
     if j is not None:
         if j.busy():
             done, left = j.finished + len(j.failed), j.left()
-            short.append(f"Finding faces {min(done + 1, done + left)} of {done + left}")
+            short.append(TX.tr("Finding faces {n} of {total}", n=min(done + 1, done + left), total=done + left))
             tips.append(faces_line(j))
         if j.failed:
             why = j.failed[-1][1]
-            tips.append(f"Faces: {len(j.failed)} file{'s' if len(j.failed) != 1 else ''} couldn't be read (the last: {why})")
+            tips.append(TX.trn("Faces: {n} file couldn't be read (the last: {why})", "Faces: {n} files couldn't be read (the last: {why})", len(j.failed), why=why))
         failed |= {f"faces:{key}" for key, _ in j.failed}
     return short, tips, failed
 
@@ -240,8 +244,8 @@ class Activity(QtWidgets.QWidget):
         self.new_failures = len((self.failed | s_failed) - (self.seen or set()))
         busy = bool(short)
         if self.new_failures:
-            short = short + [f"{self.new_failures} failed"]
-            tips = tips + [f"{self.new_failures} job{'s' if self.new_failures != 1 else ''} failed: click to see them"]
+            short = short + [TX.tr("{count} failed", count=self.new_failures)]
+            tips = tips + [TX.trn("{n} job failed: click to see them", "{n} jobs failed: click to see them", self.new_failures)]
         text = " · ".join(short)
         if not text:
             self.spin.stop()
@@ -250,7 +254,7 @@ class Activity(QtWidgets.QWidget):
             return
         if text != self.text:
             self.text = text
-            self.setToolTip("\n".join(tips) + "\nClick for the jobs")
+            self.setToolTip("\n".join(tips) + "\n" + TX.tr("Click for the jobs"))
             self.setFixedWidth(self.height() + 8 + self.fontMetrics().horizontalAdvance(text) + 8)
             self.update()
         if busy and not self.spin.isActive():

@@ -50,7 +50,7 @@ NAME, PARENT, CONTENTS, COLOR = "editbrain.name", "editbrain.parent", "editbrain
 TRASH = "editbrain.trash"  # true on the project's Trash folder
 CAME_BACK = "editbrain.came_back"  # on a bin something was brought back into: {"at", "from"}
 KEPT = "editbrain.travel_original"  # on a sequence kept as it was before its first change in a travel copy
-KEPT_TIP = "As it was before its first change in this travel copy, kept beside its new version. It is what is at home, so it is not brought back unless it is changed."
+KEPT_TIP = TX.tr_later("As it was before its first change in this travel copy, kept beside its new version. It is what is at home, so it is not brought back unless it is changed.")
 FIELDS = "editbrain.fields"  # project property: the fields made for bins, [{"key", "name"}]
 FIELD = "editbrain.field."  # a clip's value for a field: editbrain.field.<key>
 COLUMNS, WIDTHS, SORT = "bin.columns", "bin.widths", "bin.sort"  # view values on a bin
@@ -63,7 +63,7 @@ NOTE, DOCUMENT, IMAGE = "editbrain.note", "editbrain.document", "editbrain.image
 TEXT, URL, FILE, WHOLE = "editbrain.text", "editbrain.url", "editbrain.file", "editbrain.whole_clip"
 SUBCLIP_OF, RANGE = "editbrain.subclip_of", "editbrain.range"  # a subclip: the clip it plays a range of, [in, dur]
 SHOT_SCRIPT = "editbrain.shot_script"  # on a shot version's clip: the script that made it, kept in the project ({"file", "name", "app"})
-HELD = [(NOTE, "Notes"), (DOCUMENT, "Documents"), (IMAGE, "Images")]
+HELD = [(NOTE, TX.tr_later("Notes")), (DOCUMENT, TX.tr_later("Documents")), (IMAGE, TX.tr_later("Images"))]
 OTHER = "other"  # any other kind of annotation (a plugin's), shown together
 ICON = 16
 HEADER_H = 20  # an open frame's contents: what they are, over them
@@ -123,7 +123,8 @@ def held(anns):
 
 
 def held_title(kind):
-    return dict(HELD).get(kind, "Other")
+    title = dict(HELD).get(kind)
+    return TX.tr(title) if title else TX.tr("Other")
 
 
 def doc_name(url):
@@ -204,7 +205,7 @@ def draw_hold(p, theme, rect, state, who, band=True):
     f.setPointSizeF(max(6.0, f.pointSizeF() * 0.85))
     f.setBold(True)
     p.setFont(f)
-    text = "You" if state == "yours" else who
+    text = TX.tr("You") if state == "yours" else who
     fm = QtGui.QFontMetrics(f)
     tw = fm.horizontalAdvance(text)
     x = rect.right() - 6 - tw
@@ -553,7 +554,7 @@ class Bins(registry.Panel):
             it.setSelected(oid in chosen)
         n = self.view.get("count", 0)
         if n:  # how many are hidden, at the foot, never chosen
-            note = QtWidgets.QTreeWidgetItem(self.tree, [f"{n} bin{'s' if n != 1 else ''} hidden (Bin ▸ View ▸ Show all bins)"])
+            note = QtWidgets.QTreeWidgetItem(self.tree, [TX.trn("{n} bin hidden (Bin ▸ View ▸ Show all bins)", "{n} bins hidden (Bin ▸ View ▸ Show all bins)", n)])
             note.setFlags(QtCore.Qt.ItemFlag.NoItemFlags)
             note.setToolTip(0, TX.tr("Bins you hid, bins someone else made (with Hide bins I didn't make on), and bins their makers hide from others. Show all bins shows them, dimmed."))
             f = note.font(0)
@@ -586,10 +587,10 @@ class Bins(registry.Panel):
             used = last == f"bin-{oid}" and oid in opened
             why = self.hidden.get(oid, "")
             it.setForeground(0, sh.theme.color("marks") if used else self.tree.palette().placeholderText() if why else self.tree.palette().text())
-            tip = TX.tr("Open, used last: clips from the Project media tab go here") if used else "Open" if oid in opened else ""
+            tip = TX.tr("Open, used last: clips from the Project media tab go here") if used else TX.trc("a bin's state", "Open") if oid in opened else ""
             held = SH.holds(sh).tip(oid, name_of(self.objects[oid]))
             came = self.objects[oid]["props"].get(CAME_BACK) or {}
-            back = f"Something was brought back into this bin ({came.get('at', '')}, from {came.get('from', 'a travel copy')})" if came else ""
+            back = TX.tr("Something was brought back into this bin ({when}, from {where})", when=came.get('at', ''), where=came.get('from') if 'from' in came else TX.tr("a travel copy")) if came else ""
             it.setToolTip(0, "\n".join(t for t in (why, held, back, tip) if t))
         for oid, it in self.items.items():  # folders hidden, shown dimmed
             if self.objects[oid]["kind"] == FOLDER and self.hidden.get(oid):
@@ -790,7 +791,7 @@ class Bins(registry.Panel):
         if not marked:
             return self.ctx.say(TX.tr("No bin is marked as brought back"))
         e.set_properties([(oid, CAME_BACK, None) for oid in marked], label="clear brought-back marks")
-        self.ctx.say(f"{len(marked)} bin{'s' if len(marked) != 1 else ''} no longer marked as brought back")
+        self.ctx.say(TX.trn("{n} bin no longer marked as brought back", "{n} bins no longer marked as brought back", len(marked)))
 
     @registry.panel_action("bins.hide_not_mine", "Hide bins I didn't make")
     def hide_not_mine(self):
@@ -807,20 +808,20 @@ class Bins(registry.Panel):
         Show all bins shows them, and Show in my view brings them back."""
         ids = [i for i in self.chosen() if not self.objects.get(i, {}).get("props", {}).get(TRASH)]
         if not ids:
-            self.ctx.tip("Choose a bin or folder to hide", self.tree)
+            self.ctx.tip(TX.tr("Choose a bin or folder to hide"), self.tree)
             return
         if self.set_view(hide=ids):
-            self.ctx.say(f"{len(ids)} hidden from your view" + ("" if self.view.get("show_all") else " (Bin ▸ View ▸ Show all bins shows them)"))
+            self.ctx.say(TX.tr("{count} hidden from your view", count=len(ids)) if self.view.get("show_all") else TX.tr("{count} hidden from your view (Bin ▸ View ▸ Show all bins shows them)", count=len(ids)))
 
     @registry.panel_action("bins.unhide", "Show in my view")
     def unhide(self):
         """The chosen bins and folders you hid, back in your view."""
         ids = [i for i in self.chosen() if self.hidden.get(i) == "Hidden by you"]
         if not ids:
-            self.ctx.tip("Choose a bin you hid (Show all bins shows them)", self.tree)
+            self.ctx.tip(TX.tr("Choose a bin you hid (Show all bins shows them)"), self.tree)
             return
         if self.set_view(unhide=ids):
-            self.ctx.say(f"{len(ids)} back in your view")
+            self.ctx.say(TX.tr("{count} back in your view", count=len(ids)))
 
     @registry.panel_action("bins.hide_from_others", "Hide from others")
     def hide_from_others(self):
@@ -829,7 +830,7 @@ class Bins(registry.Panel):
         usual. One undo step."""
         ids = [i for i in self.chosen() if self.objects.get(i, {}).get("kind") == BIN]
         if not ids:
-            self.ctx.tip("Choose a bin you made", self.tree)
+            self.ctx.tip(TX.tr("Choose a bin you made"), self.tree)
             return
         on = not all(self.view.get("bins", {}).get(str(i), {}).get("hidden_from_others") for i in ids)
         try:
@@ -838,7 +839,7 @@ class Bins(registry.Panel):
             self.ctx.tip(str(ex), self.tree)
             return
         self.reload()
-        self.ctx.say(f"{len(ids)} hidden from others" if on else f"{len(ids)} shown to others again")
+        self.ctx.say(TX.tr("{count} hidden from others", count=len(ids)) if on else TX.tr("{count} shown to others again", count=len(ids)))
 
     @registry.panel_action("bins.delete", "Delete the chosen bins and folders (into the Trash)")
     def delete(self):
@@ -848,14 +849,18 @@ class Bins(registry.Panel):
         ids = [i for i in self.chosen() if not self.objects.get(i, {}).get("props", {}).get(TRASH)]
         if not ids:
             return
-        what = f"{name_of(self.objects[ids[0]])}" if len(ids) == 1 else f"these {len(ids)} bins and folders"
         inside = sum(len(self.under(i)) for i in ids if self.objects[i]["kind"] == FOLDER)
-        text = f"Delete {what}?" + (f" ({inside} inside go with {'it' if len(ids) == 1 else 'them'}.)" if inside else "") + \
-            "\n\nThey go into the Trash; Ctrl+Z brings them back."
-        if self.ctx.ask(text, {"delete": "Delete"}) != "delete":
+        if len(ids) == 1:
+            name = name_of(self.objects[ids[0]])
+            text = TX.tr("Delete {name}? ({inside} inside go with it.)\n\nThey go into the Trash; Ctrl+Z brings them back.", name=name, inside=inside) if inside else \
+                TX.tr("Delete {name}?\n\nThey go into the Trash; Ctrl+Z brings them back.", name=name)
+        else:
+            text = TX.tr("Delete these {count} bins and folders? ({inside} inside go with them.)\n\nThey go into the Trash; Ctrl+Z brings them back.", count=len(ids), inside=inside) if inside else \
+                TX.tr("Delete these {count} bins and folders?\n\nThey go into the Trash; Ctrl+Z brings them back.", count=len(ids))
+        if self.ctx.ask(text, {"delete": TX.tr("Delete")}) != "delete":
             return
         self.ctx.engine.move_bins(ids, trash=True)
-        self.ctx.say(f"{len(ids)} moved to the Trash (Ctrl+Z puts {'them' if len(ids) > 1 else 'it'} back)")
+        self.ctx.say(TX.tr("{count} moved to the Trash (Ctrl+Z puts them back)", count=len(ids)) if len(ids) > 1 else TX.tr("{count} moved to the Trash (Ctrl+Z puts it back)", count=len(ids)))
 
 
 # A bin, as frames.
@@ -1605,7 +1610,7 @@ class FrameView(QtWidgets.QAbstractScrollArea):
         small.setPointSizeF(font.pointSizeF() * 0.8)
         inner = pic.adjusted(6, 4, -6, -4)
         lines = [(big, t.color("text"), label), (small, t.color("text_dim"), " · ".join(bits)),
-                 (small, t.color("text_dim"), "sound" if sound else "picture coming…")]
+                 (small, t.color("text_dim"), TX.tr("sound") if sound else TX.tr("picture coming…"))]
         lines = [x for x in lines if x[2]]
         heights = [QtGui.QFontMetricsF(f).height() for f, _, _ in lines]
         y = inner.y() + max(0.0, (inner.height() - sum(heights)) / 2)
@@ -1777,7 +1782,7 @@ class FrameView(QtWidgets.QAbstractScrollArea):
             draw_icon(p, kind, QtCore.QRectF(head.x(), head.y() + 2, ICON, ICON), t.color("text"))
             p.setPen(t.color("text"))
             p.drawText(head.adjusted(ICON + 4, 0, 0, 0), QtCore.Qt.AlignmentFlag.AlignLeft | QtCore.Qt.AlignmentFlag.AlignVCenter,
-                       p.fontMetrics().elidedText(f"{held_title(kind)} of {r['name']}", QtCore.Qt.TextElideMode.ElideRight, int(head.width() - ICON - 4)))
+                       p.fontMetrics().elidedText(TX.tr("{kind} of {name}", kind=held_title(kind), name=r['name']), QtCore.Qt.TextElideMode.ElideRight, int(head.width() - ICON - 4)))
             for aid, rr in self.item_rects.items():
                 a = self.item(aid)
                 if a is not None:
@@ -1799,7 +1804,7 @@ class FrameView(QtWidgets.QAbstractScrollArea):
         p.setPen(t.color("text"))
         if kind == NOTE:
             p.drawText(body.adjusted(6, 4, -6, -4), A.AlignLeft | A.AlignTop | QtCore.Qt.TextFlag.TextWordWrap, str(props.get(TEXT, "")))
-            label = "whole clip" if props.get(WHOLE) else timecode(r["info"].get("start", 0) + a["start"], _clip_rate(r))
+            label = TX.tr("whole clip") if props.get(WHOLE) else timecode(r["info"].get("start", 0) + a["start"], _clip_rate(r))
         elif kind == DOCUMENT:
             s = min(body.width(), body.height()) * 0.45
             draw_icon(p, DOCUMENT, QtCore.QRectF(body.center().x() - s / 2, body.center().y() - s / 2, s, s), t.color("text"))
@@ -2191,6 +2196,10 @@ class Column:
     def __init__(self, key, title, show, sort=None, edit=None, align=QtCore.Qt.AlignmentFlag.AlignLeft):
         self.key, self.title, self.show, self.sort, self.edit, self.align = key, title, show, sort or show, edit, align
 
+    def shown(self):
+        """Its title as shown: a built-in column's in the language chosen, a field's as it was named."""
+        return TX.tr(self.title) if BY_KEY.get(self.key) is self else self.title
+
 
 def _clip_rate(r):
     return tuple(r["info"].get("rate") or (24000, 1001))
@@ -2201,7 +2210,16 @@ def _alpha_text(r):
     i = r["info"]
     if r["kind"] != CLIP or not i.get("alpha"):
         return ""
-    return alpha.READS.get(i.get("alpha_read"), "") + (", inverted" if i.get("alpha_invert") else "")
+    read = TX.tr(alpha.READS[i["alpha_read"]]) if i.get("alpha_read") in alpha.READS else ""
+    return TX.tr("{read}, inverted", read=read) if i.get("alpha_invert") else read
+
+
+def _recorded_text(r):
+    """What a clip was recorded as, whether that was set by hand, and whether its highlights clip."""
+    label = r["info"].get("colour_label") or ""
+    if r["info"].get("colour", "auto") != "auto":
+        label = TX.tr("{recorded} (set)", recorded=label)
+    return TX.tr("{recorded} · highlights clipped", recorded=label) if r["info"].get("colour_note") else label
 
 
 def _marks(r, which):
@@ -2217,38 +2235,37 @@ def multicam_text(r):
 
 RIGHT = QtCore.Qt.AlignmentFlag.AlignRight
 BUILT_IN = [
-    Column("name", "Name", lambda r: r["name"], lambda r: r["name"].lower(), edit=NAME),
-    Column("duration", "Duration", lambda r: duration(r["info"].get("length", 0), _clip_rate(r)), lambda r: r["info"].get("length", 0), align=RIGHT),
-    Column("tracks", "Tracks", lambda r: (multicam_text(r) + " · " if r["kind"] == MULTICAM else "") + " ".join(r["info"].get("tracks", [])), lambda r: len(r["info"].get("tracks", []))),
-    Column("held", "Held by", lambda r: r.get("held_by", ""), lambda r: r.get("held_by", "")),
-    Column("channels", "Channels", lambda r: r["info"].get("channels") or ""),
-    Column("color", "Color", lambda r: "", lambda r: r["props"].get(COLOR) or ""),
-    Column("start", "Start", lambda r: timecode(r["info"].get("start", 0), _clip_rate(r)) if r["kind"] in CLIPS else "", lambda r: r["info"].get("start", 0), align=RIGHT),
-    Column("end", "End", lambda r: timecode(r["info"].get("start", 0) + r["info"].get("length", 0), _clip_rate(r)) if r["kind"] in CLIPS else "",
+    Column("name", TX.tr_later("Name"), lambda r: r["name"], lambda r: r["name"].lower(), edit=NAME),
+    Column("duration", TX.tr_later("Duration"), lambda r: duration(r["info"].get("length", 0), _clip_rate(r)), lambda r: r["info"].get("length", 0), align=RIGHT),
+    Column("tracks", TX.tr_later("Tracks"), lambda r: (multicam_text(r) + " · " if r["kind"] == MULTICAM else "") + " ".join(r["info"].get("tracks", [])), lambda r: len(r["info"].get("tracks", []))),
+    Column("held", TX.tr_later("Held by"), lambda r: r.get("held_by", ""), lambda r: r.get("held_by", "")),
+    Column("channels", TX.tr_later("Channels"), lambda r: r["info"].get("channels") or ""),
+    Column("color", TX.tr_later("Color"), lambda r: "", lambda r: r["props"].get(COLOR) or ""),
+    Column("start", TX.tr_later("Start"), lambda r: timecode(r["info"].get("start", 0), _clip_rate(r)) if r["kind"] in CLIPS else "", lambda r: r["info"].get("start", 0), align=RIGHT),
+    Column("end", TX.tr_later("End"), lambda r: timecode(r["info"].get("start", 0) + r["info"].get("length", 0), _clip_rate(r)) if r["kind"] in CLIPS else "",
            lambda r: r["info"].get("start", 0) + r["info"].get("length", 0), align=RIGHT),
-    Column("mark_in", "Mark in", lambda r: _marks(r, "in"), align=RIGHT),
-    Column("mark_out", "Mark out", lambda r: _marks(r, "out"), align=RIGHT),
-    Column("size", "Size", lambda r: f"{r['info']['width']}x{r['info']['height']}" if r["info"].get("width") else "", lambda r: r["info"].get("width", 0) * r["info"].get("height", 0)),
-    Column("rate", "Rate", lambda r: f"{r['info']['rate'][0] / r['info']['rate'][1]:.3f}".rstrip("0").rstrip(".") if r["info"].get("rate") else "",
+    Column("mark_in", TX.tr_later("Mark in"), lambda r: _marks(r, "in"), align=RIGHT),
+    Column("mark_out", TX.tr_later("Mark out"), lambda r: _marks(r, "out"), align=RIGHT),
+    Column("size", TX.tr_later("Size"), lambda r: f"{r['info']['width']}x{r['info']['height']}" if r["info"].get("width") else "", lambda r: r["info"].get("width", 0) * r["info"].get("height", 0)),
+    Column("rate", TX.tr_later("Rate"), lambda r: f"{r['info']['rate'][0] / r['info']['rate'][1]:.3f}".rstrip("0").rstrip(".") if r["info"].get("rate") else "",
            lambda r: r["info"]["rate"][0] / r["info"]["rate"][1] if r["info"].get("rate") else 0, align=RIGHT),
-    Column("reel", "Reel", lambda r: r["info"].get("reel") or ""),
-    Column("alpha", "Alpha", lambda r: _alpha_text(r)),
-    Column("script", "Script", lambda r: {"nuke": "Nuke", "fusion": "Fusion"}.get((r["props"].get(SHOT_SCRIPT) or {}).get("app"), "") if r["kind"] == CLIP else ""),
-    Column("recorded", "Recorded as", lambda r: (r["info"].get("colour_label") or "") + (" (set)" if r["info"].get("colour", "auto") != "auto" else "")
-           + (" · highlights clipped" if r["info"].get("colour_note") else "")),
-    Column("created", "Made", lambda r: r["info"].get("created") or ""),
-    Column("online", "Media", lambda r: "" if r["kind"] not in CLIPS else "offline" if not r["info"].get("online", True) or r["info"].get("error") else "online"),
+    Column("reel", TX.tr_later("Reel"), lambda r: r["info"].get("reel") or ""),
+    Column("alpha", TX.tr_later("Alpha"), lambda r: _alpha_text(r)),
+    Column("script", TX.tr_later("Script"), lambda r: {"nuke": "Nuke", "fusion": "Fusion"}.get((r["props"].get(SHOT_SCRIPT) or {}).get("app"), "") if r["kind"] == CLIP else ""),
+    Column("recorded", TX.tr_later("Recorded as"), lambda r: _recorded_text(r)),
+    Column("created", TX.tr_later("Made"), lambda r: r["info"].get("created") or ""),
+    Column("online", TX.tr_later("Media"), lambda r: "" if r["kind"] not in CLIPS else "offline" if not r["info"].get("online", True) or r["info"].get("error") else "online"),
 ]
 for _k, _t in HELD:
     BUILT_IN.append(Column(_t.lower(), _t, lambda r, k=_k: str(len(r.get("held", {}).get(k) or [])) or "" if r.get("held", {}).get(k) else "",
                            lambda r, k=_k: len(r.get("held", {}).get(k) or []), align=RIGHT))
-BUILT_IN.append(Column("note", "Note", lambda r: str(((r.get("held", {}).get(NOTE) or [{}])[0].get("props") or {}).get(TEXT, ""))))
-BUILT_IN.append(Column("subclip_of", "Subclip of", lambda r: r.get("of_name", "")))
+BUILT_IN.append(Column("note", TX.tr_later("Note"), lambda r: str(((r.get("held", {}).get(NOTE) or [{}])[0].get("props") or {}).get(TEXT, ""))))
+BUILT_IN.append(Column("subclip_of", TX.tr_later("Subclip of"), lambda r: r.get("of_name", "")))
 # Who is in a take and its kinds of shot, from the faces found (characters.py): looked up
 # only while one of these columns shows.
 CHARACTER_COLUMNS = ("characters", "shots")
-BUILT_IN.append(Column("characters", "Characters", lambda r: r.get("characters", "")))
-BUILT_IN.append(Column("shots", "Shots", lambda r: r.get("shots", "")))
+BUILT_IN.append(Column("characters", TX.tr_later("Characters"), lambda r: r.get("characters", "")))
+BUILT_IN.append(Column("shots", TX.tr_later("Shots"), lambda r: r.get("shots", "")))
 HELD_COLUMNS = {_t.lower(): _k for _k, _t in HELD}  # a count's column -> its kind
 BY_KEY = {c.key: c for c in BUILT_IN}
 
@@ -2272,7 +2289,7 @@ class Model(QtCore.QAbstractTableModel):
 
     def headerData(self, section, orientation, role=QtCore.Qt.ItemDataRole.DisplayRole):
         if orientation == QtCore.Qt.Orientation.Horizontal and role == QtCore.Qt.ItemDataRole.DisplayRole and section < len(self.columns):
-            return self.columns[section].title
+            return self.columns[section].shown()
         return None
 
     def data(self, index, role=QtCore.Qt.ItemDataRole.DisplayRole):
@@ -2293,7 +2310,7 @@ class Model(QtCore.QAbstractTableModel):
                 return None
             if role == R.ForegroundRole:
                 return self.owner.ctx.theme.color(hs.state(r["id"]))
-            return "You" if h.ours else f"{h.user} · {h.machine}"
+            return TX.tr("You") if h.ours else f"{h.user} · {h.machine}"
         if role in (R.DisplayRole, R.EditRole):
             return c.show(r)
         if role == R.TextAlignmentRole:
@@ -2316,11 +2333,11 @@ class Model(QtCore.QAbstractTableModel):
             if st is not None:
                 if role == R.ForegroundRole:
                     return self.owner.ctx.theme.color(st)
-                return "\n".join(t for t in (hs.tip(r["id"], r["name"]), KEPT_TIP if r["props"].get(KEPT) else "") if t)
+                return "\n".join(t for t in (hs.tip(r["id"], r["name"]), TX.tr(KEPT_TIP) if r["props"].get(KEPT) else "") if t)
         if role == R.ToolTipRole and r["info"].get("error"):
             return r["info"]["error"]
         if role == R.ToolTipRole and r["kind"] == "sequence" and r["props"].get(KEPT):
-            return KEPT_TIP
+            return TX.tr(KEPT_TIP)
         return None
 
     def flags(self, index):
@@ -2581,10 +2598,10 @@ class Bin(registry.Panel):
         if st == "locked":
             self.freed_by = None
             buttons = [(TX.tr("Ask {user} for it", user=h.user), lambda: self.ctx.run("sharing.ask", oid=self.bin))]
-            text = f"{h.name} is {SH.held_text(h)}. You can play, mark and cut from its clips."
+            text = TX.tr("{name} is {held}. You can play, mark and cut from its clips.", name=h.name, held=SH.held_text(h))
             if h.stale:
-                text = f"{h.name} is {SH.held_text(h)}; their engine seems to have stopped."
-                buttons = [("Take over…", lambda: self.ctx.run("sharing.take_over", oid=self.bin))]
+                text = TX.tr("{name} is {held}; their engine seems to have stopped.", name=h.name, held=SH.held_text(h))
+                buttons = [(TX.tr("Take over…"), lambda: self.ctx.run("sharing.take_over", oid=self.bin))]
             self.banner.say("locked", text, buttons, closable=False, theme=th)
         elif st is None and self.freed_by is not None:
             name = self.freed_by.name
@@ -2737,7 +2754,7 @@ class Bin(registry.Panel):
         if colour is None:  # run from a menu or the palette: asked for
             return self.pick_clip_colour(clips)
         if colour and colour != NO_COLOUR and not QtGui.QColor.isValidColorName(colour):
-            raise RuntimeError(f"{colour!r} is not a color: \"#rrggbb\", \"none\" or \"\"")
+            raise RuntimeError(TX.tr("{color} is not a color: \"#rrggbb\", \"none\" or \"\"", color=repr(colour)))
         self.ctx.engine.set_properties([(c, COLOR, colour or None) for c in clips], label=f"Color {len(clips)} clip{'s' if len(clips) != 1 else ''}")
         return clips
 
@@ -2748,7 +2765,7 @@ class Bin(registry.Panel):
         e = self.ctx.engine
         clips = [r for r in self.model.rows if r["id"] in set(self.chosen()) and r["kind"] in CLIPS]
         if not clips:
-            self.ctx.tip("Choose clips in the bin first", self.views)
+            self.ctx.tip(TX.tr("Choose clips in the bin first"), self.views)
             return 0
         done = 0
         for r in clips:
@@ -2757,10 +2774,10 @@ class Bin(registry.Panel):
                 e.set_thumbnail(r["id"], mark_in)
                 done += 1
         if not done:
-            self.ctx.tip("Mark in on the clip first (in the source monitor)", self.views)
+            self.ctx.tip(TX.tr("Mark in on the clip first (in the source monitor)"), self.views)
         else:
-            self.ctx.say(f"Bin frame set to the mark in for {done} clip{'s' if done != 1 else ''}"
-                         + (f"; {len(clips) - done} had no mark in" if done < len(clips) else ""))
+            self.ctx.say(TX.trn("Bin frame set to the mark in for {n} clip", "Bin frame set to the mark in for {n} clips", done)
+                         + ("; " + TX.tr("{count} had no mark in", count=len(clips) - done) if done < len(clips) else ""))
         return done
 
     # Reading it.
@@ -2797,7 +2814,7 @@ class Bin(registry.Panel):
         elif event.HasField("preference") and event.preference.key == MAP:
             self.frames.show_map()
 
-    INSIDE = ("AddItem", "RemoveItem", "Shift", "AddTrack", "RemoveTrack", "RenameTrack", "RenumberTrack", "SetRate")  # changes inside a sequence
+    INSIDE = ("AddItem", "RemoveItem", "Shift", "AddTrack", "RemoveTrack", "RenameTrack", "RenumberTrack", "SetRate")  # changes inside a sequence  # not text
 
     def touched(self, update):
         """What a project update asks of this bin: "all" (read again whole), "sequences"
@@ -3065,7 +3082,7 @@ class Bin(registry.Panel):
         fv.update_extent()
         fv.viewport().update()
         A.TidySteps.of(self.ctx._shell).made(self.ctx.engine, self.bin, PLACES, before, dict(self.places), what)
-        self.ctx.say(f"{what}: {len(moved)} frames" + (f", {len(over)} moved out of their way" if over else ""))
+        self.ctx.say(TX.tr("{what}: {count} frames, {over} moved out of their way", what=TX.tr(what), count=len(moved), over=len(over)) if over else TX.tr("{what}: {count} frames", what=TX.tr(what), count=len(moved)))
         return len(moved)
 
     def put_places(self, places):
@@ -3088,7 +3105,7 @@ class Bin(registry.Panel):
         rs = self.frames.rects()
         x0, y0 = min(rs[i].x() for i in ids), min(rs[i].y() for i in ids)
         across = {"row": len(ids), "column": 1, "grid": math.ceil(math.sqrt(len(ids)))}[how]
-        return self.set_places({**self.places, **self.flow(ids, x0, y0, across)}, ids, {"row": "In a row", "column": "In a column", "grid": "As a grid"}[how])
+        return self.set_places({**self.places, **self.flow(ids, x0, y0, across)}, ids, {"row": TX.tr_later("In a row"), "column": TX.tr_later("In a column"), "grid": TX.tr_later("As a grid")}[how])
 
     @registry.panel_action("bin.arrange_row", "Line the chosen frames up in a row")
     def arrange_row(self, ids=None):
@@ -3122,7 +3139,7 @@ class Bin(registry.Panel):
             return 0
         spots = [self.places[str(i)] for i in ids]
         order = sorted(ids, key=key)
-        return self.set_places({**self.places, **{str(i): list(p) for i, p in zip(order, spots)}}, ids, "Sorted")
+        return self.set_places({**self.places, **{str(i): list(p) for i, p in zip(order, spots)}}, ids, TX.tr_later("Sorted"))
 
     def columns_across(self):
         """How many frames across the bin is now: its width in frame places."""
@@ -3144,7 +3161,7 @@ class Bin(registry.Panel):
         if key is not None:
             ids = sorted(ids, key=key)
         g = self.gap
-        return self.set_places(self.flow(ids, g, g, self.columns_across()), ids, "Tidied")
+        return self.set_places(self.flow(ids, g, g, self.columns_across()), ids, TX.tr_later("Tidied"))
 
     @registry.panel_action("bin.straighten", "Straighten the frames onto the grid")
     def straighten(self, ids=None):
@@ -3180,7 +3197,7 @@ class Bin(registry.Panel):
             cand = best[1] if best else r
             places[str(rid)] = [cand.x() / W, cand.y() / W]
             taken.append(cand)
-        return self.set_places(places, ids, "Straightened")
+        return self.set_places(places, ids, TX.tr_later("Straightened"))
 
     @registry.panel_action("bin.arrange_back", "Put the frames back as they were before the last tidy")
     def arrange_back(self):
@@ -3189,11 +3206,11 @@ class Bin(registry.Panel):
         or done elsewhere since (Undo takes back the latest step, a tidy or an edit)."""
         step = self.last_tidy()
         if step is None:
-            self.ctx.tip("Nothing tidied to put back", self.views)
+            self.ctx.tip(TX.tr("Nothing tidied to put back"), self.views)
             return False
         A.TidySteps.of(self.ctx._shell).take_back(step, self.ctx.engine)
         self.put_places(step["before"])
-        self.ctx.say(f"Put back as they were before {step['what'].lower()}")
+        self.ctx.say(TX.tr("Put back as they were before {what}", what=TX.tr(step['what']).lower()))
         return True
 
     @registry.panel_action("bin.stack", "Stack the chosen frames")
@@ -3203,7 +3220,7 @@ class Bin(registry.Panel):
         ids = list(dict.fromkeys(self.chosen() if ids is None else ids))
         if onto is None:
             if len(ids) < 2:
-                self.ctx.tip("Choose two or more frames to stack", self.views)
+                self.ctx.tip(TX.tr("Choose two or more frames to stack"), self.views)
                 return None
             onto = self.reading_order(ids)[0]
         target = self.stack_of.get(onto)
@@ -3315,7 +3332,7 @@ class Bin(registry.Panel):
         the bin, as stacks are. Returns the stack's top frame."""
         st = self.stack_chosen(stack)
         if st is None:
-            self.ctx.tip("Choose a stack first", self.views)
+            self.ctx.tip(TX.tr("Choose a stack first"), self.views)
             return None
         if color is None and clip is None:
             names = [(i, self.by_id[i]["name"]) for i in st["ids"] if self.by_id[i]["kind"] == CLIP]
@@ -3330,7 +3347,7 @@ class Bin(registry.Panel):
             text, color, clip = got["text"], got.get("color"), got.get("clip")
         if color is not None:
             if not QtGui.QColor.isValidColorName(color):
-                raise RuntimeError(f"{color!r} is not a color: \"#rrggbb\"")
+                raise RuntimeError(TX.tr("{color} is not a color: \"#rrggbb\"", color=repr(color)))
             board = {"color": QtGui.QColor(color).name()}
         else:
             if clip is None or int(clip) not in st["ids"]:
@@ -3351,7 +3368,7 @@ class Bin(registry.Panel):
         shows its top frame again, and keeps its name."""
         st = self.stack_chosen(stack)
         if st is None or not BB.of(st):
-            self.ctx.tip("Choose a stack with a billboard first", self.views)
+            self.ctx.tip(TX.tr("Choose a stack with a billboard first"), self.views)
             return None
         self.set_stacks([{k: v for k, v in st.items() if k != BB.BOARD} if s is st else s for s in self.stacks])
         return st["ids"][0]
@@ -3376,7 +3393,7 @@ class Bin(registry.Panel):
         ids = self.chosen()
         st = next((self.stack_of[i] for i in ids if i in self.stack_of), None)
         if st is None:
-            self.ctx.tip("Choose a stack first", self.views)
+            self.ctx.tip(TX.tr("Choose a stack first"), self.views)
             return None
         picked = self.frames.picked
         cur = picked if picked in st["ids"] else next((i for i in ids if i in st["ids"] and i != st["ids"][0]), None)
@@ -3413,7 +3430,7 @@ class Bin(registry.Panel):
     def storyboard(self, kind, at=None, ids=None):
         ids = self.storyboard_order() if ids is None else ids
         if not ids:
-            self.ctx.tip("Choose clips in the bin first", self.views)
+            self.ctx.tip(TX.tr("Choose clips in the bin first"), self.views)
             return
         self.ctx.run("editbrain.storyboard", clips=ids, kind=kind, at=at)
 
@@ -3441,7 +3458,7 @@ class Bin(registry.Panel):
         if clip is None and self.ctx._shell.focused == self.ctx.panel["id"]:
             clip = next((i for i in self.chosen() if self.by_id.get(i, {}).get("kind") == CLIP), None)
             if clip is None:
-                self.ctx.tip("Load a clip in the source monitor, or choose one in the bin", self.views)
+                self.ctx.tip(TX.tr("Load a clip in the source monitor, or choose one in the bin"), self.views)
                 return None
         try:
             got = e.make_subclip(clip or 0, bin=self.bin)  # none named: the source monitor's
@@ -3453,7 +3470,7 @@ class Bin(registry.Panel):
             W = self.frames.W()
             self.places = {**self.places, str(sub): [place[0] / W, place[1] / W]}
             self.set_view(PLACES, self.places)
-        self.ctx.say(f"Made {got['name']}")
+        self.ctx.say(TX.tr("Made {name}", name=got['name']))
         return sub
 
     @registry.panel_action("bin.find_clip", "Choose the clip a subclip came from")
@@ -3462,9 +3479,9 @@ class Bin(registry.Panel):
         r = self.by_id.get(next(iter(self.chosen()), None))
         of = (r or {}).get("props", {}).get(SUBCLIP_OF)
         if of is None:
-            self.ctx.tip("Choose a subclip first", self.views)
+            self.ctx.tip(TX.tr("Choose a subclip first"), self.views)
         elif of not in self.by_id:
-            self.ctx.tip(f"{r['of_name'] or 'Its clip'} is not in this bin", self.views)
+            self.ctx.tip(TX.tr("{clip} is not in this bin", clip=r['of_name']) if r['of_name'] else TX.tr("Its clip is not in this bin"), self.views)
         else:
             self.select([of])
         return of
@@ -3490,21 +3507,21 @@ class Bin(registry.Panel):
         kind, props = held_kind(a["kind"]), a.get("props") or {}
         if kind == DOCUMENT:
             if not QtGui.QDesktopServices.openUrl(QtCore.QUrl(str(props.get(URL, "")))):
-                self.ctx.tip(f"Nothing opens {props.get(URL, '')}", self.views)
+                self.ctx.tip(TX.tr("Nothing opens {link}", link=props.get(URL, '')), self.views)
         elif kind == IMAGE:
             img = self.frames.image(props.get(FILE))
             if img is None:
-                self.ctx.tip("That image cannot be read", self.views)
+                self.ctx.tip(TX.tr("That image cannot be read"), self.views)
                 return
             _, data = self.ctx.engine.file(int(props[FILE]))
             full = QtGui.QImage.fromData(data)
             w = QtWidgets.QLabel()
-            w.setWindowTitle(props.get(NAME) or "Image")
+            w.setWindowTitle(props.get(NAME) or TX.tr("Image"))
             screen = self.views.screen().availableGeometry().size() * 0.8
             w.setPixmap(QtGui.QPixmap.fromImage(full).scaled(screen, QtCore.Qt.AspectRatioMode.KeepAspectRatio, QtCore.Qt.TransformationMode.SmoothTransformation)
                         if full.width() > screen.width() or full.height() > screen.height() else QtGui.QPixmap.fromImage(full))
             w.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose)
-            QtGui.QShortcut(QtGui.QKeySequence("Escape"), w, w.close)
+            QtGui.QShortcut(QtGui.QKeySequence("Escape"), w, w.close)  # not text
             self.image_window = w
             w.show()
         elif kind == NOTE and r is not None:
@@ -3519,7 +3536,7 @@ class Bin(registry.Panel):
         for the whole clip. The frame's note icon opens its notes."""
         rid = rid if rid is not None else next(iter(self.chosen()), None)
         if rid is None or rid not in self.by_id:
-            self.ctx.tip("Choose a clip first", self.views)
+            self.ctx.tip(TX.tr("Choose a clip first"), self.views)
             return None
         if text is None:
             if self.views.currentWidget() is self.frames:
@@ -3557,7 +3574,7 @@ class Bin(registry.Panel):
             path = Path(u.toLocalFile()) if u.isLocalFile() else None
             if path is not None and path.suffix.lower() in IMAGE_TYPES and path.is_file():
                 if path.stat().st_size > 64 << 20:  # (the engine refuses it too: not read to be refused)
-                    self.ctx.tip(f"{path.name} is over 64 MB: link it as a document instead", self.views)
+                    self.ctx.tip(TX.tr("{name} is over 64 MB: link it as a document instead", name=path.name), self.views)
                     continue
                 items.append({"name": path.name, "data": path.read_bytes()})
             else:
@@ -3735,7 +3752,7 @@ class Bin(registry.Panel):
         why = self.tidy_refused(self.tidy_ids(chosen), 2)
         by = m.sub(TX.tr("Chosen frames by"))
         for c in self.model.columns:
-            by.command("bin.sort_frames", c.title, why=why, by=c.key)
+            by.command("bin.sort_frames", c.shown(), why=why, by=c.key)
         self.tidy_menu(m.sub(TX.tr("Whole bin")))
 
     def arrange_menu(self, m, chosen):
@@ -3754,7 +3771,7 @@ class Bin(registry.Panel):
         m.command("bin.tidy", TX.tr("In their present order"), why=why)
         m.sep()
         for c in self.model.columns:
-            m.command("bin.tidy", TX.tr("By {column}", column=TX.tr(c.title).lower() if c.key in BY_KEY else c.title), why=why, by=c.key)
+            m.command("bin.tidy", TX.tr("By {column}", column=c.shown().lower() if c.key in BY_KEY else c.title), why=why, by=c.key)
 
     def new_menu(self, m):
         sub = m.sub(TX.tr("New"))
@@ -3787,7 +3804,7 @@ class Bin(registry.Panel):
         one, its name is open to type at once. One undo step."""
         seqs = [i for i in (self.chosen() if ids is None else ids) if self.by_id.get(i, {}).get("kind") == "sequence"]
         if not seqs:
-            self.ctx.tip("Choose a sequence to duplicate", self.views)
+            self.ctx.tip(TX.tr("Choose a sequence to duplicate"), self.views)
             return []
         try:
             made = self.ctx.engine.new_versions(seqs, bin=self.bin)["made"]
@@ -3879,7 +3896,7 @@ class Bin(registry.Panel):
         h = self.table.horizontalHeader()
         n = h.logicalIndexAt(pos)
         col = self.model.columns[n] if 0 <= n < len(self.model.columns) else None
-        m = M.Menu(self.ctx, "bin.columns", TX.tr("Column · {column}", column=col.title) if col else TX.tr("Columns"), help="panel/bin", thing={"column": col.key if col else None}, parent=h)
+        m = M.Menu(self.ctx, "bin.columns", TX.tr("Column · {column}", column=col.shown()) if col else TX.tr("Columns"), help="panel/bin", thing={"column": col.key if col else None}, parent=h)
         shown = [c.key for c in self.model.columns]
         was = self.view.get(SORT)
         if col is not None:
@@ -3892,7 +3909,7 @@ class Bin(registry.Panel):
         m.section(TX.tr("Columns"))
         every = BUILT_IN + [field_column(f) for f in self.fields]
         for c in every:
-            m.do(c.title, lambda k=c.key, on=c.key not in shown: self.show_column(k, on), checked=c.key in shown)
+            m.do(c.shown(), lambda k=c.key, on=c.key not in shown: self.show_column(k, on), checked=c.key in shown)
         m.sep()
         m.command("bin.new_field", TX.tr("New field…"))
         m.exec(h.mapToGlobal(pos))
@@ -3943,7 +3960,7 @@ class Bin(registry.Panel):
         theirs = SH.holds(self.ctx._shell).holder(r["id"]) if r["kind"] == "sequence" else None
         if theirs is not None and not source:
             source = True
-            self.ctx.tip(f"{r['name']} is {SH.held_text(theirs)}: in the source monitor, to cut from. To change it, duplicate it into a bin of yours", self.views)
+            self.ctx.tip(TX.tr("{name} is {held}: in the source monitor, to cut from. To change it, duplicate it into a bin of yours", name=r['name'], held=SH.held_text(theirs)), self.views)
         try:
             if r["kind"] == "sequence" and source:
                 if r["id"] == self.ctx.monitors["record"].sequence:
@@ -3966,7 +3983,7 @@ class Bin(registry.Panel):
         the record monitor: its pieces go in, each its own item (also Alt+double-click)."""
         rid = rid or next((i for i in self.chosen() if self.by_id.get(i, {}).get("kind") == "sequence"), None)
         if rid is None:
-            self.ctx.tip("Choose a sequence", self.views)
+            self.ctx.tip(TX.tr("Choose a sequence"), self.views)
             return False
         self.load_row(self.by_id[rid], source=True)
         return True
@@ -4154,8 +4171,8 @@ class Bin(registry.Panel):
         if ask and go:
             text = TX.tr("Delete {what}? Undo brings them back.", what=what)
             if out_only:
-                text += f" {len(out_only)} more {'are' if len(out_only) != 1 else 'is'} in another bin too: only taken out of this one."
-            if self.ctx.ask(text, {"delete": "Delete"}) != "delete":
+                text += " " + TX.trn("{n} more is in another bin too: only taken out of this one.", "{n} more are in another bin too: only taken out of this one.", len(out_only))
+            if self.ctx.ask(text, {"delete": TX.tr("Delete")}) != "delete":
                 return
         try:
             done = e.delete_from_bin(self.bin, ids)
@@ -4163,9 +4180,9 @@ class Bin(registry.Panel):
             self.ctx.say(TX.tr("Nothing deleted: {problem}", problem=ex))
             return
         go, out_only, what = done["deleted"], done["taken_out"], done["what"]
-        said = f"Deleted {what}" if go else ""
+        said = TX.tr("Deleted {what}", what=what) if go else ""
         if out_only:
-            said += ("; " if said else "") + f"{len(out_only)} taken out of this bin (in another bin too)"
+            said += ("; " if said else "") + TX.tr("{count} taken out of this bin (in another bin too)", count=len(out_only))
         self.ctx.say(said)
         return {"deleted": go, "taken_out": out_only, "had": done["had"]}
 
@@ -4204,7 +4221,7 @@ class Bin(registry.Panel):
         except Exception as ex:  # noqa: BLE001
             self.ctx.say(f"clips: {ex}")
             return []
-        self.ctx.say(f"{len(ids)} clip{'s' if len(ids) != 1 else ''} made in {self.ctx._host.panel['title']}")
+        self.ctx.say(TX.trn("{n} clip made in {bin}", "{n} clips made in {bin}", len(ids), bin=self.ctx._host.panel['title']))
         return ids
 
     def library(self):
@@ -4221,7 +4238,7 @@ class Bin(registry.Panel):
         paths, why = drops.paths(mime) if mime is not None else ([], TX.tr("the clipboard is empty"))
         paths = [p for p in paths if os.path.exists(p)]
         if not paths:
-            self.ctx.say(f"Nothing to ingest: copy files or folders in the file manager first ({why or 'none on this machine'})")
+            self.ctx.say(TX.tr("Nothing to ingest: copy files or folders in the file manager first ({why})", why=why or TX.tr("none on this machine")))
             return
         drops.later(lambda: self.ingest(paths=paths))
 
@@ -4234,7 +4251,7 @@ class Bin(registry.Panel):
         location (asked which when there are several)."""
         if paths is None:
             from editbrain_shell import choosers as CH
-            paths = CH.files(self.ctx._shell, "Ingest into the bin", over=self.table)
+            paths = CH.files(self.ctx._shell, TX.tr("Ingest into the bin"), over=self.table)
         paths = [p for p in paths or [] if p]
         if not paths:
             self.ctx.say(TX.tr("Nothing ingested: no file was given"))
@@ -4258,10 +4275,12 @@ class Bin(registry.Panel):
             return []
         there = [os.path.basename(j["source"]) for j in jobs if j["state"] == "done"]
         new = len(jobs) - len(there)
-        said = f"Ingesting {new} file{'s' if new != 1 else ''} into {lib or 'the project\'s library'}" if new else ""
+        said = (TX.trn("Ingesting {n} file into {library}", "Ingesting {n} files into {library}", new, library=lib) if lib else
+                TX.trn("Ingesting {n} file into the project's library", "Ingesting {n} files into the project's library", new)) if new else ""
         if there:  # never ingested twice: the clips are made of what is there
             names = ", ".join(there[:3]) + (f" and {len(there) - 3} more" if len(there) > 3 else "")
-            said += ("; " if said else "") + f"{'already' if new else 'Already'} in the library, not ingested again (clips made of them): {names}"
+            said += ("; " if said else "") + (TX.tr("already in the library, not ingested again (clips made of them): {names}", names=names) if new else
+                                              TX.tr("Already in the library, not ingested again (clips made of them): {names}", names=names))
         first = copied_first_words(plan) if new else ""
         if first:
             said += ("; " if said else "") + first[0].lower() + first[1:]
@@ -4358,7 +4377,7 @@ def close_all_bins(ctx):
         sh.say(TX.tr("No bin is open"))
         return 0
     sh.close_bins(ids)
-    sh.say(f"Closed {len(ids)} bin{'' if len(ids) == 1 else 's'}")
+    sh.say(TX.trn("Closed {n} bin", "Closed {n} bins", len(ids)))
     return len(ids)
 
 

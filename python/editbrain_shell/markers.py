@@ -19,8 +19,8 @@ from .actions import action, _frame_flicks, _selected_tracks
 # The engine's colors (timeline::marker::COLOURS), as they are drawn.
 COLOURS = {"red": "#e05a4a", "green": "#4cc06a", "blue": "#5a9ad8", "cyan": "#4cc0d0", "magenta": "#d066c8",
            "yellow": "#e6d24a", "white": "#ececec", "black": "#202020", "gold": "#f0c85a"}
-NAMES = {"red": "Red", "green": "Green", "blue": "Blue", "cyan": "Cyan", "magenta": "Magenta", "yellow": "Yellow",
-         "white": "White", "black": "Black", "gold": "Gold"}
+NAMES = {"red": TX.tr_later("Red"), "green": TX.tr_later("Green"), "blue": TX.tr_later("Blue"), "cyan": TX.tr_later("Cyan"), "magenta": TX.tr_later("Magenta"), "yellow": TX.tr_later("Yellow"),
+         "white": TX.tr_later("White"), "black": TX.tr_later("Black"), "gold": TX.tr_later("Gold")}
 PAIR = "gold"
 TRIM_HIDES = "timeline.trim_hides_markers"  # preference: a trim past a clip marker takes it from that use (true), or only out of sight
 NOTHING = {"markers": [], "pair": None}
@@ -112,7 +112,7 @@ def diamond(p, x, y, s, c, letter, font):
 
 def tip(row, timecode):
     """What hovering a marker says."""
-    head = row.get("name") or ("Sequence marker" if row.get("kind") == "sequence" else "Clip marker")
+    head = row.get("name") or (TX.tr("Sequence marker") if row.get("kind") == "sequence" else TX.tr("Clip marker"))
     text = f"<b>{head.replace('<', '&lt;')}</b> · {timecode}"
     if row.get("note"):
         text += "<br>" + row["note"].replace("<", "&lt;").replace("\n", "<br>")
@@ -124,14 +124,14 @@ def tip(row, timecode):
 class EditBox(QtWidgets.QDialog):
     """A marker's name, color and note."""
 
-    def __init__(self, parent, row, title="Marker"):
+    def __init__(self, parent, row, title=None):
         super().__init__(parent)
-        self.setWindowTitle(title)
+        self.setWindowTitle(title or TX.tr("Marker"))
         form = QtWidgets.QFormLayout(self)
         self.name = QtWidgets.QLineEdit(row.get("name", ""))
         self.colour = QtWidgets.QComboBox()
         for key in COLOURS:
-            self.colour.addItem(swatch(key), NAMES[key], key)
+            self.colour.addItem(swatch(key), TX.tr(NAMES[key]), key)
         self.colour.setCurrentIndex(max(0, self.colour.findData(row.get("colour") or "red")))
         self.note = QtWidgets.QPlainTextEdit(row.get("note", ""))
         self.note.setTabChangesFocus(True)
@@ -148,7 +148,7 @@ class EditBox(QtWidgets.QDialog):
         return {"name": self.name.text().strip(), "colour": self.colour.currentData(), "note": self.note.toPlainText().strip()}
 
 
-def edit(engine, parent, row, title="Marker"):
+def edit(engine, parent, row, title=None):
     """Ask a marker's name, color and note and change it; True if changed."""
     box = EditBox(parent, row, title)
     if box.exec() != QtWidgets.QDialog.DialogCode.Accepted:
@@ -158,11 +158,11 @@ def edit(engine, parent, row, title="Marker"):
     return True
 
 
-def colour_menu(menu, engine, mid, now, title="Color"):
+def colour_menu(menu, engine, mid, now, title=None):
     """A marker's colors as a submenu of `menu` (a menus.Menu), the one it has ticked."""
-    sub = menu.sub(title)
+    sub = menu.sub(title or TX.tr("Color"))
     for key in COLOURS:
-        sub.do(NAMES[key], lambda k=key: engine.set_marker(mid, colour=k, label="Marker color"), icon=swatch(key), checked=key == now)
+        sub.do(TX.tr(NAMES[key]), lambda k=key: engine.set_marker(mid, colour=k, label="Marker color"), icon=swatch(key), checked=key == now)
     return sub
 
 
@@ -189,7 +189,7 @@ def marker_menu(menu, engine, parent, row, go=None, ctx=None, sequence=0):
 
 def pair_menu(menu, engine, parent, pair, sequence):
     """The Boss's or Worker's right-click: the pair's color, and breaking it."""
-    colour_menu(menu, engine, pair["worker"], pair.get("colour"), "Pair color")
+    colour_menu(menu, engine, pair["worker"], pair.get("colour"), TX.tr("Pair color"))
     menu.do(TX.tr("Break the pair"), lambda: engine.break_relative_sync(sequence, label="Break relative sync"))
 
 
@@ -260,7 +260,7 @@ def add_note(ctx):
     reveal(ctx.shell, *p[1:])
     h = next((h for h in ctx.shell.widgets.values() if h.panel["kind"] == "markers"), None)
     if h is None or h.instance is None or not h.instance.type_in(mid):
-        edit(ctx.engine, None, _row(ctx, mid), "New marker")
+        edit(ctx.engine, None, _row(ctx, mid), TX.tr("New marker"))
 
 
 def _go(ctx, forward):

@@ -171,8 +171,8 @@ class PaintSection(QtWidgets.QWidget):
         elif not strokes:
             self.note.setText(TX.tr("No strokes: Paint on the monitor, then drag on the picture."))
         else:
-            self.note.setText(f"{len(strokes)} stroke{'s' if len(strokes) != 1 else ''}, painted in this order.")
-        self.strokes_head.setText(f"STROKES · {len(strokes)}" if strokes else "STROKES")
+            self.note.setText(TX.trn("{n} stroke, painted in this order.", "{n} strokes, painted in this order.", len(strokes)))
+        self.strokes_head.setText(TX.tr("STROKES · {count}", count=len(strokes)) if strokes else TX.tr("STROKES"))
         while self.rows_box.count():
             w = self.rows_box.takeAt(0).widget()
             if w is not None:
@@ -200,7 +200,7 @@ class PaintSection(QtWidgets.QWidget):
 
     def frames_text(self, s):
         if s.get("whole_item"):
-            return "whole item"
+            return TX.tr("whole item")
         st = self.ctx._shell.monitor_states["record"]
         ff = st.frame_flicks() or 1
 
@@ -241,7 +241,7 @@ class PaintSection(QtWidgets.QWidget):
             self.follows.clear()
             self.follows.addItem(TX.tr("Nothing"), 0)
             for a in self.clip_tracks():
-                self.follows.addItem(a.get("props", {}).get("editbrain.name") or f"Track {a['id']}", a["id"])
+                self.follows.addItem(a.get("props", {}).get("editbrain.name") or TX.tr("Track {id}", id=a['id']), a["id"])
             self.follows.setCurrentIndex(max(0, self.follows.findData(follows)))
             self.follows.setEnabled(one is not None or (grp is not None and not self.chosen))
         finally:

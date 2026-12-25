@@ -236,7 +236,7 @@ class Showing:
             return
         c = [max(0.0, min(1.0, v / a if a > 0 else v)) for v in (r, g, b)]
         set_brush(self.sh, colour=c)
-        self.sh.say(f"Paint color R {round(c[0] * 255)} G {round(c[1] * 255)} B {round(c[2] * 255)}")
+        self.sh.say(TX.tr("Paint color R {red} G {green} B {blue}", red=round(c[0] * 255), green=round(c[1] * 255), blue=round(c[2] * 255)))
 
     def key(self, ev):
         K = QtCore.Qt.Key
@@ -262,7 +262,7 @@ class Showing:
 
     def note(self):
         b = brush(self.e)
-        return f"Brush {b['size']:g} px · hard {round(b['hardness'] * 100)}%"
+        return TX.tr("Brush {size} px · hard {percent}%", size=f"{b['size']:g}", percent=round(b["hardness"] * 100))
 
 
 def changed(sh):

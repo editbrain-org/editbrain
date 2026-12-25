@@ -17,20 +17,23 @@ from editbrain_shell import help as H
 from editbrain_shell import masking as MS
 from editbrain_shell import menus as M
 
-TITLES = {"rectangle": "Rectangle", "ellipse": "Ellipse", "spline": "Spline", "polygon": "Polygon", "track": "Track matte", "auto": "Auto mask", "media": "Frozen matte"}
-KEY_TITLES = {"chroma": "Chroma key", "luma": "Luma key", "difference": "Difference key"}
-REFINE = (("grow", "Grow/shrink", -50, 50, "px", 1, "Grows the matte by this many pixels of the picture, or shrinks it (below 0)"),
-          ("soften", "Soften", 0, 50, "px", 1, "Softens its edge, a blur this many pixels wide"),
-          ("gamma", "Gamma", 0.1, 10, "", 2, "Above 1 lifts its grays (a softer edge kept more), below 1 lowers them"),
-          ("steady", "Steady", 0, 100, "%", 0, "Blends each frame's matte with its neighbors' where the edge flickers"))
-COMBINES = [("intersect", "Intersect"), ("union", "Union"), ("subtract", "Subtract"), ("replace", "Replace")]
+TITLES = {"rectangle": TX.tr_later("Rectangle"), "ellipse": TX.tr_later("Ellipse"), "spline": TX.tr_later("Spline"), "polygon": TX.tr_later("Polygon"), "track": TX.tr_later("Track matte"),
+          "auto": TX.tr_later("Auto mask"), "media": TX.tr_later("Frozen matte")}
+KEY_TITLES = {"chroma": TX.tr_later("Chroma key"), "luma": TX.tr_later("Luma key"), "difference": TX.tr_later("Difference key")}
+REFINE = (("grow", TX.tr_later("Grow/shrink"), -50, 50, "px", 1, TX.tr_later("Grows the matte by this many pixels of the picture, or shrinks it (below 0)")),
+          ("soften", TX.tr_later("Soften"), 0, 50, "px", 1, TX.tr_later("Softens its edge, a blur this many pixels wide")),
+          ("gamma", TX.tr_later("Gamma"), 0.1, 10, "", 2, TX.tr_later("Above 1 lifts its grays (a softer edge kept more), below 1 lowers them")),
+          ("steady", TX.tr_later("Steady"), 0, 100, "%", 0, TX.tr_later("Blends each frame's matte with its neighbors' where the edge flickers")))
+COMBINES = [("intersect", TX.tr_later("Intersect")), ("union", TX.tr_later("Union")), ("subtract", TX.tr_later("Subtract")), ("replace", TX.tr_later("Replace"))]
 TRACK_KINDS = ("track.point", "track.plane")
 
 
 def name_of(s):
     if s["kind"] == "key":
-        return f"{KEY_TITLES.get(s.get('keyer'), 'Key')} {s['id']}"
-    return f"{TITLES.get(s['kind'], s['kind'].title())} {s['id']}"
+        title = KEY_TITLES.get(s.get('keyer'))
+        return f"{TX.tr(title) if title else TX.tr('Key')} {s['id']}"
+    title = TITLES.get(s['kind'])
+    return f"{TX.tr(title) if title else s['kind'].title()} {s['id']}"
 
 
 def key_summary(s):
@@ -39,16 +42,16 @@ def key_summary(s):
     parts = []
     if k == "chroma":
         c = s.get("colour") or [0, 0, 0]
-        parts.append("green screen" if c[1] >= max(c[0], c[2]) else "blue screen" if c[2] >= c[0] else "a color")
+        parts.append(TX.tr("green screen") if c[1] >= max(c[0], c[2]) else TX.tr("blue screen") if c[2] >= c[0] else TX.tr("a color"))
     if k != "luma":
-        parts.append(f"tolerance {round(s.get('tolerance', 0) * 100)}%")
-    parts.append(f"softness {round(s.get('softness', 0) * 100)}%")
+        parts.append(TX.tr("tolerance {percent}%", percent=round(s.get('tolerance', 0) * 100)))
+    parts.append(TX.tr("softness {percent}%", percent=round(s.get('softness', 0) * 100)))
     if s.get("grow"):
-        parts.append(f"{'grown' if s['grow'] > 0 else 'shrunk'} {abs(s['grow']):g} px")
+        parts.append(TX.tr("grown {amount} px", amount=f"{abs(s['grow']):g}") if s['grow'] > 0 else TX.tr("shrunk {amount} px", amount=f"{abs(s['grow']):g}"))
     if s.get("blur"):
-        parts.append(f"blur {s['blur']:g} px")
+        parts.append(TX.tr("blur {amount} px", amount=f"{s['blur']:g}"))
     if k == "difference":
-        parts.append(f"clean plate at frame {s['plate_frame']}" if s.get("plate_frame", -1) >= 0 else "no clean plate yet")
+        parts.append(TX.tr("clean plate at frame {frame}", frame=s['plate_frame']) if s.get("plate_frame", -1) >= 0 else TX.tr("no clean plate yet"))
     return ", ".join(parts).capitalize() + "."
 
 
@@ -77,7 +80,7 @@ class SourceRow(QtWidgets.QWidget):
         H.tag(self.combine, "panel/inspector")
         self.combine.setFocusPolicy(QtCore.Qt.FocusPolicy.ClickFocus)
         for k, t in COMBINES:
-            self.combine.addItem(t, k)
+            self.combine.addItem(TX.tr(t), k)
         self.combine.setCurrentIndex(max(0, self.combine.findData(s.get("combine", "intersect"))))
         self.combine.setToolTip(TX.tr("How it meets the sources above it: kept where both keep, where either keeps, above less this, or this alone"))
         self.combine.activated.connect(lambda i: stack.set(self.id, {"combine": self.combine.itemData(i)}, "Mask combine"))
@@ -137,14 +140,16 @@ class MaskStack(QtWidgets.QWidget):
         self.title = CT.heading(QtWidgets.QLabel(), t)
         sl.addWidget(self.title)
         self.params = {}
-        for key, name, lo, hi, unit, dec in (("cx", "Center X", -100, 200, "%", 1), ("cy", "Center Y", -100, 200, "%", 1),
-                                             ("w", "Width", 0, 200, "%", 1), ("h", "Height", 0, 200, "%", 1), ("rotation", "Rotation", -180, 180, "°", 1),
-                                             ("roundness", "Corners", 0, 500, "px", 1), ("inner", "Feather inside", 0, 200, "px", 1), ("outer", "Feather outside", 0, 200, "px", 1)):
+        for key, name, lo, hi, unit, dec in (("cx", TX.tr_later("Center X"), -100, 200, "%", 1), ("cy", TX.tr_later("Center Y"), -100, 200, "%", 1),
+                                             ("w", TX.tr_later("Width"), 0, 200, "%", 1), ("h", TX.tr_later("Height"), 0, 200, "%", 1), ("rotation", TX.tr_later("Rotation"), -180, 180, "°", 1),
+                                             ("roundness", TX.tr_later("Corners"), 0, 500, "px", 1), ("inner", TX.tr_later("Feather inside"), 0, 200, "px", 1),
+                                             ("outer", TX.tr_later("Feather outside"), 0, 200, "px", 1)):
             holder = QtWidgets.QWidget()
             hl = QtWidgets.QHBoxLayout(holder)
             hl.setContentsMargins(0, 0, 0, 0)
             hl.setSpacing(0)
-            row = CT.ParamRow(self.ctx, name, lo, hi, 0, unit=unit, decimals=dec, on_change=lambda v, final, k=key: self.param(k, v, final))
+            row = CT.ParamRow(self.ctx, TX.tr(name), lo, hi, 0, unit=unit, decimals=dec, on_change=lambda v, final, k=key: self.param(k, v, final))
+            row.english = name  # for the undo step's name
             hl.addWidget(row, 1)
             row.key_slot = QtWidgets.QHBoxLayout()
             hl.addLayout(row.key_slot)
@@ -203,7 +208,7 @@ class MaskStack(QtWidgets.QWidget):
         bl = QtWidgets.QVBoxLayout(box)
         bl.setContentsMargins(0, 0, 0, 0)
         bl.setSpacing(int(t.size("space_1")))
-        self.ai_banner = CT.Banner(ctx, TX.tr("Automatic masks are off"), MS.AI_OFF.split(", so ", 1)[-1].capitalize(), tone="warn",
+        self.ai_banner = CT.Banner(ctx, TX.tr("Automatic masks are off"), TX.tr("Automatic masks are off. Frozen ones still play."), tone="warn",
                                    buttons=[(TX.tr("Project settings…"), "project.ai_policy", "secondary", False)])
         self.ai_banner.text.setWordWrap(True)
         bl.addWidget(self.ai_banner)
@@ -228,8 +233,8 @@ class MaskStack(QtWidgets.QWidget):
         r.addWidget(self.clear_b)
         self.refine = {}
         for key, name, lo, hi, unit, dec, tip in REFINE:
-            pr = CT.ParamRow(ctx, name, lo, hi, 1.0 if key == "gamma" else 0.0, unit=unit, decimals=dec, on_change=lambda v, final, k=key: self.refine_changed(k, v, final))
-            pr.setToolTip(tip)
+            pr = CT.ParamRow(ctx, TX.tr(name), lo, hi, 1.0 if key == "gamma" else 0.0, unit=unit, decimals=dec, on_change=lambda v, final, k=key: self.refine_changed(k, v, final))
+            pr.setToolTip(TX.tr(tip))
             self.refine[key] = pr
             bl.addWidget(pr)
         r = QtWidgets.QHBoxLayout()
@@ -281,7 +286,7 @@ class MaskStack(QtWidgets.QWidget):
         self.freeze_b.setText(TX.tr("Freezing…") if self.freezing else TX.tr("Freeze to a matte"))
         self.frozen_note.setVisible(frozen)
         if frozen:
-            self.frozen_note.setText(f"{done} frames in a matte file in the library's mattes folder: it plays without the model, and with the AI setting None. Undo to make it automatic again.")
+            self.frozen_note.setText(TX.tr("{count} frames in a matte file in the library's mattes folder: it plays without the model, and with the AI setting None. Undo to make it automatic again.", count=done))
         for w in (self.auto_bar, self.auto_done):
             w.setVisible(not frozen)
         if self.freezing or going:
@@ -303,7 +308,7 @@ class MaskStack(QtWidgets.QWidget):
         s = self.source()
         if s is None or s["kind"] != "auto":
             return
-        names = {"grow": TX.tr("Grow or shrink"), "soften": "Soften", "gamma": "Gamma", "steady": "Steady"}
+        names = {"grow": "Grow or shrink", "soften": "Soften", "gamma": "Gamma", "steady": "Steady"}
         self.drag(s["id"], {key: round(v, 3)}, f"Automatic mask: {names[key].lower()}", final)
 
     # What it shows.
@@ -387,13 +392,14 @@ class MaskStack(QtWidgets.QWidget):
             self.auto_box.setVisible(made)
             if made:
                 self.show_auto(s)
-            self.title.setText(name_of(s).upper() + (f" · {len(s.get('points') or [])} POINTS" if drawn else ""))
+            self.title.setText(TX.tr("{name} · {count} POINTS", name=name_of(s).upper(), count=len(s.get('points') or [])) if drawn else name_of(s).upper())
             for k in self.params:
                 self.params[k].holder.setVisible(shape and (k != "roundness" or s["kind"] == "rectangle"))
             self.shape_row.setVisible(drawn)
             self.make_keys(s)
-            self.params["w"].name.setText("Scale X" if drawn else TX.tr("Width"))
-            self.params["h"].name.setText("Scale Y" if drawn else TX.tr("Height"))
+            for k, plain, scaled in (("w", TX.tr_later("Width"), TX.tr_later("Scale X")), ("h", TX.tr_later("Height"), TX.tr_later("Scale Y"))):
+                self.params[k].english = scaled if drawn else plain
+                self.params[k].name.setText(TX.tr(self.params[k].english))
             if shape:
                 self.params["cx"].set_value(s["centre"][0] * 100)
                 self.params["cy"].set_value(s["centre"][1] * 100)
@@ -408,7 +414,7 @@ class MaskStack(QtWidgets.QWidget):
             self.follows.clear()
             self.follows.addItem(TX.tr("Nothing"), 0)
             for a in self.clip_tracks():
-                self.follows.addItem(a.get("props", {}).get("editbrain.name") or f"Track {a['id']}", a["id"])
+                self.follows.addItem(a.get("props", {}).get("editbrain.name") or TX.tr("Track {id}", id=a['id']), a["id"])
             self.follows.setCurrentIndex(max(0, self.follows.findData(s.get("follows", 0))))
         finally:
             self.filling = False
@@ -515,7 +521,7 @@ class MaskStack(QtWidgets.QWidget):
                   "inner": lambda: {"feather_inner": round(v, 3)}, "outer": lambda: {"feather_outer": round(v, 3)}}[key]()
         for k, x in fields.items():
             s[k] = x
-        self.drag(s["id"], fields, f"Mask {self.params[key].name.text().lower()}", final)
+        self.drag(s["id"], fields, f"Mask {self.params[key].english.lower()}", final)
 
     def chose_follows(self, i):
         if self.filling:

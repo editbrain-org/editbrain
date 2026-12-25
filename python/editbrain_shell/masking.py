@@ -35,7 +35,7 @@ TOOLS = [("select", TX.tr_later("Select")), ("add", TX.tr_later("Add point")), (
          ("ellipse", TX.tr_later("Ellipse")), ("feather", TX.tr_later("Feather")), ("auto", TX.tr_later("Auto mask"))]
 RANGES = [("marks", TX.tr_later("Marks")), ("item", TX.tr_later("Item")), ("shot", TX.tr_later("Shot"))]
 MODEL_PREF, MEMORY_PREF = "segment.model", "segment.memory_gb"
-AI_OFF = "This production's AI setting is None, so automatic masks are off. Frozen ones still play."
+AI_OFF = TX.tr_later("This production's AI setting is None, so automatic masks are off. Frozen ones still play.")
 VIEWS = [("composite", TX.tr_later("Picture")), ("matte", TX.tr_later("Matte")), ("matte_overlay", TX.tr_later("Over"))]
 EDGE_REACH = 5  # screen pixels from an edge that take it
 
@@ -191,7 +191,7 @@ class Showing:
         """A click with Auto: on a click, it taken away; else one more (`out`: not the
         object). A new automatic mask first if the shown one isn't."""
         if not self.ai_on():
-            self.sh.say(AI_OFF)
+            self.sh.say(TX.tr(AI_OFF))
             return
         row = self.auto_row()
         new = row is None or row["kind"] != "auto"  # no automatic mask shown: this click makes one
@@ -257,11 +257,12 @@ class Showing:
     def propagate(self):
         """The shown automatic mask followed over the range, in the background."""
         if not self.ai_on():
-            self.sh.say(AI_OFF)
+            self.sh.say(TX.tr(AI_OFF))
             return
         sp = self.span()
         if sp is None:
-            self.sh.say("mask: no frames to propagate over: " + ("set marks on the record monitor first" if self.range == "marks" else "put the playhead on the item"))
+            self.sh.say(TX.tr("mask: no frames to propagate over: set marks on the record monitor first") if self.range == "marks"
+                        else TX.tr("mask: no frames to propagate over: put the playhead on the item"))
             return
         model, memory = self.settings()
         try:
@@ -287,7 +288,7 @@ class Showing:
             p = next((x for x in self.e.passes() if x["id"] == self.pass_id), None)
             if p is None or p["state"] not in ("running", "held"):
                 if p is not None and p["state"] == "failed":
-                    self.sh.say(f"mask: propagating stopped: {p.get('note')}")
+                    self.sh.say(TX.tr("mask: propagating stopped: {note}", note=p.get("note")))
                 self.pass_id, self.progress = 0, None
                 timeline_live(self.sh, self.item, [])
                 self.refresh()
@@ -314,9 +315,9 @@ class Showing:
     def note(self):
         """What the header says beside Propagate: how far it has got, or the frame's clicks."""
         if self.progress:
-            return f"Propagating: {self.progress[0]} of {self.progress[1]} frames"
+            return TX.tr("Propagating: {done} of {total} frames", done=self.progress[0], total=self.progress[1])
         if self.looking:
-            return "Looking…"
+            return TX.tr("Looking…")
         d = self.drawn or {}
         if d.get("kind") == "media":
             return TX.tr("Frozen: plays without the model")
@@ -325,8 +326,8 @@ class Showing:
             return TX.tr("Click the object")
         n_in = sum(1 for c in cl if c[2] > 0.5)
         n_out = len(cl) - n_in
-        said = f"{n_in} in" + (f", {n_out} out" if n_out else "") if cl else TX.tr("click the object")
-        return f"Frame {d.get('frame', 0)} · {said}"
+        said = (TX.tr("{n_in} in, {n_out} out", n_in=n_in, n_out=n_out) if n_out else TX.tr("{n_in} in", n_in=n_in)) if cl else TX.tr("click the object")
+        return TX.tr("Frame {frame}", frame=d.get("frame", 0)) + f" · {said}"
 
     # A session.
 
@@ -718,7 +719,7 @@ def tool_auto(ctx):
     if m is None:
         raise RuntimeError(TX.tr("choose the item's mask in the Inspector first (or Add ▾ Automatic mask)"))
     if not m.ai_on():
-        raise RuntimeError(AI_OFF)
+        raise RuntimeError(TX.tr(AI_OFF))
     m.set_tool("auto")
 
 

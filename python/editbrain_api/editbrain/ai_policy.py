@@ -14,9 +14,10 @@ policy doesn't allow coming into the project as a backstop.
 """
 
 from .client import Refused
+from .text import tr_later
 
 LEVELS = ("none", "local", "services")
-SAY = {"none": "no AI", "local": "AI on this machine only", "services": "AI on this machine and services"}
+SAY = {"none": tr_later("no AI"), "local": tr_later("AI on this machine only"), "services": tr_later("AI on this machine and services")}
 SHORT = {"none": "No AI", "local": "This machine only", "services": "This machine and services"}
 
 

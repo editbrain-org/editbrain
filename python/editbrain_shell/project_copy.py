@@ -27,11 +27,11 @@ from editbrain import text as TX
 from . import controls as C
 from .actions import action
 
-KINDS = [("travel", "A travel project"), ("replacement", "A replacement project")]
-TAKES = [("all", "All of it"), ("used", "Only what the sequences use")]
+KINDS = [("travel", TX.tr_later("A travel project")), ("replacement", TX.tr_later("A replacement project"))]
+TAKES = [("all", TX.tr_later("All of it")), ("used", TX.tr_later("Only what the sequences use"))]
 HANDLES = 24  # frames kept each side of what is used, unless another number is given
-SAID = {"travel": "It goes out and comes back. Away, a sequence is given its next version's name the first time it is changed, so what was left at home is never written over.",
-        "replacement": "The project moves there for good: the copy is the project from now on, and behaves as any other."}
+SAID = {"travel": TX.tr_later("It goes out and comes back. Away, a sequence is given its next version's name the first time it is changed, so what was left at home is never written over."),
+        "replacement": TX.tr_later("The project moves there for good: the copy is the project from now on, and behaves as any other.")}
 
 
 def size_text(n):
@@ -43,9 +43,9 @@ def size_text(n):
 
 def time_text(seconds):
     if seconds >= 5400:
-        return f"about {seconds / 3600:.0f} hours"
+        return TX.trn("about {n} hour", "about {n} hours", int(f"{seconds / 3600:.0f}"))
     mins = max(1, round(seconds / 60))
-    return f"about {mins} minute{'s' if mins != 1 else ''}"
+    return TX.trn("about {n} minute", "about {n} minutes", mins)
 
 
 class CopyBox(QtWidgets.QDialog):
@@ -71,14 +71,14 @@ class CopyBox(QtWidgets.QDialog):
         self.to.textChanged.connect(lambda _t: self.look())
         row.addWidget(self.to, 1)
         row.addWidget(C.Button(ctx, TX.tr("Choose…"), on_click=self.choose, key=False))
-        form.addRow("To", row)
-        self.kind = C.Segmented(ctx, KINDS, kind, lambda _k: self.look())
+        form.addRow(TX.tr("To"), row)
+        self.kind = C.Segmented(ctx, [(k, TX.tr(t)) for k, t in KINDS], kind, lambda _k: self.look())
         held = QtWidgets.QHBoxLayout()
         held.addWidget(self.kind)
         held.addStretch(1)
         form.addRow(TX.tr("This copy is"), held)
         # With media: all of it, or only what the sequences use, with handles.
-        self.takes = C.Segmented(ctx, TAKES, "used" if used else "all", lambda _k: self.look())
+        self.takes = C.Segmented(ctx, [(k, TX.tr(t)) for k, t in TAKES], "used" if used else "all", lambda _k: self.look())
         self.handles = C.NumberField(ctx, handles, lo=0, hi=1000, unit="frames", on_change=lambda _v, final: final and self.look(), width=int(t.size("space_5")) * 5)
         self.handles_label = QtWidgets.QLabel(TX.tr("Handles"))
         C.dim(self.handles_label)
@@ -131,7 +131,7 @@ class CopyBox(QtWidgets.QDialog):
     def look(self):
         """The engine asked what the copy takes (a dry run: the catalogs alone are read)."""
         s = self.settings()
-        self.kind_said.setText(SAID[s["kind"]])
+        self.kind_said.setText(TX.tr(SAID[s["kind"]]))
         for w in (self.handles, self.handles_label):
             w.setEnabled(s["used"])
         self.renders.setEnabled(s["kind"] == "travel")  # a replacement takes everything
@@ -161,16 +161,16 @@ class CopyBox(QtWidgets.QDialog):
             QtCore.QTimer.singleShot(1000, lambda: self.isVisible() and self.plan is p and self.look())
             return
         if p["refused"]:
-            self.said.setText((f"This folder holds a travel copy of this project{made_text(up)}. It can't be brought up to date: " if up else "It can't be copied there: ")
-                              + "; ".join(p["refused"]) + ".")
+            self.said.setText(TX.tr("This folder holds a travel copy of this project{made}. It can't be brought up to date: {why}.", made=made_text(up), why="; ".join(p["refused"])) if up
+                              else TX.tr("It can't be copied there: {why}.", why="; ".join(p["refused"])))
             C.tone(self.said, self.ctx.theme, "error")
             self.copy_button.setEnabled(False)
             self.rate_timer.stop()
             return
         new_files, new_bytes = p["files"] - p.get("there_files", 0), max(0, p["bytes"] - p.get("there_bytes", 0))
         if up and not self.media:
-            text = (f"This folder holds a travel copy of this project{made_text(up)}. Updating it replaces its project and bins with this project as it is now; "
-                    "the ones there go to the trash on that drive. No media is copied.")
+            text = TX.tr("This folder holds a travel copy of this project{made}. Updating it replaces its project and bins with this project as it is now; "
+                         "the ones there go to the trash on that drive. No media is copied.", made=made_text(up))
         elif not self.media:
             text = TX.tr("The project and its bins alone, into {to}: no media. Opened where its media already is, every clip finds it.", to=s['to'])
         else:
@@ -187,22 +187,26 @@ class CopyBox(QtWidgets.QDialog):
                     how = TX.tr("; timing a copy between the two…")
                 else:
                     self.rate_timer.stop()
-                    how = f", {time_text(new_bytes / 1e6 / rate)} at the {rate:,.0f} MB/s a copy between the two ran at" if rate and new_bytes else ""
+                    how = TX.tr(", {time} at the {rate} MB/s a copy between the two ran at", time=time_text(new_bytes / 1e6 / rate), rate=f"{rate:,.0f}") if rate and new_bytes else ""
             if up:
-                text = (f"This folder holds a travel copy of this project{made_text(up)}. Updating it replaces its project and bins with this project as it is now; the ones there go to the trash on that drive. "
-                        + (f"{count(new_files, 'file')} new or changed since, {size_text(new_bytes)}, {'are' if new_files != 1 else 'is'} copied; " if new_files else "No media is new or changed since; ")
-                        + f"{count(p.get('there_files', 0), 'file')} already there {'are' if p.get('there_files', 0) != 1 else 'is'} kept as {'they are' if p.get('there_files', 0) != 1 else 'it is'}. "
-                        f"{size_text(p['free'])} free there{how}. Each copy is checked against its source; nothing on the drive is removed.")
+                text = " ".join((
+                    TX.tr("This folder holds a travel copy of this project{made}. Updating it replaces its project and bins with this project as it is now; the ones there go to the trash on that drive.", made=made_text(up)),
+                    TX.trn("{n:,} file new or changed since, {size}, is copied;", "{n:,} files new or changed since, {size}, are copied;", new_files, size=size_text(new_bytes)) if new_files
+                    else TX.tr("No media is new or changed since;"),
+                    TX.trn("{n:,} file already there is kept as it is.", "{n:,} files already there are kept as they are.", p.get('there_files', 0)),
+                    TX.tr("{free} free there{how}. Each copy is checked against its source; nothing on the drive is removed.", free=size_text(p['free']), how=how)))
             else:
-                text = (f"It takes {p['files']:,} files, {size_text(p['bytes'])}; {size_text(p['free'])} free there{how}. Each copy is checked against its source; nothing at the source is changed."
-                        if p["files"] else f"This project has no media yet: the project and its bins alone go ({size_text(p['free'])} free there).")
+                text = (TX.tr("It takes {files} files, {size}; {free} free there{how}. Each copy is checked against its source; nothing at the source is changed.",
+                              files=f"{p['files']:,}", size=size_text(p['bytes']), free=size_text(p['free']), how=how)
+                        if p["files"] else TX.tr("This project has no media yet: the project and its bins alone go ({free} free there).", free=size_text(p['free'])))
             if s["used"] and (p["files"] or p.get("left_out")):
                 text += " " + used_text(p, s["handles"])
             if p.get("renders") and s["kind"] == "travel":
-                text += (f" Its timeline renders ({size_text(p['renders'])}) go too." if s["renders"]
-                         else f" Its timeline renders ({size_text(p['renders'])}) stay behind: what they cover is rendered again there if wanted.")
+                text += " " + (TX.tr("Its timeline renders ({size}) go too.", size=size_text(p['renders'])) if s["renders"]
+                               else TX.tr("Its timeline renders ({size}) stay behind: what they cover is rendered again there if wanted.", size=size_text(p['renders'])))
             if p["missing"]:
-                text += f" {p['missing']:,} file{'s' if p['missing'] != 1 else ''} it uses {'are' if p['missing'] != 1 else 'is'} not connected now: left out, their clips offline in the copy."
+                text += " " + TX.trn("{n:,} file it uses is not connected now: left out, their clips offline in the copy.",
+                                     "{n:,} files it uses are not connected now: left out, their clips offline in the copy.", p['missing'])
         self.said.setText(text)
         C.tone(self.said, self.ctx.theme, "warn" if self.media and p["missing"] else "text")
         self.copy_button.setEnabled(True)
@@ -215,7 +219,11 @@ class CopyBox(QtWidgets.QDialog):
 
 def made_text(up):
     """When the travel copy there was made, and by whom, in words."""
-    return (f", made {up['at']}" if up.get("at") else "") + (f" by {up['by']}" if up.get("by") else "")
+    if up.get("at") and up.get("by"):
+        return TX.tr(", made {when} by {who}", when=up['at'], who=up['by'])
+    if up.get("at"):
+        return TX.tr(", made {when}", when=up['at'])
+    return TX.tr(" by {who}", who=up['by']) if up.get("by") else ""
 
 
 def used_text(p, handles):
@@ -223,12 +231,13 @@ def used_text(p, handles):
     pieces, left = p.get("pieces", 0), p.get("left_out", 0)
     parts = []
     if pieces:
-        parts.append(f"Of {pieces:,} clip{'s' if pieces != 1 else ''} only the part used goes, with {handles:,} frame{'s' if handles != 1 else ''} more each side: a trim past that finds nothing there.")
+        parts.append(TX.tr("Of {clips} only the part used goes, with {frames} more each side: a trim past that finds nothing there.",
+                           clips=TX.trn("{n:,} clip", "{n:,} clips", pieces), frames=TX.trn("{n:,} frame", "{n:,} frames", handles)))
     if left:
-        parts.append(f"{left:,} clip{'s' if left != 1 else ''} no sequence uses {'are' if left != 1 else 'is'} left out, and offline in the copy.")
+        parts.append(TX.trn("{n:,} clip no sequence uses is left out, and offline in the copy.", "{n:,} clips no sequence uses are left out, and offline in the copy.", left))
     if not parts:
-        parts.append("Every clip is used nearly whole, so all of it goes.")
-    parts.append("Proxies are left out.")
+        parts.append(TX.tr("Every clip is used nearly whole, so all of it goes."))
+    parts.append(TX.tr("Proxies are left out."))
     return " ".join(parts)
 
 
@@ -255,10 +264,10 @@ def copy_out(ctx, media, to=None, kind=None, used=False, handles=HANDLES, render
     up = TX.tr("The travel copy there is brought up to date: its project replaced with this one, the one there in the trash. ") if got.get("update") else ""
     if got["job"]:
         shell.project_copy = {"job": got["job"], "name": name, "to": to, "said": False}
-        shell.say(up + (f"Copying what is new of {name}'s media to {to} in the background (the activity indicator shows how far)" if up
-                        else f"Copying {name} and its media to {to} in the background (the activity indicator shows how far)"))
+        shell.say(up + (TX.tr("Copying what is new of {name}'s media to {to} in the background (the activity indicator shows how far)", name=name, to=to) if up
+                        else TX.tr("Copying {name} and its media to {to} in the background (the activity indicator shows how far)", name=name, to=to)))
     else:
-        shell.say(up.strip() if up else f"{name} copied to {to}" + ("" if media else ", without media"))
+        shell.say(up.strip() if up else TX.tr("{name} copied to {to}", name=name, to=to) if media else TX.tr("{name} copied to {to}, without media", name=name, to=to))
     return got
 
 
@@ -287,20 +296,44 @@ def copy_without_media(ctx, to=None, kind=None):
 def names(items, most=5):
     """A few names said, and how many more."""
     said = ", ".join(f"“{n}”" for n in items[:most])
-    return said + (f" and {len(items) - most:,} more" if len(items) > most else "")
+    return TX.tr("{names} and {more} more", names=said, more=f"{len(items) - most:,}") if len(items) > most else said
 
 
 def count(n, one, many=None):
-    return f"{n:,} {one if n == 1 else many or one + 's'}"
+    """A count of things, in words: `one` names them as COUNTED does."""
+    return COUNTED[one](n)
 
 
-def made_away(media):
-    """What the parts made away hold, in words: media ingested away, timeline renders made
-    away (with how much), or both. A part that says nothing of itself holds media."""
+COUNTED = {
+    "file": lambda n: TX.trn("{n:,} file", "{n:,} files", n),
+    "sequence": lambda n: TX.trn("{n:,} sequence", "{n:,} sequences", n),
+    "bin": lambda n: TX.trn("{n:,} bin", "{n:,} bins", n),
+    "clip": lambda n: TX.trn("{n:,} clip", "{n:,} clips", n),
+    "new bin": lambda n: TX.trn("{n:,} new bin", "{n:,} new bins", n),
+    "new clip": lambda n: TX.trn("{n:,} new clip", "{n:,} new clips", n),
+    "clip or bin": lambda n: TX.trn("{n:,} clip or bin", "{n:,} clips and bins", n),
+    "of those was": lambda n: TX.trn("{n:,} of those was", "{n:,} of those were", n),
+}
+
+
+def made_away(media, where):
+    """Where what the parts made away hold is, in words: media ingested away, timeline
+    renders made away (with how much), or both, in the folders `where` or not connected.
+    A part that says nothing of itself holds media."""
     has_media = any(m.get("files", 1) for m in media)
     renders = sum(m.get("renders", 0) for m in media)
-    said = (["media ingested away"] if has_media else []) + ([f"timeline renders made away ({size_text(renders)})"] if renders else [])
-    return " and ".join(said) or "media ingested away"
+    size, folders = size_text(renders), ", ".join(where)
+    if has_media and renders:
+        return TX.tr("Media ingested away and timeline renders made away ({size}) are in {where}, and play from there until that part of the library is moved home: "
+                     "now, below, or later with the Media tool (File ▸ Media tool…).", size=size, where=folders) if where else \
+            TX.tr("Media ingested away and timeline renders made away ({size}) is not connected now: what plays from it is offline until its drive is.", size=size)
+    if renders:
+        return TX.tr("Timeline renders made away ({size}) are in {where}, and play from there until that part of the library is moved home: "
+                     "now, below, or later with the Media tool (File ▸ Media tool…).", size=size, where=folders) if where else \
+            TX.tr("Timeline renders made away ({size}) is not connected now: what plays from it is offline until its drive is.", size=size)
+    return TX.tr("Media ingested away is in {where}, and plays from there until that part of the library is moved home: "
+                 "now, below, or later with the Media tool (File ▸ Media tool…).", where=folders) if where else \
+        TX.tr("Media ingested away is not connected now: what plays from it is offline until its drive is.")
 
 
 def move_label(media):
@@ -320,33 +353,29 @@ def back_text(r):
     v = rep.get("versions") or []
     if v:
         how = TX.tr("it comes as a new version beside the one here, which is not changed") if len(v) == 1 else TX.tr("each comes as a new version beside the one here, which is not changed")
-        lines.append(f"{count(len(v), 'sequence')} changed away: {how} ({names([x['name'] for x in v])}).")
+        lines.append(TX.tr("{sequences} changed away: {how} ({names}).", sequences=count(len(v), 'sequence'), how=how, names=names([x['name'] for x in v])))
     made = [t for t in (count(len(rep.get("sequences") or []), "sequence") if rep.get("sequences") else "",
                         count(len(rep.get("bins") or []), "bin") if rep.get("bins") else "",
                         count(rep.get("clips", 0), "clip") if rep.get("clips") else "") if t]
     if made:
-        lines.append("Made away, and coming as they are: " + ", ".join(made) + ".")
+        lines.append(TX.tr("Made away, and coming as they are: {things}.", things=", ".join(made)))
     if rep.get("changed"):
-        lines.append(f"{count(rep['changed'], 'clip or bin', 'clips and bins')} renamed, marked or set away: changed here the same way.")
+        lines.append(TX.tr("{things} renamed, marked or set away: changed here the same way.", things=count(rep['changed'], 'clip or bin', 'clips and bins')))
     if rep.get("both"):
-        lines.append(f"{count(len(rep['both']), 'of those was', 'of those were')} changed here too; the travel copy's is taken ({names([x['name'] for x in rep['both']])}).")
-    rest = [t for t in (count(rep.get("moved", 0), "thing") + " moved between bins" if rep.get("moved") else "",
-                        count(rep.get("marks", 0), "marker") + " on clips" if rep.get("marks") else "") if t]
+        lines.append(TX.tr("{some} changed here too; the travel copy's is taken ({names}).", some=count(len(rep['both']), 'of those was', 'of those were'), names=names([x['name'] for x in rep['both']])))
+    rest = [t for t in (TX.trn("{n:,} thing moved between bins", "{n:,} things moved between bins", rep.get("moved", 0)) if rep.get("moved") else "",
+                        TX.trn("{n:,} marker on clips", "{n:,} markers on clips", rep.get("marks", 0)) if rep.get("marks") else "") if t]
     if rest:
-        lines.append("Also: " + ", ".join(rest) + ".")
+        lines.append(TX.tr("Also: {things}.", things=", ".join(rest)))
     media = [m for m in (r.get("media") or [])]
     if media:
         where = sorted({m["folder"] for m in media if m.get("folder")})
-        what = made_away(media)
-        lines.append(f"{what[0].upper()}{what[1:]} " + (f"{'are' if ' and ' in what or what.startswith('timeline') else 'is'} in {', '.join(where)}, and "
-                                                        f"{'play' if ' and ' in what or what.startswith('timeline') else 'plays'} from there until that part of the library is moved home: "
-                                                        "now, below, or later with the Media tool (File ▸ Media tool…)."
-                                                        if where else "is not connected now: what plays from it is offline until its drive is."))
+        lines.append(made_away(media, where))
     if beside:
-        lines.insert(0 if rep.get("nothing") else len(lines), f"Timeline renders made away ({size_text(beside['bytes'])}) are beside the travel project, in {beside['folder']}: "
-                     "what was rendered there is rendered again here unless they are copied home, below.")
+        lines.insert(0 if rep.get("nothing") else len(lines), TX.tr("Timeline renders made away ({size}) are beside the travel project, in {folder}: "
+                                                                              "what was rendered there is rendered again here unless they are copied home, below.", size=size_text(beside['bytes']), folder=beside['folder']))
     if not rep.get("nothing"):
-        lines.append("Nothing here is removed or replaced. Each bin something comes into is marked in the bin list. One undo takes it all back.")
+        lines.append(TX.tr("Nothing here is removed or replaced. Each bin something comes into is marked in the bin list. One undo takes it all back."))
     return "\n\n".join(lines)
 
 
@@ -489,7 +518,7 @@ class BackBox(QtWidgets.QDialog):
         self.said.setText(TX.tr("Choose the travel copy: the project file on the drive that went away.") if r is None
                           else TX.tr("Reading it…") if state == "reading"
                           else back_text(r) if state == "read"
-                          else f"It can't be brought back: {r.get('note', '')}.")
+                          else TX.tr("It can't be brought back: {why}.", why=r.get('note', '')))
         C.tone(self.said, t, "error" if state == "failed" else "text")
         self.offer(r if ok else None)
         self.offer_renders(r if ok else None)
@@ -540,11 +569,11 @@ class BackBox(QtWidgets.QDialog):
             self.move.blockSignals(False)
             self.where_label.setEnabled(True)
             self.where.setEnabled(True)
-            self.move_said.setText(f"It can't be moved there: {'; '.join(plan['refused'])}. It stays on the travel drive unless another place is chosen.")
+            self.move_said.setText(TX.tr("It can't be moved there: {why}. It stays on the travel drive unless another place is chosen.", why='; '.join(plan['refused'])))
             C.tone(self.move_said, t, "error")
         else:
-            self.move_said.setText(f"{size_text(plan['bytes'])}, {count(plan['files'], 'file')} · {size_text(plan['free'])} free there · {time_text(plan['seconds'])}. "
-                                   "Each file is checked as it is copied; what is on the travel drive is left there.")
+            self.move_said.setText(TX.tr("{size}, {files} · {free} free there · {time}. Each file is checked as it is copied; what is on the travel drive is left there.",
+                                         size=size_text(plan['bytes']), files=count(plan['files'], 'file'), free=size_text(plan['free']), time=time_text(plan['seconds'])))
             C.tone(self.move_said, t, "text_dim")
         self.adjustSize()
 
@@ -560,7 +589,7 @@ class BackBox(QtWidgets.QDialog):
 
     def say_renders(self):
         b = self.renders_there or {}
-        self.renders_said.setText(f"{size_text(b.get('bytes', 0))}, {count(b.get('files', 0), 'file')}, to {b.get('to', '')}. Each file is checked as it is copied; what is on the travel drive is left there."
+        self.renders_said.setText(TX.tr("{size}, {files}, to {to}. Each file is checked as it is copied; what is on the travel drive is left there.", size=size_text(b.get('bytes', 0)), files=count(b.get('files', 0), 'file'), to=b.get('to', ''))
                                   if self.renders.isChecked() else TX.tr("They stay beside the travel project; what was rendered away is rendered again here."))
         self.bring.setEnabled(self.read is not None and self.read.get("state") == "read" and (not getattr(self, "only_renders", False) or self.renders.isChecked()))
         self.adjustSize()
@@ -609,7 +638,7 @@ def bring_back(ctx, path=None, move_to=None, renders=False):
             time.sleep(0.05)
     r = e.project_back()
     if r.get("state") != "read":
-        raise RuntimeError(f"it can't be brought back: {r.get('note') or 'it is not read'}")
+        raise RuntimeError(TX.tr("it can't be brought back: {why}", why=r.get('note') or TX.tr("it is not read")))
     beside = r.get("renders_beside") if renders else None
     nothing = (r.get("report") or {}).get("nothing")
     if nothing and not beside:
@@ -627,8 +656,8 @@ def bring_back(ctx, path=None, move_to=None, renders=False):
     elif got.get("moves_error"):
         ctx.shell.say(TX.tr("Brought back, but what was made away was not moved home: {moves_error}. Move it with the Media tool (File ▸ Media tool…).", moves_error=got['moves_error']))
         return got
-    ctx.shell.say(f"Brought back: {count(came, 'sequence')}, {count(len(got.get('bins') or []), 'new bin')}, {count(got.get('clips', 0), 'new clip')}; "
-                  f"{count(got.get('marked', 0), 'bin')} marked in the bin list. Undo takes it back.")
+    ctx.shell.say(TX.tr("Brought back: {sequences}, {bins}, {clips}; {marked} marked in the bin list. Undo takes it back.", sequences=count(came, 'sequence'),
+                        bins=count(len(got.get('bins') or []), 'new bin'), clips=count(got.get('clips', 0), 'new clip'), marked=count(got.get('marked', 0), 'bin')))
     return got
 
 
@@ -652,8 +681,8 @@ def moving_home(shell):
         failed = home["notes"]
         if not mh["said"]:
             mh["said"] = True
-            shell.say(f"What was made away was not all moved to {to}: {'; '.join(failed)}. It plays from the travel drive; move it with the Media tool (File ▸ Media tool…).")
-        return (None, f"Media moved home to {to} stopped: {'; '.join(failed)}", f"home:{home['moves'][0]['job']}")
+            shell.say(TX.tr("What was made away was not all moved to {to}: {why}. It plays from the travel drive; move it with the Media tool (File ▸ Media tool…).", to=to, why='; '.join(failed)))
+        return (None, TX.tr("Media moved home to {to} stopped: {why}", to=to, why='; '.join(failed)), f"home:{home['moves'][0]['job']}")
     if home["state"] == "done":
         shell.say(TX.tr("What was made away is home on {to}, every file checked. What is on the travel drive is left there.", to=to))
         shell.media_home = None
@@ -662,7 +691,7 @@ def moving_home(shell):
         return (TX.tr("Media home: waiting for the drive"), TX.tr("Moving what was made away to {to}: waiting for the travel drive; it carries on when the drive is connected.", to=to), None)
     bytes_done, total = home["bytes_done"], home["bytes"]
     share = bytes_done / total if total else 0
-    return (f"Media home: {share:.0%}", f"Moving what was made away to {to}: {size_text(bytes_done)} of {size_text(total)}", None)
+    return (TX.tr("Media home: {share}", share=f"{share:.0%}"), TX.tr("Moving what was made away to {to}: {done} of {size}", to=to, done=size_text(bytes_done), size=size_text(total)), None)
 
 
 def renders_coming(shell):
@@ -681,7 +710,7 @@ def renders_coming(shell):
         return None
     if job["state"] == "copying":
         share = job["bytes_done"] / job["bytes"] if job["bytes"] else 0
-        return (f"Renders home: {share:.0%}", f"Copying the renders made away to {rh['to']}: {size_text(job['bytes_done'])} of {size_text(job['bytes'])}", None)
+        return (TX.tr("Renders home: {share}", share=f"{share:.0%}"), TX.tr("Copying the renders made away to {to}: {done} of {size}", to=rh['to'], done=size_text(job['bytes_done']), size=size_text(job['bytes'])), None)
     if job["state"] == "done":
         shell.say(TX.tr("The renders made away are home in {to}, every file checked. Those on the travel drive are left there.", to=rh['to']))
         shell.renders_home = None
@@ -707,7 +736,9 @@ def activity(shell):
         return None
     if job["state"] == "copying":
         share = job["bytes_done"] / job["bytes"] if job["bytes"] else 0
-        return (f"Copying {pc['name']}: {share:.0%}", f"Copy of {pc['name']} to {pc['to']}: {job['files_done']:,} of {job['files']:,} files, {size_text(job['bytes_done'])} of {size_text(job['bytes'])}", None)
+        return (TX.tr("Copying {name}: {share}", name=pc['name'], share=f"{share:.0%}"),
+                TX.tr("Copy of {name} to {to}: {files_done} of {files} files, {done} of {size}", name=pc['name'], to=pc['to'], files_done=f"{job['files_done']:,}", files=f"{job['files']:,}",
+                      done=size_text(job['bytes_done']), size=size_text(job['bytes'])), None)
     if not pc["said"]:
         pc["said"] = True
         if job["state"] == "done":
@@ -717,4 +748,4 @@ def activity(shell):
     if job["state"] == "done":
         shell.project_copy = None
         return None
-    return (None, f"Copy of {pc['name']} {job['state']}: {job['note']}", f"copy:{pc['job']}")
+    return (None, TX.tr("Copy of {name} {state}: {note}", name=pc['name'], state=job['state'], note=job['note']), f"copy:{pc['job']}")

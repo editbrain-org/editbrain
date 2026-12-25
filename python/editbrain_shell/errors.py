@@ -134,7 +134,7 @@ class Notice(QtWidgets.QFrame):
     def show_error(self, said):
         self.times = self.times + 1 if self.isVisible() and said == self.said else 1
         self.said = said
-        self.text.setText(said + (f"\n({self.times} times)" if self.times > 1 else "") + f"\nWritten to {path()}.")
+        self.text.setText(said + ("\n" + TX.tr("({n} times)", n=self.times) if self.times > 1 else "") + "\n" + TX.tr("Written to {path}.", path=path()))
         self.adjustSize()
         win = self.parentWidget()
         self.move(max(0, win.width() - self.width() - 16), max(0, win.height() - self.height() - 40))

@@ -53,8 +53,8 @@ def projects_text(lib):
     """Who a library is for: its own project first, then those using it, else that none
     was found."""
     if not lib["projects"]:
-        return f"no project found: made for {lib['made_for']}" if lib["made_for"] else "no project found"
-    return ", ".join(p["name"] + (" (its own)" if p["own"] else "") for p in lib["projects"])
+        return TX.tr("no project found: made for {name}", name=lib['made_for']) if lib["made_for"] else TX.tr("no project found")
+    return ", ".join(TX.tr("{name} (its own)", name=p["name"]) if p["own"] else p["name"] for p in lib["projects"])
 
 
 def tree_size(path):
@@ -87,8 +87,8 @@ def clip_use(part_dir, m):
 
 def kind_text(m):
     if not m.width:
-        return f"sound · {m.audio_tracks} track{'s' if m.audio_tracks != 1 else ''}"
-    return f"{m.width}×{m.height}" + (" · transcribed" if m.transcribed else "") + (" · faces found" if m.faces_found else "")
+        return TX.tr("sound") + " · " + TX.trn("{n} track", "{n} tracks", m.audio_tracks)
+    return " · ".join([f"{m.width}×{m.height}"] + ([TX.tr("transcribed")] if m.transcribed else []) + ([TX.tr("faces found")] if m.faces_found else []))
 
 
 def length_text(m):
@@ -315,8 +315,8 @@ class LibrariesTab(QtWidgets.QWidget):
         if not self.tool.job.choices:
             self.line.setText(TX.tr("No drives chosen for this job: choose them in the Drives tab"))
         else:
-            self.line.setText(f"{shown} librar{'y' if shown == 1 else 'ies'} on the drives allowed"
-                              + (f" · off: {', '.join(off)} (their libraries aren't listed)" if off else ""))
+            self.line.setText(TX.trn("{n} library on the drives allowed", "{n} libraries on the drives allowed", shown)
+                              + (" · " + TX.tr("off: {drives} (their libraries aren't listed)", drives=', '.join(off)) if off else ""))
         if self.list.currentItem() is None and self.list.topLevelItemCount():
             self.list.setCurrentItem(self.list.topLevelItem(0))
         self.show_chosen()
@@ -337,16 +337,16 @@ class LibrariesTab(QtWidgets.QWidget):
                 w.setText("")
             return
         self.side_name.setText(lib["name"])
-        self.side_sub.setText(f"library {lib['id'][:6]}… · {lib['media']:,} clips · {D.size_text(lib['bytes'])}"
-                              + (f" · {lib['hidden']} part{'s' if lib['hidden'] != 1 else ''} on drives this job can't read" if lib["hidden"] else ""))
+        self.side_sub.setText(" · ".join([TX.tr("library {id}…", id=lib['id'][:6]), TX.tr("{count} clips", count=f"{lib['media']:,}"), D.size_text(lib['bytes'])]
+                                         + ([TX.trn("{n} part on drives this job can't read", "{n} parts on drives this job can't read", lib['hidden'])] if lib["hidden"] else [])))
         lines = []
         for p in sorted(lib["parts"], key=lambda p: (p.get("machine") or "", p.get("part") or 0)):
             name = os.path.basename(p["path"].rstrip("/\\"))
             bits = [p.get("location") or "?", D.size_text(p.get("bytes") or 0)]
             if p.get("machine"):
-                bits.append(f"{p['machine']} writes it")
+                bits.append(TX.tr("{machine} writes it", machine=p['machine']))
             if not p.get("online", True):
-                bits.append("not there now")
+                bits.append(TX.tr("not there now"))
             lines.append(f"{name}  ·  {' · '.join(bits)}")
         note = MV.outside_note(self.tool.engine, lib["id"], "Bring them in on editbrain's Project media tab.").strip()
         self.side_parts.setText("\n".join(lines) + (f"\n\n{note}" if note else ""))
@@ -397,7 +397,7 @@ class LibrariesTab(QtWidgets.QWidget):
             if text and text not in name.lower() and text not in used.lower():
                 continue
             u = r["use"]
-            it = QtWidgets.QTreeWidgetItem([name, kind_text(m), length_text(m), used or "not used",
+            it = QtWidgets.QTreeWidgetItem([name, kind_text(m), length_text(m), used or TX.tr("not used"),
                                             D.size_text(u["original"]), D.size_text(u["proxies"]) if u["proxies"] else "—", D.size_text(u["side"])])
             for c, v in ((4, u["original"]), (5, u["proxies"]), (6, u["side"])):
                 it.setData(c, ROLE, v)
@@ -412,12 +412,12 @@ class LibrariesTab(QtWidgets.QWidget):
         self.clip_list.setSortingEnabled(True)
         for c in range(self.clip_list.columnCount() - 1):
             self.clip_list.resizeColumnToContents(c)
-        self.shown_text = f"{shown:,} of {len(self.clips):,} clips · {D.size_text(total)} on disk, their side files with them"
+        self.shown_text = TX.tr("{shown} of {total} clips", shown=f"{shown:,}", total=f"{len(self.clips):,}") + " · " + TX.tr("{size} on disk, their side files with them", size=D.size_text(total))
         self.show_clips_line()
 
     def show_clips_line(self):
         n = len(self.tool.kept_ranges)
-        self.clips_line.setText(getattr(self, "shown_text", "") + (f" · {n} range{'s' if n != 1 else ''} marked to keep" if n else ""))
+        self.clips_line.setText(getattr(self, "shown_text", "") + (" · " + TX.trn("{n} range marked to keep", "{n} ranges marked to keep", n) if n else ""))
 
     def play_chosen(self):
         it = self.clip_list.currentItem()
@@ -493,5 +493,5 @@ class LibrariesTab(QtWidgets.QWidget):
         if dlg.exec():
             r = dlg.result_value or {}
             pieces = [k for k in r.get("kept", []) if not k.get("whole")]
-            self.clips_line.setText(f"Kept: {len(r.get('kept', []))} clip(s)" + (f"; {len(pieces)} piece(s) being taken in, their cuts relinked once in" if pieces else ""))
+            self.clips_line.setText(TX.tr("Kept: {count} clip(s)", count=len(r.get('kept', []))) + ("; " + TX.tr("{count} piece(s) being taken in, their cuts relinked once in", count=len(pieces)) if pieces else ""))
             self.tool.parts_now = None

@@ -27,7 +27,7 @@ from ... import wordview as WV
 from . import model as MD
 
 KIND = "paper.cut"
-VIEWS = [("said", "As said"), ("script", "Against the script")]
+VIEWS = [("said", TX.tr_later("As said")), ("script", TX.tr_later("Against the script"))]
 CUT_VIEW = "paper.cut_view"  # preference: which view
 PAD = 8
 
@@ -92,16 +92,16 @@ class Text(QtWidgets.QWidget):
         names = c["names"]
         bits = [f"{k + 1}", self.page.timecode(s["a"]), flicks_text(s["b"] - s["a"])]
         if s["kind"] == "look":
-            bits.append(f"a look · {names.get(MD.clip_of(s['picture'])) or 'picture'}")
+            bits.append(TX.tr("a look") + " · " + (names.get(MD.clip_of(s['picture'])) or TX.tr("picture")))
         elif s["kind"] == "gap":
-            bits.append("nothing said")
+            bits.append(TX.tr("nothing said"))
         elif s["kind"] == "pause":
-            bits.append(f"a pause · {names.get(MD.clip_of(s['sound'] or s['picture'])) or 'nothing said'}")
+            bits.append(TX.tr("a pause") + " · " + (names.get(MD.clip_of(s['sound'] or s['picture'])) or TX.tr("nothing said")))
         if s["kind"] == "said":
             pic = names.get(MD.clip_of(s["picture"])) if s["picture"] else None
             snd = names.get(MD.clip_of(s["sound"])) if s["sound"] else None
             if s["overcut"]:
-                bits.append(f"picture {pic or '—'} over sound {snd or '—'}")
+                bits.append(TX.tr("picture {picture} over sound {sound}", picture=pic or '—', sound=snd or '—'))
             else:
                 bits.append(pic or snd or "")
         return " · ".join(b for b in bits if b)
@@ -203,7 +203,7 @@ class Script(QtWidgets.QWidget):
         w = max(self.width(), 200) - 2 * PAD
         y, self.rows = PAD, []
         for sc in self.page.script or []:
-            self.rows.append((QtCore.QRectF(PAD, y, w, fm.height() + 4), {"heading": f"Scene {sc['scene']}"}))
+            self.rows.append((QtCore.QRectF(PAD, y, w, fm.height() + 4), {"heading": TX.tr("Scene {name}", name=sc['scene'])}))
             y += fm.height() + 8
             for ln in sc["lines"]:
                 text = f"{ln['who']}: {ln['text']}" if ln["who"] else ln["text"]
@@ -296,7 +296,7 @@ class CutPage(registry.Panel):
         return w
 
     def header(self):
-        self.views = C.Segmented(self.ctx, VIEWS, self.view_name, on_change=self.set_view)
+        self.views = C.Segmented(self.ctx, [(k, TX.tr(title)) for k, title in VIEWS], self.view_name, on_change=self.set_view)
         self.views.setToolTip(TX.tr("The cut as said, or against the script: lines not in the cut yet shown hatched"))
         return self.views
 
@@ -458,7 +458,7 @@ class CutPage(registry.Panel):
             m.command(name, why=trying)
         m.sep()
         for k, title in VIEWS:
-            m.do(title, lambda k=k: (self.views.set_value(k), self.set_view(k)), checked=self.view_name == k)
+            m.do(TX.tr(title), lambda k=k: (self.views.set_value(k), self.set_view(k)), checked=self.view_name == k)
         m.exec(at)
         return True
 
@@ -517,11 +517,15 @@ class CutPage(registry.Panel):
             self.preview = None
             self.close_banner()
             self.text.update()
-            raise RuntimeError(f"couldn't {what.lower()} that: {ex}") from ex
+            raise RuntimeError(TX.tr("couldn't take out that: {problem}", problem=ex) if close else TX.tr("couldn't lift that: {problem}", problem=ex)) from ex
         frame = self.ctx.monitors["record"].frame_flicks()
         said = MD.join_report(self.before, after, i, o - i, self.cut_data["names"], frame) if close else []
-        title = f"{what}: tried" if not said else f"{what}: {said[0].split(':')[0].rstrip('.')}"
-        text = (" ".join(said) if said else "The picture cuts where the words do.") + f" {(o - i) / MD.F:.2f} s out; the record monitor plays across it."
+        if not said:
+            title = TX.tr("Take out: tried") if close else TX.tr("Lift: tried")
+        else:
+            did = said[0].split(':')[0].rstrip('.')
+            title = TX.tr("Take out: {what}", what=did) if close else TX.tr("Lift: {what}", what=did)
+        text = (" ".join(said) if said else TX.tr("The picture cuts where the words do.")) + " " + TX.tr("{seconds} s out; the record monitor plays across it.", seconds=f"{(o - i) / MD.F:.2f}")
         self.show_banner(title, text, "warn" if said else "info")
         self.text.update()
         self.play_again()
@@ -664,4 +668,4 @@ class CutPage(registry.Panel):
         n = min(self.chosen)
         r = self.cut_data["rows"][n]
         self.ctx.engine.add_marker(self.seq, r["start"], colour="cyan", name=f"Anchor: {MD.text_of(self.cut_data, n)}", label="Set an anchor")
-        self.ctx.tip("Anchor set")
+        self.ctx.tip(TX.tr("Anchor set"))

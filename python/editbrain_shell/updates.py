@@ -65,8 +65,10 @@ def words(found, mine=about.VERSION):
         return TX.tr("This is the newest editbrain: {mine}.", mine=mine), False
     if parts(found["version"]) < parts(mine):
         return TX.tr("This editbrain ({mine}) is newer than the newest release ({version}).", mine=mine, version=found['version']), False
-    out = f"editbrain {found['version']} is out" + (f" ({found['date']})" if found["date"] else "") + f". This is {mine}."
-    return TX.tr("{out}\n\nIt is downloaded from its release page. Nothing is downloaded or installed from here.", out=out), True
+    if found["date"]:
+        return TX.tr("editbrain {version} is out ({date}). This is {mine}.\n\nIt is downloaded from its release page. Nothing is downloaded or installed from here.",
+                     version=found['version'], date=found['date'], mine=mine), True
+    return TX.tr("editbrain {version} is out. This is {mine}.\n\nIt is downloaded from its release page. Nothing is downloaded or installed from here.", version=found['version'], mine=mine), True
 
 
 def open_page(url):
@@ -160,6 +162,6 @@ def at_start(sh):
             sh.engine.set_preference(TOLD, found["version"])
         except Exception:  # noqa: BLE001
             pass
-        offer(sh, found, f"{text}\n\nSettings ▸ General ▸ Check for updates at start turns this off.")
+        offer(sh, found, TX.tr("{text}\n\nSettings ▸ General ▸ Check for updates at start turns this off.", text=text))
 
     return ask_website(sh, done)

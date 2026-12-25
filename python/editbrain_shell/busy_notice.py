@@ -462,10 +462,11 @@ def main():
         scr = app.primaryScreen().geometry().center()
         f = t.font("ui")
         from editbrain_shell import about
+        from editbrain import text as TX
         return {"x": scr.x(), "y": scr.y(),
                 "colours": {k: t.color(k).name() for k in ("raised", "surface", "line_strong", "text", "text_bright", "text_dim", "focus")},
                 "font": [f.family(), f.pointSizeF()], "sizes": {k: t.size(k) for k in ("space_3", "space_5", "radius_l", "header_h")},
-                "version": f"Version {about.VERSION}"}
+                "version": TX.tr("Version {version}", version=about.VERSION)}
 
     card, splash = Card(), Splash()
 
@@ -474,7 +475,8 @@ def main():
 
     for flag, w in (("--try", card), ("--try-splash", splash)):
         if flag in sys.argv:
-            w.show_as(arg(flag, "Working…"), {"step": 2, "steps": len(STEPS) + 1})
+            w.show_as(arg(flag, "Working…"),  # not text
+                      {"step": 2, "steps": len(STEPS) + 1})
             shot = arg("--shot")
             if shot:
                 def save(w=w):

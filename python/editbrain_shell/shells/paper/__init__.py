@@ -4,6 +4,8 @@ cut as said, cut_page.py) side by side, the gutter of edit buttons between them
 (gutter.py), and the time strip across the foot (strip.py); the full timeline on a page
 of its own."""
 
+from editbrain import text as TX
+
 from ... import layout as L
 from .. import Face, register, with_bin_column
 from . import cut_page, gutter, source_page, strip  # noqa: F401  (register their panel kinds)
@@ -25,7 +27,7 @@ def default_layout():
 
 @register
 class Paper(Face):
-    name, title = "paper", "Paper"
+    name, title = "paper", TX.tr_later("Paper")
     bins_close = True  # the bin column beside the pages closes from the tool strip
 
     def default(self, shell):

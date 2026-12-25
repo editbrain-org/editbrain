@@ -182,12 +182,12 @@ class Library(QtWidgets.QWidget):
         self.docs = {}
         groups = []
         for p in self.presets:
-            g = "Mine" if p["saved"] else p["group"]
+            g = "Mine" if p["saved"] else p["group"]  # not text
             p["shown_group"] = g
             if g not in groups:
                 groups.append(g)
         for g in [""] + groups:
-            b = QtWidgets.QToolButton(text=g or "All", checkable=True)
+            b = QtWidgets.QToolButton(text=TX.tr("Mine") if g == "Mine" else g or TX.tr("All"), checkable=True)
             b.setChecked(g == self.group)
             b.clicked.connect(lambda _=False, gg=g: self.choose_group(gg))
             self.chip_group.addButton(b)

@@ -18,7 +18,7 @@ PANEL = "titler"
 
 def text_layer(content="Title", lid="text1", y=0.0):
     return {"type": "text", "id": lid, "content": content,
-            "style": {"font_family": "Inter", "font_weight": 700, "size": 0.08},
+            "style": {"font_family": "Inter", "font_weight": 700, "size": 0.08},  # not text
             "transform": {"anchor": "center", "position": [0.0, y]}, "fill": "#ffffff",
             "shadow": {"offset": [0.003, -0.003], "blur": 0.006, "opacity": 0.5}}
 
@@ -125,7 +125,7 @@ def titler_import_file(ctx, path=""):
     except Exception as e:  # noqa: BLE001  (not a title file: said)
         sh.say(TX.tr("Import title file: {problem}", problem=e))
         return None
-    sh.say(f"Imported {os.path.basename(path)}")
+    sh.say(TX.tr("Imported {file}", file=os.path.basename(path)))
     return {"clip": clip}
 
 

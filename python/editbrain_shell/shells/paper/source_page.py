@@ -38,14 +38,14 @@ from ... import wordview as WV
 from ... import words as W
 
 KIND = "paper.source"
-VIEWS = [("script", "Script"), ("transcripts", "Transcripts"), ("take", "Take"), ("readings", "Readings"),
-         ("bin", "Bin"), ("words", "Words"), ("people", "Characters")]
+VIEWS = [("script", TX.tr_later("Script")), ("transcripts", TX.tr_later("Transcripts")), ("take", TX.tr_later("Take")), ("readings", TX.tr_later("Readings")),
+         ("bin", TX.tr_later("Bin")), ("words", TX.tr_later("Words")), ("people", TX.tr_later("Characters"))]
 SOURCE_VIEW = "paper.source_view"  # preference: which view
 F = 705_600_000
 # Which words Readings lists the takes of, as its line over the list says it.
-READINGS_OF = {"chosen": "Every take saying the words chosen on the cut page",
-               "marked": "Every take saying the words between the record marks (none are chosen on the cut page)"}
-NO_WORDS = "Choose words on the cut page, or mark in and out round words in the cut: every take that says them is listed here."
+READINGS_OF = {"chosen": TX.tr_later("Every take saying the words chosen on the cut page"),
+               "marked": TX.tr_later("Every take saying the words between the record marks (none are chosen on the cut page)")}
+NO_WORDS = TX.tr_later("Choose words on the cut page, or mark in and out round words in the cut: every take that says them is listed here.")
 
 
 def load(ctx, clip, i=None, o=None):
@@ -146,7 +146,9 @@ class Transcripts(QtWidgets.QWidget):
     word view asks. Words are chosen within one clip (the clip of the word the choosing
     began on), which is loaded into the source monitor marked round them."""
 
-    empty_text = "No clip in this bin is transcribed yet (Clip ▸ Transcript and faces)."
+    @property
+    def empty_text(self):
+        return TX.tr("No clip in this bin is transcribed yet (Clip ▸ Transcript and faces).")
 
     def __init__(self, page):
         super().__init__()
@@ -314,8 +316,8 @@ class SourcePage(registry.Panel):
         camera, shots, who = PF.filters(self.ctx.engine)
         self.camera_seg = C.Segmented(self.ctx, [("both", TX.tr("Anyone")), ("on", TX.tr("On camera")), ("off", TX.tr("Off camera"))], camera,
                                       on_change=lambda v: self.set_filter(PF.CAMERA_PREF, v))
-        self.camera_seg.setToolTip(PF.CAMERA_TIP)
-        self.shot_seg = C.Segmented(self.ctx, [(k, short) for k, _n, short in CH.SIZES], set(shots), multi=True,
+        self.camera_seg.setToolTip(TX.tr(PF.CAMERA_TIP))
+        self.shot_seg = C.Segmented(self.ctx, [(k, TX.tr(short)) for k, _n, short in CH.SIZES], set(shots), multi=True,
                                     on_change=lambda v: self.set_filter(PF.SHOTS_PREF, sorted(v)))
         self.shot_seg.setToolTip(TX.tr("Only readings in these sizes of shot; none chosen: any"))
         self.who_box = QtWidgets.QComboBox()
@@ -387,7 +389,7 @@ class SourcePage(registry.Panel):
         return w
 
     def header(self):
-        self.views = C.Segmented(self.ctx, VIEWS, self.view_name, on_change=self.set_view)
+        self.views = C.Segmented(self.ctx, [(k, TX.tr(title)) for k, title in VIEWS], self.view_name, on_change=self.set_view)
         return self.views
 
     def set_view(self, name):
@@ -486,7 +488,7 @@ class SourcePage(registry.Panel):
         self.script = P.the_script(self.ctx.engine)
         self.parsed = P.scenes_of(self.script) if self.script else []
         if not self.parsed:
-            self.add(self.scene_list, "No script in this project: load it from the Page (the tool strip's Page).", heading=True)
+            self.add(self.scene_list, TX.tr("No script in this project: load it from the Page (the tool strip's Page)."), heading=True)
             return
         for sc in self.parsed:
             self.add(self.scene_list, f"{sc.get('number') or ''}  {sc.get('heading') or ''}".strip())
@@ -513,7 +515,7 @@ class SourcePage(registry.Panel):
         ln = next((n for n, x in enumerate(all_lines) if x is want or (x.get("text") == want.get("text") and x.get("who") == want.get("who"))), None)
         takes, _ = P.scene_takes(e, self.scene_key)
         if not takes:
-            self.add(self.take_list, "No takes in this scene yet: add them on the Page.", heading=True)
+            self.add(self.take_list, TX.tr("No takes in this scene yet: add them on the Page."), heading=True)
             return
         if any(t["words"] and t["passes"] is None for t in takes):
             # Not lined up yet: the engine is lining them up by itself, waited for here.
@@ -538,7 +540,7 @@ class SourcePage(registry.Panel):
         for _, name, d, status in found:
             self.add(self.take_list, f"{name} · {status}", d)
         if not found:
-            self.add(self.take_list, "No take says this line.", heading=True)
+            self.add(self.take_list, TX.tr("No take says this line."), heading=True)
 
     # Transcripts and Bin.
 
@@ -581,7 +583,7 @@ class SourcePage(registry.Panel):
             self.add(self.hits, f"{h['name']}: …{h.get('before', '')} [{h['text']}] {h.get('after', '')}…",
                      {"clip": h["clip"], "in": h.get("in"), "out": h.get("out")})
         if not got.get("hits"):
-            self.add(self.hits, "Nothing found.", heading=True)
+            self.add(self.hits, TX.tr("Nothing found."), heading=True)
 
     # People.
 
@@ -591,7 +593,7 @@ class SourcePage(registry.Panel):
         for p in self.cast:
             self.add(self.people, p.get("name") or "?", {"person": p["id"]})
         if not self.cast:
-            self.add(self.people, "No characters yet: name the faces in the Characters panel.", heading=True)
+            self.add(self.people, TX.tr("No characters yet: name the faces in the Characters panel."), heading=True)
 
     def person_chosen(self, k):
         self.shots.clear()
@@ -613,8 +615,9 @@ class SourcePage(registry.Panel):
         if not got:
             self.now_on.setText(TX.tr("On the record monitor now: no one named."))
             return
-        size = CH.SHOT_NAMES.get(got.get("size"), got.get("size") or "") if hasattr(CH, "SHOT_NAMES") else got.get("size") or ""
-        self.now_on.setText(f"On the record monitor now: {', '.join(got.get('people') or []) or 'no one named'} · {size}")
+        size = got.get("size") or ""
+        size = TX.tr(CH.SHOT_NAMES[size]) if size in CH.SHOT_NAMES else size
+        self.now_on.setText(TX.tr("On the record monitor now: {people} · {size}", people=", ".join(got.get("people") or []) or TX.tr("no one named"), size=size))
 
     # Readings.
 
@@ -652,7 +655,7 @@ class SourcePage(registry.Panel):
         try:
             return PF.marked(e, seq), "marked"
         except ValueError as ex:
-            raise ValueError(NO_WORDS if "Mark in and out" in str(ex) else TX.tr("{problem}. Choose words on the cut page to list every take that says them.", problem=ex)) from ex
+            raise ValueError(TX.tr(NO_WORDS) if "Mark in and out" in str(ex) else TX.tr("{problem}. Choose words on the cut page to list every take that says them.", problem=ex)) from ex
 
     def read_readings(self):
         """Readings for the words wanted now (wanted): asked again only when they are
@@ -674,7 +677,7 @@ class SourcePage(registry.Panel):
             self.add(self.reading_list, str(ex), heading=True)
             return
         self.readings_of = of
-        self.reading_from.setText(READINGS_OF[of])
+        self.reading_from.setText(TX.tr(READINGS_OF[of]))
         self.reading_from.show()
         if self.got is not None and all(self.got.get(k) == got.get(k) for k in ("sequence", "in", "out", "rows")):
             return
@@ -765,7 +768,7 @@ class SourcePage(registry.Panel):
         self.reading_list.clear()
         self.rows_of = []
         for setup in sorted(by, key=lambda x: min(k for k, _ in by[x])):
-            self.add(self.reading_list, setup or "No setup", heading=True)
+            self.add(self.reading_list, setup or TX.tr("No setup"), heading=True)
             self.rows_of.append(None)
             for _k, rd in by[setup]:
                 where = PF.camera_words(rd)
@@ -776,7 +779,7 @@ class SourcePage(registry.Panel):
                 self.rows_of.append(rd)
         n = sum(len(v) for v in by.values())
         if not n:
-            self.add(self.reading_list, f"No other take says “{self.got['text']}”" + (" as the filters ask." if self.readings else "."), heading=True)
+            self.add(self.reading_list, TX.tr("No other take says “{words}” as the filters ask.", words=self.got["text"]) if self.readings else TX.tr("No other take says “{words}”.", words=self.got["text"]), heading=True)
             self.rows_of.append(None)
         self.reading_list.blockSignals(False)
         self.reading_count.setText(f"{n} reading{'s' if n != 1 else ''} of “{self.got['text']}”"
@@ -853,13 +856,13 @@ class SourcePage(registry.Panel):
         change, at = r["change"], r["at"]
         text = TX.tr("In the cut in place of the cut's own, lined up by its sound; the record monitor plays it.")
         if change:
-            text += f" The cut is {abs(change) / F:.2f} s {'longer' if change > 0 else 'shorter'} for it."
+            text += " " + (TX.tr("The cut is {seconds} s longer for it.", seconds=f"{abs(change) / F:.2f}") if change > 0 else TX.tr("The cut is {seconds} s shorter for it.", seconds=f"{abs(change) / F:.2f}"))
         if self.banner is None:
-            self.banner = C.Banner(self.ctx, f"Trying {r['name']}", text, tone="info",
+            self.banner = C.Banner(self.ctx, TX.tr("Trying {name}", name=r["name"]), text, tone="info",
                                    buttons=[(TX.tr("Keep"), self.keep_reading, "primary"), (TX.tr("Back"), self.back_reading)])
             self.banner_box.addWidget(self.banner)
         else:
-            self.banner.set_text(f"Trying {r['name']}", text)
+            self.banner.set_text(TX.tr("Trying {name}", name=r["name"]), text)
         cp = self.cut_page()
         if cp is not None:
             cp.show_tried((at, at + r["dur"]))
@@ -912,7 +915,7 @@ class SourcePage(registry.Panel):
     def more_menu(self, at):
         m = M.Menu(self.ctx, "paper.source", TX.tr("Source page"), help="panel/paper.source")
         for k, title in VIEWS:
-            m.do(title, lambda k=k: self.set_view(k), checked=self.view_name == k)
+            m.do(TX.tr(title), lambda k=k: self.set_view(k), checked=self.view_name == k)
         m.sep()
         m.command("paper.try_reading", why=None if self.view_name == "readings" and any(self.rows_of) else TX.tr("choose words on the cut page first: Readings lists the takes saying them"))
         m.exec(at)

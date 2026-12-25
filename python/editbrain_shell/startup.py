@@ -169,7 +169,7 @@ class Prompt(QtWidgets.QDialog):
         from . import choosers as CH
         if self.standalone:
             # No window of the shell's to put its own chooser over yet: the system's.
-            path = CH.system_file(self, "Open a project", os.path.expanduser("~"), "editbrain projects (*.ebp)")
+            path = CH.system_file(self, TX.tr("Open a project"), os.path.expanduser("~"), TX.tr("editbrain projects (*.ebp)"))
         else:
             path = CH.file(A.Context(self.shell, self.shell.focused_panel()), TX.tr("Open a project"), os.path.expanduser("~"), TX.tr("editbrain projects (*.ebp)"), over=self)
         if not path:

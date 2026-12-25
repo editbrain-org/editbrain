@@ -38,10 +38,10 @@ class Bar(C.Banner):
         if not value:
             self.hide()
             return
-        who = value.get("from") or "The Assistant"
-        self.title.setText(f"{who} asks")
+        who = value.get("from") or TX.tr("The Assistant")
+        self.title.setText(TX.tr("{who} asks", who=who))
         self.title.show()
-        self.text.setText(value.get("what") or "to do something")
+        self.text.setText(value.get("what") or TX.tr("to do something"))
         self.text.setToolTip(value.get("detail") or "")
         self.setToolTip(value.get("detail") or "")
         self.show()

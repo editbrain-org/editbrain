@@ -28,7 +28,7 @@ def say_again(ctx, sequence, row, ask=False, now=""):
         p.say_again(sequence, row, text)
 
 
-def go_anyway(ctx, answer, doing="Export"):
+def go_anyway(ctx, answer, doing="Export"):  # not text
     """What a render or an export answered: when the engine asks about synthetic speech
     in voices whose speakers aren't marked as agreeing (it has done nothing yet), the
     person is asked. True: send it again with the choice stated; False: they canceled.
@@ -36,4 +36,5 @@ def go_anyway(ctx, answer, doing="Export"):
     if not (isinstance(answer, dict) and answer.get("ask") == "unagreed_voices"):
         return None
     sh = ctx._shell if hasattr(ctx, "_shell") else ctx.shell
-    return sh.ask(answer["text"], {"go": f"{doing} anyway"}) == "go"
+    go = {"Export": TX.tr("Export anyway"), "Send it": TX.tr("Send it anyway"), "Render": TX.tr("Render anyway")}.get(doing) or TX.tr("{doing} anyway", doing=doing)
+    return sh.ask(answer["text"], {"go": go}) == "go"

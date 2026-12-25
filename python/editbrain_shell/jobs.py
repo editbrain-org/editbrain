@@ -37,7 +37,7 @@ def cancel(ctx):
     stop, nothing kept of them (one ingesting again keeps the one there). One file is
     canceled from its row's right-click in its bin."""
     n = ctx.engine.cancel_ingest()
-    ctx.shell.say(f"Canceled {n} ingest job{'s' if n != 1 else ''}" if n else TX.tr("No ingest job to cancel"))
+    ctx.shell.say(TX.trn("Canceled {n} ingest job", "Canceled {n} ingest jobs", n) if n else TX.tr("No ingest job to cancel"))
 
 
 @action("ingest.carry_on", "Carry on ingesting")
@@ -45,7 +45,7 @@ def carry_on(ctx):
     """Carry on with the files an ingest left waiting when it stopped part way (editbrain
     or its engine closed): listed as left waiting, they start only when asked."""
     n = ctx.engine.carry_on_ingest()
-    ctx.shell.say(f"Carrying on with {n} file{'s' if n != 1 else ''} left waiting from before" if n else TX.tr("Nothing is waiting from before"))
+    ctx.shell.say(TX.trn("Carrying on with {n} file left waiting from before", "Carrying on with {n} files left waiting from before", n) if n else TX.tr("Nothing is waiting from before"))
 
 
 @action("ingest.fast_track", "Fast-track: I'm not editing")
@@ -158,12 +158,12 @@ class Popup(QtWidgets.QFrame):
         out = []
         ingest = [j for j in st.ingest if j.state in NOT_ENDED or j.state in IN.DIDNT]
         if ingest:
-            out.append(("Ingest" + (" · paused" if st.ingest_paused else ""),
+            out.append((TX.tr("Ingest") + (" · " + TX.tr("paused") if st.ingest_paused else ""),
                         [IN.Row(os.path.basename(j.source), IN.state_words(j), j.progress if j.state in NOT_ENDED else None,
                                 bad=j.state in IN.DIDNT, strong=j.served) for j in ingest]))
         _short, tips, _failed = activity.parts_of(st)
         s_short, s_tips, _s_failed = activity.shell_parts(self.shell)
-        lines = [t for t in tips + s_tips if not t.startswith("Ingest:")]
+        lines = [t for t in tips + s_tips if not t.startswith(activity.INGEST_MARK)]
         for line in lines:
             head, _, rest = line.partition(": ")
             out.append((head, [IN.Row(rest or head, "")]))

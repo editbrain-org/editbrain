@@ -20,8 +20,8 @@ from editbrain import text as TX
 
 from .actions import action
 
-QUICK = [("Black", "#000000"), ("White", "#ffffff"), ("Gray", "#808080"), ("Slate", "#708090")]
-KINDS = [("solid", "Solid"), ("linear", "Linear"), ("radial", "Radial")]
+QUICK = [(TX.tr_later("Black"), "#000000"), (TX.tr_later("White"), "#ffffff"), (TX.tr_later("Gray"), "#808080"), (TX.tr_later("Slate"), "#708090")]
+KINDS = [("solid", TX.tr_later("Solid")), ("linear", TX.tr_later("Linear")), ("radial", TX.tr_later("Radial"))]
 STOP_W = 9  # a stop's handle, pixels
 OFF_BAR = 24  # dragged this far below the bar, a stop is taken away
 
@@ -218,7 +218,7 @@ class ColourEditor(QtWidgets.QWidget):
         group = QtWidgets.QButtonGroup(self)
         for value, label in KINDS:
             b = QtWidgets.QToolButton()
-            b.setText(label)
+            b.setText(TX.tr(label))
             b.setCheckable(True)
             b.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
             b.clicked.connect(lambda _=False, v=value: self.set_kind(v))
@@ -248,12 +248,12 @@ class ColourEditor(QtWidgets.QWidget):
         quick = QtWidgets.QHBoxLayout()
         quick.addWidget(QtWidgets.QLabel(TX.tr("Quick")))
         for name, hexa in QUICK:
-            b = QtWidgets.QPushButton(name)
+            b = QtWidgets.QPushButton(TX.tr(name))
             pix = QtGui.QPixmap(12, 12)
             pix.fill(QtGui.QColor(hexa))
             b.setIcon(QtGui.QIcon(pix))
             b.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
-            b.setToolTip(f"One color: {name.lower()} ({hexa})")
+            b.setToolTip(TX.tr("One color: {name} ({hex})", name=TX.tr(name).lower(), hex=hexa))
             b.clicked.connect(lambda _=False, h=hexa: self.set(default_fill(h)))
             quick.addWidget(b)
         quick.addStretch(1)
@@ -428,7 +428,7 @@ def make(ctx, fill, name=None, cut_in=False):
     """A color clip in the bin asked from, else the bin used last (cut in at the record
     playhead with `cut_in`), as one undo step: the engine's NewGenerated. Its id, or the
     item's when cut in."""
-    host = target_bin(ctx, "open a bin to make the color clip in")
+    host = target_bin(ctx, TX.tr("open a bin to make the color clip in"))
     made = ctx.engine.new_generated("color", fill=whole(fill), name=name or "", bin=host.instance.bin, cut_in=bool(cut_in), patch=patched(ctx))
     return made["items"][0] if made["items"] else made["clip"]
 
@@ -448,7 +448,7 @@ def new_colour(ctx, fill=None, name=None, cut_in=False):
             return None
         fill, name, cut_in = d.editor.fill, d.name.text().strip() or None, d.cut_in
     made = make(ctx, fill, name, bool(cut_in))
-    ctx.shell.say(f"color clip {'cut in' if cut_in else 'made'}")
+    ctx.shell.say(TX.tr("color clip cut in") if cut_in else TX.tr("color clip made"))
     return made
 
 
@@ -487,14 +487,14 @@ CUT_IN = {  # kind: its cut-in command's title, and its help ({command}: the com
 }
 
 
-def target_bin(ctx, why="open a bin to make it in"):
+def target_bin(ctx, why=None):
     """The bin something new goes in: the one it was asked for from (its right-click, its
     focus), else the one used last."""
     from . import titles as TI
     sh = ctx.shell
     host = next((h for h in sh.widgets.values() if ctx.panel is not None and h.panel is ctx.panel and h.panel["kind"] == "bin"), None) or TI._bin_host(sh)
     if host is None or host.instance is None:
-        raise RuntimeError(why)
+        raise RuntimeError(why or TX.tr("open a bin to make it in"))
     return host
 
 
@@ -505,7 +505,8 @@ def make_generated(ctx, kind, cut_in=False):
     the engine's NewGenerated. The clip's id, or with `cut_in` the items'."""
     host = target_bin(ctx)
     made = ctx.engine.new_generated(kind, bin=host.instance.bin, cut_in=bool(cut_in), patch=patched(ctx))
-    ctx.shell.say(f"{dict((k, t) for k, _, t in KINDS_MADE)[kind]} {'cut in' if made['items'] else 'made'}")
+    what = TX.tr(dict((k, t) for k, _, t in KINDS_MADE)[kind])
+    ctx.shell.say(TX.tr("{what} cut in", what=what) if made["items"] else TX.tr("{what} made", what=what))
     return made["items"] or made["clip"]
 
 

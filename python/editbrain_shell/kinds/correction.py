@@ -175,7 +175,7 @@ class Colour(registry.Panel):
         sec.command("colour.remove_secondary")
         solo = m.sub(TX.tr("Solo"))
         now = self.soloed() if self.info else None
-        for part, title in (("shadows", "The shadows"), ("midtones", "The midtones"), ("highlights", "The highlights"), ("secondary", "The secondary shown")):
+        for part, title in (("shadows", TX.tr("The shadows")), ("midtones", TX.tr("The midtones")), ("highlights", TX.tr("The highlights")), ("secondary", TX.tr("The secondary shown"))):
             solo.command("colour.solo_" + part, title, checked=bool(now) and now[0] == part)
         solo.command("colour.solo_off", TX.tr("Nothing"))
         m.command("colour.reset_curve")
@@ -244,7 +244,7 @@ class Colour(registry.Panel):
         self.wheels, self.masters, self.numbers = {}, {}, {}
         for name, spec in C.WHEELS.items():
             col = QtWidgets.QVBoxLayout()
-            title = QtWidgets.QLabel(spec["title"])
+            title = QtWidgets.QLabel(TX.tr(spec["title"]))
             title.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
             col.addWidget(title)
             w = Wheel(self, name)
@@ -271,7 +271,7 @@ class Colour(registry.Panel):
         self.sliders = {}
         for i, (name, title, (lo, hi), default, (tlo, thi), dec) in enumerate(C.SLIDERS):
             r, c = i % 3, i // 3 * 3
-            grid.addWidget(QtWidgets.QLabel(title), r, c)
+            grid.addWidget(QtWidgets.QLabel(TX.tr(title)), r, c)
             s = Slider(self, name, lo, hi, default, lambda v, label, n=name: self.change({n: round(v, 4)}, label or f"Color {n}"))
             n = spin(self.ctx, tlo, thi, dec, 0.01, on_change=lambda v, nm=name: self.change({nm: v}, f"Color {nm}"))
             self.sliders[name] = (s, n)
@@ -291,7 +291,7 @@ class Colour(registry.Panel):
         self.bypass.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
         self.bypass.clicked.connect(lambda: self.ctx.run("colour.bypass"))
         bottom.addWidget(self.bypass)
-        for name, text in (("colour.copy", "Copy"), ("colour.paste", "Paste"), ("colour.copy_to_uses", "Copy to other uses"), ("colour.reset", "Reset all")):
+        for name, text in (("colour.copy", TX.tr("Copy")), ("colour.paste", TX.tr("Paste")), ("colour.copy_to_uses", TX.tr("Copy to other uses")), ("colour.reset", TX.tr("Reset all"))):
             b = H.tag(QtWidgets.QPushButton(text), name)
             b.setProperty("kind", "ghost" if name == "colour.reset" else "")
             b.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
@@ -422,7 +422,8 @@ class Colour(registry.Panel):
                 return
             p = self.place
             if self.mode() == "item":
-                self.what.setText(f"<b>{p['name']}</b> on {p['track_name']}, this use" + (" (the track has its own too)" if self.info and self.info.get("track_set") else ""))
+                self.what.setText(TX.tr("<b>{name}</b> on {track}, this use (the track has its own too)", name=p['name'], track=p['track_name']) if self.info and self.info.get("track_set")
+                                  else TX.tr("<b>{name}</b> on {track}, this use", name=p['name'], track=p['track_name']))
             else:
                 self.what.setText(TX.tr("Track <b>{track_name}</b>: everything on it, after each item's own", track_name=p['track_name']))
             self.copy_b.setEnabled(self.mode() == "item")

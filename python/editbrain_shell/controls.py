@@ -337,7 +337,7 @@ class _Segment(QtWidgets.QAbstractButton):
         if self.icon_name and not self.label:
             return s
         fm = QtGui.QFontMetrics(self.font())
-        return QtCore.QSize(min(s.width(), fm.horizontalAdvance("Abc…") + int(self.seg.ctx.theme.size("space_2")) * 2), s.height())
+        return QtCore.QSize(min(s.width(), fm.horizontalAdvance("Abc…") + int(self.seg.ctx.theme.size("space_2")) * 2), s.height())  # not text
 
     def resizeEvent(self, e):
         super().resizeEvent(e)

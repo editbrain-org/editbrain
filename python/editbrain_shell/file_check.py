@@ -50,8 +50,8 @@ def words(found):
     if found is None:
         return TX.tr("Files not checked on this machine")
     n = len(found["missing"])
-    what = "all there" if not n else f"{n:,} missing"
-    return f"{found.get('files', 0):,} files checked {when_words(found['at'])}: {what}"
+    v = {"files": f"{found.get('files', 0):,}", "when": when_words(found["at"])}
+    return TX.tr("{files} files checked {when}: {missing} missing", missing=f"{n:,}", **v) if n else TX.tr("{files} files checked {when}: all there", **v)
 
 
 class Checks(QtCore.QObject):
@@ -115,9 +115,11 @@ def activity(shell):
     if not g:
         return None
     if not g["total"]:
-        return "Checking files", TX.tr("Check files: listing {name}'s media", name=g['name'])
-    return (f"Checking files {g['done']:,} of {g['total']:,}",
-            f"Check files: {g['done']:,} of {g['total']:,} folders of {g['name']} looked in" + (f"; {g['missing']:,} missing so far" if g["missing"] else ""))
+        return TX.tr("Checking files"), TX.tr("Check files: listing {name}'s media", name=g['name'])
+    v = {"done": f"{g['done']:,}", "total": f"{g['total']:,}"}
+    return (TX.tr("Checking files {done} of {total}", **v),
+            TX.tr("Check files: {done} of {total} folders of {name} looked in; {missing} missing so far", name=g["name"], missing=f"{g['missing']:,}", **v) if g["missing"]
+            else TX.tr("Check files: {done} of {total} folders of {name} looked in", name=g["name"], **v))
 
 
 @action("media.check_files", "Check files")

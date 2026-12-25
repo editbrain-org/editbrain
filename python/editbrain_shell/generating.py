@@ -36,7 +36,7 @@ HELD = ("editbrain.", "timeline.", "transition.", "title.", "colour.", "inspecto
 HELD_KINDS = ("monitor", "timeline")
 
 
-FAST_SAID = "fast-tracking ingest: playback and the timeline wait until it's done (or Back to editing)"
+FAST_SAID = TX.tr_later("fast-tracking ingest: playback and the timeline wait until it's done (or Back to editing)")
 
 
 def held(shell, name):
@@ -46,8 +46,8 @@ def held(shell, name):
     if not (m or fast) or not any(name.startswith(p) for p in HELD):
         return None
     if m:
-        return f"making “{m.get('label', 'a shot')}” on this machine: editing is back when it's in (or Stop making)"
-    return FAST_SAID
+        return TX.tr("making “{label}” on this machine: editing is back when it's in (or Stop making)", label=m['label'] if 'label' in m else TX.tr("a shot"))
+    return TX.tr(FAST_SAID)
 
 
 def editing_held(shell):
@@ -68,7 +68,7 @@ class Bar(C.Banner):
     rule 7)."""
 
     def __init__(self, shell):
-        super().__init__(C.ShellCtx(shell), "Generating", "", tone="info", buttons=[(TX.tr("Stop making"), lambda: stop(self.shell), "secondary", False)])
+        super().__init__(C.ShellCtx(shell), TX.tr("Generating"), "", tone="info", buttons=[(TX.tr("Stop making"), lambda: stop(self.shell), "secondary", False)])
         self.shell = shell
         self.setObjectName("generatingBar")
         self.progress = self.insert(QtWidgets.QProgressBar())
@@ -81,8 +81,9 @@ class Bar(C.Banner):
         so_far = max(0, int(time.time() - float(m.get("started", time.time()))))
         about = int(m.get("about_s") or 0)
         left = max(0, about - so_far)
-        when = (f"about {max(1, round(left / 60))} min left" if left >= 60 else f"about {left} s left") if left else "nearly done"
-        self.text.setText(f"Making “{m.get('label', 'a shot')}” on this machine · {m.get('state', 'making')} · {when} · editing is back when it's in")
+        when = (TX.tr("about {minutes} min left", minutes=max(1, round(left / 60))) if left >= 60 else TX.tr("about {seconds} s left", seconds=left)) if left else TX.tr("nearly done")
+        self.text.setText(TX.tr("Making “{label}” on this machine · {state} · {when} · editing is back when it's in", label=m['label'] if 'label' in m else TX.tr("a shot"),
+                                state=m['state'] if 'state' in m else TX.tr("making"), when=when))
         self.progress.setValue(min(990, int(1000 * so_far / about)) if about else 0)
 
 
@@ -102,7 +103,7 @@ def follow(shell, value):
             bar.hide()
     grey(shell)
     if shell.generating and not was:
-        shell.say(f"Making “{shell.generating.get('label', 'a shot')}” on this machine: playback waits until it's in")
+        shell.say(TX.tr("Making “{label}” on this machine: playback waits until it's in", label=shell.generating['label'] if 'label' in shell.generating else TX.tr("a shot")))
         timer = getattr(shell, "generating_timer", None)
         if timer is None:
             timer = shell.generating_timer = QtCore.QTimer(interval=1000)
@@ -154,9 +155,12 @@ class FastBar(C.Banner):
         self.back.setToolTip(TX.tr("Turn fast-track off: ingest carries on gently, playback and the timeline are back"))
 
     def follow(self, left):
-        more = f" · {left} file{'s' if left != 1 else ''} to go" if left else ""
-        self.text.setText("Fast-tracking ingest: decoding on the graphics card, transcodes at full speed; transcription, "
-                          f"proxies and pictures for the bins wait{more} · playback and the timeline are back when it's done")
+        self.text.setText(TX.trn("Fast-tracking ingest: decoding on the graphics card, transcodes at full speed; transcription, "
+                                 "proxies and pictures for the bins wait · {n} file to go · playback and the timeline are back when it's done",
+                                 "Fast-tracking ingest: decoding on the graphics card, transcodes at full speed; transcription, "
+                                 "proxies and pictures for the bins wait · {n} files to go · playback and the timeline are back when it's done", left) if left else
+                          TX.tr("Fast-tracking ingest: decoding on the graphics card, transcodes at full speed; transcription, "
+                                "proxies and pictures for the bins wait · playback and the timeline are back when it's done"))
 
 
 def stop_fast(shell):
@@ -190,7 +194,7 @@ def follow_fast(shell, status):
         hold_playback(shell)
         shell.say(TX.tr("Fast-tracking ingest: playback and the timeline wait until it's done"))
     else:
-        shell.say("Fast-track off: editing goes on" + ("" if any(j.state in ("queued", "running") for j in status.ingest) else " (the ingest is done)"))
+        shell.say(TX.tr("Fast-track off: editing goes on") if any(j.state in ("queued", "running") for j in status.ingest) else TX.tr("Fast-track off: editing goes on (the ingest is done)"))
 
 
 def stop(shell):

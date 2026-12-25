@@ -20,13 +20,13 @@ def state_words(j):
     if j.state in DIDNT:
         return TX.tr("didn't come in")
     if j.state == "cancelled":
-        return "canceled"
+        return TX.tr("canceled")
     if j.served:
         return TX.tr("cut at once · copying {pct}%", pct=pct) if j.state == "running" else TX.tr("cut at once · copy waiting")
     if j.state == "running":
-        return f"coming in {pct}%"
+        return TX.tr("coming in {pct}%", pct=pct)
     if j.state == "waiting":
-        return "left waiting"
+        return TX.tr("left waiting")
     if j.state == "full":
         return TX.tr("no room on its drive")
     return "waiting"

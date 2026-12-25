@@ -37,7 +37,7 @@ from editbrain_shell import layout as L
 from editbrain_shell import menus as M
 from editbrain_shell.overflow import FlowLayout
 
-NAME = "Assistant"  # as the connector's previews and the status bar name it
+NAME = TX.tr_later("Assistant")  # as the connector's previews and the status bar name it
 FLICKS = 705_600_000
 WIDTH = 420  # docked, as the board has it
 
@@ -237,7 +237,7 @@ class Assistant(registry.Panel):
         hl.setContentsMargins(14, 10, 14, 10)
         hl.setSpacing(8)
         top = QtWidgets.QHBoxLayout()
-        title = QtWidgets.QLabel(NAME)
+        title = QtWidgets.QLabel(TX.tr(NAME))
         f = title.font()
         f.setBold(True)
         f.setPointSizeF(f.pointSizeF() * 1.15)
@@ -391,13 +391,13 @@ class Assistant(registry.Panel):
         service = self.service()
         who, starts = self.SV.SERVICES[service]["name"], self.SV.SERVICES[service]["starts"]
         store = self.SV.store_command(service)
-        card = Card(why or f"Your {who} API key: {who} is used with your own key, billed to your account. "
-                           "It is kept in this machine's keyring, never in a file.", t, t.color("record_monitor").name())
+        card = Card(why or TX.tr("Your {who} API key: {who} is used with your own key, billed to your account. "
+                                 "It is kept in this machine's keyring, never in a file.", who=who), t, t.color("record_monitor").name())
         from editbrain_shell.gen_setup import key_field
 
         def problem(k):
             return self.SV.key_problem(k, service)
-        field, said = key_field(t, f"{starts}…" if starts else "the key", problem)
+        field, said = key_field(t, f"{starts}…" if starts else TX.tr("the key"), problem)
         card.layout().insertLayout(1, field.row)
         card.layout().insertWidget(2, said)
         # Or kept with the system's own tool, editbrain never seeing it typed.
@@ -422,7 +422,7 @@ class Assistant(registry.Panel):
         def check():
             if self.AI.api_key(service):
                 self.ask_models(service)
-                card.done("Key found in the keyring.")
+                card.done(TX.tr("Key found in the keyring."))
                 self.key_card = None
                 self.convo = None
             else:
@@ -433,7 +433,7 @@ class Assistant(registry.Panel):
             if not key:
                 return
             if problem(key):
-                card.heading.setText(f"Not kept: {problem(key)}.")
+                card.heading.setText(TX.tr("Not kept: {problem}.", problem=problem(key)))
                 return
             try:
                 self.AI.set_api_key(key, service)
@@ -442,7 +442,7 @@ class Assistant(registry.Panel):
                 card.heading.setText(TX.tr("It couldn't be kept: {problem}", problem=e))
                 return
             field.clear()
-            card.done("Key kept in the keyring.")
+            card.done(TX.tr("Key kept in the keyring."))
             self.key_card = None
             self.convo = None  # a new client with it
         field.returnPressed.connect(save)
@@ -633,18 +633,18 @@ class Assistant(registry.Panel):
             if d.get("key"):
                 self.key_card = None
                 self.drop_key_card()
-                self.ask_key(f"{self.SV.SERVICES[self.service()]['name']} needs your API key: " + d["message"])
+                self.ask_key(TX.tr("{who} needs your API key: {message}", who=self.SV.SERVICES[self.service()]["name"], message=d["message"]))
             self.finished()
         elif kind == "done":
             self.finished()
         elif kind == "settled":
             # Kept or dropped: said here, and told to Claude with the next words (unless it
             # asked preview_answer itself meanwhile).
-            label = d.get("label") or "the preview"
+            label = d.get("label") or TX.tr("the preview")
             self.note(TX.tr("Kept “{label}”: one undo step.", label=label) if d.get("kept") else TX.tr("Dropped “{label}”: nothing changed.", label=label))
             told = any(p.get("told") and p.get("settled") is d for p in getattr(self.tools, "previews", {}).values())
             if self.convo is not None and not told:
-                self.convo.notes.append(f"The person {'kept' if d.get('kept') else 'dropped'} your preview “{label}” ({d.get('why', '')})")
+                self.convo.notes.append(f"The person {'kept' if d.get('kept') else 'dropped'} your preview “{label}” ({d.get('why', '')})")  # not text
 
     def finished(self):
         self.send_button.setText(TX.tr("Send"))
@@ -717,7 +717,7 @@ class Assistant(registry.Panel):
             if ch and ch.get("from") == NAME:
                 self.show_interface_change(ch)
             elif getattr(self, "interface_card", None) is not None:
-                self.interface_card.done(self.interface_card.property("ended") or "Kept.")
+                self.interface_card.done(self.interface_card.property("ended") or TX.tr("Kept."))
                 self.interface_card = None
             return
         if ev.HasField("preference") and ev.preference.key == P.PREVIEW:
@@ -725,7 +725,7 @@ class Assistant(registry.Panel):
             if p and p.get("from") == NAME:
                 self.show_preview(p)
             elif self.preview_card is not None:
-                self.preview_card.done(self.preview_card.property("ended") or "The preview is closed.")
+                self.preview_card.done(self.preview_card.property("ended") or TX.tr("The preview is closed."))
                 self.preview_card = None
 
     def describe(self, name, args):
@@ -754,7 +754,7 @@ class Assistant(registry.Panel):
                 oid = int(f["target"])
                 was = names.get(oid, f"object {oid}")
                 if f.get("remove"):
-                    lines.append(f"“{was}”: {f.get('key', '')} taken off")
+                    lines.append(TX.tr("“{name}”: {key} taken off", name=was, key=f.get("key", "")))
                 else:
                     try:
                         value = json.loads(f.get("value_json", "null"))
@@ -774,7 +774,8 @@ class Assistant(registry.Panel):
     def show_preview(self, p):
         t = self.ctx.theme
         n = p.get("edits", 0)
-        card = Card(f"Preview: {p.get('label') or 'edits'}" + (f" ({n} change{'s' if n != 1 else ''})" if n else ""), t, t.color("button_on").lighter(170).name())
+        card = Card(TX.trn("Preview: {label} ({n} change)", "Preview: {label} ({n} changes)", n, label=p.get("label") or TX.tr("edits")) if n
+                    else TX.tr("Preview: {label}", label=p.get("label") or TX.tr("edits")), t, t.color("button_on").lighter(170).name())
         # What it changes, each line in words, so it can be judged before it is kept: a
         # property set as its new value, and every other edit by what it did to the
         # sequence (the record monitor's, and any it named), kept against the preview.
@@ -804,7 +805,7 @@ class Assistant(registry.Panel):
         """A card for an interface change: each preference, what it was and is now, with
         Keep and Put back."""
         t = self.ctx.theme
-        card = Card(f"Changed: {ch.get('label') or 'the interface'}", t, t.color("button_on").lighter(170).name())
+        card = Card(TX.tr("Changed: {label}", label=ch.get("label") or TX.tr("the interface")), t, t.color("button_on").lighter(170).name())
 
         def brief(v):
             text = json.dumps(v) if not isinstance(v, str) else v
@@ -830,7 +831,7 @@ class Assistant(registry.Panel):
                     e.set_preference(d["key"], d["was"])
             e.set_preference(P.INTERFACE, remove=True)
             if self.convo is not None:
-                self.convo.notes.append(f"The person put back your interface change “{ch.get('label', '')}”")
+                self.convo.notes.append(f"The person put back your interface change “{ch.get('label', '')}”")  # not text
         card.button(TX.tr("Keep"), keep, main=True)
         card.button(TX.tr("Put back"), put_back)
         self.interface_card = card
@@ -877,7 +878,8 @@ class Assistant(registry.Panel):
                 self.place_i = (self.place_i + 1) % len(self.targets)
                 oid = self.targets[self.place_i]
                 where = self.reveal(oid)
-                self.ctx.say(f"Change {self.place_i + 1} of {len(self.targets)}" + ("" if where else ": not in a bin to show it in"))
+                self.ctx.say(TX.tr("Change {n} of {total}", n=self.place_i + 1, total=len(self.targets)) if where
+                             else TX.tr("Change {n} of {total}: not in a bin to show it in", n=self.place_i + 1, total=len(self.targets)))
                 return
             self.ctx.say(TX.tr("This preview changes nothing on the timeline or in a bin to show: the card lists what it changes"))
             return
@@ -885,7 +887,7 @@ class Assistant(registry.Panel):
         e = self.ctx.engine
         e.set_monitor("record")
         e.seek_frame(self.places[self.place_i])
-        self.ctx.say(f"Change {self.place_i + 1} of {len(self.places)}")
+        self.ctx.say(TX.tr("Change {n} of {total}", n=self.place_i + 1, total=len(self.places)))
 
     def reveal(self, oid):
         """Choose object `oid` in its bin (the action bin.show, which an AI can run too);
@@ -900,7 +902,7 @@ class Assistant(registry.Panel):
         return True
 
     def panel_menu(self, at):
-        m = M.Menu(self.ctx, "assistant", NAME, help="panel/assistant", parent=self.ctx._host)
+        m = M.Menu(self.ctx, "assistant", TX.tr(NAME), help="panel/assistant", parent=self.ctx._host)
         m.command("assistant.stop", TX.tr("Stop the answer"), why=None if self.busy() else TX.tr("not working"))
         m.command("assistant.show_each", TX.tr("Show each change"), why=None if self.preview_card is not None else TX.tr("no preview open"))
         m.command("assistant.new", TX.tr("New conversation"), why=TX.tr("working") if self.busy() else None)

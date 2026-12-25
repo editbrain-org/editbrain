@@ -27,7 +27,7 @@ def default_layout():
 
 @register
 class Flow(Face):
-    name, title = "flow", "Flow"
+    name, title = "flow", TX.tr_later("Flow")
     bins_close = True  # the bin column beside the canvas closes from the tool strip
 
     def default(self, shell):

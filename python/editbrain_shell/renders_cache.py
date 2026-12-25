@@ -32,7 +32,8 @@ def summary(ctx):
         return TX.tr("No render cache: the project has no library")
     free = c["drive_free"] / c["drive_size"] * 100 if c.get("drive_size") else 0
     cap = c["cap"] if c["cap"] < 2**62 else 0
-    return f"{gb(c['used'])} of {gb(cap)} (the cap){' · ' if cap else ''}drive {free:.0f}% free" + (" · rendering stopped: the drive is too full" if c.get("low_space") else "")
+    return (TX.tr("{used} of {cap} (the cap)", used=gb(c["used"]), cap=gb(cap)) + (" · " if cap else "") + TX.tr("drive {free}% free", free=f"{free:.0f}")
+            + (" · " + TX.tr("rendering stopped: the drive is too full") if c.get("low_space") else ""))
 
 
 class CacheWindow(QtWidgets.QDialog):
@@ -83,11 +84,11 @@ class CacheWindow(QtWidgets.QDialog):
         rows = sorted(c.get("rows") or [], key=lambda r: (not r["this_project"], r["project"], r["name"]))
         for r in rows:
             project = r["project"].rsplit("/", 1)[-1].removesuffix(".ebp")
-            name = f"{project} · {r['name'] or 'sequence ' + str(r['sequence'])}" + (" 📌" if r["kept"] else "")
+            name = f"{project} · {r['name'] or TX.tr('sequence {number}', number=r['sequence'])}" + (" 📌" if r["kept"] else "")
             days = (time.time() - r["opened"]) / 86400
-            when = "today" if days < 1 else "yesterday" if days < 2 else f"{days:.0f} days ago"
-            who = "you" if r["mine"] else r["editor"] or r["machine"]
-            opened = f"{when} · {who}" + (" · lapsed" if r["lapsed"] else " · kept" if r["kept"] and days > c["rules"]["lapse_days"] else "")
+            when = TX.tr("today") if days < 1 else TX.tr("yesterday") if days < 2 else TX.tr("{days} days ago", days=f"{days:.0f}")
+            who = TX.tr("you") if r["mine"] else r["editor"] or r["machine"]
+            opened = f"{when} · {who}" + (" · " + TX.tr("lapsed") if r["lapsed"] else " · " + TX.tr("kept") if r["kept"] and days > c["rules"]["lapse_days"] else "")
             it = QtWidgets.QTreeWidgetItem([name, gb(r["claimed"]) if r["claimed"] else "—", gb(r["recent"]) if r["recent"] else "—", opened, ""])
             self.table.addTopLevelItem(it)
             b = QtWidgets.QPushButton(TX.tr("Delete"))
@@ -97,9 +98,10 @@ class CacheWindow(QtWidgets.QDialog):
         for col in range(4):
             self.table.resizeColumnToContents(col)
         rules = c.get("rules") or {}
-        self.foot.setText(f"Not claimed by any cut: {gb(c['unclaimed'])} (deleted at the next clean-up). Recent: {gb(c['recent'])} (kept {rules.get('recent_days', 14):g} days). "
-                          f"A cut not opened for {rules.get('lapse_days', 30):g} days lets go of its renders unless kept. Rules: Settings ▸ Render cache.")
-        self.unused.setText(f"Delete unused renders ({gb(c['unclaimed'])})")
+        self.foot.setText(TX.tr("Not claimed by any cut: {unclaimed} (deleted at the next clean-up). Recent: {recent} (kept {recent_days} days). "
+                                "A cut not opened for {lapse_days} days lets go of its renders unless kept. Rules: Settings ▸ Render cache.",
+                                unclaimed=gb(c["unclaimed"]), recent=gb(c["recent"]), recent_days=f"{rules.get('recent_days', 14):g}", lapse_days=f"{rules.get('lapse_days', 30):g}"))
+        self.unused.setText(TX.tr("Delete unused renders ({size})", size=gb(c["unclaimed"])))
 
     def delete(self, recent=False, claim=""):
         e = self.shell.engine
@@ -112,23 +114,24 @@ class CacheWindow(QtWidgets.QDialog):
         except Exception as ex:  # noqa: BLE001
             self.shell.say(TX.tr("Render cache: {problem}", problem=ex))
             return
-        self.shell.say(f"Deleted {got.get('deleted', 0)} render{'s' if got.get('deleted', 0) != 1 else ''} ({gb(got.get('bytes', 0))})")
+        self.shell.say(TX.trn("Deleted {n} render ({size})", "Deleted {n} renders ({size})", got.get("deleted", 0), size=gb(got.get("bytes", 0))))
         self.fill()
 
 
 def summary_from(c):
     free = c["drive_free"] / c["drive_size"] * 100 if c.get("drive_size") else 0
     cap = c["cap"] if c["cap"] < 2**62 else 0
-    return f"{gb(c['used'])} of {gb(cap)} (the cap: {c['rules']['cap_pct']:g}% of the drive) · drive {free:.0f}% free"
+    return (TX.tr("{used} of {cap} (the cap: {percent}% of the drive)", used=gb(c["used"]), cap=gb(cap), percent=f"{c['rules']['cap_pct']:g}")
+            + " · " + TX.tr("drive {free}% free", free=f"{free:.0f}"))
 
 
 def ask(shell, would, lines, parent=None):
     """The question before a big clean-up: True to delete."""
     box = QtWidgets.QMessageBox(parent or getattr(shell, "window", None))
     box.setWindowTitle(TX.tr("Render cache"))
-    box.setText(f"Delete {gb(would)} of renders?")
-    box.setInformativeText("The cache is over its cap, or these are unused. No open cut uses them, and they can be rendered again.\n\n" + "\n".join(lines[:8]))
-    delete = box.addButton(f"Delete {gb(would)}", QtWidgets.QMessageBox.ButtonRole.AcceptRole)
+    box.setText(TX.tr("Delete {size} of renders?", size=gb(would)))
+    box.setInformativeText(TX.tr("The cache is over its cap, or these are unused. No open cut uses them, and they can be rendered again.") + "\n\n" + "\n".join(lines[:8]))
+    delete = box.addButton(TX.tr("Delete {size}", size=gb(would)), QtWidgets.QMessageBox.ButtonRole.AcceptRole)
     show = box.addButton(TX.tr("Show the cache"), QtWidgets.QMessageBox.ButtonRole.ActionRole)
     box.addButton(TX.tr("Not now"), QtWidgets.QMessageBox.ButtonRole.RejectRole)
     box.exec()
@@ -171,7 +174,7 @@ def follow(shell, st):
         if would and ask(shell, would, lines.split("\n")):
             try:
                 got = shell.engine.delete_unused_renders(confirm=True)
-                shell.say(f"Deleted {got.get('deleted', 0)} renders ({gb(got.get('bytes', 0))})")
+                shell.say(TX.tr("Deleted {count} renders ({size})", count=got.get("deleted", 0), size=gb(got.get("bytes", 0))))
             except Exception as ex:  # noqa: BLE001
                 shell.say(TX.tr("Render cache: {problem}", problem=ex))
     # After the event: a question is never put from inside the state stream's handling.
@@ -197,5 +200,5 @@ def delete_unused(ctx, recent=False):
         if not ask(ctx.shell, got["would"], got.get("lines") or []):
             return got
         got = e.delete_unused_renders(recent=recent, confirm=True)
-    ctx.shell.say(f"Deleted {got.get('deleted', 0)} unused render{'s' if got.get('deleted', 0) != 1 else ''} ({gb(got.get('bytes', 0))})")
+    ctx.shell.say(TX.trn("Deleted {n} unused render ({size})", "Deleted {n} unused renders ({size})", got.get("deleted", 0), size=gb(got.get("bytes", 0))))
     return got

@@ -112,7 +112,7 @@ def clean(text, project="", names=()):
     out = text
     if project:
         stem = os.path.splitext(os.path.basename(project))[0]
-        for was in (project, os.path.splitext(project)[0] + " Bins", os.path.dirname(project)):
+        for was in (project, os.path.splitext(project)[0] + " Bins", os.path.dirname(project)):  # not text
             if was and was not in ("/", ""):
                 out = out.replace(was, "<project>")
         if len(stem) >= 3:
@@ -170,7 +170,7 @@ def zipped(text, picture=None):
 def issue_address(text):
     """The address of a new issue with the note's title and text filled in; the text cut
     (and saying so) where an address can't hold it."""
-    body = text if len(text) <= ISSUE_BODY else text[:ISSUE_BODY] + "\n\n(The rest of the note is on the clipboard: paste it here.)"
+    body = text if len(text) <= ISSUE_BODY else text[:ISSUE_BODY] + "\n\n(The rest of the note is on the clipboard: paste it here.)"  # not text
     return ISSUES + "/new?" + urllib.parse.urlencode({"title": title_of(text), "body": body})
 
 
@@ -195,7 +195,7 @@ def post(text, picture=None, email=""):
         if not (isinstance(got, dict) and got.get("said")):
             raise ValueError(TX.tr("the relay answered {code}", code=ex.code)) from None
     if not isinstance(got, dict) or not got.get("ok"):
-        raise ValueError((got or {}).get("said") or "the relay did not take it")
+        raise ValueError((got or {}).get("said") or TX.tr("the relay did not take it"))
     return got
 
 
@@ -351,25 +351,26 @@ class SendBox(QtWidgets.QDialog):
 
     @QtCore.Slot(int)
     def _say_known(self, n):
-        self.state.setText(f"This error has been sent {n} time{'s' if n != 1 else ''} already. Sending yours adds to it, and what you typed may be what shows the cause.")
+        self.state.setText(TX.trn("This error has been sent {n} time already. Sending yours adds to it, and what you typed may be what shows the cause.",
+                                  "This error has been sent {n} times already. Sending yours adds to it, and what you typed may be what shows the cause.", n))
 
     def save_file(self):
         from . import choosers as CH
-        name = "editbrain bug note " + os.path.basename(self.folder) + ".zip"
+        name = "editbrain bug note " + os.path.basename(self.folder) + ".zip"  # not text
         path = CH.file(self.shell, TX.tr("Save the bug note"), os.path.join(os.path.expanduser("~"), name), "Zip (*.zip)", save=True, over=self)
         if not path:
             return
         with open(path, "wb") as f:
             f.write(zipped(self.body(), self.chosen_picture()))
         self.state.setText(TX.tr("Saved: {path}", path=path))
-        mark_sent(self.folder, "saved as a file")
+        mark_sent(self.folder, "saved as a file")  # not text
 
     def open_issue(self):
         QtWidgets.QApplication.clipboard().setText(self.body())
         QtGui.QDesktopServices.openUrl(QtCore.QUrl(issue_address(self.body())))
         self.state.setText(TX.tr("A new issue is open in your browser, and the whole note is on the clipboard. The picture is not sent this way: "
                            "Save as a file… and drag the .zip onto the issue if it is wanted."))
-        mark_sent(self.folder, "a GitHub issue")
+        mark_sent(self.folder, "a GitHub issue")  # not text
 
     def send_it(self):
         if self.sending is not None:
@@ -392,9 +393,9 @@ class SendBox(QtWidgets.QDialog):
             self.send.setEnabled(not self.stay)
             self.state.setText(TX.tr("It didn't go: {why}. Nothing was sent. Try again, or Save as a file… and send it another way.", why=why))
             return
-        mark_sent(self.folder, "sent to editbrain")
+        mark_sent(self.folder, "sent to editbrain")  # not text
         n = int((got or {}).get("known") or 0)
-        self.shell.say("Bug note sent. Thank you." + (f" {n} have sent the same." if n > 1 else ""))
+        self.shell.say(TX.tr("Bug note sent. Thank you.") + (" " + TX.tr("{people} have sent the same.", people=n) if n > 1 else ""))
         self.accept()
 
 

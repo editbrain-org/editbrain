@@ -153,7 +153,7 @@ class Page(registry.Panel):
         was first added (they are lined up again by themselves after a new draft of the
         script or a changed transcript; this is for any other time)."""
         if not self.view.line_up_again():
-            self.ctx.tip("No takes to line up in this scene")
+            self.ctx.tip(TX.tr("No takes to line up in this scene"))
 
     @registry.panel_action("page.slate_differences", "Check take names against their sound files…")
     def slate_differences(self):
@@ -163,9 +163,9 @@ class Page(registry.Panel):
         takes are added; this asks again, for those chosen before too."""
         got = self.view.slate_differences()
         if got is None:
-            self.ctx.tip("No takes in this scene")
+            self.ctx.tip(TX.tr("No takes in this scene"))
         elif not got["differ"]:
-            self.ctx.say("No take's name differs from its sound file" + (f" ({got['silent']} have no sound file that says a slate)" if got.get("silent") else ""))
+            self.ctx.say(TX.tr("No take's name differs from its sound file ({count} have no sound file that says a slate)", count=got['silent']) if got.get("silent") else TX.tr("No take's name differs from its sound file"))
 
     @registry.panel_action("page.take_thumbnails", "Show or hide the grid's thumbnails")
     def take_thumbnails(self):
@@ -206,7 +206,7 @@ class Page(registry.Panel):
         if by is None:
             by = order[(order.index(self.view.order_by) + 1) % len(order)] if self.view.order_by in order else "name"
         if by not in order:
-            self.ctx.say(f"page: setups are ordered by {', '.join(order)}, not {by!r}")
+            self.ctx.say(TX.tr("page: setups are ordered by {orders}, not {given}", orders=', '.join(order), given=repr(by)))
             return None
         self.view.set_order(by)
         return by
@@ -216,7 +216,7 @@ class Page(registry.Panel):
         the grid. None (said) if there is none."""
         sid = setup or (self.view.grid.hover[0] if self.view.grid.hover else "")
         if not any(g["id"] == sid for g in self.view.groups):
-            self.ctx.tip("Point at a setup's column in the grid first" if not sid else f"This scene has no setup {sid}")
+            self.ctx.tip(TX.tr("Point at a setup's column in the grid first") if not sid else TX.tr("This scene has no setup {setup}", setup=sid))
             return None
         return sid
 
@@ -238,7 +238,7 @@ class Page(registry.Panel):
         being read, or for not saying the marked lines, is shown anyway until the scene
         changes. The list under the "N hidden" button over the grid."""
         if not any(g["id"] == setup for g in self.view.groups):
-            self.ctx.tip(f"This scene has no setup {setup}" if setup else "Choose a setup in the list under the hidden button over the grid")
+            self.ctx.tip(TX.tr("This scene has no setup {setup}", setup=setup) if setup else TX.tr("Choose a setup in the list under the hidden button over the grid"))
             return False
         return self.view.show_setup(setup)
 
@@ -249,7 +249,7 @@ class Page(registry.Panel):
         lines no longer narrow them."""
         n = self.view.show_all_setups()
         self.set_toggle(getattr(self, "silent_toggle", None), False)
-        self.ctx.say(f"{n} setup{'s' if n != 1 else ''} shown again" if n else TX.tr("No setup was hidden"))
+        self.ctx.say(TX.trn("{n} setup shown again", "{n} setups shown again", n) if n else TX.tr("No setup was hidden"))
         return n
 
     @registry.panel_action("page.expand_setup", "Expand a setup to its takes, or collapse it")
@@ -286,7 +286,7 @@ class Page(registry.Panel):
             return None
         k = shown.index(sid)
         if not 0 <= k + by < len(shown):
-            self.ctx.tip(f"{sid} is the {'first' if by < 0 else 'last'} showing")
+            self.ctx.tip(TX.tr("{setup} is the first showing", setup=sid) if by < 0 else TX.tr("{setup} is the last showing", setup=sid))
             return None
         self.view.move_setup(sid, k + (by if by < 0 else by + 1), shown)
         return sid
@@ -348,7 +348,7 @@ class Page(registry.Panel):
         their bins. In the list of selections, the chosen selection off the list. A
         setup's takes come off by its right-click."""
         if not self.view.delete_chosen():
-            self.ctx.tip("Click a take's column, to open it over the page, to choose what to take off the scene")
+            self.ctx.tip(TX.tr("Click a take's column, to open it over the page, to choose what to take off the scene"))
 
     @registry.panel_action("page.next_scene", "The next scene")
     def next_scene(self):

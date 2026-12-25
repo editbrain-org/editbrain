@@ -18,8 +18,8 @@ from editbrain_shell import controls as CT
 from editbrain_shell.overflow import FlowLayout
 
 TILE_W, TILE_H, GAP = 96, 78, 6
-BITS = "Dividers and the letter"
-BIT_TITLES = {B.DIVIDER: "Divider", B.WHICH: "Monitor letter (S or R)"}
+BITS = TX.tr_later("Dividers and the letter")
+BIT_TITLES = {B.DIVIDER: TX.tr_later("Divider"), B.WHICH: TX.tr_later("Monitor letter (S or R)")}
 
 
 def places(shell):
@@ -108,7 +108,7 @@ class Tiles(QtWidgets.QWidget):
                     p.setFont(f)
                     p.setPen(t.color("record_monitor"))
                     p.drawText(QtCore.QRectF(r.left(), top, r.width(), 26), QtCore.Qt.AlignmentFlag.AlignCenter, "R")
-                title, key = BIT_TITLES[name], ""
+                title, key = TX.tr(BIT_TITLES[name]), ""
             else:
                 pm = I.pixmap(name, 26, t, self.devicePixelRatioF())
                 if pm is not None:
@@ -120,7 +120,7 @@ class Tiles(QtWidgets.QWidget):
                        fm.elidedText(title, QtCore.Qt.TextElideMode.ElideRight, int(r.width() - 6)))
             p.setPen(t.color("text_dim"))
             p.drawText(QtCore.QRectF(r.left() + 3, top + 28 + fm.height(), r.width() - 6, fm.height()), QtCore.Qt.AlignmentFlag.AlignCenter,
-                       key or ("no key" if name not in BIT_TITLES else ""))
+                       key or (TX.tr("no key") if name not in BIT_TITLES else ""))
             x = r.right() - 4
             p.setFont(tag)
             for tg in reversed(where.get(name, []) if name not in BIT_TITLES else []):
@@ -176,7 +176,7 @@ class Tiles(QtWidgets.QWidget):
         self.update()
         self.owner.chose(n)
         a = A.ACTIONS.get(n)
-        m = M.Menu(self.owner.ctx, "buttons.button", a.title if a else BIT_TITLES.get(n, n), help=f"action/{n}" if a else "panel/buttons",
+        m = M.Menu(self.owner.ctx, "buttons.button", a.title if a else TX.tr(BIT_TITLES[n]) if n in BIT_TITLES else n, help=f"action/{n}" if a else "panel/buttons",
                    thing={"action": n}, parent=self)
         if a is not None:
             m.command(n, TX.tr("Run it"))
@@ -243,8 +243,8 @@ class Buttons(registry.Panel):
         col = FlowLayout(spacing=4)
         col.addWidget(CT.dim(QtWidgets.QLabel(TX.tr("Add it to"))))
         self.add_buttons = []
-        for text, tip, fn in (("The top toolbar", "Add to the top toolbar", self.add_top), ("The side toolbar", "Add to the side toolbar", self.add_side),
-                              ("The monitor buttons", "Add to the monitor buttons", self.add_monitors)):
+        for text, tip, fn in ((TX.tr("The top toolbar"), TX.tr("Add to the top toolbar"), self.add_top), (TX.tr("The side toolbar"), TX.tr("Add to the side toolbar"), self.add_side),
+                              (TX.tr("The monitor buttons"), TX.tr("Add to the monitor buttons"), self.add_monitors)):
             b = QtWidgets.QPushButton(text)
             b.setToolTip(tip)
             b.clicked.connect(fn)
@@ -291,7 +291,7 @@ class Buttons(registry.Panel):
         self.groups.addItem(TX.tr("All  ·  {n}", n=len(self.all_names())))
         for g, members in I.GROUPS:
             self.groups.addItem(f"{TX.tr(g)}  ·  {len([a for a, _ in members if a in A.ACTIONS])}")
-        self.groups.addItem(BITS)
+        self.groups.addItem(TX.tr(BITS))
         self.groups.setCurrentRow(0)
         self.groups.blockSignals(False)
         self.fill()
@@ -311,7 +311,7 @@ class Buttons(registry.Panel):
 
     def title(self, name):
         if name in BIT_TITLES:
-            return BIT_TITLES[name]
+            return TX.tr(BIT_TITLES[name])
         a = A.ACTIONS.get(name)
         return a.title if a else name
 

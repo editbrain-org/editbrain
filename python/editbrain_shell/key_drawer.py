@@ -304,7 +304,7 @@ class KeyDrawers:
 
     def nudge_keys(self, dt=0, dv=0.0, label="Move keyframes"):
         if not self.key_chosen:
-            self.ctx.tip("No keyframes are chosen: click one in a keyframe drawer (Alt+K opens them)", self.canvas)
+            self.ctx.tip(TX.tr("No keyframes are chosen: click one in a keyframe drawer (Alt+K opens them)"), self.canvas)
             return
         moves = self.key_moves(dv)
         got = self.key_edit(lambda e: e.move_keys(moves, dt, label))
@@ -368,7 +368,7 @@ class KeyDrawers:
         kept = {(iid, n, k["at"]) for iid, keys in self.keys_given(got).items() for n, ks in keys.items() for k in ks}
         self.key_chosen = {c for c in self.key_chosen if c[:3] in kept}
         self.canvas.update()
-        self.ctx.say(f"Reduce keyframes ({AU.STRENGTH_TITLES[got['strength']]}): {before} → {after} keys")
+        self.ctx.say(TX.tr("Reduce keyframes ({strength}): {before} → {after} keys", strength=TX.tr(AU.STRENGTH_TITLES[got["strength"]]), before=before, after=after))
         return True
 
     @registry.panel_action("timeline.delete_keyframes", "Delete the chosen keyframes")
@@ -401,7 +401,7 @@ class KeyDrawers:
             asked[(it["id"], K.target(t, self.drawer_view()))] = True
             self.drawer_h.setdefault(t["id"], DRAWER_H)
         if not asked:
-            self.ctx.tip("Nothing under the playhead on the chosen tracks to key", self.canvas)
+            self.ctx.tip(TX.tr("Nothing under the playhead on the chosen tracks to key"), self.canvas)
             return
         self.keep_drawers()
         (iid, name), also = next(iter(asked)), list(asked)[1:]
@@ -517,10 +517,10 @@ class KeyDrawers:
     def keys_interp(self, interp="linear"):
         """The chosen keyframes' way: linear, hold, bezier, auto, ease_in or ease_out."""
         if interp not in K.INTERPS:
-            self.ctx.say(f"keyframes move {', '.join(K.INTERPS)}, not {interp!r}")
+            self.ctx.say(TX.tr("keyframes move {ways}, not {way}", ways=", ".join(K.INTERPS), way=repr(interp)))
             return
         if not self.key_chosen:
-            self.ctx.tip("No keyframes are chosen: click one in a keyframe drawer (Alt+K opens them)", self.canvas)
+            self.ctx.tip(TX.tr("No keyframes are chosen: click one in a keyframe drawer (Alt+K opens them)"), self.canvas)
             return
         picks = {}
         for iid, by in self.chosen_by_item().items():
@@ -882,7 +882,7 @@ class DrawerCanvas:
         if pos.x() < TL.HEADER_W:
             return True  # its labels: the menu is on the right button
         if o.side == "source" and not getattr(o, "clip_view", 0):
-            o.ctx.tip(o.SOURCE_ONLY_LOOKS, self)
+            o.ctx.tip(TX.tr(o.SOURCE_ONLY_LOOKS), self)
             return True
         label = next((v for v in getattr(self, "value_hits", []) if v[0].contains(pos)), None)
         if label is not None and not mods:
@@ -943,7 +943,7 @@ class DrawerCanvas:
                 return
             v = parse_value(name, text)
             if v is None:
-                o.ctx.tip(f"{K.label(name)} is a number: -6 or -6 dB for level, L30, C or R50 for pan", self)
+                o.ctx.tip(TX.tr("{what} is a number: -6 or -6 dB for level, L30, C or R50 for pan", what=K.label(name)), self)
                 return
             o.set_key_value(it, name, at, v)
         ed.finished = finish
@@ -1056,7 +1056,7 @@ class DrawerCanvas:
         if o.key_chosen:
             way = m.sub(TX.tr("How the chosen keys move"))
             for interp in K.INTERPS:
-                way.command(f"timeline.keys_{interp}", K.INTERP_TITLES[interp])
+                way.command(f"timeline.keys_{interp}", TX.tr(K.INTERP_TITLES[interp]))
         m.sep()
         mine = K.track_keys(track, o.drawer_view())
         whole = TX.tr("Show the track's keyframes (its mix)") if track["kind"] == "Audio" else TX.tr("Show the track's keyframes (its montage)")

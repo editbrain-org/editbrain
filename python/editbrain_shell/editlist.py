@@ -106,7 +106,7 @@ def add(ctx):
     show_panel(ctx)
     row = next(r for r in got["rows"] if r["id"] == got["added"][0])
     words = len(row["text"].split())
-    ctx.shell.say(f"Added to the edit list: {words} word{'s' if words != 1 else ''}" if words else TX.tr("Added to the edit list"))
+    ctx.shell.say(TX.trn("Added to the edit list: {n} word", "Added to the edit list: {n} words", words) if words else TX.tr("Added to the edit list"))
     return row["id"]
 
 
@@ -137,5 +137,5 @@ def make(ctx, name=None):
     e.set_monitor("record")
     e.play_sequence(seq)
     e.pause()
-    sh.say(f"Made {name.strip()}: {len(list_rows)} event{'s' if len(list_rows) != 1 else ''}")
+    sh.say(TX.trn("Made {name}: {n} event", "Made {name}: {n} events", len(list_rows), name=name.strip()))
     return seq

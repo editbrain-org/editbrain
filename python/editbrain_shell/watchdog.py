@@ -75,7 +75,7 @@ def stacks(ident, limit=14):
     writes every thread's from C. A frame taken from another thread (sys._current_frames)
     holds its locals, a QPainter among them, past their time, and is let go of on this
     thread: Qt said "endPaint() called with active painter" and the shell crashed drawing
-    (a feature project's reel, a timeline paint slow enough to be looked at)."""
+    (a feature project's reel, a timeline paint slow enough to be looked at)."""  # not text
     import faulthandler
     import tempfile
     with tempfile.TemporaryFile("w+") as f:
@@ -107,26 +107,32 @@ def stacks(ident, limit=14):
 # What the busy notice says the shell is doing when it doesn't say itself (shell.doing):
 # the first of these whose words are in the stack it was stuck in (loading a
 # sequence says so, not only that it is working). The most particular first.
-DOING = (
-    (" in play_sequence", "Loading the sequence…"),
-    (" in play_clip", "Loading the clip…"),
-    (" in open_project", "Opening the project…"),
-    (" in list_media", "Reading the media list…"),
-    (" in media_info", "Reading the clip's media…"),
-    (" in projects\n", "Looking for projects…"),
-    ("transcripts.py", "Reading transcripts…"),
-    ("words.py", "Reading transcripts…"),
-    ("kinds/bins.py", "Reading the bin…"),
-    ("kinds/timeline.py", "Drawing the timeline…"),
-    ("kinds/tracking.py", "Finding the shot for Tracking…"),
-    ("kinds/output.py", "Reading the sequence for Output…"),
-    ("projects_window.py", "Reading the projects…"),
-    (" in set_pages", "Building the panels…"),
-    (" in apply\n", "Building the panels…"),
-    (" in project\n", "Reading the project…"),
-    (" in timeline\n", "Reading the timeline…"),
-    ("editbrain/client.py", "Waiting on the engine…"),
+DOING = (  # not text: the first of each pair is what is looked for in a stack
+    (" in play_sequence", TX.tr_later("Loading the sequence…")),
+    (" in play_clip", TX.tr_later("Loading the clip…")),
+    (" in open_project", TX.tr_later("Opening the project…")),
+    (" in list_media", TX.tr_later("Reading the media list…")),
+    (" in media_info", TX.tr_later("Reading the clip's media…")),
+    (" in projects\n", TX.tr_later("Looking for projects…")),
+    ("transcripts.py", TX.tr_later("Reading transcripts…")),
+    ("words.py", TX.tr_later("Reading transcripts…")),
+    ("kinds/bins.py", TX.tr_later("Reading the bin…")),
+    ("kinds/timeline.py", TX.tr_later("Drawing the timeline…")),
+    ("kinds/tracking.py", TX.tr_later("Finding the shot for Tracking…")),
+    ("kinds/output.py", TX.tr_later("Reading the sequence for Output…")),
+    ("projects_window.py", TX.tr_later("Reading the projects…")),
+    (" in set_pages", TX.tr_later("Building the panels…")),
+    (" in apply\n", TX.tr_later("Building the panels…")),
+    (" in project\n", TX.tr_later("Reading the project…")),
+    (" in timeline\n", TX.tr_later("Reading the timeline…")),
+    ("editbrain/client.py", TX.tr_later("Waiting on the engine…")),
 )
+
+
+def doing_shown(stack):
+    """doing_of's words in the language, or that it is working."""
+    say = doing_of(stack)
+    return TX.tr(say) if say else TX.tr("Working…")
 
 
 def doing_of(stack):
@@ -210,7 +216,7 @@ class Watchdog(QtCore.QObject):
                 if self.notice.hold:
                     pass  # starting: it says what, and goes when the shell is ready (busy_notice.ready)
                 elif late > NOTICE_MS / 1000 and not self.notice.shown:
-                    self.notice.show(getattr(self.shell, "doing", None) or doing_of(self.stuck_at if self.stuck_beat == beat else None) or "Working…", self.look_at)
+                    self.notice.show(getattr(self.shell, "doing", None) or doing_shown(self.stuck_at if self.stuck_beat == beat else None), self.look_at)
                 elif late < BEAT_MS * 3 / 1000 and self.notice.shown:
                     self.notice.hide()
 

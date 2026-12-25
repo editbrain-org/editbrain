@@ -27,7 +27,7 @@ def groups(presets):
     masters = [p for p in presets if p["builtin"] and not p.get("size")]
     uploads = [p for p in presets if p["builtin"] and p.get("size")]
     mine = [p for p in presets if not p["builtin"]]
-    return [("Masters", masters), ("Uploads", uploads), ("Mine", mine)]
+    return [(TX.tr_later("Masters"), masters), (TX.tr_later("Uploads"), uploads), (TX.tr_later("Mine"), mine)]
 
 
 def even(n):
@@ -106,15 +106,15 @@ def plan(seq, preset, settings, name="", folder=""):
     warnings = []
     lim = preset.get("limits") or {}
     if lim.get("seconds") and seconds > lim["seconds"]:
-        warnings.append(f"{clock(seconds)} is over {preset['name']}'s {clock(lim['seconds'])} limit")
+        warnings.append(TX.tr("{length} is over {preset}'s {limit} limit", length=clock(seconds), preset=preset['name'], limit=clock(lim['seconds'])))
     if lim.get("bytes"):
         fps = num / den
         v = bitrate(video and (video.get("bitrate_high") if fps > 30 and video.get("bitrate_high") else video.get("bitrate")))
         a = bitrate((preset.get("audio") or {}).get("bitrate"))
         if v and seconds * (v + (a or 0)) / 8 > lim["bytes"]:
-            warnings.append(f"about {seconds * (v + (a or 0)) / 8 / 2**30:.1f} GB, over {preset['name']}'s {lim['bytes'] / 2**30:.1f} GB limit"
+            warnings.append(TX.tr("about {size} GB, over {preset}'s {limit} GB limit", size=f"{seconds * (v + (a or 0)) / 8 / 2**30:.1f}", preset=preset['name'], limit=f"{lim['bytes'] / 2**30:.1f}")
                             if lim["bytes"] >= 2**30 else
-                            f"about {seconds * (v + (a or 0)) / 8 / 2**20:.0f} MB, over {preset['name']}'s {lim['bytes'] / 2**20:.0f} MB limit")
+                            TX.tr("about {size} MB, over {preset}'s {limit} MB limit", size=f"{seconds * (v + (a or 0)) / 8 / 2**20:.0f}", preset=preset['name'], limit=f"{lim['bytes'] / 2**20:.0f}"))
     return {"from": frm, "to": to, "frames": frames, "size": size, "shown_size": shown, "reshape": reshape, "path": path, "warnings": warnings}
 
 
@@ -172,7 +172,7 @@ def render(ctx, preset=None, size=None, reframe=None, offset=None, range=None, n
         tracks_ = [t for t in e.timeline(seq, end=-1)["tracks"] if t["kind"] == "Caption"]
         t = next((t for t in tracks_ if t["label"] == s.get("caption_track")), None) or (max(tracks_, key=lambda t: t["number"]) if tracks_ else None)
         if t is None:
-            pl["warnings"].append("no caption track to " + ("burn in" if s["captions"] == "burn" else "write beside it"))
+            pl["warnings"].append(TX.tr("no caption track to burn in") if s["captions"] == "burn" else TX.tr("no caption track to write beside it"))
         else:
             caps = f"{'burn' if s['captions'] == 'burn' else 'embed'}:{t['id']}"
     from editbrain_shell import dialogue_hooks
@@ -188,7 +188,7 @@ def render(ctx, preset=None, size=None, reframe=None, offset=None, range=None, n
     if go:
         job = ask("go")
     e.set_preference(LAST, s)
-    ctx.shell.say(f"Rendering {info['name']} through {p['name']}" + "".join(f"; {w}" for w in pl["warnings"]))
+    ctx.shell.say(TX.tr("Rendering {name} through {preset}", name=info['name'], preset=p['name']) + "".join(f"; {w}" for w in pl["warnings"]))
     return job
 
 
@@ -210,7 +210,7 @@ def save_preset(ctx, name=None, preset=None, size=None):
     s = last(e)
     base = {p["name"]: p for p in e.render_presets()}.get(preset or s["preset"])
     if base is None:
-        raise RuntimeError(f"no render preset {preset or s['preset']!r}")
+        raise RuntimeError(TX.tr("no render preset {name}", name=repr(preset or s['preset'])))
     if name is None:
         name, ok = QtWidgets.QInputDialog.getText(ctx.shell.windows[0], TX.tr("Save as my preset"), TX.tr("Name:"), text=f"{base['name']} mine")
         if not ok:
@@ -222,7 +222,7 @@ def save_preset(ctx, name=None, preset=None, size=None):
     if size:
         json_["size"] = [even(size[0]), even(size[1])]
     e.set_render_preset(name, json_)
-    ctx.shell.say(f"Saved {name}")
+    ctx.shell.say(TX.tr("Saved {name}", name=name))
     return name
 
 
@@ -240,5 +240,5 @@ def delete_preset(ctx, name=None, ask=True):
     if ask and ctx.shell.ask(f"Delete your preset {name}?", {"delete": "Delete"}) != "delete":
         return False
     e.set_render_preset(name, remove=True)
-    ctx.shell.say(f"Deleted {name}")
+    ctx.shell.say(TX.tr("Deleted {name}", name=name))
     return True

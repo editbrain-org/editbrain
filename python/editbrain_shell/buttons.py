@@ -721,8 +721,8 @@ class Bar(QtWidgets.QWidget):
         h.addWidget(QtWidgets.QLabel("across × down"))
         slots.setDefaultWidget(row)
         m.addAction(slots)
-        mm.choice(TX.tr("Button size"), [(s, s.capitalize()) for s in SIZES], c["size"], lambda s: self.put({**self.c, "size": s}, resizes=True))
-        mm.choice(TX.tr("Under the buttons"), list(zip(LABELS, ("Nothing", "Their keys", "Their names"))), c["labels"],
+        mm.choice(TX.tr("Button size"), [("small", TX.tr("Small")), ("medium", TX.tr("Medium")), ("large", TX.tr("Large"))], c["size"], lambda s: self.put({**self.c, "size": s}, resizes=True))
+        mm.choice(TX.tr("Under the buttons"), list(zip(LABELS, (TX.tr("Nothing"), TX.tr("Their keys"), TX.tr("Their names")))), c["labels"],
                   lambda lab: self.put({**self.c, "labels": lab}, resizes=True))
         if i is not None:
             mm.sep()
@@ -837,7 +837,7 @@ class Toolbar(QtWidgets.QToolBar):
     def _menu(self, m):
         """The toolbar's own entries on its bar's menu (`m`, a menus.Menu)."""
         here = "timeline" if self.parked else {v: k for k, v in AREAS.items()}.get(self.window_.toolBarArea(self), "top")
-        m.choice(TX.tr("Put it"), list(PLACES.items()), here, lambda area: A.run(A.Context(self.shell, None), {"action": "shell.toolbar_area", "args": {"toolbar": self.tid, "area": area}}))
+        m.choice(TX.tr("Put it"), [(k, TX.tr(v)) for k, v in PLACES.items()], here, lambda area: A.run(A.Context(self.shell, None), {"action": "shell.toolbar_area", "args": {"toolbar": self.tid, "area": area}}))
         m.do(TX.tr("Hide the {toolbar}", toolbar=self.windowTitle().lower()), lambda: show_toolbar(self.shell, self.tid, False))
 
     def moveEvent(self, e):
@@ -855,12 +855,12 @@ class Toolbar(QtWidgets.QToolBar):
         return super().event(e)
 
 
-TITLES = {"top": "Top toolbar", "side": "Side toolbar"}
+TITLES = {"top": TX.tr_later("Top toolbar"), "side": TX.tr_later("Side toolbar")}
 AREAS = {"top": QtCore.Qt.ToolBarArea.TopToolBarArea, "bottom": QtCore.Qt.ToolBarArea.BottomToolBarArea,
          "left": QtCore.Qt.ToolBarArea.LeftToolBarArea, "right": QtCore.Qt.ToolBarArea.RightToolBarArea}
 # Where a toolbar can go: the window's edges, or the band above the timeline.
-PLACES = {"top": "Along the top", "timeline": "Above the timeline", "bottom": "Along the bottom",
-          "left": "Down the left", "right": "Down the right"}
+PLACES = {"top": TX.tr_later("Along the top"), "timeline": TX.tr_later("Above the timeline"), "bottom": TX.tr_later("Along the bottom"),
+          "left": TX.tr_later("Down the left"), "right": TX.tr_later("Down the right")}
 
 
 def band(shell):
@@ -876,7 +876,7 @@ def band(shell):
 def make_toolbars(shell, window):
     window.toolbars = {}
     for tid, title in TITLES.items():
-        tb = Toolbar(shell, window, tid, title)
+        tb = Toolbar(shell, window, tid, TX.tr(title))
         # Parked above the timeline (the side toolbar's default): at the left edge until the
         # timeline's tool row takes it (apply_toolbars, Timeline.take_parked).
         window.addToolBar(AREAS.get(tb.config["area"], AREAS["left"]), tb)
@@ -986,9 +986,9 @@ def toolbar_area(ctx, toolbar="top", area="timeline"):
     win = sh.windows[0] if sh.windows else None
     tb = getattr(win, "toolbars", {}).get(toolbar) if win else None
     if tb is None:
-        raise RuntimeError(f"a toolbar is one of {', '.join(TITLES)}")
+        raise RuntimeError(TX.tr("a toolbar is one of {names}", names=", ".join(TITLES)))
     if area not in PLACES:
-        raise RuntimeError(f"a toolbar goes {', '.join(PLACES)}")
+        raise RuntimeError(TX.tr("a toolbar goes {places}", places=", ".join(PLACES)))
     if sh.playing:
         sh.refused()
         return
@@ -1003,7 +1003,7 @@ def toolbar_area(ctx, toolbar="top", area="timeline"):
     if area != "timeline":
         win.addToolBar(AREAS[area], tb)  # come back from the band: at this edge
     tb.show()
-    sh.say(f"{TITLES[toolbar]}: {PLACES[area].lower()}")
+    sh.say(f"{TX.tr(TITLES[toolbar])}: {TX.tr(PLACES[area]).lower()}")
 
 
 @A.action("shell.toolbar_side", "Side toolbar")

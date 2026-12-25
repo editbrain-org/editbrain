@@ -14,18 +14,18 @@ from . import controls as C
 from . import help as H
 from .actions import action
 
-DESIGNER = "Alan Edward Bell"
+DESIGNER = "Alan Edward Bell"  # not text
 COPYRIGHT = f"Copyright © 2026 {DESIGNER}"
-ATTRIBUTION = f"Based on editbrain, designed by {DESIGNER}."
+ATTRIBUTION = f"Based on editbrain, designed by {DESIGNER}."  # not text: the license's own words, kept as written
 GPL_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
 VERSION = "0.1.5"  # the workspace's crates' version (Cargo.toml)
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-NOTICE = ("editbrain is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License "
+NOTICE = ("editbrain is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License "  # not text: the license's notice, as written
           "as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version, "
           "with the additional terms of its section 7 below. It is distributed in the hope that it will be useful, but WITHOUT ANY "
           "WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.")
-TERMS = ["Every work containing or based on editbrain must keep this notice, and its legal notices (such as an About page) must say: "
+TERMS = ["Every work containing or based on editbrain must keep this notice, and its legal notices (such as an About page) must say: "  # not text: the license's terms, as written
          f"“{ATTRIBUTION}”",
          "A modified version must be marked as changed and not presented as editbrain or as the original work.",
          "The name “editbrain” is not licensed for modified versions: a version others receive must have a name of its own."]
@@ -69,7 +69,7 @@ class AboutBox(QtWidgets.QDialog):
         name.setFont(t.font("heading"))
         v.addWidget(name)
         commit = build()
-        self.version = QtWidgets.QLabel(f"Version {VERSION}" + (f" ({commit})" if commit else ""))
+        self.version = QtWidgets.QLabel(TX.tr("Version {version} ({commit})", version=VERSION, commit=commit) if commit else TX.tr("Version {version}", version=VERSION))
         C.dim(self.version)
         v.addWidget(self.version)
         self.designer = QtWidgets.QLabel(TX.tr("Designed by {DESIGNER}\n{COPYRIGHT}", DESIGNER=DESIGNER, COPYRIGHT=COPYRIGHT))
@@ -95,7 +95,7 @@ class AboutBox(QtWidgets.QDialog):
         full = license_file("LICENSE")
         extra = license_file("ADDITIONAL-TERMS")
         self.text.setPlainText((extra + "\n\n" + "=" * 72 + "\n\n" + full) if full else
-                               f"The license's text isn't beside this copy of editbrain. It is the GNU General Public License, version 3: {GPL_URL}")
+                               TX.tr("The license's text isn't beside this copy of editbrain. It is the GNU General Public License, version 3: {link}", link=GPL_URL))
         self.text.setMinimumHeight(260)
         self.text.hide()
         v.addWidget(self.text, 1)

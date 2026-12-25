@@ -144,9 +144,9 @@ class Tracking(registry.Panel):
         """The point or plane chosen in the list taken off its shot, one undo step;
         refused while a track is running."""
         if self.chosen_track() is None:
-            self.ctx.tip("Choose a point or a plane in the list to delete it")
+            self.ctx.tip(TX.tr("Choose a point or a plane in the list to delete it"))
         elif self.watching:
-            self.ctx.tip("Tracking: Stop it first")
+            self.ctx.tip(TX.tr("Tracking: Stop it first"))
         else:
             self.delete()
 
@@ -306,7 +306,7 @@ class Tracking(registry.Panel):
                 tm.clear()
             tm = self.ctx._shell.tracking_monitor = TR.OnMonitor(self, sh["role"])
         name = next((o["props"].get("editbrain.name", "") for o in self.ctx.engine.objects(ids=[sh["clip"]])), "")
-        self.title.setText(f"{name or 'The shot'} · frame {sh['frame']} of the file")
+        self.title.setText(TX.tr("{name} · frame {frame} of the file", name=name or TX.tr("The shot"), frame=sh["frame"]))
         tm.draw()
         self.graph.update()
         self.enable()
@@ -427,8 +427,8 @@ class Tracking(registry.Panel):
             m.do(TX.tr("Rename the plane…") if word == "plane" else TX.tr("Rename the point…"), self.rename)
             m.do(TX.tr("Delete the plane") if word == "plane" else TX.tr("Delete the point"), self.delete, why=TX.tr("tracking: Stop it first") if busy else None)
             if t["kind"] == PLANE:
-                m.do(TX.tr("Pin a picture to it"), self.pin_button.click, why=why(self.pin_button, "the shot must be in a sequence, a picture on the track above"))
-                m.do(TX.tr("Make inside the plane…"), self.inside_button.click, why=why(self.inside_button, "track the plane first"))
+                m.do(TX.tr("Pin a picture to it"), self.pin_button.click, why=why(self.pin_button, TX.tr("the shot must be in a sequence, a picture on the track above")))
+                m.do(TX.tr("Make inside the plane…"), self.inside_button.click, why=why(self.inside_button, TX.tr("track the plane first")))
         m.sep()
         m.do(TX.tr("Solve the camera"), self.solve_button.click, why=why(self.solve_button, no_shot))
         m.do(TX.tr("Show the solve's files"), self.files_button.click, why=None if self.solved_dir else TX.tr("solve the camera first"))
@@ -456,16 +456,16 @@ class Tracking(registry.Panel):
     def arm(self):
         self.adding = self.add_button.isChecked()
         if self.adding:
-            self.ctx.tip("Click the picture where the point goes", self.add_button)
+            self.ctx.tip(TX.tr("Click the picture where the point goes"), self.add_button)
 
     def set_elsewhere(self, on):
         self.elsewhere = bool(on)
         if on:
-            self.ctx.tip("Click a stand-in near the point to follow instead", self.else_toggle)
+            self.ctx.tip(TX.tr("Click a stand-in near the point to follow instead"), self.else_toggle)
 
     def arm_plane(self):
         self.plane_clicks = []
-        self.ctx.tip("Click the plane's four corners, top left first, going round", self.plane_button)
+        self.ctx.tip(TX.tr("Click the plane's four corners, top left first, going round"), self.plane_button)
 
     def plane_click(self, fx, fy):
         self.plane_clicks.append((fx, fy))
@@ -505,7 +505,7 @@ class Tracking(registry.Panel):
         except Exception as ex:  # noqa: BLE001  (nothing above the shot, or not tracked there: said)
             self.ctx.say(str(ex))
             return None
-        self.ctx.say(f"Pinned to {t['name']}: {got['keys']} frames")
+        self.ctx.say(TX.trn("Pinned to {name}: {n} frame", "Pinned to {name}: {n} frames", got["keys"], name=t["name"]))
         return got["item"]
 
     # Made inside the plane.
@@ -536,7 +536,7 @@ class Tracking(registry.Panel):
             return None
         model = gens["inside"]
         if prompt is None:
-            prompt, ok = QtWidgets.QInputDialog.getMultiLineText(self.root, "Make inside the plane", "What should the plane show?")
+            prompt, ok = QtWidgets.QInputDialog.getMultiLineText(self.root, TX.tr("Make inside the plane"), TX.tr("What should the plane show?"))
             if not ok or not prompt.strip():
                 return None
         frames = [int(s[0]) for s in t["samples"] if sh["first"] <= s[0] <= sh["last"]]
@@ -570,27 +570,29 @@ class Tracking(registry.Panel):
         def ended(j):
             if j["state"] != "made":
                 why = j["error"]
-                finish(f"Made inside the plane, but it didn't come into the library: {why}" if j.get("kept") else f"Not made inside the plane: {why}")
+                finish(TX.tr("Made inside the plane, but it didn't come into the library: {why}", why=why) if j.get("kept") else TX.tr("Not made inside the plane: {why}", why=why))
                 return
-            cost = f" for ${j['usd']:.2f}" if j.get("usd") is not None else ""
             job["clip"] = j["clip"]
-            finish(f"Made inside {t['name']} in {j['seconds']:.0f} s{cost}: it's in the Generated bin" + (f"; {j['cut']}" if j.get("cut") else ""))
+            took = f"{j['seconds']:.0f}"
+            said = (TX.tr("Made inside {name} in {seconds} s for ${usd}: it's in the Generated bin", name=t["name"], seconds=took, usd=f"{j['usd']:.2f}") if j.get("usd") is not None
+                    else TX.tr("Made inside {name} in {seconds} s: it's in the Generated bin", name=t["name"], seconds=took))
+            finish(said + (f"; {j['cut']}" if j.get("cut") else ""))
 
         def send(q, offsite=""):
             if job["stop"]:
-                finish("Make inside the plane: stopped")
+                finish(TX.tr("Make inside the plane: stopped"))
                 return
             try:
                 r = e.generate(model["model"], prompt.strip(), inside=inside, agreed_usd=q.get("usd"), cut_in=bool(cut_in and sh.get("sequence")), offsite=offsite,
-                               by="the Tracking panel")
+                               by="the Tracking panel")  # not text
             except Exception as ex:  # noqa: BLE001
-                finish(f"Not made inside the plane: {ex}")
+                finish(TX.tr("Not made inside the plane: {why}", why=ex))
                 return
             if r.get("ask") == "offsite":
                 # Footage going off site is theirs to allow: asked as the engine says to.
                 choice = self.ctx.ask(r["text"], r["choices"])
                 if choice not in ("send", "always"):
-                    finish("Make inside the plane: not sent, your footage stays on this machine")
+                    finish(TX.tr("Make inside the plane: not sent, your footage stays on this machine"))
                     return
                 return send(q, choice)
             job.update(state="sending", job=r["job"])
@@ -613,14 +615,15 @@ class Tracking(registry.Panel):
 
         def go(q):
             if job["stop"]:
-                finish("Make inside the plane: stopped")
+                finish(TX.tr("Make inside the plane: stopped"))
                 return
             if agreed:
                 return send(q, "send")
             price = f"${q['usd']:.2f}" if q.get("usd") is not None else TX.tr("a price fal.ai doesn't say ahead")
-            if self.ctx.ask(f"Repaint {t['name']} over {seconds:.1f} s of the shot with “{prompt.strip()}”, by {model['title']}, for {price}?",
-                            {"send": "Make it"}) != "send":
-                finish("Make inside the plane: not sent")
+            if self.ctx.ask(TX.tr("Repaint {name} over {seconds} s of the shot with “{prompt}”, by {model}, for {price}?", name=t["name"], seconds=f"{seconds:.1f}",
+                                  prompt=prompt.strip(), model=model["title"], price=price),
+                            {"send": TX.tr("Make it")}) != "send":
+                finish(TX.tr("Make inside the plane: not sent"))
                 return
             send(q)
 
@@ -629,11 +632,11 @@ class Tracking(registry.Panel):
             try:
                 q = engine().quote_generate(model["model"], seconds=seconds)
                 if q.get("over"):
-                    self.later(lambda: finish(f"Make inside the plane: not sent, {q['over']}"))
+                    self.later(lambda: finish(TX.tr("Make inside the plane: not sent, {why}", why=q["over"])))
                     return
                 self.later(lambda: go(q))
             except Exception as ex:  # noqa: BLE001
-                self.later(lambda ex=ex: finish(f"Make inside the plane: {ex}"))
+                self.later(lambda ex=ex: finish(TX.tr("Make inside the plane: {problem}", problem=ex)))
         threading.Thread(target=price, daemon=True, name="inside-price").start()
         return job
 
@@ -806,9 +809,12 @@ class Tracking(registry.Panel):
             return True
         if p["state"] in ("running", "held"):
             if p["kind"] == "solve":
-                self.progress.setText(f"Solving the camera: {p['note'] or 'starting'}" + (" (held while playing)" if p["state"] == "held" else ""))
+                note = p["note"] or TX.tr("starting")
+                self.progress.setText(TX.tr("Solving the camera: {note} (held while playing)", note=note) if p["state"] == "held" else TX.tr("Solving the camera: {note}", note=note))
+            elif p["state"] == "held":
+                self.progress.setText(TX.tr("Tracking {done} of {total} frames (held while playing)", done=p["done"], total=p["total"]))
             else:
-                self.progress.setText(f"Tracking {p['done']} of {p['total']} frames" + (" (held while playing)" if p["state"] == "held" else ""))
+                self.progress.setText(TX.tr("Tracking {done} of {total} frames", done=p["done"], total=p["total"]))
             return True
         self.watching = 0
         if p["kind"] == "solve" and p["state"] == "done":
@@ -820,8 +826,8 @@ class Tracking(registry.Panel):
                     info = json.load(fh)
             except (OSError, ValueError):
                 pass
-            self.progress.setText(f"Solved {info.get('solved', p['done'])} of {info.get('frames', p['total'])} frames, "
-                                  f"reprojection error {info.get('reprojection_error_px', 0):.2f} px")
+            self.progress.setText(TX.tr("Solved {done} of {total} frames, reprojection error {error} px", done=info.get("solved", p["done"]), total=info.get("frames", p["total"]),
+                                        error=f"{info.get('reprojection_error_px', 0):.2f}"))
             self.files_button.show()
         else:
             self.progress.setText({"done": f"Tracked {p['done']} frames", "stopped": f"Stopped after {p['done']} frames"}.get(p["state"], f"Stopped: {p['note']}"))

@@ -12,7 +12,7 @@ from editbrain_shell import help as H
 from editbrain_shell import keyframes as K
 from editbrain_shell import stabilizing as ST
 
-MODELS = [("translation", "Move"), ("similarity", "Move, turn and scale")]
+MODELS = [("translation", TX.tr_later("Move")), ("similarity", TX.tr_later("Move, turn and scale"))]
 STRENGTH = "stabilize.strength"
 
 
@@ -46,7 +46,7 @@ class StabilizeSection(QtWidgets.QWidget):
         self.before = QtWidgets.QWidget()
         bl = QtWidgets.QVBoxLayout(self.before)
         bl.setContentsMargins(0, 0, 0, 0)
-        self.model = CT.Segmented(self.ctx, MODELS, "similarity")
+        self.model = CT.Segmented(self.ctx, [(k, TX.tr(v)) for k, v in MODELS], "similarity")
         self.model.setToolTip(TX.tr("Move: the camera only moved; Move, turn and scale: it turned and leaned too (most handheld shots)"))
         bl.addLayout(row(TX.tr("Motion"), self.model))
         ar = QtWidgets.QHBoxLayout()
@@ -68,7 +68,7 @@ class StabilizeSection(QtWidgets.QWidget):
         al = QtWidgets.QVBoxLayout(self.after)
         al.setContentsMargins(0, 0, 0, 0)
         al.setSpacing(int(t.size("space_1")))
-        self.on = CT.Toggle(self.ctx, "On", on_change=lambda v: self.set(label="Stabilize on" if v else "Stabilize off", on=v))
+        self.on = CT.Toggle(self.ctx, TX.tr("On"), on_change=lambda v: self.set(label="Stabilize on" if v else "Stabilize off", on=v))
         self.on.setToolTip(TX.tr("Off shows the shot as it was: before and after"))
         al.addLayout(row(TX.tr("Stabilize"), self.on))
         self.mode = CT.Segmented(self.ctx, [("smooth", TX.tr("Smooth")), ("lock", TX.tr("Lock"))], "smooth", on_change=lambda k: self.set(label="Lock the shot" if k == "lock" else "Smooth the shot", mode=k))
@@ -140,7 +140,7 @@ class StabilizeSection(QtWidgets.QWidget):
             analysed = bool(self.data.get("analysed"))
             self.progress.setVisible(p is not None)
             if p is not None:
-                self.progress.set_text(TX.tr("Analyzing"), f"frame {p['done']} of {p['total'] or '…'}" + (" · waiting while you play" if p["state"] == "held" else ""))
+                self.progress.set_text(TX.tr("Analyzing"), TX.tr("frame {done} of {total}", done=p["done"], total=p["total"] or "…") + (" · " + TX.tr("waiting while you play") if p["state"] == "held" else ""))
                 self.bar.setMaximum(max(1, p["total"]))
                 self.bar.setValue(p["done"])
                 self.timer.start()
@@ -164,14 +164,16 @@ class StabilizeSection(QtWidgets.QWidget):
             self.most.set_value(s["max_zoom"] * 100)
             self.most.setEnabled(s["framing"] == "crop")
             z = self.data.get("zoom", 1.0)
-            self.zoom_note.setText(f"zoom {z * 100:.1f}%" if s["framing"] == "crop" else TX.tr("edges show"))
-            self.model_note.setText(dict(MODELS).get(s["model"], s["model"]) + " · analyzed")
+            self.zoom_note.setText(TX.tr("zoom {percent}%", percent=f"{z * 100:.1f}") if s["framing"] == "crop" else TX.tr("edges show"))
+            model = dict(MODELS).get(s["model"], s["model"])
+            self.model_note.setText(TX.tr(model) + " · " + TX.tr("analyzed"))
             over = bool(self.data.get("over"))
             self.warn.setVisible(over)
             if over:
                 n = int(self.data.get("frames_over", 0))
-                self.warn.set_text(TX.tr("More zoom needed"), f"The steadiest framing needs {self.data['need'] * 100:.0f}% zoom; at most {s['max_zoom'] * 100:.0f}% some edges show on {n} frame{'s' if n != 1 else ''}. "
-                                   "Raise Most zoom, lower Strength or Smoothness, or choose None.")
+                self.warn.set_text(TX.tr("More zoom needed"), TX.trn("The steadiest framing needs {need}% zoom; at most {most}% some edges show on {n} frame. Raise Most zoom, lower Strength or Smoothness, or choose None.",
+                                          "The steadiest framing needs {need}% zoom; at most {most}% some edges show on {n} frames. Raise Most zoom, lower Strength or Smoothness, or choose None.",
+                                          n, need=f"{self.data['need'] * 100:.0f}", most=f"{s['max_zoom'] * 100:.0f}"))
         finally:
             self.filling = False
 
@@ -207,7 +209,7 @@ class StabilizeSection(QtWidgets.QWidget):
             self.refresh()
             ST.follow(self.ctx._shell)
             return
-        self.progress.set_text(TX.tr("Analyzing"), f"frame {p['done']} of {p['total'] or '…'}" + (" · waiting while you play" if p["state"] == "held" else ""))
+        self.progress.set_text(TX.tr("Analyzing"), TX.tr("frame {done} of {total}", done=p["done"], total=p["total"] or "…") + (" · " + TX.tr("waiting while you play") if p["state"] == "held" else ""))
         self.bar.setMaximum(max(1, p["total"]))
         self.bar.setValue(p["done"])
 

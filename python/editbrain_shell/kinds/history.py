@@ -17,9 +17,9 @@ from editbrain_shell import controls as C
 from editbrain_shell import help as H
 from editbrain_shell import menus as M
 
-COLUMNS = ["Step", "On", "When"]
-SHOW = [("all", "All"), ("sequence", "This sequence")]
-START = "Before the first step"
+COLUMNS = [TX.tr_later("Step"), TX.tr_later("On"), TX.tr_later("When")]
+SHOW = [("all", TX.tr_later("All")), ("sequence", TX.tr_later("This sequence"))]
+START = TX.tr_later("Before the first step")
 
 
 def when(at, now=None):
@@ -33,9 +33,9 @@ def when(at, now=None):
 
 def on(step):
     """What a step wrote, by name; and who else holds it now."""
-    names = ", ".join(t["name"] or ("the bin tree" if t["kind"] == "project" else t["kind"]) for t in step.get("touched") or [])
+    names = ", ".join(t["name"] or (TX.tr("the bin tree") if t["kind"] == "project" else t["kind"]) for t in step.get("touched") or [])
     held = step.get("held_by")
-    return f"{names} · held by {held}" if held else names
+    return TX.tr("{names} · held by {who}", names=names, who=held) if held else names
 
 
 class _Root(QtWidgets.QWidget):
@@ -72,7 +72,7 @@ class History(registry.Panel):
         bar.addStretch(1)
         lay.addLayout(bar)
         self.table = QtWidgets.QTableWidget(0, len(COLUMNS))
-        self.table.setHorizontalHeaderLabels(COLUMNS)
+        self.table.setHorizontalHeaderLabels([TX.tr(c) for c in COLUMNS])
         self.table.verticalHeader().hide()
         self.table.verticalHeader().setDefaultSectionSize(s("row_h"))
         self.table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
@@ -100,7 +100,7 @@ class History(registry.Panel):
         return root
 
     def header(self):
-        self.show = C.Segmented(self.ctx, SHOW, self.ctx.args.get("show", "all"), self.show_changed)
+        self.show = C.Segmented(self.ctx, [(k, TX.tr(t)) for k, t in SHOW], self.ctx.args.get("show", "all"), self.show_changed)
         return self.show
 
     def show_changed(self, key):
@@ -163,7 +163,7 @@ class History(registry.Panel):
             here = (0 if step is None else step["n"]) == self.head
             if here:
                 at = n
-            cells = [START, "", ""] if step is None else [step["label"], on(step), when(step.get("at"))]
+            cells = [TX.tr(START), "", ""] if step is None else [step["label"], on(step), when(step.get("at"))]
             for c, text in enumerate(cells):
                 it = QtWidgets.QTableWidgetItem(text)
                 it.setFlags(QtCore.Qt.ItemFlag.ItemIsEnabled | QtCore.Qt.ItemFlag.ItemIsSelectable)
@@ -209,7 +209,7 @@ class History(registry.Panel):
         if n < 0:
             return self.ctx.panel_menu(at or self.table.viewport().mapToGlobal(pos))  # below the last step
         step = self.rows[n]
-        m = M.Menu(self.ctx, "history.row", START if step is None else step["label"], help="panel/history", thing=step or {}, parent=self.table)
+        m = M.Menu(self.ctx, "history.row", TX.tr(START) if step is None else step["label"], help="panel/history", thing=step or {}, parent=self.table)
         m.do(TX.tr("Go to this step"), lambda: self.go(n), why="" if self.step_of(n) != self.head else TX.tr("the project is at this step"))
         m.sep()
         m.command("editbrain.undo")

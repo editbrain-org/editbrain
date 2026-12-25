@@ -33,7 +33,7 @@ class Face:
     """One face of the shell. The base is Classic's: today's factory layout, nothing
     added to the window, the theme as chosen."""
 
-    name, title = CLASSIC, "Classic"
+    name, title = CLASSIC, TX.tr_later("Classic")
     theme = {}  # its changes to the theme's values ({"colors", "sizes"}), laid over the theme chosen in Settings
 
     def default(self, shell):
@@ -202,7 +202,7 @@ def use(shell, name):
         layout = with_bins(layout, bins)
     chosen = FACES[now].chosen(shell)
     if shell.playing:
-        shell.say(TX.tr("{title} once play stops", title=FACES[name].title))
+        shell.say(TX.tr("{title} once play stops", title=TX.tr(FACES[name].title)))
     shell.apply(stamped(layout, name), wait=True)
     if chosen:
         from PySide6 import QtCore

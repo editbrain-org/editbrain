@@ -365,8 +365,7 @@ class Host(QtWidgets.QWidget):
             failed = self.shell.kind_errors.get(self.panel["kind"])
             if failed:
                 return self.fail(TX.tr("its file did not load"), failed)
-            return self.fail(TX.tr("no such panel kind"), f"no panel kind {self.panel['kind']!r} is registered; the kinds are "
-                                                   f"{', '.join(sorted(registry.panels))}")
+            return self.fail(TX.tr("no such panel kind"), TX.tr("no panel kind {kind} is registered; the kinds are {kinds}", kind=repr(self.panel['kind']), kinds=', '.join(sorted(registry.panels))))
         t0 = time.perf_counter()
         try:
             inst = kind.cls(Context(self.shell, self))

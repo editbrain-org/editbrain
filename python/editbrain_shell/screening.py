@@ -244,7 +244,7 @@ def screening_screen(ctx, name=None):
         raise RuntimeError(TX.tr("no screen named {name}", name=name))
     sh.engine.set_preference(SCREEN, name)
     label = dict(screen_choices()).get(name, name)
-    sh.say(f"Full-screen playback on {label[0].lower() + label[1:] if not name else label}")
+    sh.say(TX.tr("Full-screen playback on {screen}", screen=label[0].lower() + label[1:] if not name else label))
     if sh.screening is not None and getattr(sh.screening, "screen_name", None) != chosen_screen(sh)[0].name():
         toggle(sh)
         toggle(sh)

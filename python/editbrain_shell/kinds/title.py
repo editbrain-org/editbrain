@@ -17,7 +17,7 @@ from editbrain_shell import help as H
 from editbrain_shell import menus as M
 from editbrain_shell import titles as TI
 
-ALIGNS = [("left", "Left"), ("centre", "Center"), ("right", "Right")]
+ALIGNS = [("left", TX.tr_later("Left")), ("centre", TX.tr_later("Center")), ("right", TX.tr_later("Right"))]
 
 
 def nested(path, value):
@@ -205,7 +205,7 @@ class Title(registry.Panel):
         self.align = QtWidgets.QButtonGroup(root)
         for value, label in ALIGNS:
             b = QtWidgets.QToolButton()
-            b.setText(label)
+            b.setText(TX.tr(label))
             b.setCheckable(True)
             b.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
             self.align.addButton(b)
@@ -316,8 +316,8 @@ class Title(registry.Panel):
                 return
             t = ed.title
             where = TX.tr("on the record monitor") if ed.role == "record" else TX.tr("the clip, on the source monitor")
-            name = next((o["props"].get("editbrain.name") for o in self.ctx.engine.objects(ids=[ed.info["clip"]])), "Title")
-            self.what.setText(f"<b>{name}</b>, {where}" + (". Typing: Enter to finish" if ed.typing else ""))
+            name = next((o["props"].get("editbrain.name") for o in self.ctx.engine.objects(ids=[ed.info["clip"]])), TX.tr("Title"))
+            self.what.setText(TX.tr("<b>{name}</b>, {where}. Typing: Enter to finish", name=name, where=where) if ed.typing else f"<b>{name}</b>, {where}")
             if not self.text.hasFocus() and self.text.toPlainText() != t["text"]:
                 self.text.setPlainText(t["text"])
             i = self.font.findText(t["font"])

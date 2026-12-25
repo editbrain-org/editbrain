@@ -87,7 +87,7 @@ def main():
     # it shows and turns whatever this one is doing (busy_notice.py). After the size is
     # known, which it is drawn at.
     from . import busy_notice
-    _starting.mark("launch and engine")
+    _starting.mark("launch and engine")  # not text
     busy_notice.begin()
     app = QtWidgets.QApplication(["editbrain-checks" if os.environ.get("EDITBRAIN_SOCKET") else "editbrain"])
     _starting.mark("imports")
@@ -100,7 +100,7 @@ def main():
     if prof_to:
         _starting.sample(prof_to)
     shell = Shell(engine)
-    _starting.mark("the rest of the shell")
+    _starting.mark("the rest of the shell")  # not text
     errors.install(shell)
     errors.log("shell: started")
     # A crash (a segfault in Qt) leaves every thread's Python stack in crash.log beside

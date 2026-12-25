@@ -18,7 +18,7 @@ FOLDED = "flow.folded"  # the sequence's view value: [scene key], the scenes fol
 BOARDS = "flow.billboards"  # the sequence's view value: {scene key, or EVERY: {"color": "#rrggbb"} or {"clip": item id}, "text"?}
 EVERY = "*"  # in BOARDS: the billboard of every scene with none of its own
 SOUNDS = "flow.scene_sounds"  # setting: "ask", "point" or "extend"
-SOUND_CHOICES = [("ask", "Ask"), ("point", "Only point them out"), ("extend", "Let them run over again")]
+SOUND_CHOICES = [("ask", TX.tr_later("Ask")), ("point", TX.tr_later("Only point them out")), ("extend", TX.tr_later("Let them run over again"))]
 
 
 class Outline(QtWidgets.QGraphicsPathItem):
@@ -147,7 +147,7 @@ class Stack(QtWidgets.QGraphicsObject):
         p.setPen(t.color("text"))
         name_w = max(0.0, self.W - lw - 16 - self.opener().right())
         p.drawText(QtCore.QRectF(self.opener().right() + 2, ty, name_w, LABEL_H - 4), int(QtCore.Qt.AlignmentFlag.AlignVCenter),
-                   fm.elidedText(f"Scene {self.group['name']}", QtCore.Qt.TextElideMode.ElideRight, name_w))
+                   fm.elidedText(TX.tr("Scene {name}", name=self.group['name']), QtCore.Qt.TextElideMode.ElideRight, name_w))
 
     def opener(self):
         """Its ▸: a click opens the scene."""

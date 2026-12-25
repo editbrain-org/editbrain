@@ -363,7 +363,7 @@ class ThemeStyle(QtWidgets.QProxyStyle):
     one whose "focused" property is true holds the focused panel."""
 
     def __init__(self, theme):
-        super().__init__(QtWidgets.QStyleFactory.create("Fusion"))
+        super().__init__(QtWidgets.QStyleFactory.create("Fusion"))  # not text
         self.theme = theme
 
     def polish(self, w):

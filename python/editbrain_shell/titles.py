@@ -30,9 +30,9 @@ SECONDS = 5  # a new title's length
 GUIDES = "shell.guides"  # preference: {"source": guides, "record": guides}, as each monitor's menu last set them
 FIRST_GUIDES = {"safe": "93/90", "centre": True, "aspect": "", "mask": ""}
 NO_GUIDES = {"safe": "", "centre": False, "aspect": "", "mask": ""}
-SAFES = {"": "None", "93/90": "Action 93%, title 90%", "90/80": "Action 90%, title 80% (SD)"}
+SAFES = {"": TX.tr_later("None"), "93/90": TX.tr_later("Action 93%, title 90%"), "90/80": TX.tr_later("Action 90%, title 80% (SD)")}
 ASPECTS = ["2.39", "1.85", "4:3", "9:16", "4:5", "1:1"]
-MASKS = {"": "None", "dim": "Dimmed", "solid": "Solid black"}
+MASKS = {"": TX.tr_later("None"), "dim": TX.tr_later("Dimmed"), "solid": TX.tr_later("Solid black")}
 # Screen pixels: a handle is grabbed this near, rotation this far past a corner.
 HANDLE, ROTATE, ANCHOR, SNAP = 7, 26, 8, 6
 
@@ -611,10 +611,10 @@ def guides_menu(ctx, role, menu):
     g = guides_of(ctx, role)
     run = lambda **kw: A.run(ctx, {"action": "monitor.guides", "args": dict(monitor=role, **kw)})  # noqa: E731
     m = menu.sub(TX.tr("Guides"))
-    m.choice(TX.tr("Safe areas"), list(SAFES.items()), g["safe"], lambda v: run(safe=v))
+    m.choice(TX.tr("Safe areas"), [(k, TX.tr(v)) for k, v in SAFES.items()], g["safe"], lambda v: run(safe=v))
     m.do(TX.tr("Center cross"), lambda: run(centre=not g["centre"]), checked=g["centre"])
-    m.choice(TX.tr("Aspect"), [("", "None")] + [(a, a) for a in ASPECTS], g["aspect"], lambda v: run(aspect=v))
-    m.choice(TX.tr("Outside the aspect"), list(MASKS.items()), g["mask"], lambda v: run(mask=v))
+    m.choice(TX.tr("Aspect"), [("", TX.tr("None"))] + [(a, a) for a in ASPECTS], g["aspect"], lambda v: run(aspect=v))
+    m.choice(TX.tr("Outside the aspect"), [(k, TX.tr(v)) for k, v in MASKS.items()], g["mask"], lambda v: run(mask=v))
     m.sep()
     m.command("monitor.toggle_guides", monitor=role)
     return m

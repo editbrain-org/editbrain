@@ -35,7 +35,7 @@ from editbrain_shell import controls as C
 
 ON = "timeline.scene_grouping"
 SIZE = "timeline.scene_size"
-SIZES = [("length", "By length"), ("same", "Same size")]
+SIZES = [("length", TX.tr_later("By length")), ("same", TX.tr_later("Same size"))]
 LOOSE_W = 24  # pieces in no scene, Same size
 PAD = 4  # between blocks, Same size
 FLICKS = 705_600_000
@@ -269,8 +269,8 @@ class View:
             p.setBrush(QtGui.QBrush(QtGui.QColor(ink.red(), ink.green(), ink.blue(), 120), QtCore.Qt.BrushStyle.BDiagPattern))
             p.setPen(QtGui.QPen(ink, 2 if (tb["item"], tb["edge"]) == asking else 1.2, QtCore.Qt.PenStyle.DashLine))
             p.drawRoundedRect(r, 3, 3)
-            label = {"ok": "leads in" if tb["edge"] == "in" else "runs on", "track": f"from {self.label(tb['home'])}",
-                     "over": "overwrites", "new": "new track",
+            label = {"ok": TX.tr("leads in") if tb["edge"] == "in" else TX.tr("runs on"), "track": TX.tr("from {track}", track=self.label(tb['home'])),
+                     "over": TX.tr("overwrites"), "new": TX.tr("new track"),
                      "clash": f"? {self.label(tb['free'][0])}" if tb.get("free") else "?"}[tb["state"]]
             if r.width() > 26:
                 p.setPen(t.color("text"))
@@ -310,13 +310,13 @@ class View:
         r = self.tag_rect(i, {i: span})
         if r is None or r.width() < 24:
             return
-        bits = f"Scene {g['name']}"
+        bits = TX.tr("Scene {name}", name=g['name'])
         more = []
         if g["by_hand"]:
-            more.append("grouped")
+            more.append(TX.tr("grouped"))
         elif g["borrowed"]:
-            more.append(f"{len(g['borrowed'])} shot{'s' if len(g['borrowed']) != 1 else ''} taken in")
-        more += [f"{g['takes']} take{'s' if g['takes'] != 1 else ''}", length_text(u["end"] - u["start"])]
+            more.append(TX.trn("{n} shot taken in", "{n} shots taken in", len(g['borrowed'])))
+        more += [TX.trn("{n} take", "{n} takes", g['takes']), length_text(u["end"] - u["start"])]
         text = bits + " · " + " · ".join(more)
         tw = min(fm.horizontalAdvance(text) + 12, r.width())
         r.setWidth(tw)
@@ -429,19 +429,22 @@ class View:
         tb = cl[0]
         a["clash"] = (tb["item"], tb["edge"])
         g = self.data()["units"][tb["unit"]]["group"]
-        whose = f"Scene {g['name']}'s" if g else "The"
-        what = "lead-in" if tb["edge"] == "in" else "run-out"
+        length = length_text(tb['b'] - tb['a'])
+        if g:
+            title = TX.tr("Scene {name}'s lead-in ({length})", name=g['name'], length=length) if tb["edge"] == "in" else TX.tr("Scene {name}'s run-out ({length})", name=g['name'], length=length)
+        else:
+            title = TX.tr("The lead-in ({length})", length=length) if tb["edge"] == "in" else TX.tr("The run-out ({length})", length=length)
         home = self.label(tb["home"])
         buttons = [(TX.tr("Put the scene back"), self.put_back)]
         if tb["free"]:
             text = TX.tr("There's no room for it on {home} there. Put it on:", home=home)
             for k, tid in enumerate(tb["free"]):
-                buttons.append((f"{self.label(tid)}{' (nearest)' if k == 0 else ''}", lambda tid=tid: self.answer(("track", tid)), "primary" if k == 0 else "secondary"))
+                buttons.append((TX.tr("{track} (nearest)", track=self.label(tid)) if k == 0 else self.label(tid), lambda tid=tid: self.answer(("track", tid)), "primary" if k == 0 else "secondary"))
         else:
             text = TX.tr("No track of its kind has room there. Overwrite what's on {home}, end it at the scene's edge, or add a track for it.", home=home)
-            buttons += [(f"Overwrite on {home}", lambda: self.answer(("over",))), ("Straight cut", lambda: self.answer(("straight",))),
-                        ("Add a track", lambda: self.answer(("new",)), "primary")]
-        self.show_banner("ask", f"{whose} {what} ({length_text(tb['b'] - tb['a'])})", text, "warn", buttons, closable=False)
+            buttons += [(TX.tr("Overwrite on {home}", home=home), lambda: self.answer(("over",))), (TX.tr("Straight cut"), lambda: self.answer(("straight",))),
+                        (TX.tr("Add a track"), lambda: self.answer(("new",)), "primary")]
+        self.show_banner("ask", title, text, "warn", buttons, closable=False)
         self.owner.canvas.update()
 
     def answer(self, ans):
@@ -580,7 +583,7 @@ class View:
             m.sep()
         m.command("timeline.scene_grouping", TX.tr("Scene grouping"), checked=self.on)
         for k, title in SIZES:
-            m.command("timeline.scene_size", title, checked=self.size == k, size=k)
+            m.command("timeline.scene_size", TX.tr(title), checked=self.size == k, size=k)
         m.command("shell.settings", TX.tr("Scene grouping settings…"), area="Editing", find="Scene grouping")
         return m
 
@@ -641,8 +644,8 @@ class View:
             if self.banner_for == "suggest" and getattr(self, "suggested", None) == pair:
                 return
             self.suggested = pair
-            self.show_banner("suggest", f"{a['name']} and {b['name']} may be one scene", "Join them to move them as one; they stay apart until you do.", "info",
-                             [("Join them", lambda: (self.close_banner(), self.join([ia, ib])), "primary")])
+            self.show_banner("suggest", TX.tr("{first} and {second} may be one scene", first=a['name'], second=b['name']), TX.tr("Join them to move them as one; they stay apart until you do."), "info",
+                             [(TX.tr("Join them"), lambda: (self.close_banner(), self.join([ia, ib])), "primary")])
             return
         if self.banner_for == "suggest":
             self.close_banner()

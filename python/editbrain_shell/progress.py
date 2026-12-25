@@ -7,6 +7,8 @@ mark. Done, it fills, then goes."""
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
+
 GONE_MS = 600  # full for this long once done, then gone
 
 
@@ -17,6 +19,7 @@ class Dial(QtWidgets.QWidget):
         self.done, self.total, self.paused = 0, 0, False
         self.what = ""
         self.label = ""
+        self.tail = ""  # the last of the label: how far, or that it is done
         self.setFixedHeight(self.fontMetrics().height() + 4)
         self.gone = QtCore.QTimer(self, singleShot=True, interval=GONE_MS)
         self.gone.timeout.connect(self.hide)
@@ -30,8 +33,10 @@ class Dial(QtWidgets.QWidget):
         if not jobs:
             if self.isVisible() and not self.gone.isActive():
                 self.done, self.paused = self.total, False
-                self.setToolTip(f"{self.what}: done")
-                self.label = f"{self.what}  done"
+                what = "; ".join(TX.tr(w) for w in self.what.split("; "))
+                self.setToolTip(TX.tr("{jobs}: done", jobs=what))
+                self.tail = TX.tr("done")
+                self.label = f"{what}  {self.tail}"
                 self.fit()
                 self.update()
                 self.gone.start()
@@ -41,11 +46,12 @@ class Dial(QtWidgets.QWidget):
         n = len(jobs)
         self.done, self.total = sum(j[1] for j in jobs), sum(j[2] for j in jobs)
         self.paused = all(j[3] for j in jobs)
-        self.setToolTip("\n".join(f"{w}: {line}{' (waiting while it plays)' if p else ''}" for w, line, p in
+        self.setToolTip("\n".join(TX.tr("{job}: {line} (waiting while it plays)", job=TX.tr(w), line=line) if p else f"{TX.tr(w)}: {line}" for w, line, p in
                                    ((j[0], j[4], j[3]) for j in jobs)))
         pct = f"{int(100 * self.fraction())}%" if self.total else ""
-        name = jobs[0][0] if n == 1 else f"{n} jobs"
-        self.label = f"{name}  {pct}" + ("  (paused while playing)" if self.paused else "")
+        name = TX.tr(jobs[0][0]) if n == 1 else TX.tr("{count} jobs", count=n)
+        self.tail = pct
+        self.label = f"{name}  {pct}" + ("  " + TX.tr("(paused while playing)") if self.paused else "")
         self.fit()
         self.show()
         self.update()
@@ -67,8 +73,8 @@ class Dial(QtWidgets.QWidget):
                    int(QtCore.Qt.AlignmentFlag.AlignVCenter | QtCore.Qt.AlignmentFlag.AlignLeft), self.label)
 
 
-SHORT = {"Making proxies": "Proxies", "Finding every clip": "Bins", "Moving media": "Moving", "Taking in media": "Taking in",
-         "Relinking moved media": "Relinking"}
+SHORT = {TX.tr_later("Making proxies"): TX.tr_later("Proxies"), TX.tr_later("Finding every clip"): TX.tr_later("Bins"), TX.tr_later("Moving media"): TX.tr_later("Moving"),
+         TX.tr_later("Taking in media"): TX.tr_later("Taking in"), TX.tr_later("Relinking moved media"): TX.tr_later("Relinking")}
 
 
 class StripDial(Dial):
@@ -79,7 +85,7 @@ class StripDial(Dial):
         self.setFont(strip.font())
         fm = self.fontMetrics()
         self.ring = strip.iconSize().height() + 2
-        self.setFixedSize(max(strip.sizeHint().width() - 4, fm.horizontalAdvance("Relinking") + 8), self.ring + 2 * fm.height() + 8)
+        self.setFixedSize(max(strip.sizeHint().width() - 4, fm.horizontalAdvance(TX.tr("Relinking")) + 8), self.ring + 2 * fm.height() + 8)
 
     def place(self):
         p = self.parentWidget()
@@ -92,8 +98,8 @@ class StripDial(Dial):
 
     def fit(self):
         jobs = [w.strip() for w in self.what.split(";") if w.strip()]
-        word = SHORT.get(jobs[0], jobs[0].split()[0]) if len(jobs) == 1 else f"{len(jobs)} jobs"
-        tail = "paused" if self.paused else self.label.rsplit("  ", 1)[-1] if "%" in self.label or "done" in self.label else ""
+        word = (TX.tr(SHORT[jobs[0]]) if jobs[0] in SHORT else jobs[0].split()[0]) if len(jobs) == 1 else TX.tr("{count} jobs", count=len(jobs))
+        tail = TX.tr("paused") if self.paused else self.tail
         self.lines = (word, tail)
 
     def paintEvent(self, _e):
@@ -168,15 +174,15 @@ def jobs_of(st):
     out = []
     if st.HasField("bin_reading"):
         b = st.bin_reading
-        out.append(("Finding every clip" if not b.what else b.what, b.done, b.total, b.paused, f"{b.done} of {b.total} bins read"))
+        out.append((TX.tr_later("Finding every clip") if not b.what else b.what, b.done, b.total, b.paused, TX.tr("{done} of {total} bins read", done=b.done, total=b.total)))
     m = st.proxy_maker
     if m.queued or m.making:
         clips = len(m.queued)
         if m.batch_total:
-            line = f"{m.batch_done} of {m.batch_total} chunks made, {clips} clip{'s' if clips != 1 else ''} to go"
+            line = TX.trn("{done} of {total} chunks made, {n} clip to go", "{done} of {total} chunks made, {n} clips to go", clips, done=m.batch_done, total=m.batch_total)
         else:
-            line = f"{clips} clip{'s' if clips != 1 else ''} queued"
-        out.append(("Making proxies", m.batch_done, m.batch_total, m.paused, line))
+            line = TX.trn("{n} clip queued", "{n} clips queued", clips)
+        out.append((TX.tr_later("Making proxies"), m.batch_done, m.batch_total, m.paused, line))
     return out
 
 

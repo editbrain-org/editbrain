@@ -89,8 +89,9 @@ class Keyer(registry.Panel):
         self.none_note.setWordWrap(True)
         nl.addWidget(self.none_note)
         nb = QtWidgets.QHBoxLayout()
-        for k, title in KY.KEYERS:
-            nb.addWidget(CT.Button(ctx, f"Add a {title.lower()} key", command=f"keyer.add_{k}", key=False))
+        add = {"chroma": TX.tr("Add a chroma key"), "luma": TX.tr("Add a luma key"), "difference": TX.tr("Add a difference key")}
+        for k, _title in KY.KEYERS:
+            nb.addWidget(CT.Button(ctx, add[k], command=f"keyer.add_{k}", key=False))
         nb.addStretch(1)
         nl.addLayout(nb)
         lay.addWidget(self.none)
@@ -151,9 +152,9 @@ class Keyer(registry.Panel):
         self.softness.setToolTip(TX.tr("How wide the edge between gone and kept is"))
         self.rows["softness"] = keyed(self.softness, "softness")
         self.ranges = {}
-        for key, name, lo, hi, tip in (("saturation", "Saturation", 0, 200, "Only pixels this saturated (as a share of the key color's) can go"),
-                                       ("brightness", "Brightness", 0, 100, "Only pixels this bright can go; a luma key keeps this band"),
-                                       ("clip", "Clip", 0, 100, "The matte's black and white points: grays below black go, above white stay")):
+        for key, name, lo, hi, tip in (("saturation", TX.tr("Saturation"), 0, 200, TX.tr("Only pixels this saturated (as a share of the key color's) can go")),
+                                       ("brightness", TX.tr("Brightness"), 0, 100, TX.tr("Only pixels this bright can go; a luma key keeps this band")),
+                                       ("clip", TX.tr("Clip"), 0, 100, TX.tr("The matte's black and white points: grays below black go, above white stay"))):
             rw = QtWidgets.QWidget()
             rw.setFixedHeight(int(t.size("row_h")) + 2)  # as a ParamRow
             rl = QtWidgets.QHBoxLayout(rw)
@@ -191,7 +192,7 @@ class Keyer(registry.Panel):
         bl.addLayout(cr)
         # The refinement.
         section("REFINE")
-        self.grow = CT.ParamRow(ctx, "Shrink/grow", -20, 20, 0, unit="px", decimals=1, on_change=lambda v, f: self.drag({"grow": round(v, 3)}, "Key shrink/grow", f))
+        self.grow = CT.ParamRow(ctx, TX.tr("Shrink/grow"), -20, 20, 0, unit="px", decimals=1, on_change=lambda v, f: self.drag({"grow": round(v, 3)}, "Key shrink/grow", f))
         self.rows["grow"] = keyed(self.grow, "grow")
         self.blur = CT.ParamRow(ctx, TX.tr("Blur"), 0, 20, 0, unit="px", decimals=1, on_change=lambda v, f: self.drag({"blur": round(v, 3)}, "Key blur", f))
         self.rows["blur"] = keyed(self.blur, "blur")
@@ -333,7 +334,7 @@ class Keyer(registry.Panel):
             for w in (self.plate_head, self.plate_row, self.compare, self.compare_lab):
                 w.setVisible(diff)
             pf = k.get("plate_frame", -1)
-            self.plate_note.setText(f"Frame {pf}" if pf is not None and pf >= 0 else TX.tr("No clean plate yet"))
+            self.plate_note.setText(TX.tr("Frame {frame}", frame=pf) if pf is not None and pf >= 0 else TX.tr("No clean plate yet"))
             self.compare.set_value(k.get("compare", "colour"))
             self.grow.set_value(k.get("grow", 0.0))
             self.blur.set_value(k.get("blur", 0.0))
@@ -351,11 +352,11 @@ class Keyer(registry.Panel):
             self.amount.set_value((d.get("amount", 1.0) if d else 1.0) * 100)
             self.amount.setEnabled(bool(d and d.get("on", True)))
             self.method.setEnabled(bool(d and d.get("on", True)))
-            self.foot.setText({"chroma": "Tolerance is how far from the key color a pixel can be and still go, as a share of the key color's own strength: "
-                                         "soft edges, hair and motion blur stay in between.",
-                               "luma": "A luma key keeps the band of brightness between the two Brightness points, its edges as soft as Softness.",
-                               "difference": "A difference key keeps what has changed from the clean plate: the camera must not move between them. "
-                                             "Use this frame takes the record monitor's frame of this item; take it again if its correction changes."}[kind])
+            self.foot.setText({"chroma": TX.tr("Tolerance is how far from the key color a pixel can be and still go, as a share of the key color's own strength: "
+                                               "soft edges, hair and motion blur stay in between."),
+                               "luma": TX.tr("A luma key keeps the band of brightness between the two Brightness points, its edges as soft as Softness."),
+                               "difference": TX.tr("A difference key keeps what has changed from the clean plate: the camera must not move between them. "
+                                                   "Use this frame takes the record monitor's frame of this item; take it again if its correction changes.")}[kind])
             self.make_keys(k)
             self.show_keys()
             self.show_picking()
@@ -411,7 +412,7 @@ class Keyer(registry.Panel):
             return
         _, it, at = kd
         if not K.covers(it, at):
-            self.ctx.tip("Put the playhead on the item to key it", self.form)
+            self.ctx.tip(TX.tr("Put the playhead on the item to key it"), self.form)
             return
         src = K.source_time(it, at)
         e = self.ctx.engine
@@ -421,7 +422,7 @@ class Keyer(registry.Panel):
             else:
                 e.set_key(it["id"], name, at, value=self.current(name), sequence_time=True, label=f"Add {K.label(name)} keyframe")
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"keyer: {ex}")
+            self.ctx.say(TX.tr("keyer: {problem}", problem=ex))
         self.follow_timer.start()
 
     def go_key(self, name, way):
@@ -466,7 +467,7 @@ class Keyer(registry.Panel):
         try:
             self.ctx.engine.set_matte_source(self.item, self.key["id"], label=label, **fields)
         except Exception as ex:  # noqa: BLE001  (refused: said)
-            self.ctx.say(f"keyer: {ex}")
+            self.ctx.say(TX.tr("keyer: {problem}", problem=ex))
         self.follow_timer.start()
 
     def drag(self, fields, label, final):
@@ -484,7 +485,7 @@ class Keyer(registry.Panel):
                 self.open = False
                 e.commit()
         except Exception as ex:  # noqa: BLE001  (refused: said, the preview dropped)
-            self.ctx.say(f"keyer: {ex}")
+            self.ctx.say(TX.tr("keyer: {problem}", problem=ex))
             if self.open:
                 self.open = False
                 e.abort()

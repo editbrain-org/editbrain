@@ -61,7 +61,7 @@ class OfxSection(QtWidgets.QWidget):
             try:
                 self.plugins = {p["id"]: p for p in self.ctx.engine.ofx_plugins()["plugins"]}
             except Exception as ex:  # noqa: BLE001
-                self.ctx.say(f"OpenFX: {ex}")
+                self.ctx.say(TX.tr("OpenFX: {problem}", problem=ex))
         return self.plugins
 
     def effects(self):
@@ -147,7 +147,7 @@ class OfxSection(QtWidgets.QWidget):
                 H.tag(w, "panel/inspector")
                 lay.addWidget(w)
         if hidden:
-            more = CT.dim(QtWidgets.QLabel(f"{hidden} setting{'s' if hidden != 1 else ''} of a kind not shown here (set at the plugin's defaults)"))
+            more = CT.dim(QtWidgets.QLabel(TX.trn("{n} setting of a kind not shown here (set at the plugin's defaults)", "{n} settings of a kind not shown here (set at the plugin's defaults)", hidden)))
             more.setWordWrap(True)
             lay.addWidget(more)
         return box
@@ -207,7 +207,7 @@ class OfxSection(QtWidgets.QWidget):
         try:
             self.data = self.ctx.engine.set_ofx(self.item, effects, label=label)
         except Exception as ex:  # noqa: BLE001  (refused: said)
-            self.ctx.say(f"OpenFX: {ex}")
+            self.ctx.say(TX.tr("OpenFX: {problem}", problem=ex))
             self.refresh()
             return
         # Rows are made again only when the effects themselves change, not at each value.

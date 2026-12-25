@@ -34,13 +34,13 @@ def blockers(folder=FOLDER):
     from editbrain_gen import setup as GS
     out = []
     if not GS.python_or_uv():
-        out.append("there is no Python 3.10 to 3.13 with venv (on Mint: sudo apt install python3-venv; elsewhere install uv, which brings one)")
+        out.append(TX.tr("there is no Python 3.10 to 3.13 with venv (on Mint: sudo apt install python3-venv; elsewhere install uv, which brings one)"))
     base = folder
     while not os.path.exists(base):
         base = os.path.dirname(base)
     free = shutil.disk_usage(base).free / 1e9
     if free < NEEDS_GB:
-        out.append(f"{free:.0f} GB free where it goes ({base}); it needs about {NEEDS_GB}")
+        out.append(TX.tr("{free} GB free where it goes ({base}); it needs about {needs}", free=f"{free:.0f}", base=base, needs=NEEDS_GB))
     return out
 
 
@@ -54,14 +54,14 @@ def command(folder=FOLDER):
         # PowerShell's: Windows' terminal has no mkdir -p, touch or $(...).
         def pq(s):
             return "'" + str(s).replace("'", "''") + "'"
-        make = f"& {pq(py)} -m venv {pq(venv)}" if py else f"uv python install 3.12; & (uv python find 3.12) -m venv {pq(venv)}"
+        make = f"& {pq(py)} -m venv {pq(venv)}" if py else f"uv python install 3.12; & (uv python find 3.12) -m venv {pq(venv)}"  # not text
         extra = runtime.cuda_torch(REQUIREMENTS)  # CUDA's torch first, as Linux's PyPI gives
         torch = f"; & {pq(pip)} install " + " ".join(pq(a) for a in extra) if extra else ""
-        return (f"New-Item -ItemType Directory -Force {pq(folder)} | Out-Null; {make}; & {pq(pip)} install --upgrade pip{torch}; & {pq(pip)} install -r {pq(REQUIREMENTS)};"
-                f" New-Item -ItemType File -Force {pq(os.path.join(venv, '.editbrain-installed'))} | Out-Null; 'editbrain transcription: installed'")
-    make = (f"{q(py)} -m venv {q(venv)}" if py else f"uv python install 3.12 && \"$(uv python find 3.12)\" -m venv {q(venv)}")
-    return (f"mkdir -p {q(folder)} && {make} && {q(pip)} install --upgrade pip && {q(pip)} install -r {q(REQUIREMENTS)}"
-            f" && touch {q(os.path.join(venv, '.editbrain-installed'))} && echo 'editbrain transcription: installed'")
+        return (f"New-Item -ItemType Directory -Force {pq(folder)} | Out-Null; {make}; & {pq(pip)} install --upgrade pip{torch}; & {pq(pip)} install -r {pq(REQUIREMENTS)};"  # not text
+                f" New-Item -ItemType File -Force {pq(os.path.join(venv, '.editbrain-installed'))} | Out-Null; 'editbrain transcription: installed'")  # not text
+    make = (f"{q(py)} -m venv {q(venv)}" if py else f"uv python install 3.12 && \"$(uv python find 3.12)\" -m venv {q(venv)}")  # not text
+    return (f"mkdir -p {q(folder)} && {make} && {q(pip)} install --upgrade pip && {q(pip)} install -r {q(REQUIREMENTS)}"  # not text
+            f" && touch {q(os.path.join(venv, '.editbrain-installed'))} && echo 'editbrain transcription: installed'")  # not text
 
 
 def install(folder=FOLDER, on_step=None):
@@ -76,17 +76,17 @@ def install(folder=FOLDER, on_step=None):
     if not os.path.exists(py):
         made = GS.python()
         if made is None and shutil.which("uv"):
-            GS._run(["uv", "python", "install", "3.12"], folder, log, "getting a Python for it", say)
+            GS._run(["uv", "python", "install", "3.12"], folder, log, TX.tr("getting a Python for it"), say)
             made = GS.python()
         if made is None:
             raise RuntimeError(TX.tr("there is no Python 3.10 to 3.13 to make its environment with"))
-        GS._run([made, "-m", "venv", "venv"], folder, log, "making its Python environment", say)
+        GS._run([made, "-m", "venv", "venv"], folder, log, TX.tr("making its Python environment"), say)
     if not ready(folder):
-        GS._run([py, "-m", "pip", "install", "--upgrade", "pip"], folder, log, "updating pip", say)
+        GS._run([py, "-m", "pip", "install", "--upgrade", "pip"], folder, log, TX.tr("updating pip"), say)
         torch = runtime.cuda_torch(REQUIREMENTS)  # Windows: CUDA's torch first, as Linux's PyPI gives
         if torch:
-            GS._run([py, "-m", "pip", "install"] + torch, folder, log, "installing PyTorch for CUDA", say)
-        GS._run([py, "-m", "pip", "install", "-r", REQUIREMENTS], folder, log, "installing whisper and PyTorch (about 6 GB)", say)
+            GS._run([py, "-m", "pip", "install"] + torch, folder, log, TX.tr("installing PyTorch for CUDA"), say)
+        GS._run([py, "-m", "pip", "install", "-r", REQUIREMENTS], folder, log, TX.tr("installing whisper and PyTorch (about 6 GB)"), say)
         open(os.path.join(folder, "venv", ".editbrain-installed"), "w", encoding="utf-8").write("ok\n")
     return folder
 

@@ -6,6 +6,7 @@ as tall as its bar."""
 from PySide6 import QtCore, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import buttons as B
 from editbrain_shell import layout as L
 
@@ -26,7 +27,7 @@ class ButtonBar(registry.Panel):
 
     def _menu(self, m):
         shell = self.ctx._shell
-        m.addAction(f"Close the {self.ctx.panel['title'].lower()}", lambda: shell.close_in_place([self.ctx.panel["id"]]))
+        m.addAction(TX.tr("Close the {panel}", panel=self.ctx.panel["title"].lower()), lambda: shell.close_in_place([self.ctx.panel["id"]]))
 
     def on_theme(self):
         self.bar.refit()

@@ -189,14 +189,14 @@ def _fill(text, values):
         return text  # a translation naming a value there isn't: shown unfilled, not an error
 
 
-def tr(text, **values):
+def tr(text, /, **values):
     """`text` in the language chosen, its {named} values filled in."""
     got = _catalog.get(("", text))
     out = got if isinstance(got, str) else text
     return _fill(_test(out) if _language == TEST else out, values)
 
 
-def trc(context, text, **values):
+def trc(context, text, /, **values):
     """As tr, for a text that means different things in different places: `context` says
     which ("verb"), for the translator, and is never shown."""
     got = _catalog.get((context, text))
@@ -204,7 +204,7 @@ def trc(context, text, **values):
     return _fill(_test(out) if _language == TEST else out, values)
 
 
-def trn(one, many, n, **values):
+def trn(one, many, n, /, **values):
     """`one` or `many` by the count `n`, as the language counts (some have three forms or
     more); {n} in the text is the count."""
     got = _catalog.get(("", one))

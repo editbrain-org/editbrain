@@ -48,7 +48,7 @@ def save_interface(ctx, name=""):
         if not ok or not name.strip():
             return None
     path = I.save(sh.engine, name.strip())
-    sh.say(f"Interface saved as “{name.strip()}”: {path}")
+    sh.say(TX.tr("Interface saved as “{name}”: {path}", name=name.strip(), path=path))
     return path
 
 
@@ -75,8 +75,9 @@ def load_interface(ctx, name="", path="", panels=None):
         if foreign and panels is None:
             box = QtWidgets.QMessageBox(sh.windows[0])
             box.setWindowTitle(TX.tr("Panels from another machine"))
-            box.setText(f"“{info.get('name')}” brings {len(foreign)} panel{'s' if len(foreign) != 1 else ''}, which are programs that run in "
-                        f"editbrain: {', '.join(foreign)}.\n\nLoad them only if you trust where the package came from.")
+            box.setText(TX.trn("“{name}” brings {n} panel, which are programs that run in editbrain: {panels}.\n\nLoad them only if you trust where the package came from.",
+                               "“{name}” brings {n} panels, which are programs that run in editbrain: {panels}.\n\nLoad them only if you trust where the package came from.",
+                               len(foreign), name=info.get("name"), panels=", ".join(foreign)))
             with_ = box.addButton(TX.tr("Load with the panels"), QtWidgets.QMessageBox.ButtonRole.AcceptRole)
             without = box.addButton(TX.tr("Load without them"), QtWidgets.QMessageBox.ButtonRole.DestructiveRole)
             box.addButton(QtWidgets.QMessageBox.StandardButton.Cancel)
@@ -85,7 +86,7 @@ def load_interface(ctx, name="", path="", panels=None):
                 return None
             panels = box.clickedButton() is with_
     backup = I.load(own_engine(sh), path, panels=panels is not False)
-    sh.say(f"Interface “{name or (os.path.basename(path) if path else I.DEFAULT_NAME)}” loaded; what was there is kept as {os.path.basename(backup)}")
+    sh.say(TX.tr("Interface “{name}” loaded; what was there is kept as {backup}", name=name or (os.path.basename(path) if path else I.DEFAULT_NAME), backup=os.path.basename(backup)))
     if sh.relaunch is not None and not sh.playing:
         restart(sh, default=False)
     return backup

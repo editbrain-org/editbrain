@@ -152,11 +152,11 @@ class Found(registry.Panel):
         self.frames.clear()
         for t in self.got["takes"]:
             m = t["matches"][self.at.get(t["clip"], 0) % len(t["matches"])]
-            shot = " · ".join(x for x in (CH.SHOT_NAMES[m["size"]] if m["size"] else "", CH.SHOT_NAMES[m["count"]] if m["count"] != "single" or not m["size"] else "") if x)
+            shot = " · ".join(x for x in (TX.tr(CH.SHOT_NAMES[m["size"]]) if m["size"] else "", TX.tr(CH.SHOT_NAMES[m["count"]]) if m["count"] != "single" or not m["size"] else "") if x)
             who = ", ".join(names.get(p, f"Person {p}") for p in m["people"])
             more = len(t["matches"])
-            notes = (f"{more} matches" if more > 1 else "") + ("  reframes" + (", likely a camera move" if t.get("move") else "") if t.get("reframes") else "")
-            it = QtWidgets.QTreeWidgetItem([t["name"], shot, who, clock(m["t0"]), f"{max(1, int(round(m['t1'] - m['t0'])))} s", notes.strip()])
+            notes = (TX.tr("{count} matches", count=more) if more > 1 else "") + ("  " + (TX.tr("reframes, likely a camera move") if t.get("move") else TX.tr("reframes")) if t.get("reframes") else "")
+            it = QtWidgets.QTreeWidgetItem([t["name"], shot, who, clock(m["t0"]), TX.tr("{seconds} s", seconds=max(1, int(round(m['t1'] - m['t0'])))), notes.strip()])
             it.setData(0, ROW, t)
             it.setToolTip(0, "\n".join(x["label"] for x in t["matches"]))
             self.list.addTopLevelItem(it)
@@ -169,7 +169,7 @@ class Found(registry.Panel):
             self.list.resizeColumnToContents(c)
         n = len(self.got["takes"])
         unread = self.got.get("unread") or 0
-        self.count.setText(f"{n:,} take{'s' if n != 1 else ''}" + (f" · {unread:,} not yet read for faces" if unread else ""))
+        self.count.setText(TX.trn("{n:,} take", "{n:,} takes", n) + (" · " + TX.tr("{count} not yet read for faces", count=f"{unread:,}") if unread else ""))
         self.keep_button.setEnabled(bool(n))
         self.lay_button.setEnabled(bool(n))
         self.have = set()
@@ -240,7 +240,7 @@ class Found(registry.Panel):
         round the match, parked at the in."""
         t = self.current()
         if t is None:
-            self.ctx.tip("Choose a take in the list first", self.views)
+            self.ctx.tip(TX.tr("Choose a take in the list first"), self.views)
             return False
         return self.load_take(t)
 
@@ -249,17 +249,17 @@ class Found(registry.Panel):
         """The take chosen in the results played in the source monitor from its match's in."""
         t = self.current()
         if t is None:
-            self.ctx.tip("Choose a take in the list first", self.views)
+            self.ctx.tip(TX.tr("Choose a take in the list first"), self.views)
             return False
         return self.load_take(t, play=True)
 
     def step(self, by):
         t = self.current()
         if t is None:
-            self.ctx.tip("Choose a take in the list first", self.views)
+            self.ctx.tip(TX.tr("Choose a take in the list first"), self.views)
             return False
         if len(t["matches"]) < 2:
-            self.ctx.tip(f"{t['name']} matches in one place only", self.views)
+            self.ctx.tip(TX.tr("{name} matches in one place only", name=t['name']), self.views)
             return False
         ok = self.load_take(t, k=self.at.get(t["clip"], 0) + by)
         keep = t["clip"]
@@ -340,7 +340,7 @@ class Found(registry.Panel):
         keep = t["clip"]
         self.fill()
         self.choose(keep)
-        self.ctx.say(f"{t['name']} at {clock(m['t0'])} is a {CH.SHOT_NAMES[shot].lower()}: kept")
+        self.ctx.say(TX.tr("{name} at {when} is a {shot}: kept", name=t['name'], when=clock(m['t0']), shot=TX.tr(CH.SHOT_NAMES[shot]).lower()))
 
     def more_menu(self, at):
         self.menu(at)
@@ -352,7 +352,7 @@ class Found(registry.Panel):
         none = None if t else TX.tr("choose a take first")
         m.command("found.load", why=none)
         m.command("found.play", why=none)
-        one = none or (None if len(t["matches"]) > 1 else "it matches in one place only")
+        one = none or (None if len(t["matches"]) > 1 else TX.tr("it matches in one place only"))
         m.command("found.next_match", why=one)
         m.command("found.previous_match", why=one)
         m.sep()
@@ -360,7 +360,7 @@ class Found(registry.Panel):
         if t:
             cur = t["matches"][self.at.get(t["clip"], 0) % len(t["matches"])]
             for k in CH.LIST + ["single"]:
-                is_a.do(CH.SHOT_NAMES[k], lambda k=k: self.fix(t, k), checked=k in (cur["size"], cur["count"]))
+                is_a.do(TX.tr(CH.SHOT_NAMES[k]), lambda k=k: self.fix(t, k), checked=k in (cur["size"], cur["count"]))
         else:
             is_a.none()
         m.sep()

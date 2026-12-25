@@ -28,7 +28,7 @@ from editbrain_shell import menus as M
 from editbrain_shell import words as W
 from editbrain_shell.wordview import Words
 
-COLUMNS = ["#", "From", "In", "Out", "Length", "Tracks", "Speakers", "Words"]
+COLUMNS = ["#", TX.tr_later("From"), TX.tr_later("In"), TX.tr_later("Out"), TX.tr_later("Length"), TX.tr_later("Tracks"), TX.tr_later("Speakers"), TX.tr_later("Words")]
 ID = QtCore.Qt.ItemDataRole.UserRole
 
 
@@ -38,7 +38,7 @@ class Rows(QtWidgets.QTreeWidget):
     def __init__(self, panel):
         super().__init__()
         self.panel = panel
-        self.setHeaderLabels(COLUMNS)
+        self.setHeaderLabels([TX.tr(c) for c in COLUMNS])
         self.setRootIsDecorated(False)
         self.setUniformRowHeights(True)
         self.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.ExtendedSelection)
@@ -82,7 +82,7 @@ class EditList(registry.Panel):
         self.speaker_box.setVisible(False)
         self.speaker_box.activated.connect(lambda _: self.ctx.run("editlist.only_speaker", name=self.speaker_box.currentData() or ""))
         top.addWidget(self.speaker_box)
-        for text, name in (("Add", "editlist.add"), ("Make sequence…", "editlist.make_sequence")):
+        for text, name in ((TX.tr("Add"), "editlist.add"), (TX.tr("Make sequence…"), "editlist.make_sequence")):
             b = H.tag(QtWidgets.QPushButton(text), name)
             b.setProperty("kind", "primary" if name == "editlist.make_sequence" else "")  # the one primary
             b.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
@@ -196,7 +196,7 @@ class EditList(registry.Panel):
         b.clear()
         b.addItem(TX.tr("Every speaker"), None)
         for name in names:
-            b.addItem(f"Only {name}", name)
+            b.addItem(TX.tr("Only {name}", name=name), name)
         b.setCurrentIndex(b.findData(self.only_speaker) if self.only_speaker is not None else 0)
         b.blockSignals(False)
         b.setVisible(bool(names))
@@ -295,7 +295,7 @@ class EditList(registry.Panel):
 
     def say_chosen(self):
         n = len(self.chosen)
-        self.said.setText(f"{n} word{'s' if n != 1 else ''} chosen: Delete cuts {'it' if n == 1 else 'them'} out of the row" if n else "")
+        self.said.setText(TX.trn("{n} word chosen: Delete cuts it out of the row", "{n} words chosen: Delete cuts them out of the row", n) if n else "")
 
     def word(self, n):
         r = self.rows[n]
@@ -402,7 +402,7 @@ class EditList(registry.Panel):
             raise RuntimeError(TX.tr("choose rows in the edit list"))
         EL.CUT[:] = rows
         EL.change(self.ctx.engine, op="remove", ids=[r["id"] for r in rows])
-        self.ctx.say(f"Cut {len(rows)} event{'s' if len(rows) != 1 else ''}: Ctrl+V pastes after the row chosen")
+        self.ctx.say(TX.trn("Cut {n} event: Ctrl+V pastes after the row chosen", "Cut {n} events: Ctrl+V pastes after the row chosen", len(rows)))
 
     @registry.panel_action("editlist.paste", "Paste into the edit list")
     def paste(self):

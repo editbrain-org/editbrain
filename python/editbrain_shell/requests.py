@@ -57,7 +57,7 @@ def ask(engine, name, /, timeout=10.0, **args):
             if got is not None:
                 if got.get("ok"):
                     return got.get("result")
-                raise RuntimeError(got.get("error") or "the shell refused")
+                raise RuntimeError(got.get("error") or TX.tr("the shell refused"))
             time.sleep(0.02)
         raise TimeoutError(TX.tr("no shell answered {name} in {timeout} s (is editbrain's shell running?)", name=repr(name), timeout=f"{timeout:g}"))
     finally:
@@ -98,8 +98,9 @@ def show_connected(shell, value=...):
     debug = any(v.get("mode") == "debug" for v in live.values())
     lab.setText("AI: " + ", ".join(f"{n} ({v.get('mode', 'helper')})" for n, v in live.items()))
     lab.setStyleSheet(f"color: {shell.theme.color('error' if debug else 'text_dim').name()}; padding: 0 8px")
-    lab.setToolTip("Connected to editbrain since " + ", ".join(f"{n}: {v.get('since', '?')}" for n, v in live.items())
-                   + (". Debug mode: it reads the logs and playback statistics too." if debug else ". Helper mode."))
+    since = ", ".join(f"{n}: {v.get('since', '?')}" for n, v in live.items())
+    lab.setToolTip(TX.tr("Connected to editbrain since {since}. Debug mode: it reads the logs and playback statistics too.", since=since) if debug
+                   else TX.tr("Connected to editbrain since {since}. Helper mode.", since=since))
     lab.show()
     shell.ai_timer.start()
 
@@ -122,7 +123,7 @@ def restart(ctx):
     if sh.relaunch is None:
         raise RuntimeError(TX.tr("this shell can't start itself again (it runs inside something else)"))
     QtCore.QTimer.singleShot(0, lambda: sh.quit(relaunch=True))
-    return "starting again"
+    return "starting again"  # not text
 
 
 def grab(w):

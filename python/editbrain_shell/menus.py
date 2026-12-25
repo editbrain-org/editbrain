@@ -33,7 +33,7 @@ from editbrain_shell import actions as A
 PAGE = "editbrain_help_page"  # a menu's property: the help page F1 gives off a command
 QMENU = QtWidgets.QMenu  # as loaded (a check may stand another in for menus it opens)
 
-PLACES = {
+PLACES = {  # not text: what each place is, for a script and its checks
     "timeline.clip": "a clip (or the clips chosen) in the timeline",
     "timeline.lane": "empty space on a track in the timeline",
     "timeline.empty": "the timeline under its tracks, or with no sequence loaded",

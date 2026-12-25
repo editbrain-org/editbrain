@@ -82,7 +82,7 @@ def remove(ctx, effect=0):
     n = int(effect)
     if n:
         if not 1 <= n <= len(effects):
-            raise RuntimeError(f"The clip has {len(effects)} OpenFX effect{'s' if len(effects) != 1 else ''}")
+            raise RuntimeError(TX.trn("The clip has {n} OpenFX effect", "The clip has {n} OpenFX effects", len(effects)))
         del effects[n - 1]
     else:
         effects = []
@@ -105,8 +105,8 @@ def render(ctx):
     info = ctx.engine.ofx(item)
     if any(e.get("second") and not e.get("off") for e in info["effects"]):
         r = ctx.engine.render_timeline(seq, info["from"], info["to"])
-        ctx.shell.say(f"Rendering the clip with what is under it: {r['queued']} part{'s' if r['queued'] != 1 else ''} queued" if r["queued"] else TX.tr("The clip is rendered already"))
+        ctx.shell.say(TX.trn("Rendering the clip with what is under it: {n} part queued", "Rendering the clip with what is under it: {n} parts queued", r["queued"]) if r["queued"] else TX.tr("The clip is rendered already"))
         return r
     r = ctx.engine.render_items(seq, [item])
-    ctx.shell.say(f"Rendering the clip: {r['queued']} part{'s' if r['queued'] != 1 else ''} queued" if r["queued"] else TX.tr("The clip is rendered already"))
+    ctx.shell.say(TX.trn("Rendering the clip: {n} part queued", "Rendering the clip: {n} parts queued", r["queued"]) if r["queued"] else TX.tr("The clip is rendered already"))
     return r

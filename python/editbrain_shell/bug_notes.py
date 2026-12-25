@@ -39,12 +39,12 @@ def follow(p):
     the project opened, closed or read again."""
     try:
         if p.reload or not p.updates_json:
-            trail.did("step", f"project read whole: {p.path} (version {p.version})" if p.open else "no project open")
+            trail.did("step", f"project read whole: {p.path} (version {p.version})" if p.open else "no project open")  # not text
             return
         for u in json.loads(p.updates_json):
             trail.did("step", f"{u.get('label') or 'edit'} (version {u.get('version')})")
     except Exception as e:  # noqa: BLE001  (the trail is never why an event fails)
-        trail.did("step", f"a project event not read: {e}")
+        trail.did("step", f"a project event not read: {e}")  # not text
 
 
 def _tail(path, n=LOG_LINES):
@@ -54,7 +54,7 @@ def _tail(path, n=LOG_LINES):
             f.seek(max(0, f.tell() - 200_000))
             return f.read().decode("utf-8", "replace").splitlines()[-n:]
     except OSError as e:
-        return [f"(not read: {e})"]
+        return [f"(not read: {e})"]  # not text
 
 
 def gather(shell):
@@ -103,12 +103,12 @@ def hardware(shell):
     try:
         model = runtime.machine_model()
         if model:
-            out.append(("Computer", model))
+            out.append(("Computer", model))  # not text
         cpu = runtime.processor()
-        out.append(("Processor", (cpu or "not named") + f" ({os.cpu_count() or '?'} threads)"))
+        out.append(("Processor", (cpu or "not named") + f" ({os.cpu_count() or '?'} threads)"))  # not text
         mem = runtime.memory_bytes()
         if mem:
-            out.append(("Memory", f"{round(mem / 1024 ** 3)} GB"))
+            out.append(("Memory", f"{round(mem / 1024 ** 3)} GB"))  # not text
     except Exception:  # noqa: BLE001
         pass
     try:
@@ -118,7 +118,7 @@ def hardware(shell):
                 video = ((shell.engine.analytics().get("results") or {}).get("gpu_memory")) or 0
             except Exception:  # noqa: BLE001
                 video = 0
-            out.append(("Graphics", gpu + (f"; {video / 1024 ** 3:.0f} GB video memory" if video else "")))
+            out.append(("Graphics", gpu + (f"; {video / 1024 ** 3:.0f} GB video memory" if video else "")))  # not text
     except Exception:  # noqa: BLE001
         pass
     try:
@@ -127,7 +127,7 @@ def hardware(shell):
             px = sc.size() * sc.devicePixelRatio()
             screens.append(f"{px.width()} × {px.height()} at {sc.refreshRate():.0f} Hz" + (f", scale {sc.devicePixelRatio() * 100:.0f}%" if sc.devicePixelRatio() != 1 else ""))
         if screens:
-            out.append(("Screens", "; ".join(screens)))
+            out.append(("Screens", "; ".join(screens)))  # not text
     except Exception:  # noqa: BLE001
         pass
     return out
@@ -135,19 +135,19 @@ def hardware(shell):
 
 def text_of(note, got):
     """note.md's text."""
-    first = (note.strip().splitlines() or ["(nothing typed)"])[0]
+    first = (note.strip().splitlines() or ["(nothing typed)"])[0]  # not text
     p = got.get("project") or {}
     if p.get("error"):
-        project = f"not read ({p['error']})"
+        project = f"not read ({p['error']})"  # not text
     elif not p.get("open"):
-        project = "none open"
+        project = "none open"  # not text
     else:
-        project = (f"{p['path']} (version {p['version']}, history step {p['head']}; Undo would take back "
+        project = (f"{p['path']} (version {p['version']}, history step {p['head']}; Undo would take back "  # not text
                    f"{json.dumps(p['undo']) if p['undo'] else 'nothing'}, Redo would make {json.dumps(p['redo']) if p['redo'] else 'nothing'}"
                    + ("; a transaction open" if p.get("in_transaction") else "") + ")")
     sel = got.get("selection") or {}
     focused = sel.get("focused") if isinstance(sel, dict) else None
-    out = [f"# Bug note: {first}", "", note.strip() or "(nothing typed)", "",
+    out = [f"# Bug note: {first}", "", note.strip() or "(nothing typed)", "",  # not text
            f"- When: {time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(got['when']))}",
            f"- editbrain: {got.get('version', '?')}",
            f"- System: {platform.platform()}; Python {platform.python_version()}; Qt {QtCore.qVersion()}",
@@ -158,7 +158,7 @@ def text_of(note, got):
            f"- Playing: {({True: 'yes', False: 'no'}).get(got.get('playing'), 'not known')}",
            f"- Picture: {'screenshot.png' if got.get('shot_saved') else 'none (' + str(got.get('shot_error') or 'not taken') + ')'}",
            "", "## What led up to it", "",
-           TX.tr("Newest last. did: a command run (its name in brackets); step: the project changed (the label Undo shows); said: the status bar; error: one the shell did not expect."),
+           "Newest last. did: a command run (its name in brackets); step: the project changed (the label Undo shows); said: the status bar; error: one the shell did not expect.",
            "", "```", *(trail.lines(got["trail"]) or ["(nothing yet)"]), "```",
            "", "## Chosen", "", "```json", json.dumps(sel, indent=1, default=str), "```",
            "", f"## shell.log (its last {LOG_LINES} lines)", "", "```", *_tail(errors.path()), "```",

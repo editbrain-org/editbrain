@@ -33,7 +33,7 @@ def shut_down():
     """The machine shut down, as its own menu would."""
     if sys.platform == "darwin":
         # (The Apple menu's Shut Down, asked of System Events.)
-        cmd = ["/usr/bin/osascript", "-e", 'tell application "System Events" to shut down']
+        cmd = ["/usr/bin/osascript", "-e", 'tell application "System Events" to shut down']  # not text
     else:
         cmd = ["shutdown", "/s", "/t", "0"] if os.name == "nt" else ["systemctl", "poweroff"]
     import subprocess
@@ -50,7 +50,7 @@ class Window(QtWidgets.QWidget):
         self.engine, self.private, self.embedded = engine, private, embedded
         self.host = None  # the media tool's window, embedded
         self.runner = None
-        self.awake = awake.Activity("library work")  # held while work runs (macOS: never napped meanwhile)
+        self.awake = awake.Activity("library work")  # not text: held while work runs (macOS: never napped meanwhile)
         self.editor_open = W.editbrain_open()  # asked every 2 s (watch_editbrain), not at each update
         self.left, self.made = {}, {}
         self.setWindowTitle(TX.tr("Library worker"))
@@ -65,7 +65,7 @@ class Window(QtWidgets.QWidget):
         grid = QtWidgets.QGridLayout()
         self.ticks, self.counts = {}, {}
         for i, s in enumerate(W.STAGES):
-            self.ticks[s] = QtWidgets.QCheckBox(W.NAMES[s])
+            self.ticks[s] = QtWidgets.QCheckBox(TX.tr(W.NAMES[s]))
             self.ticks[s].setChecked(s == "faces")
             self.counts[s] = QtWidgets.QLabel("")
             self.counts[s].setEnabled(False)  # dimmed: it says, it isn't a control
@@ -172,8 +172,8 @@ class Window(QtWidgets.QWidget):
         self.line.setText("")  # counted: show_state says what next
         for s in W.STAGES:
             n, d = len(self.left[s]), self.made[s]
-            extra = " · sound files left out" if s == "faces" else ""
-            self.counts[s].setText(f"{n:,} to do · {d:,} done{extra}" if n or d else TX.tr("nothing in this library"))
+            extra = [TX.tr("sound files left out")] if s == "faces" else []
+            self.counts[s].setText(" · ".join([TX.tr("{count} to do", count=f"{n:,}"), TX.tr("{count} done", count=f"{d:,}")] + extra) if n or d else TX.tr("nothing in this library"))
         self.show_state()
 
     def running(self):
@@ -200,32 +200,33 @@ class Window(QtWidgets.QWidget):
         if open_now and self.shutdown.isChecked():
             self.shutdown.setChecked(False)
         self.shutdown.setEnabled(not open_now)
-        self.shutdown.setText("Shut down the computer when done" + (" (only when editbrain is closed)" if open_now else ""))
+        self.shutdown.setText(TX.tr("Shut down the computer when done (only when editbrain is closed)") if open_now else TX.tr("Shut down the computer when done"))
         self.pause_button.setText(TX.tr("Carry on") if busy and r.paused else TX.tr("Pause"))
         if r is None:
-            if not self.line.text().startswith("Counting"):
-                self.line.setText("Tick what to do, then Start" + (": editbrain is open, so it does the work, in the background" if open_now else ""))
+            if not self.line.text().startswith(TX.tr("Counting what is done…")):
+                self.line.setText(TX.tr("Tick what to do, then Start: editbrain is open, so it does the work, in the background") if open_now else TX.tr("Tick what to do, then Start"))
             return
-        stage = W.NAMES.get(r.stage, "")
+        stage = TX.tr(W.NAMES[r.stage]) if r.stage in W.NAMES else ""
         self.bar.setMaximum(max(1, r.total))
         self.bar.setValue(r.done)
         left = r.seconds_left()
         if busy and handed:
-            text = (f"Handed to editbrain: {r.done:,} of {r.total:,} done" + (" · stopping" if r.stopping else "")
-                    + " · it waits while you play; its jobs pop-up shows it too")
+            text = " · ".join([TX.tr("Handed to editbrain: {done} of {total} done", done=f"{r.done:,}", total=f"{r.total:,}")] + ([TX.tr("stopping")] if r.stopping else [])
+                              + [TX.tr("it waits while you play; its jobs pop-up shows it too")])
             self.now.setText(" · ".join(r.now))
         elif busy:
             k = r.stages.index(r.stage) + 1 if r.stage in r.stages else 1
-            text = (f"{stage} ({k} of {len(r.stages)}): {r.done:,} of {r.total:,}" + (" · paused" if r.paused else "")
-                    + (" · stopping once these are done" if r.stopping else "") + (f" · {spoken(left)} left" if left and not r.paused else ""))
-            self.now.setText("Now: " + ", ".join(r.now) if r.now else "")
+            text = " · ".join([TX.tr("{stage} ({step} of {steps}): {done} of {total}", stage=stage, step=k, steps=len(r.stages), done=f"{r.done:,}", total=f"{r.total:,}")]
+                              + ([TX.tr("paused")] if r.paused else []) + ([TX.tr("stopping once these are done")] if r.stopping else [])
+                              + ([TX.tr("{time} left", time=spoken(left))] if left and not r.paused else []))
+            self.now.setText(TX.tr("Now: {files}", files=", ".join(r.now)) if r.now else "")
         else:
-            text = f"Stopped: {r.error}" if r.error else ("Stopped" if r.stopping else ("Done in editbrain" if handed else "Done"))
-            self.now.setText(f"The log: {W.log_path()}")
+            text = TX.tr("Stopped: {error}", error=r.error) if r.error else (TX.tr("Stopped") if r.stopping else (TX.tr("Done in editbrain") if handed else TX.tr("Done")))
+            self.now.setText(TX.tr("The log: {path}", path=W.log_path()))
         self.line.setText(text)
         if r.failed:
             last = r.failed[-1]
-            self.failures.setText(f"{len(r.failed)} couldn't be done (the log has each); the last: {last[1]}: {last[2]}")
+            self.failures.setText(TX.tr("{count} couldn't be done (the log has each); the last: {file}: {why}", count=len(r.failed), file=last[1], why=last[2]))
         if self.tray is not None:
             self.tray.setToolTip(TX.tr("Library worker: {text_}", text_=text))
         if r.finished and not getattr(r, "ended", False):
@@ -260,8 +261,8 @@ class Window(QtWidgets.QWidget):
             self.runner.stop()
             if self.tray is not None and self.tray.isVisible():
                 self.tray.showMessage(TX.tr("Library worker"), TX.tr("Editbrain started: finishing the files being worked on, then closing"))
-            self.line.setText("Editbrain started: finishing the files being worked on, then "
-                              + ("the jobs stop" if self.embedded else "closing"))
+            self.line.setText(TX.tr("Editbrain started: finishing the files being worked on, then the jobs stop") if self.embedded else
+                              TX.tr("Editbrain started: finishing the files being worked on, then closing"))
         else:
             self.quit_app()
 
@@ -305,11 +306,11 @@ class Window(QtWidgets.QWidget):
     def ask_to_shut_down(self):
         """Everything ticked done: a minute's countdown, Cancel to stay on."""
         (self.host or self).bring_back()
-        box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Icon.Warning, "Library worker", "", QtWidgets.QMessageBox.StandardButton.Cancel, self)
+        box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Icon.Warning, TX.tr("Library worker"), "", QtWidgets.QMessageBox.StandardButton.Cancel, self)
         left = [COUNTDOWN]
 
         def tick():
-            box.setText(f"Everything ticked is done. The computer shuts down in {left[0]} s.")
+            box.setText(TX.tr("Everything ticked is done. The computer shuts down in {seconds} s.", seconds=left[0]))
             if left[0] <= 0:
                 timer.stop()
                 box.done(0)
@@ -345,8 +346,8 @@ class Window(QtWidgets.QWidget):
 
     def closeEvent(self, e):
         if self.running():
-            box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Icon.Question, "Library worker",
-                                        "It is still working. Stop it, or keep it going in the tray?", parent=self)
+            box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Icon.Question, TX.tr("Library worker"),
+                                        TX.tr("It is still working. Stop it, or keep it going in the tray?"), parent=self)
             stop = box.addButton(TX.tr("Stop"), QtWidgets.QMessageBox.ButtonRole.DestructiveRole)
             keep = box.addButton(TX.tr("Keep going in the tray"), QtWidgets.QMessageBox.ButtonRole.AcceptRole) if self.tray is not None else None
             box.addButton(QtWidgets.QMessageBox.StandardButton.Cancel)
@@ -372,7 +373,7 @@ def main():
     from editbrain import runtime as _rt
     _rt.plain_output(utf8=True)
     app = QtWidgets.QApplication(sys.argv)
-    app.setApplicationName("editbrain library worker")
+    app.setApplicationName("editbrain library worker")  # not text
     app.setQuitOnLastWindowClosed(False)  # hidden in the tray, it carries on
     try:
         from editbrain_shell.__main__ import dark
@@ -380,7 +381,7 @@ def main():
     except Exception:  # noqa: BLE001
         pass
     if W.editbrain_open():
-        QtWidgets.QMessageBox.information(None, TX.tr("Library worker"), W.REFUSED)
+        QtWidgets.QMessageBox.information(None, TX.tr("Library worker"), TX.tr(W.REFUSED))
         return 1
     private = W.PrivateEngine()
     try:

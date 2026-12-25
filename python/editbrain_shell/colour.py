@@ -32,7 +32,7 @@ class ColourDialog(QtWidgets.QDialog):
         info = engine.clip_colour(clips[0])
         self.labels = {s["id"]: s["label"] for s in info["spaces"]}
         n = len(clips)
-        self.setWindowTitle("Input color" + (f" of {n} clips" if n > 1 else ""))
+        self.setWindowTitle(TX.tr("Input color of {clips} clips", clips=n) if n > 1 else TX.tr("Input color"))
         self.setMinimumWidth(420)
         form = QtWidgets.QFormLayout(self)
         said = self.labels.get(info["detected"], info["detected"])
@@ -66,7 +66,7 @@ class ColourDialog(QtWidgets.QDialog):
         # In an ACES project a camera LUT's picture has lost what the LUT clipped.
         clipped = next((r.get("colour_note") for r in engine.clips([clips[0]]) if r.get("colour_note")), "")
         self.note = QtWidgets.QLabel(TX.tr("The clips chosen are set differently now: OK sets them all to this.") if mixed else
-                                     clipped or "Converted to the sequence's working color wherever it is cut in.")
+                                     clipped or TX.tr("Converted to the sequence's working color wherever it is cut in."))
         self.note.setWordWrap(True)
         form.addRow(self.note)
         buttons = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.StandardButton.Ok | QtWidgets.QDialogButtonBox.StandardButton.Cancel)
@@ -94,7 +94,7 @@ class ColourDialog(QtWidgets.QDialog):
             self.input.setCurrentIndex(0)
             return
         self.lut_file = path
-        self.input.setItemText(self.input.currentIndex(), f"LUT {path.rsplit('/', 1)[-1]} (copied into the library)")
+        self.input.setItemText(self.input.currentIndex(), TX.tr("LUT {file} (copied into the library)", file=path.rsplit("/", 1)[-1]))
 
     def value(self):
         """What to set: a space's id, "lut:NAME", "auto"; or ("file", path) to copy in."""

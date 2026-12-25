@@ -17,27 +17,28 @@ OPEN = "shots.open_after"  # preference: a shot sent to Nuke or Fusion opens the
 PROP = "editbrain.shot"  # on a shot's item: {"name", "folder", "versions", "playing", ...}
 LOOK_MS = 3000  # how often a timeline with a shot out asks whether its result is back
 WAITING = ("making", "out", "back", "taking")  # states that change by themselves, or by a file arriving
-APPS = {"nuke": "Nuke", "fusion": "Fusion", "": "no app: the plate alone"}
-STATES = {"making": "its plate is being made", "out": "out", "back": "a result is back", "taking": "its result is coming in", "in": "in", "failed": "failed"}
+APPS = {"nuke": "Nuke", "fusion": "Fusion", "": TX.tr_later("no app: the plate alone")}  # not text
+STATES = {"making": TX.tr_later("its plate is being made"), "out": TX.tr_later("out"), "back": TX.tr_later("a result is back"), "taking": TX.tr_later("its result is coming in"),
+          "in": TX.tr_later("in"), "failed": TX.tr_later("failed")}
 
 
 def tag_of(shot):
     """A shot's tag from its item alone, before the engine has been asked: the version
     it plays, or that it is out."""
     n = shot.get("playing") or 0
-    return f"shot v{n}" if n else "shot out"
+    return TX.tr("shot v{version}", version=n) if n else TX.tr("shot out")
 
 
 def tag(row):
     """A shot's tag in the timeline, from its row as the engine lists it."""
     state = row["state"]
     if state == "back":
-        return "result back"
+        return TX.tr("result back")
     if state == "failed":
-        return "shot failed"
+        return TX.tr("shot failed")
     if state in ("making", "taking"):
         return TX.tr("shot coming in") if state == "taking" else TX.tr("shot going out")
-    return tag_of(row) if row.get("playing") else ("shot out" if not row.get("versions") else "shot: original")
+    return tag_of(row) if row.get("playing") else (TX.tr("shot out") if not row.get("versions") else TX.tr("shot: original"))
 
 
 def shell_of(ctx):
@@ -75,7 +76,7 @@ def row(ctx, seq, item):
 def send(ctx, app, item=None):
     seq, item = target(ctx, item)
     r = ctx.engine.send_shot(item, target=app)
-    shell_of(ctx).say(f"Shot {r['name']} sent out ({APPS[app]}): {r['folder']}")
+    shell_of(ctx).say(TX.tr("Shot {name} sent out ({app}): {folder}", name=r['name'], app=TX.tr(APPS[app]), folder=r['folder']))
     if app in PROGRAMS and r.get("script") and ctx.engine.preferences(OPEN).get(OPEN) is not False:
         open_when_made(ctx, seq, item, app, r)
     return r
@@ -107,7 +108,7 @@ def open_when_made(ctx, seq, item, app, r):
         if now is not None and now["state"] != "failed":
             import subprocess
             subprocess.Popen([program, r["script"]], env=app_environment(app), start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            sh.say(f"Shot {r['name']} sent out: opening it in {APPS[app]}")
+            sh.say(TX.tr("Shot {name} sent out: opening it in {app}", name=r['name'], app=APPS[app]))
 
     timer.timeout.connect(look)
     waiting.append(timer)
@@ -141,12 +142,13 @@ def resolve_set_up(folder, comp, timeout=180):
     import sys
     helper = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resolve_send.py")
     try:
-        done = subprocess.run([sys.executable, helper, folder, comp or ""], capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
+        done = subprocess.run([sys.executable, helper, folder, comp or ""], capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL,
+                              env={**os.environ, "EDITBRAIN_LANGUAGE": TX.language()})
     except subprocess.TimeoutExpired:
         return {"error": TX.tr("Resolve did not answer: it may be waiting on a message of its own. Answer it, then send again")}
     line = next((x for x in reversed(done.stdout.splitlines()) if x.startswith("{")), None)
     try:
-        return json.loads(line) if line else {"error": (done.stderr.strip() or "nothing was said")[-300:]}
+        return json.loads(line) if line else {"error": (done.stderr.strip() or TX.tr("nothing was said"))[-300:]}
     except ValueError:
         return {"error": line[-300:]}
 
@@ -156,7 +158,8 @@ def said_of_resolve(name, got):
     if got.get("error"):
         return TX.tr("Shot {name} is out, but not set up in Resolve: {error}", name=name, error=got['error'])
     how = TX.tr("its render is in Deliver's queue, into the shot's result folder") if got.get("render") else TX.tr("no render job")
-    return f"Shot {name} is in Resolve (project {got['project']}): timeline {got['timeline']}, its composition on the clip, {how}" + (f". {got['note']}" if got.get("note") else "")
+    said = TX.tr("Shot {name} is in Resolve (project {project}): timeline {timeline}, its composition on the clip, {how}", name=name, project=got['project'], timeline=got['timeline'], how=how)
+    return said + (f". {got['note']}" if got.get("note") else "")
 
 
 @action("shot.send_resolve", "Send to Resolve")
@@ -181,7 +184,7 @@ def send_resolve(ctx, item=None, wait=False):
 
     def set_up(now):
         if now is None or now["state"] == "failed":
-            return {"error": (now or {}).get("problem") or "its plate was not made"}
+            return {"error": (now or {}).get("problem") or TX.tr("its plate was not made")}
         return resolve_set_up(r["folder"], r.get("script") or "")
 
     if wait:
@@ -211,7 +214,7 @@ def send_resolve(ctx, item=None, wait=False):
             if work.is_alive():
                 QtCore.QTimer.singleShot(300, done)
                 return
-            sh.say(said_of_resolve(r["name"], box.get("got") or {"error": "nothing was said"}))
+            sh.say(said_of_resolve(r["name"], box.get("got") or {"error": TX.tr("nothing was said")}))
         done()
     sh.say(TX.tr("Shot {name} sent out: setting it up in Resolve once its plate is made", name=r['name']))
     QtCore.QTimer.singleShot(200, look)
@@ -243,12 +246,10 @@ def take(ctx, item=None, path=""):
         raise RuntimeError(TX.tr("no result yet for {name}: it is looked for in {folder}/result", name=r['name'], folder=r['folder']))
     host = TI._bin_host(sh)
     took = ctx.engine.take_shot(item, path=path, bin=getattr(getattr(host, "instance", None), "bin", 0) or 0)
-    sh.say(f"Taking version {took['version']} of {r['name']}" + (UNSAVED if took.get("script") == "as_sent" else ""))
+    sh.say(TX.tr("Taking version {version} of {name}: its script has none of the work in it yet. Save the script in its app, then Clip ▸ Shot ▸ Keep the saved script with this version",
+                 version=took['version'], name=r['name']) if took.get("script") == "as_sent" else TX.tr("Taking version {version} of {name}", version=took['version'], name=r['name']))
     return took
 
-
-# Said when a result is taken with its script still as it was sent: a render saves nothing.
-UNSAVED = ": its script has none of the work in it yet. Save the script in its app, then Clip ▸ Shot ▸ Keep the saved script with this version"
 
 
 @action("shot.keep_script", "Keep the saved script with this version")
@@ -280,7 +281,7 @@ def play(ctx, item, pick, what):
         shell_of(ctx).say(TX.tr("{name} already plays {what}", name=r['name'], what=what))
         return r
     r = ctx.engine.set_shot_version(item, n)
-    shell_of(ctx).say(f"{r['name']} plays {'the original' if n == 0 else f'version {n}'}")
+    shell_of(ctx).say(TX.tr("{name} plays the original", name=r['name']) if n == 0 else TX.tr("{name} plays version {version}", name=r['name'], version=n))
     return r
 
 
@@ -288,7 +289,7 @@ def play(ctx, item, pick, what):
 def play_original(ctx, item=None):
     """Have the chosen shot's clip play its original again, where it is and as long as
     it is; its versions are kept. One undo step."""
-    return play(ctx, item, lambda r: 0, "the original")
+    return play(ctx, item, lambda r: 0, TX.tr("the original"))
 
 
 @action("shot.play_newest", "Play the newest version")
@@ -301,7 +302,7 @@ def play_newest(ctx, item=None):
         if not left:
             raise RuntimeError(TX.tr("no version of {name} has been taken", name=r['name']) if not r["versions"] else TX.tr("every version of {name} was deleted from the project", name=r['name']))
         return left[-1]
-    return play(ctx, item, pick, "its newest version")
+    return play(ctx, item, pick, TX.tr("its newest version"))
 
 
 @action("shot.play_version", "Play a version")
@@ -310,7 +311,7 @@ def play_version(ctx, item=None, version=1):
     where it is and as long as it is. One undo step."""
     def pick(r):
         if not 1 <= version <= len(r["versions"]):
-            raise RuntimeError(f"{r['name']} has {len(r['versions'])} versions: no version {version}")
+            raise RuntimeError(TX.tr("{name} has {count} versions: no version {version}", name=r['name'], count=len(r['versions']), version=version))
         return version
     return play(ctx, item, pick, f"version {version}")
 
@@ -364,13 +365,13 @@ def say(ctx):
         return shots
 
     def one(s):
-        how = STATES.get(s["state"], s["state"])
+        how = TX.tr(STATES[s["state"]]) if s["state"] in STATES else s["state"]
         if s["state"] == "in":
-            how = f"in, version {s['playing']} of {len(s['versions'])}"
+            how = TX.tr("in, version {version} of {count}", version=s['playing'], count=len(s['versions']))
         elif s["state"] == "failed":
-            how = f"failed: {s['problem']}"
+            how = TX.tr("failed: {problem}", problem=s['problem'])
         return f"{s['name']} {how}"
-    sh.say("Shots: " + "; ".join(one(s) for s in shots))
+    sh.say(TX.tr("Shots: {shots}", shots="; ".join(one(s) for s in shots)))
     return shots
 
 
@@ -382,7 +383,7 @@ def nuke_program(engine):
     given = (engine.preferences(NUKE).get(NUKE) or "").strip()
     if given:
         return given if os.path.isfile(given) else None
-    found = sorted(p for top in (os.path.expanduser("~"), "/usr/local", "/opt", "/Applications", "C:/Program Files")
+    found = sorted(p for top in (os.path.expanduser("~"), "/usr/local", "/opt", "/Applications", "C:/Program Files")  # not text
                    for p in glob.glob(os.path.join(top, "Nuke[0-9]*", "Nuke[0-9]*.[0-9]*")) if os.path.isfile(p) and os.access(p, os.X_OK))
     return found[-1] if found else None
 
@@ -395,8 +396,8 @@ def fusion_program(engine):
     given = (engine.preferences(FUSION).get(FUSION) or "").strip()
     if given:
         return given if os.path.isfile(given) else None
-    found = sorted(p for pattern in ("/opt/BlackmagicDesign/Fusion[0-9]*/Fusion", "/Applications/Blackmagic Fusion [0-9]*/Fusion.app/Contents/MacOS/Fusion",
-                                     "C:/Program Files/Blackmagic Design/Fusion [0-9]*/Fusion.exe")
+    found = sorted(p for pattern in ("/opt/BlackmagicDesign/Fusion[0-9]*/Fusion", "/Applications/Blackmagic Fusion [0-9]*/Fusion.app/Contents/MacOS/Fusion",  # not text
+                                     "C:/Program Files/Blackmagic Design/Fusion [0-9]*/Fusion.exe")  # not text
                    for p in glob.glob(pattern) if os.path.isfile(p) and os.access(p, os.X_OK))
     return found[-1] if found else None
 
@@ -440,10 +441,11 @@ def open_script(ctx, clip=None, launch=True):
     if program:
         import subprocess
         subprocess.Popen([program, r["path"]], env=app_environment(r["app"]), start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        sh.say(f"Opening {r['name']} in {app}")
+        sh.say(TX.tr("Opening {name} in {app}", name=r['name'], app=app))
         r["opened"] = program
     elif find:
-        sh.say(f"{r['name']} is written to {r['path']}" + ("" if not launch else f": {app} was not found (Settings ▸ Output ▸ {app} says where it is)"))
+        sh.say(TX.tr("{name} is written to {path}: {app} was not found (Settings ▸ Output ▸ {app} says where it is)", name=r['name'], path=r['path'], app=app) if launch else
+               TX.tr("{name} is written to {path}", name=r['name'], path=r['path']))
     else:
         sh.say(TX.tr("{name} is written to {path}, for {app} to open", name=r['name'], path=r['path'], app=app))
     return r

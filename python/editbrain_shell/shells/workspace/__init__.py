@@ -8,6 +8,8 @@ workspace. Everything else is Classic's: the same panels, layout, tool strip, ke
 menus, so a layout moves between the two as it is.
 """
 
+from editbrain import text as TX
+
 from .. import Face, register
 from ... import theme as T
 
@@ -17,5 +19,5 @@ LOOK = T.FACE_LOOKS["workspace"]
 
 @register
 class Workspace(Face):
-    name, title = "workspace", "Workspace"
+    name, title = "workspace", TX.tr_later("Workspace")
     theme = LOOK
