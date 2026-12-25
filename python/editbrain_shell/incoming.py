@@ -18,17 +18,17 @@ def state_words(j):
     """What a job's row says at its right."""
     pct = int(round(j.progress * 100))
     if j.state in DIDNT:
-        return "didn't come in"
+        return TX.tr("didn't come in")
     if j.state == "cancelled":
         return "canceled"
     if j.served:
-        return f"cut at once · copying {pct}%" if j.state == "running" else "cut at once · copy waiting"
+        return TX.tr("cut at once · copying {pct}%", pct=pct) if j.state == "running" else TX.tr("cut at once · copy waiting")
     if j.state == "running":
         return f"coming in {pct}%"
     if j.state == "waiting":
         return "left waiting"
     if j.state == "full":
-        return "no room on its drive"
+        return TX.tr("no room on its drive")
     return "waiting"
 
 
@@ -128,7 +128,7 @@ class Incoming(QtWidgets.QWidget):
             p.setPen(t.color("text_dim"))
             pad, h = t.size("space_3"), row_height(t)
             p.drawText(QtCore.QRect(pad, 1 + MOST * h, self.width() - 2 * pad, h), int(QtCore.Qt.AlignmentFlag.AlignVCenter | QtCore.Qt.AlignmentFlag.AlignLeft),
-                       f"and {more} more coming in")
+                       TX.tr("and {more} more coming in", more=more))
 
     def event(self, e):
         if e.type() == QtCore.QEvent.Type.ToolTip:

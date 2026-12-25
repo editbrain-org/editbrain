@@ -206,7 +206,7 @@ class PaintSection(QtWidgets.QWidget):
 
         a, b = s.get("from"), s.get("to")
         if a is None or b is None:
-            return "from the start" if a is None else "to the end"
+            return TX.tr("from the start") if a is None else TX.tr("to the end")
         # The clip's frames it is on.
         first, n = a // ff, max(1, round((b - a) / ff))
         return f"frame {first}" if n == 1 else f"frames {first}–{first + n - 1} ({n})"

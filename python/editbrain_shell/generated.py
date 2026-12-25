@@ -370,7 +370,7 @@ class ColourDialog(QtWidgets.QDialog):
     def __init__(self, ctx, fill=None, name="", target=0, parent=None):
         super().__init__(parent or QtWidgets.QApplication.activeWindow())
         self.ctx, self.target, self.cut_in = ctx, target, False
-        self.setWindowTitle(TX.tr("Color") if not target else f"Color of {name}")
+        self.setWindowTitle(TX.tr("Color") if not target else TX.tr("Color of {name}", name=name))
         lay = QtWidgets.QVBoxLayout(self)
         self.editor = ColourEditor(fill, sequence_aspect(ctx))
         lay.addWidget(self.editor, 1)

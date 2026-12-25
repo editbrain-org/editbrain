@@ -111,7 +111,7 @@ class FormatDialog(QtWidgets.QDialog):
 
     def check(self):
         w, h = self.width.value(), self.height.value()
-        bad = "The size is whole pairs of pixels: even on both sides." if w % 2 or h % 2 else ""
+        bad = TX.tr("The size is whole pairs of pixels: even on both sides.") if w % 2 or h % 2 else ""
         self.problem.setText(bad)
         self.problem.setVisible(bool(bad))
         self.ok.setEnabled(not bad and bool(self.name.text().strip()))

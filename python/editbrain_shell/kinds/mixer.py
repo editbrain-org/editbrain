@@ -359,10 +359,10 @@ class Strip(QtWidgets.QFrame):
         o = self.owner
         tid = self.track
         m = M.Menu(o.ctx, "mixer.strip", self.name.text() or TX.tr("Track"), help="panel/mixer", thing={"track": tid}, parent=self, own=True)
-        clip = "a clip's own levels: mute and solo are a sequence's" if tid < 0 else None
+        clip = TX.tr("a clip's own levels: mute and solo are a sequence's") if tid < 0 else None
         m.command("timeline.mute_tracks", TX.tr("Unmute") if tid in o.muted else TX.tr("Mute"), why=clip, track=tid)
         m.command("timeline.solo_tracks", TX.tr("Unsolo") if tid in o.soloed else TX.tr("Solo"), why=clip, track=tid)
-        nothing = None if self.target else "nothing here to set"
+        nothing = None if self.target else TX.tr("nothing here to set")
         m.command("mixer.reset_level", TX.tr("Reset the level to 0 dB"), why=nothing, track=tid)
         m.command("mixer.reset_pan", TX.tr("Reset the pan"), why=nothing, track=tid)
         if self.surround:

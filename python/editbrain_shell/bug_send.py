@@ -193,7 +193,7 @@ def post(text, picture=None, email=""):
         except ValueError:
             got = {}
         if not (isinstance(got, dict) and got.get("said")):
-            raise ValueError(f"the relay answered {ex.code}") from None
+            raise ValueError(TX.tr("the relay answered {code}", code=ex.code)) from None
     if not isinstance(got, dict) or not got.get("ok"):
         raise ValueError((got or {}).get("said") or "the relay did not take it")
     return got
@@ -361,7 +361,7 @@ class SendBox(QtWidgets.QDialog):
             return
         with open(path, "wb") as f:
             f.write(zipped(self.body(), self.chosen_picture()))
-        self.state.setText(f"Saved: {path}")
+        self.state.setText(TX.tr("Saved: {path}", path=path))
         mark_sent(self.folder, "saved as a file")
 
     def open_issue(self):
@@ -390,7 +390,7 @@ class SendBox(QtWidgets.QDialog):
         self.sending = None
         if why is not None:
             self.send.setEnabled(not self.stay)
-            self.state.setText(f"It didn't go: {why}. Nothing was sent. Try again, or Save as a file… and send it another way.")
+            self.state.setText(TX.tr("It didn't go: {why}. Nothing was sent. Try again, or Save as a file… and send it another way.", why=why))
             return
         mark_sent(self.folder, "sent to editbrain")
         n = int((got or {}).get("known") or 0)

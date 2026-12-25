@@ -231,7 +231,7 @@ class Scopes(registry.Panel):
         color = event.status.color or "rec709"
         if color != self.color:
             self.color = color
-            tip = "cd/m², as the sequence holds it (HDR)" if color in NITS else "Percent"
+            tip = TX.tr("cd/m², as the sequence holds it (HDR)") if color in NITS else "Percent"
             for c in self.cells:
                 c.levels.setToolTip(tip)
                 c.levels.update()

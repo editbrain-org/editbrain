@@ -50,7 +50,7 @@ class Screening(QtWidgets.QWidget):
         self.setPalette(pal)
         self.setAutoFillBackground(True)
         self.picture = Picture()
-        self.picture.said.connect(lambda text: self.shell.say(f"full-screen playback: {text}"))
+        self.picture.said.connect(lambda text: self.shell.say(TX.tr("full-screen playback: {text_}", text_=text)))
         self.picture.installEventFilter(self)
         # The timecode's strip keeps its height shown or not: the picture is never
         # resized by turning it on or off.
@@ -75,7 +75,7 @@ class Screening(QtWidgets.QWidget):
         from . import hyprland as _hyprland
         screen, missing = chosen_screen(self.shell)
         if missing:
-            self.shell.say(f"{missing} isn't plugged in: full-screen playback on editbrain's own screen")
+            self.shell.say(TX.tr("{missing} isn't plugged in: full-screen playback on editbrain's own screen", missing=missing))
         self.screen_name = screen.name()
         own = self.shell.windows[0].screen() if self.shell.windows else None
         self.setGeometry(screen.geometry())
@@ -97,7 +97,7 @@ class Screening(QtWidgets.QWidget):
         try:
             self.picture.attach(self.shell.engine, self.which)
         except Exception as e:  # noqa: BLE001
-            self.shell.say(f"full-screen playback: {e}")
+            self.shell.say(TX.tr("full-screen playback: {problem}", problem=e))
 
     def body(self):
         h = self.shell.widgets.get(self.which)
@@ -241,7 +241,7 @@ def screening_screen(ctx, name=None):
     if name is None:
         name = names[(names.index(now) + 1) % len(names)] if now in names else ""
     if name and name not in names:
-        raise RuntimeError(f"no screen named {name}")
+        raise RuntimeError(TX.tr("no screen named {name}", name=name))
     sh.engine.set_preference(SCREEN, name)
     label = dict(screen_choices()).get(name, name)
     sh.say(f"Full-screen playback on {label[0].lower() + label[1:] if not name else label}")

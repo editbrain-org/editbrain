@@ -35,7 +35,7 @@ def handle(shell, key, value_json):
         name, args = req.get("action"), req.get("args") or {}
         a = A.ACTIONS.get(name)
         if a is None:
-            raise LookupError(f"no action {name!r} (shell.actions lists them)")
+            raise LookupError(TX.tr("no action {name} (shell.actions lists them)", name=repr(name)))
         result = a.fn(A.Context(shell, None), **{**a.args, **args})
         reply = {"ok": True, "result": json.loads(json.dumps(result, default=str))}
     except Exception as e:  # noqa: BLE001  (any failure is the asker's to see)
@@ -59,7 +59,7 @@ def ask(engine, name, /, timeout=10.0, **args):
                     return got.get("result")
                 raise RuntimeError(got.get("error") or "the shell refused")
             time.sleep(0.02)
-        raise TimeoutError(f"no shell answered {name!r} in {timeout:g} s (is editbrain's shell running?)")
+        raise TimeoutError(TX.tr("no shell answered {name} in {timeout} s (is editbrain's shell running?)", name=repr(name), timeout=f"{timeout:g}"))
     finally:
         engine.set_preference(REQUEST + rid, remove=True)
         engine.set_preference(REPLY + rid, remove=True)
@@ -154,8 +154,8 @@ def screenshot(ctx, path="", window=0):
         os.makedirs(folder, exist_ok=True)
         path = os.path.join(folder, time.strftime("%Y-%m-%d %H.%M.%S") + ".png")
     if not grab(w).save(path, "PNG"):
-        raise OSError(f"could not save {path}")
-    sh.say(f"Saved a picture of the interface: {path}")
+        raise OSError(TX.tr("could not save {path}", path=path))
+    sh.say(TX.tr("Saved a picture of the interface: {path}", path=path))
     return path
 
 

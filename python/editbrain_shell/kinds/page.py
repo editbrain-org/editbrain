@@ -41,8 +41,8 @@ class Page(registry.Panel):
         lay.setSpacing(int(self.ctx.theme.size("space_2")))
         label = QtWidgets.QLabel(TX.tr("Nearly"))
         CT.dim(label)
-        tip = ("Nearly as written: a speech with at least this share of its words said as written (and few added) shows "
-               "striped blue, not as said differently. Changing it lines nothing up again.")
+        tip = (TX.tr("Nearly as written: a speech with at least this share of its words said as written (and few added) shows "
+               "striped blue, not as said differently. Changing it lines nothing up again."))
         label.setToolTip(tip)
         lay.addWidget(label)
         self.nearly_field = CT.NumberField(self.ctx, round(self.view.nearly() * 100), lo=50, hi=100, unit="%", step=5, width=60,

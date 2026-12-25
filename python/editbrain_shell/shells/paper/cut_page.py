@@ -314,14 +314,14 @@ class CutPage(registry.Panel):
             try:
                 self.script = MD.against_script(self.ctx.engine, self.cut_data)
             except Exception as ex:  # noqa: BLE001
-                self.ctx.say(f"Cut page: {ex}")
+                self.ctx.say(TX.tr("Cut page: {problem}", problem=ex))
                 self.script = []
             self.lines.lay_out()
 
     def empty_text(self):
         if not self.seq:
-            return "Open a sequence in the record monitor: its cut shows here as said."
-        return "Nothing in this sequence is transcribed yet: transcribe its clips (Clip ▸ Transcript and faces), and the cut shows here as said."
+            return TX.tr("Open a sequence in the record monitor: its cut shows here as said.")
+        return TX.tr("Nothing in this sequence is transcribed yet: transcribe its clips (Clip ▸ Transcript and faces), and the cut shows here as said.")
 
     def timecode(self, f):
         st = self.ctx.monitors["record"]
@@ -341,7 +341,7 @@ class CutPage(registry.Panel):
             try:
                 self.cut_data = MD.cut(self.ctx.engine, self.seq, preview=self.tried is not None)
             except Exception as ex:  # noqa: BLE001
-                self.ctx.say(f"Cut page: {ex}")
+                self.ctx.say(TX.tr("Cut page: {problem}", problem=ex))
                 self.cut_data = None
         self.shown_read()
 
@@ -382,7 +382,7 @@ class CutPage(registry.Panel):
             return  # read again since, or a preview began: this one is stale
         self.seq = seq
         if isinstance(got, Exception):
-            self.ctx.say(f"Cut page: {got}")
+            self.ctx.say(TX.tr("Cut page: {got}", got=got))
             got = None
         self.cut_data = got
         self.shown_read()
@@ -434,7 +434,7 @@ class CutPage(registry.Panel):
             e.set_monitor("record")
             e.seek_frame(self.cut_data["rows"][n]["start"] // self.ctx.monitors["record"].frame_flicks())
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"Cut page: {ex}")
+            self.ctx.say(TX.tr("Cut page: {problem}", problem=ex))
 
     def range_of_chosen(self):
         """(in, out) round the chosen words, padded as Mark in and out pad them."""
@@ -445,14 +445,14 @@ class CutPage(registry.Panel):
     def more_menu(self, at):
         n = len(self.chosen)
         m = M.Menu(self.ctx, "paper.cut", TX.trn("{n} word chosen", "{n} words chosen", n) if n else TX.tr("Cut page"), help="panel/paper.cut", thing={"rows": sorted(self.chosen)})
-        none = None if n else "choose words first"
+        none = None if n else TX.tr("choose words first")
         m.command("paper.take_out", why=none)
         m.command("paper.lift", why=none)
         m.command("paper.mark", why=none)
         m.command("paper.find_readings", why=none)
         m.command("paper.anchor", why=none)
         src = next((h.instance for h in self.ctx._shell.widgets.values() if h.panel["kind"] == "paper.source" and h.instance), None)
-        trying = None if self.preview is not None or (src is not None and src.trying is not None) else "nothing is being tried"
+        trying = None if self.preview is not None or (src is not None and src.trying is not None) else TX.tr("nothing is being tried")
         m.sep()
         for name in ("paper.start_earlier", "paper.start_later", "paper.end_earlier", "paper.end_later"):
             m.command(name, why=trying)

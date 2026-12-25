@@ -27,9 +27,9 @@ def summary(ctx):
     try:
         c = ctx.engine.render_cache()
     except Exception:  # noqa: BLE001
-        return "No project open"
+        return TX.tr("No project open")
     if not c.get("dirs"):
-        return "No render cache: the project has no library"
+        return TX.tr("No render cache: the project has no library")
     free = c["drive_free"] / c["drive_size"] * 100 if c.get("drive_size") else 0
     cap = c["cap"] if c["cap"] < 2**62 else 0
     return f"{gb(c['used'])} of {gb(cap)} (the cap){' · ' if cap else ''}drive {free:.0f}% free" + (" · rendering stopped: the drive is too full" if c.get("low_space") else "")
@@ -74,7 +74,7 @@ class CacheWindow(QtWidgets.QDialog):
         try:
             c = e.render_cache()
         except Exception as ex:  # noqa: BLE001
-            self.head.setText(f"Render cache: {ex}")
+            self.head.setText(TX.tr("Render cache: {problem}", problem=ex))
             return
         self.cache = c
         dirs = c.get("dirs") or []
@@ -110,7 +110,7 @@ class CacheWindow(QtWidgets.QDialog):
                     return
                 got = e.delete_unused_renders(recent=recent, claim=claim, confirm=True)
         except Exception as ex:  # noqa: BLE001
-            self.shell.say(f"Render cache: {ex}")
+            self.shell.say(TX.tr("Render cache: {problem}", problem=ex))
             return
         self.shell.say(f"Deleted {got.get('deleted', 0)} render{'s' if got.get('deleted', 0) != 1 else ''} ({gb(got.get('bytes', 0))})")
         self.fill()
@@ -173,7 +173,7 @@ def follow(shell, st):
                 got = shell.engine.delete_unused_renders(confirm=True)
                 shell.say(f"Deleted {got.get('deleted', 0)} renders ({gb(got.get('bytes', 0))})")
             except Exception as ex:  # noqa: BLE001
-                shell.say(f"Render cache: {ex}")
+                shell.say(TX.tr("Render cache: {problem}", problem=ex))
     # After the event: a question is never put from inside the state stream's handling.
     QtCore.QTimer.singleShot(0, put)
     _ = size

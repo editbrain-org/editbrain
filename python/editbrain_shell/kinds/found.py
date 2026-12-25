@@ -296,12 +296,12 @@ class Found(registry.Panel):
         try:
             bin_ = CH.keep_as_bin(self.ctx.engine, self.got, name)
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"Keep as a bin: {ex}")
+            self.ctx.say(TX.tr("Keep as a bin: {problem}", problem=ex))
             return None
         sh, mine = self.ctx._shell, self.ctx.panel["id"]
         label = (name or self.got["label"]).strip() or "Found"
         sh.open_panel({"id": f"bin-{bin_}", "kind": "bin", "title": label, "args": {"bin": bin_}}, next_to=mine)
-        self.ctx.say(f"{label} kept as a bin")
+        self.ctx.say(TX.tr("{label} kept as a bin", label=label))
         QtCore.QTimer.singleShot(0, lambda: sh.close_in_place([mine]))
         return bin_
 
@@ -327,7 +327,7 @@ class Found(registry.Panel):
             e.seek_frame(made["end"] * num // (705_600_000 * den))
             sh.say(f"{made['name']}: {made['format']}, in {host.panel['title']}")
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"Lay out in a sequence: {ex}")
+            self.ctx.say(TX.tr("Lay out in a sequence: {problem}", problem=ex))
             return None
         return made["sequence"]
 
@@ -349,7 +349,7 @@ class Found(registry.Panel):
     def menu(self, at):
         t = self.current()
         m = M.Menu(self.ctx, "found.take", t["name"] if t else TX.tr("Found"), help="panel/found", parent=self.views, own=True)
-        none = None if t else "choose a take first"
+        none = None if t else TX.tr("choose a take first")
         m.command("found.load", why=none)
         m.command("found.play", why=none)
         one = none or (None if len(t["matches"]) > 1 else "it matches in one place only")

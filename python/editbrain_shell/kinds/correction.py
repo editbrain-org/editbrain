@@ -424,7 +424,7 @@ class Colour(registry.Panel):
             if self.mode() == "item":
                 self.what.setText(f"<b>{p['name']}</b> on {p['track_name']}, this use" + (" (the track has its own too)" if self.info and self.info.get("track_set") else ""))
             else:
-                self.what.setText(f"Track <b>{p['track_name']}</b>: everything on it, after each item's own")
+                self.what.setText(TX.tr("Track <b>{track_name}</b>: everything on it, after each item's own", track_name=p['track_name']))
             self.copy_b.setEnabled(self.mode() == "item")
             if not on:
                 return

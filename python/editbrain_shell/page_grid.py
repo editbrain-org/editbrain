@@ -1411,7 +1411,7 @@ class MiniMap(QtWidgets.QWidget):
         if ln is not None:
             n = self.view.grid.dialogue_numbers().get(ln, ln + 1)
             st = self.marks().get((g["id"], ln))
-            said = "not said" if st is None else "nearly as written" if st == "nearly" else "a pass stops here" if st == "stopped" else st
+            said = "not said" if st is None else TX.tr("nearly as written") if st == "nearly" else TX.tr("a pass stops here") if st == "stopped" else st
             words += f" · line {n}: {said}"
         elif page is not None:
             words += f" · page {page}"

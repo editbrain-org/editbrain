@@ -202,7 +202,7 @@ def copy_correction(ctx):
     other clips with Paste the correction."""
     p, t = _target(ctx)
     ctx.shell.copied_correction = {"name": p.place["name"], "correction": ctx.engine.correction(t)["correction"]}
-    ctx.shell.say(f"Copied the correction of {p.place['name']}")
+    ctx.shell.say(TX.tr("Copied the correction of {name}", name=p.place['name']))
 
 
 @action("colour.paste", "Paste the correction")
@@ -236,7 +236,7 @@ def copy_to_uses(ctx):
     others = [it["id"] for t in tracks if t["kind"] == "Video" for it in t["items"]
               if it["id"] != pl["item"] and isinstance(it.get("source"), dict) and it["source"].get("Clip", {}).get("clip") == pl["clip"]]
     if not others:
-        ctx.shell.say(f"{pl['name']} isn't used anywhere else in the sequence")
+        ctx.shell.say(TX.tr("{name} isn't used anywhere else in the sequence", name=pl['name']))
         return
     mine = ctx.engine.correction(pl["item"])["correction"]
     ctx.engine.set_correction(others, mine, replace=True, label="Copy correction")

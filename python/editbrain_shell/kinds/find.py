@@ -89,7 +89,7 @@ class Find(registry.Panel):
             return
         mine, path = self.asked, self.ctx.engine.path
         seq = self.ctx.monitors["record"].sequence or 0
-        self.said.setText(f"Looking for “{text}”…")
+        self.said.setText(TX.tr("Looking for “{text_}”…", text_=text))
 
         def work():
             from editbrain.client import Engine
@@ -156,7 +156,7 @@ class Find(registry.Panel):
             if play:
                 e.play()
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"Find: {ex}")
+            self.ctx.say(TX.tr("Find: {problem}", problem=ex))
 
     def row_menu(self, at, item):
         r = item.data(0, ROW) if item is not None else None

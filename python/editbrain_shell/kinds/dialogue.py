@@ -394,7 +394,7 @@ class Dialogue(registry.Panel):
             for v in mine:
                 box.addItem(f"{v['name']}{'' if v['consent'] else ' (not agreed)'}", {**v, "kind": "project", "made_from": v["kind"]})
             for v in stock["voices"]:
-                box.addItem(f"{v['label']} (built in)", {"kind": "stock", "id": v["id"], "label": v["label"], "accents": v["accents"]})
+                box.addItem(TX.tr("{label} (built in)", label=v['label']), {"kind": "stock", "id": v["id"], "label": v["label"], "accents": v["accents"]})
             k = next((i for i in range(box.count()) if box.itemData(i) == keep), 0)
             box.setCurrentIndex(k)
             box.blockSignals(False)
@@ -407,7 +407,7 @@ class Dialogue(registry.Panel):
         # A service the production's AI policy doesn't allow stays listed, grayed, saying why.
         for x in vs.get("engines") or []:
             not_here = x.get("why_not")
-            self.engine_box.addItem(f"{x['title']} · not in this production" if not_here else x["title"], x["id"])
+            self.engine_box.addItem(TX.tr("{title} · not in this production", title=x['title']) if not_here else x["title"], x["id"])
             if not_here:
                 it = self.engine_box.model().item(self.engine_box.count() - 1)
                 it.setEnabled(False)
@@ -657,7 +657,7 @@ class Dialogue(registry.Panel):
         self.vo_make.setEnabled(idle and bool(self.script.toPlainText().strip()))
         ticked = len(self.ticked_versions())
         self.vo_put.setEnabled(idle and ticked > 0)
-        self.vo_put.setText(f"Cut the {ticked} ticked in" if ticked > 1 else TX.tr("Cut the ticked one in") if ticked else TX.tr("Cut the ticked in"))
+        self.vo_put.setText(TX.tr("Cut the {ticked} ticked in", ticked=ticked) if ticked > 1 else TX.tr("Cut the ticked one in") if ticked else TX.tr("Cut the ticked in"))
         self.fit.setEnabled(idle and self.plan is not None and self.plan["mode"] == "replace")
         # The production's AI policy (docs/ai-policy.md): making speech grayed, saying why.
         why = self.why_not["service" if elsewhere else "local"]
@@ -863,7 +863,7 @@ class Dialogue(registry.Panel):
         if n:
             v = self.vo_versions.value()
             pace = self.vo_pace.value() / 100
-            where = "Onto a VO track at the record playhead." if v == 1 else f"{v} versions to hear and choose from, none cut in until you say."
+            where = TX.tr("Onto a VO track at the record playhead.") if v == 1 else f"{v} versions to hear and choose from, none cut in until you say."
             self.vo_about.setText(f"{len(paras)} paragraph{'s' if len(paras) != 1 else ''}, {n} sentence{'s' if n != 1 else ''}: "
                                   f"about {got['seconds_spoken'] / pace:.0f} s spoken, about {got['seconds_to_make'] * v:.0f} s to make here. {where}")
         else:
@@ -1040,7 +1040,7 @@ class Dialogue(registry.Panel):
             job = self.busy_job
             warn = "; ".join(v["warnings"])
             got = self.ask_name(TX.tr("Keep the voice"), v["name"], own=own, nobody=nobody,
-                                about=f"{v['seconds']:.1f} s. {warn}" if warn else f"{v['seconds']:.1f} s of speech.")
+                                about=f"{v['seconds']:.1f} s. {warn}" if warn else TX.tr("{seconds} s of speech.", seconds=f"{v['seconds']:.1f}"))
             if got is None:
                 self.said("The voice wasn't kept.")
                 return
@@ -1269,7 +1269,7 @@ class DesignDialog(QtWidgets.QDialog):
         c = self.versions[n]
         self.accept()
         p = self.panel
-        got = p.ask_name(TX.tr("Keep the voice"), TX.tr("Designed voice"), about=f"{c['seconds']:.1f} s of speech.", nobody=True)
+        got = p.ask_name(TX.tr("Keep the voice"), TX.tr("Designed voice"), about=TX.tr("{seconds} s of speech.", seconds=f"{c['seconds']:.1f}"), nobody=True)
         if got is None:
             p.said("The voice wasn't kept.")
             return

@@ -158,7 +158,7 @@ def text_of(note, got):
            f"- Playing: {({True: 'yes', False: 'no'}).get(got.get('playing'), 'not known')}",
            f"- Picture: {'screenshot.png' if got.get('shot_saved') else 'none (' + str(got.get('shot_error') or 'not taken') + ')'}",
            "", "## What led up to it", "",
-           "Newest last. did: a command run (its name in brackets); step: the project changed (the label Undo shows); said: the status bar; error: one the shell did not expect.",
+           TX.tr("Newest last. did: a command run (its name in brackets); step: the project changed (the label Undo shows); said: the status bar; error: one the shell did not expect."),
            "", "```", *(trail.lines(got["trail"]) or ["(nothing yet)"]), "```",
            "", "## Chosen", "", "```json", json.dumps(sel, indent=1, default=str), "```",
            "", f"## shell.log (its last {LOG_LINES} lines)", "", "```", *_tail(errors.path()), "```",
@@ -273,7 +273,7 @@ def note_bug(ctx, text=None):
     sh.note_saving = got.get("saving")  # the picture being written (checks wait for it here)
     if scripted and sh.note_saving is not None:
         sh.note_saving.join()  # a script finds the picture there when this returns
-    sh.say(f"Bug note saved: {path}")
+    sh.say(TX.tr("Bug note saved: {path}", path=path))
     if not scripted and send_after:
         _send_when_saved(sh, path)
     return path

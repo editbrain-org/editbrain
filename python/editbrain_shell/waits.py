@@ -25,6 +25,7 @@ import sys
 import threading
 import time
 
+from editbrain import text as TX
 from .actions import action
 
 WAIT_MS = 100  # a request waited on this long is written down
@@ -188,7 +189,7 @@ def ranked(rows, notice_ms=1000, top=15):
     """The worst waits as text: the stalls, then the engine requests, each grouped by what
     and the shell's call nearest it, by the time they took in all."""
     if not rows:
-        return "No waits written down yet (waits.log is empty).\n"
+        return TX.tr("No waits written down yet (waits.log is empty).\n")
     out = [f"Waits written down from {rows[0][0]} to {rows[-1][0]} (waits.log)", ""]
     for kind, title in (("stall", "The shell not answering (the busy notice shows past 1 s)"),
                         ("wait", f"Engine requests the shell waited on (each {WAIT_MS} ms or more)")):

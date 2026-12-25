@@ -500,10 +500,10 @@ class Bar(QtWidgets.QWidget):
     def tip(self, name):
         name = as_shown(name)
         if name == WHICH:
-            return "The active monitor: S for source, R for record. It does nothing; it shows which monitor the buttons act on."
+            return TX.tr("The active monitor: S for source, R for record. It does nothing; it shows which monitor the buttons act on.")
         a = A.ACTIONS.get(name)
         if a is None:
-            return f"{name}: no such action now"
+            return TX.tr("{name}: no such action now", name=name)
         key = self.shell.key_text(name)
         return f"{a.title}" + (f"  ({key})" if key else "")
 

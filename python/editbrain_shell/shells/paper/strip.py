@@ -148,7 +148,7 @@ class Lanes(QtWidgets.QWidget):
                 a, b = sorted((self.f_at(x0), self.f_at(x1)))
                 eng.set_marks(self.strip.seq, int(a // ff) * ff, int(b // ff) * ff)
         except Exception as ex:  # noqa: BLE001
-            self.strip.ctx.say(f"Time strip: {ex}")
+            self.strip.ctx.say(TX.tr("Time strip: {problem}", problem=ex))
         self.update()
 
     def contextMenuEvent(self, e):

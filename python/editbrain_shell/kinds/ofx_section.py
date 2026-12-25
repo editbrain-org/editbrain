@@ -129,7 +129,7 @@ class OfxSection(QtWidgets.QWidget):
         lay.addLayout(head)
         if e.get("second"):
             # The plugin's own name for the input, and what editbrain gives it.
-            under = CT.dim(QtWidgets.QLabel(f"Its second picture ({e['second']}) is what lies under this clip."))
+            under = CT.dim(QtWidgets.QLabel(TX.tr("Its second picture ({second}) is what lies under this clip.", second=e['second'])))
             under.setWordWrap(True)
             lay.addWidget(under)
         if e.get("problem"):

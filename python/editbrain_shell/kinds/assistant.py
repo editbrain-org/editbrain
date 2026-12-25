@@ -439,7 +439,7 @@ class Assistant(registry.Panel):
                 self.AI.set_api_key(key, service)
                 self.ask_models(service)
             except Exception as e:  # noqa: BLE001  (no keyring on this machine)
-                card.heading.setText(f"It couldn't be kept: {e}")
+                card.heading.setText(TX.tr("It couldn't be kept: {problem}", problem=e))
                 return
             field.clear()
             card.done("Key kept in the keyring.")
@@ -470,9 +470,9 @@ class Assistant(registry.Panel):
         secret-tool clear service editbrain username anthropic_api_key, or the service's)."""
         try:
             self.AI.set_api_key("", self.service())
-            self.ctx.say(f"The {self.SV.SERVICES[self.service()]['name']} API key is forgotten")
+            self.ctx.say(TX.tr("The {name} API key is forgotten", name=self.SV.SERVICES[self.service()]['name']))
         except Exception as e:  # noqa: BLE001
-            self.ctx.say(f"The key couldn't be taken out of the keyring: {e}")
+            self.ctx.say(TX.tr("The key couldn't be taken out of the keyring: {problem}", problem=e))
         self.convo = None
 
     # The conversation.
@@ -600,7 +600,7 @@ class Assistant(registry.Panel):
         if kind == "models":
             self.asking.discard(d["service"])
             if d.get("problem"):
-                self.ctx.say(f"The Assistant's list of models stays as it was: {d['problem']}")
+                self.ctx.say(TX.tr("The Assistant's list of models stays as it was: {problem}", problem=d['problem']))
             elif d["service"] == self.service():
                 chosen = self.model.currentData()
                 if chosen:
@@ -641,7 +641,7 @@ class Assistant(registry.Panel):
             # Kept or dropped: said here, and told to Claude with the next words (unless it
             # asked preview_answer itself meanwhile).
             label = d.get("label") or "the preview"
-            self.note(f"Kept “{label}”: one undo step." if d.get("kept") else f"Dropped “{label}”: nothing changed.")
+            self.note(TX.tr("Kept “{label}”: one undo step.", label=label) if d.get("kept") else TX.tr("Dropped “{label}”: nothing changed.", label=label))
             told = any(p.get("told") and p.get("settled") is d for p in getattr(self.tools, "previews", {}).values())
             if self.convo is not None and not told:
                 self.convo.notes.append(f"The person {'kept' if d.get('kept') else 'dropped'} your preview “{label}” ({d.get('why', '')})")

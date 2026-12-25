@@ -33,7 +33,7 @@ class NoEngine:
     def __getattr__(self, name):
         def refuse(*a, **k):
             from editbrain.client import EngineError
-            raise EngineError(f"no engine (checking): {name}")
+            raise EngineError(TX.tr("no engine (checking): {name}", name=name))
         return refuse
 
 

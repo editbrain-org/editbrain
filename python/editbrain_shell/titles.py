@@ -635,7 +635,7 @@ def matte(ctx, aspect="2.39"):
     if not aspect:
         ctx.shell.say(TX.tr("Delivery matte taken off"))
         return None
-    ctx.shell.say(f"Delivery matte: {aspect}, over the whole sequence on a track of its own" if got["made"] else f"Delivery matte: {aspect}")
+    ctx.shell.say(TX.tr("Delivery matte: {aspect}, over the whole sequence on a track of its own", aspect=aspect) if got["made"] else TX.tr("Delivery matte: {aspect}", aspect=aspect))
     return got["item"]
 
 

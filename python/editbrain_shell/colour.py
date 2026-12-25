@@ -39,7 +39,7 @@ class ColourDialog(QtWidgets.QDialog):
         cam = camera_text(info)
         form.addRow(TX.tr("The file says"), QtWidgets.QLabel(said + (f"  ({cam})" if cam else "")))
         self.input = QtWidgets.QComboBox()
-        self.input.addItem(f"Automatic: {said}", AUTO)
+        self.input.addItem(TX.tr("Automatic: {said}", said=said), AUTO)
         self.input.insertSeparator(self.input.count())
         for kind, pick in (("display", lambda s: not s["log"]), ("log", lambda s: s["log"])):
             for s in info["spaces"]:

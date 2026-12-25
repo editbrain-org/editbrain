@@ -537,29 +537,29 @@ class Inspector(registry.Panel):
         not applying, why not in place of what is set."""
         if key in PICTURE_FOLDS:
             if getattr(self, "clip_mode", False) and key != "transform":
-                return False, "For a clip in a sequence: the source monitor's clip has only a Transform of its own"
-            return (False, "For a picture clip: choose one, or park the record monitor on one") if not self.infos else self.picture_state(key)
+                return False, TX.tr("For a clip in a sequence: the source monitor's clip has only a Transform of its own")
+            return (False, TX.tr("For a picture clip: choose one, or park the record monitor on one")) if not self.infos else self.picture_state(key)
         if key == "speed":
             items = getattr(self, "speed_items", None) or []
             if not items:
-                return False, "For a clip: choose one in the timeline"
+                return False, TX.tr("For a clip: choose one in the timeline")
             SP = self.SU.SP
             pcts = sorted({SP.percent(it) for it in items})
             if any(SP.ramp(it) for it in items):
-                return True, "a speed ramp"
+                return True, TX.tr("a speed ramp")
             odd = [p_ for p_ in pcts if p_ != 100]
             return True, ", ".join(f"{p_:g}%" for p_ in odd[:3])
         if key == "inserts":
             sound = [it for _, it in self.pieces.get("Audio", [])]
             if not sound:
-                return False, "For a sound clip: choose one in the timeline"
+                return False, TX.tr("For a sound clip: choose one in the timeline")
             from editbrain_shell import inserts_ui as IU
             names = [r["name"] + ("" if r["on"] else " (off)") for it in sound[:8] for r in IU.rows_of(self.ctx.engine, it.get("props"))]
             return True, ", ".join(dict.fromkeys(names))
         if key == "caption":
             c = self.caption
             if c is None:
-                return False, "For a caption cue: choose one in the timeline"
+                return False, TX.tr("For a caption cue: choose one in the timeline")
             return True, ", ".join(w for w, on in (("its own style", c.get("style")), ("its own place", c.get("position"))) if on)
         return True, ""
 
@@ -610,7 +610,7 @@ class Inspector(registry.Panel):
             if any(c["matte_track"] for c in comps):
                 note(TX.tr("a track matte"))
             elif len(pictures) < 2:
-                return False, "Needs another picture track to take a matte from"
+                return False, TX.tr("Needs another picture track to take a matte from")
         else:
             e = self.ctx.engine
             for it in self.items()[:8]:
@@ -629,7 +629,7 @@ class Inspector(registry.Panel):
                     elif key == "stabilize":
                         st = e.stabilize(it) or {}
                         if not st.get("size"):
-                            return False, "For a clip that plays from a file (not a title or a color)"
+                            return False, TX.tr("For a clip that plays from a file (not a title or a color)")
                         if st.get("analysed") and (st.get("settings") or {}).get("on"):
                             note("stabilized")
                 except Exception:  # noqa: BLE001  (not a picture item: none)

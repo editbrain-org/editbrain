@@ -147,7 +147,7 @@ def learn_noise(ctx, target=0, insert=""):
         ctx.shell.say(TX.tr("Mark In and Out round a second or more of room tone first"))
         return
     r = ctx.engine.learn_noise(target, insert, int(a), int(b))
-    ctx.shell.say(f"Learned the noise from {r['seconds']:.1f} s")
+    ctx.shell.say(TX.tr("Learned the noise from {seconds} s", seconds=f"{r['seconds']:.1f}"))
 
 
 @action("audio.add_bus", "Add bus")
@@ -380,7 +380,7 @@ class InsertList(QtWidgets.QWidget):
         label = short_name(r["name"] or r["kind"]) + (f" · {fmt.upper()}" if fmt != "native" else "")
         kind = "danger" if r.get("stopped") else ("secondary" if r["on"] and not r.get("missing") else "ghost")
         b = CT.Button(self.ctx, label, kind=kind, key=False)
-        state = "stopped: " + r["stopped"] if r.get("stopped") else ("not on this machine: it plays without it" if r.get("missing") else ("on" if r["on"] else "bypassed"))
+        state = "stopped: " + r["stopped"] if r.get("stopped") else (TX.tr("not on this machine: it plays without it") if r.get("missing") else ("on" if r["on"] else "bypassed"))
         b.setToolTip(f"{r['name']}: {state}" + (f", {r['latency']} samples of latency (made up)" if r["latency"] else "")
                      + ". Click to edit; right-click for more")
         b.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Fixed)
@@ -434,7 +434,7 @@ class InsertList(QtWidgets.QWidget):
         where = {"target": self.target, "bus": self.bus, "insert": r["id"]}
         if r.get("stopped"):
             CT.tone(name, self.ctx.theme, "danger")
-            b = CT.Banner(self.ctx, f"{r['name']} stopped working.", f"{PU.plain_why(r['stopped'])}: it is bypassed so the sound carries on, and its settings are kept.", tone="danger",
+            b = CT.Banner(self.ctx, TX.tr("{name} stopped working.", name=r['name']), f"{PU.plain_why(r['stopped'])}: it is bypassed so the sound carries on, and its settings are kept.", tone="danger",
                           buttons=[(TX.tr("Reload"), lambda: self.ctx.run("audio.reload_insert", **where), "primary", False),
                                    (TX.tr("Remove it"), lambda: self.ctx.run("audio.remove_insert", **where), "secondary", False)])
             b.text.setWordWrap(True)
@@ -442,7 +442,7 @@ class InsertList(QtWidgets.QWidget):
             bl.addWidget(b)
         elif r.get("missing"):
             who = r["name"] if f"({fmt.upper()})" in r["name"] else f"{r['name']} ({fmt.upper()})"
-            b = CT.Banner(self.ctx, f"{who} isn't on this machine.",
+            b = CT.Banner(self.ctx, TX.tr("{who} isn't on this machine.", who=who),
                           TX.tr("The sound plays without it. Its settings and state are kept in the project and come back when it is installed."), tone="warn",
                           buttons=[(TX.tr("Scan again"), lambda: self.ctx.run("plugins.scan"), "secondary", False),
                                    (TX.tr("Replace…"), lambda: self.ctx.run("audio.replace_insert", **where), "secondary", False)])

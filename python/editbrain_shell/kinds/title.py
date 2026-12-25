@@ -315,7 +315,7 @@ class Title(registry.Panel):
                 self.what.setText(TX.tr("Double-click a title in the timeline or a bin to edit it, or press Ctrl+T for a new one."))
                 return
             t = ed.title
-            where = "on the record monitor" if ed.role == "record" else "the clip, on the source monitor"
+            where = TX.tr("on the record monitor") if ed.role == "record" else TX.tr("the clip, on the source monitor")
             name = next((o["props"].get("editbrain.name") for o in self.ctx.engine.objects(ids=[ed.info["clip"]])), "Title")
             self.what.setText(f"<b>{name}</b>, {where}" + (". Typing: Enter to finish" if ed.typing else ""))
             if not self.text.hasFocus() and self.text.toPlainText() != t["text"]:
@@ -325,7 +325,7 @@ class Title(registry.Panel):
                 self.font.addItem(t["font"])
                 i = self.font.count() - 1
             self.font.setCurrentIndex(i)
-            self.font.setToolTip("" if ed.layout["family"] == t["font"] else f"Not on this machine: drawn in {ed.layout['family']}")
+            self.font.setToolTip("" if ed.layout["family"] == t["font"] else TX.tr("Not on this machine: drawn in {family}", family=ed.layout['family']))
             for path, w in self.fields.items():
                 if path.startswith("align:"):
                     w.setChecked(t["align"] == path.split(":")[1])

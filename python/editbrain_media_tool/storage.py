@@ -9,6 +9,7 @@ import os
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 
 from . import drives as D
@@ -149,7 +150,7 @@ class StorageTab(QtWidgets.QWidget):
         lay.setContentsMargins(sp * 2, sp * 2, sp * 2, sp * 2)
         lay.setSpacing(sp)
         row = QtWidgets.QHBoxLayout()
-        head = QtWidgets.QLabel("What fills each drive")
+        head = QtWidgets.QLabel(TX.tr("What fills each drive"))
         head.setFont(t.font("heading"))
         row.addWidget(head)
         for k, label, colour in KINDS:
@@ -162,7 +163,7 @@ class StorageTab(QtWidgets.QWidget):
             row.addWidget(sw)
             row.addWidget(CT.dim(QtWidgets.QLabel(label)))
         row.addStretch(1)
-        self.again = CT.Button(self.ctx, "Measure again", key=False, on_click=self.measure)
+        self.again = CT.Button(self.ctx, TX.tr("Measure again"), key=False, on_click=self.measure)
         row.addWidget(self.again)
         lay.addLayout(row)
         self.drives_box = QtWidgets.QWidget()
@@ -172,15 +173,15 @@ class StorageTab(QtWidgets.QWidget):
         self.grid.setHorizontalSpacing(sp * 2)
         lay.addWidget(self.drives_box)
         row = QtWidgets.QHBoxLayout()
-        head = QtWidgets.QLabel("What could go")
+        head = QtWidgets.QLabel(TX.tr("What could go"))
         head.setFont(t.font("heading"))
         row.addWidget(head)
-        row.addWidget(CT.dim(QtWidgets.QLabel("Nothing here deletes: each leads to where it can be dealt with.")))
+        row.addWidget(CT.dim(QtWidgets.QLabel(TX.tr("Nothing here deletes: each leads to where it can be dealt with."))))
         row.addStretch(1)
         lay.addLayout(row)
         self.could = QtWidgets.QTreeWidget()
         self.could.setRootIsDecorated(False)
-        self.could.setHeaderLabels(["What", "Size", "", ""])
+        self.could.setHeaderLabels([TX.tr("What"), TX.tr("Size"), "", ""])
         self.could.itemActivated.connect(lambda it, _c: self.show_it(it))
         lay.addWidget(self.could, 1)
         self.line = CT.dim(QtWidgets.QLabel())
@@ -188,9 +189,9 @@ class StorageTab(QtWidgets.QWidget):
 
     def measure(self):
         if not self.tool.job.choices:
-            self.line.setText("No drives chosen for this job: choose them in the Drives tab")
+            self.line.setText(TX.tr("No drives chosen for this job: choose them in the Drives tab"))
             return
-        self.line.setText("Measuring the libraries on the drives allowed…")
+        self.line.setText(TX.tr("Measuring the libraries on the drives allowed…"))
         self.again.setEnabled(False)
         job = self.tool.job
         self.threads.append(self.loader.run(self.tool.engine.path, "storage", lambda e: measure(e, job)))
@@ -224,7 +225,7 @@ class StorageTab(QtWidgets.QWidget):
             it.setData(0, LB.ROLE, c)
             self.could.addTopLevelItem(it)
             if c.get("show"):
-                b = CT.Button(self.ctx, "Show it", key=False, on_click=lambda c=c: self.show_it_for(c))
+                b = CT.Button(self.ctx, TX.tr("Show it"), key=False, on_click=lambda c=c: self.show_it_for(c))
                 self.could.setItemWidget(it, 3, b)
         for col in range(3):
             self.could.resizeColumnToContents(col)

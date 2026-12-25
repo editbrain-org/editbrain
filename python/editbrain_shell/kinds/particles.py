@@ -497,7 +497,7 @@ class Particles(registry.Panel):
         """The settings changed, by the engine's rules (ChangeParticles); the document as
         it is then."""
         self.doc = self.ctx.engine.change_particles(changes, clip=self.clip, item=self.item[0]["id"] if self.item else 0)["doc"]
-        self.ctx.say(f"Particles: {label}")
+        self.ctx.say(TX.tr("Particles: {label}", label=label))
 
     def fill_looks(self):
         keep = self.look.currentData()
@@ -526,7 +526,7 @@ class Particles(registry.Panel):
         m.exec(self.look.mapToGlobal(pos))
 
     def look_entries(self, m):
-        none = None if self.doc is not None else "choose a particle clip first"
+        none = None if self.doc is not None else TX.tr("choose a particle clip first")
         m.do(TX.tr("Save as a look…"), self.save_look, why=none)
         k = self.look.currentData() or ""
         if k.startswith("mine:"):
@@ -535,7 +535,7 @@ class Particles(registry.Panel):
     def more_menu(self, at):
         """⋯ and a right-click: the particle clip's commands."""
         from editbrain_shell import menus as M
-        none = None if self.doc is not None else "choose a particle clip first"
+        none = None if self.doc is not None else TX.tr("choose a particle clip first")
         m = M.Menu(self.ctx, "particles.panel", TX.tr("Particles"), help="panel/particles", parent=self.root, own=True)
         m.command("particles.new", TX.tr("New particles…"))
         m.sep()
@@ -561,7 +561,7 @@ class Particles(registry.Panel):
                 return None
         kept = self.ctx.engine.save_particles_look(name, doc=self.doc)
         self.fill_looks()
-        self.ctx.say(f"Particles: kept as the look {kept['title']}")
+        self.ctx.say(TX.tr("Particles: kept as the look {title}", title=kept['title']))
         return kept["path"]
 
     def delete_look(self, name, sure=False):
@@ -728,7 +728,7 @@ class Particles(registry.Panel):
         job = e.bake_particles(item=item, form=form, folder=folder, cut_in=form == "prores")
         row = e.wait_particles(job["job"], tick=QtWidgets.QApplication.processEvents)
         if row["state"] != "done":
-            self.ctx.say(f"Particles: not baked: {row['error']}")
+            self.ctx.say(TX.tr("Particles: not baked: {error}", error=row['error']))
             return None
         cut = row["cut"] == "in the cut"
         self.ctx.say(f"Particles: baked to {row['name']}.mov" + (", in the cut" if cut else "" if form == "prores" else " and its matte"))

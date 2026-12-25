@@ -11,6 +11,7 @@ import threading
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 
 from . import drives as D
@@ -148,23 +149,23 @@ class LibrariesTab(QtWidgets.QWidget):
         lay.setContentsMargins(sp, sp, sp, sp)
         row = QtWidgets.QHBoxLayout()
         self.search = QtWidgets.QLineEdit()
-        self.search.setPlaceholderText("Search libraries and projects")
+        self.search.setPlaceholderText(TX.tr("Search libraries and projects"))
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.show_list)
         row.addWidget(self.search, 1)
         self.drive_filter = QtWidgets.QComboBox()
         self.drive_filter.currentIndexChanged.connect(self.show_list)
         row.addWidget(self.drive_filter)
-        self.again = CT.Button(self.ctx, "Look again", key=False, on_click=self.reload)
+        self.again = CT.Button(self.ctx, TX.tr("Look again"), key=False, on_click=self.reload)
         row.addWidget(self.again)
-        self.stock = CT.Button(self.ctx, "Make a stock library…", key=False, on_click=self.make_stock)
+        self.stock = CT.Button(self.ctx, TX.tr("Make a stock library…"), key=False, on_click=self.make_stock)
         row.addWidget(self.stock)
         lay.addLayout(row)
         body = QtWidgets.QHBoxLayout()
         self.list = QtWidgets.QTreeWidget()
         self.list.setRootIsDecorated(False)
         self.list.setUniformRowHeights(True)
-        self.list.setHeaderLabels(["Library", "Projects", "Parts · drives", "Clips", "Size"])
+        self.list.setHeaderLabels([TX.tr("Library"), TX.tr("Projects"), "Parts · drives", TX.tr("Clips"), TX.tr("Size")])
         self.list.setSortingEnabled(True)
         self.list.sortByColumn(0, QtCore.Qt.SortOrder.AscendingOrder)
         self.list.currentItemChanged.connect(lambda *_: self.show_chosen())
@@ -190,12 +191,12 @@ class LibrariesTab(QtWidgets.QWidget):
         sl.addWidget(self.side_projects)
         sl.addStretch(1)
         acts = QtWidgets.QHBoxLayout()
-        self.move_btn = CT.Button(self.ctx, "Move to a drive…", key=False, on_click=self.move_part)
+        self.move_btn = CT.Button(self.ctx, TX.tr("Move to a drive…"), key=False, on_click=self.move_part)
         acts.addWidget(self.move_btn)
-        self.delete_btn = CT.Button(self.ctx, "Delete library…", kind="danger", key=False, on_click=self.delete_lib)
+        self.delete_btn = CT.Button(self.ctx, TX.tr("Delete library…"), kind="danger", key=False, on_click=self.delete_lib)
         acts.addWidget(self.delete_btn)
         sl.addLayout(acts)
-        self.show_clips = CT.Button(self.ctx, "Show its clips", kind="primary", key="Enter", on_click=self.open_clips)
+        self.show_clips = CT.Button(self.ctx, TX.tr("Show its clips"), kind="primary", key="Enter", on_click=self.open_clips)
         sl.addWidget(self.show_clips)
         body.addWidget(side)
         lay.addLayout(body, 1)
@@ -216,23 +217,23 @@ class LibrariesTab(QtWidgets.QWidget):
         self.clips_sub = CT.dim(QtWidgets.QLabel())
         row.addWidget(self.clips_sub, 1)
         self.clip_search = QtWidgets.QLineEdit()
-        self.clip_search.setPlaceholderText("Search clips")
+        self.clip_search.setPlaceholderText(TX.tr("Search clips"))
         self.clip_search.setClearButtonEnabled(True)
         self.clip_search.textChanged.connect(self.show_clips_list)
         row.addWidget(self.clip_search)
         self.used_filter = QtWidgets.QComboBox()
-        self.used_filter.addItems(["Used or not", "Used", "Not used"])
+        self.used_filter.addItems([TX.tr("Used or not"), TX.tr("Used"), TX.tr("Not used")])
         self.used_filter.currentIndexChanged.connect(self.show_clips_list)
         row.addWidget(self.used_filter)
-        self.into_btn = CT.Button(self.ctx, "Into another library…", key=False, on_click=self.into_library)
+        self.into_btn = CT.Button(self.ctx, TX.tr("Into another library…"), key=False, on_click=self.into_library)
         row.addWidget(self.into_btn)
-        self.keep_btn = CT.Button(self.ctx, "Keep footage…", kind="primary", key=False, on_click=self.keep_footage)
+        self.keep_btn = CT.Button(self.ctx, TX.tr("Keep footage…"), kind="primary", key=False, on_click=self.keep_footage)
         row.addWidget(self.keep_btn)
         lay.addLayout(row)
         self.clip_list = QtWidgets.QTreeWidget()
         self.clip_list.setRootIsDecorated(False)
         self.clip_list.setUniformRowHeights(True)
-        self.clip_list.setHeaderLabels(["Clip", "Kind", "Length", "Used in", "Original", "Proxies", "Waveform, transcript, faces, thumbnails"])
+        self.clip_list.setHeaderLabels([TX.tr("Clip"), TX.tr("Kind"), TX.tr("Length"), TX.tr("Used in"), TX.tr("Original"), TX.tr("Proxies"), TX.tr("Waveform, transcript, faces, thumbnails")])
         self.clip_list.setSortingEnabled(True)
         self.clip_list.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.ExtendedSelection)
         self.clip_list.currentItemChanged.connect(lambda *_: self.play_chosen())
@@ -250,13 +251,13 @@ class LibrariesTab(QtWidgets.QWidget):
     # The libraries.
 
     def reload(self):
-        self.line.setText("Reading the libraries and the projects that use them…")
+        self.line.setText(TX.tr("Reading the libraries and the projects that use them…"))
         self.again.setEnabled(False)
         self.threads.append(self.loader.run(self.tool.engine.path, "libraries", lambda e: e.libraries(uses=True)))
 
     def loaded(self, what, out):
         if isinstance(out, Exception):
-            (self.line if what == "libraries" else self.clips_line).setText(f"Couldn't read them: {out}")
+            (self.line if what == "libraries" else self.clips_line).setText(TX.tr("Couldn't read them: {out}", out=out))
             self.again.setEnabled(True)
             return
         if what == "libraries":
@@ -276,7 +277,7 @@ class LibrariesTab(QtWidgets.QWidget):
         keep = self.drive_filter.currentData()
         self.drive_filter.blockSignals(True)
         self.drive_filter.clear()
-        self.drive_filter.addItem("All drives", "")
+        self.drive_filter.addItem(TX.tr("All drives"), "")
         for n in names:
             self.drive_filter.addItem(n, n)
         i = self.drive_filter.findData(keep)
@@ -312,7 +313,7 @@ class LibrariesTab(QtWidgets.QWidget):
             self.list.resizeColumnToContents(c)
         off = [d["name"] for d in D.drives(self.tool.engine) if not self.tool.job.may_read(d["name"])] if self.tool.job.choices else []
         if not self.tool.job.choices:
-            self.line.setText("No drives chosen for this job: choose them in the Drives tab")
+            self.line.setText(TX.tr("No drives chosen for this job: choose them in the Drives tab"))
         else:
             self.line.setText(f"{shown} librar{'y' if shown == 1 else 'ies'} on the drives allowed"
                               + (f" · off: {', '.join(off)} (their libraries aren't listed)" if off else ""))
@@ -330,7 +331,7 @@ class LibrariesTab(QtWidgets.QWidget):
         self.show_clips.setEnabled(lib is not None)
         self.move_btn.setEnabled(lib is not None)
         self.delete_btn.setEnabled(lib is not None and not lib["projects"])
-        self.delete_btn.setToolTip("Only a library no project uses is deleted here" if lib is not None and lib["projects"] else "")
+        self.delete_btn.setToolTip(TX.tr("Only a library no project uses is deleted here") if lib is not None and lib["projects"] else "")
         if lib is None:
             for w in (self.side_name, self.side_sub, self.side_parts, self.side_projects):
                 w.setText("")
@@ -365,7 +366,7 @@ class LibrariesTab(QtWidgets.QWidget):
         self.clips_name.setText(lib["name"])
         self.clips_sub.setText(f"{lib['media']:,} clips · {D.size_text(lib['bytes'])}")
         self.clip_list.clear()
-        self.clips_line.setText("Reading its clips, where each is used, and measuring them…")
+        self.clips_line.setText(TX.tr("Reading its clips, where each is used, and measuring them…"))
         self.pages.setCurrentIndex(1)
         parts = [p for p in lib["parts"] if p.get("online", True)]
 
@@ -456,12 +457,12 @@ class LibrariesTab(QtWidgets.QWidget):
     def make_stock(self):
         drives = MV.writable_drives(self.tool)
         if not drives:
-            QtWidgets.QMessageBox.information(self, MV.TITLE, "No drive this job may write to: set one to Can write in the Drives tab, then Use these drives.")
+            QtWidgets.QMessageBox.information(self, MV.TITLE, TX.tr("No drive this job may write to: set one to Can write in the Drives tab, then Use these drives."))
             return
-        name, ok = QtWidgets.QInputDialog.getText(self, "Make a stock library", "Its name (a library no project owns: B-roll, stock):")
+        name, ok = QtWidgets.QInputDialog.getText(self, TX.tr("Make a stock library"), TX.tr("Its name (a library no project owns: B-roll, stock):"))
         if not ok or not name.strip():
             return
-        where, ok = QtWidgets.QInputDialog.getItem(self, "Make a stock library", "On", [d["name"] for d in drives], 0, False)
+        where, ok = QtWidgets.QInputDialog.getItem(self, TX.tr("Make a stock library"), "On", [d["name"] for d in drives], 0, False)
         if not ok:
             return
         try:

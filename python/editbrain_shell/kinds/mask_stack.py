@@ -303,7 +303,7 @@ class MaskStack(QtWidgets.QWidget):
         s = self.source()
         if s is None or s["kind"] != "auto":
             return
-        names = {"grow": "Grow or shrink", "soften": "Soften", "gamma": "Gamma", "steady": "Steady"}
+        names = {"grow": TX.tr("Grow or shrink"), "soften": "Soften", "gamma": "Gamma", "steady": "Steady"}
         self.drag(s["id"], {key: round(v, 3)}, f"Automatic mask: {names[key].lower()}", final)
 
     # What it shows.

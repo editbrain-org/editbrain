@@ -197,7 +197,7 @@ class Spelling(QtCore.QObject):
                 none = QtGui.QAction(TX.tr("No spelling found"), m)
                 none.setEnabled(False)
                 m.insertAction(first, none)
-            add = QtGui.QAction(f"Add “{word}” to the dictionary", m)
+            add = QtGui.QAction(TX.tr("Add “{word}” to the dictionary", word=word), m)
             add.triggered.connect(lambda: self.add(word))
             m.insertAction(first, add)
             m.insertSeparator(first)

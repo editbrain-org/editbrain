@@ -373,7 +373,7 @@ def word(d):
 
 
 def taking(kinds):
-    return next((t for k, t in TAKING if k in kinds), "it is made as B has it")
+    return next((t for k, t in TAKING if k in kinds), TX.tr("it is made as B has it"))
 
 
 class Key(QtWidgets.QWidget):
@@ -669,7 +669,7 @@ class Compare(registry.Panel):
         made = [d for d in self.rc["changes"] if d["key"] not in known]
         if not made:
             return
-        blk = {"id": len(self.c["blocks"]), "changes": [], "kinds": {}, "marker": "Made by your takes", "sequence": self.result[0], "start": 0, "end": 0}
+        blk = {"id": len(self.c["blocks"]), "changes": [], "kinds": {}, "marker": TX.tr("Made by your takes"), "sequence": self.result[0], "start": 0, "end": 0}
         for d in made:
             d = dict(d, id=len(self.c["changes"]), block=blk["id"], made=True)
             blk["changes"].append(d["id"])
@@ -726,7 +726,7 @@ class Compare(registry.Panel):
             return ""
         diff = self.rc.get("sync") or []
         if not diff:
-            return "Sync: as B has it."
+            return TX.tr("Sync: as B has it.")
         ff = lambda d: self.reel_at.get(d["sequence"], (0, FLICKS // 24))[1] or 1
         first = ", ".join(f"{d['track']} at {self.timecode(d)} ({(d['a'] - d['b']) // ff(d):+d} f)" for d in diff[:3])
         more = f" and {len(diff) - 3} more" if len(diff) > 3 else ""
@@ -758,11 +758,11 @@ class Compare(registry.Panel):
             return
         todo = sum(self.status(d) == "decide" for d in self.c["changes"])
         if not self.c["changes"]:
-            title, text = "No changes", "A and B have the same cut."
+            title, text = "No changes", TX.tr("A and B have the same cut.")
         elif not todo:
-            title, text = "All decided", "Every change is taken or left. Done goes back to the layout you were in; the result is beside A in the bin."
+            title, text = "All decided", TX.tr("Every change is taken or left. Done goes back to the layout you were in; the result is beside A in the bin.")
         else:
-            title = "Go through B's changes"
+            title = TX.tr("Go through B's changes")
             text = ("Choose a change in the list (Next and Previous step through them) and watch it: Play loops it in the "
                     "source monitor, A or B shows either version. Then Take puts it into the result, or Leave keeps A's. "
                     + ("The result is a new version of A, made at the first Take and put beside A in the bin." if not self.result
@@ -890,14 +890,14 @@ class Compare(registry.Panel):
         d = self.c["changes"][n]
         sp = d["b"] or d["a"]
         st = self.status(d)
-        res = "the result" if self.result else "the result (made now, a new version of A)"
+        res = "the result" if self.result else TX.tr("the result (made now, a new version of A)")
         how = taking(d["kinds"])
         if word(d) in ("extended", "shortened"):
             ff = self.reel_at.get(d["b"]["sequence"], (0, FLICKS // 24))[1]
             frames = abs((d["b"]["end"] - d["b"]["start"]) - (d["a"]["end"] - d["a"]["start"])) // max(ff, 1)
             how = f"the shot is {word(d)} by {frames} frames as B has it (a ripple trim)"
         if st == "taken":
-            text = f"Taken: on {sp['track']}, {how}. Play in result loops it in the record monitor; Undo takes it back."
+            text = TX.tr("Taken: on {track}, {how}. Play in result loops it in the record monitor; Undo takes it back.", track=sp['track'], how=how)
         else:
             text = (f"Take: in {res}, on {sp['track']}, {how}. "
                     f"Leave {'puts it back to decide' if st == 'left' else 'keeps it as A has it'}.")
@@ -1129,7 +1129,7 @@ class Compare(registry.Panel):
             self.ctx.say(TX.tr("already taken"))
             return
         e = self.ctx.engine
-        label = f"Take {len(keys)} changes" if len(keys) > 1 else "Take a change"
+        label = f"Take {len(keys)} changes" if len(keys) > 1 else TX.tr("Take a change")
         first = not self.result
         try:
             if first:  # the result made with its first take: a new version of each of A's reels, beside it in the bin

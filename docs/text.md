@@ -90,7 +90,8 @@ It takes a second, starts nothing, and says each fault with its file and line an
 
 ## Not built
 
-- Most of the interface's text is not yet inside a marker (the count the check prints). A command's title and help, the menus and the Settings window are; a panel's title, and what panels and dialogs show, are not.
+- Part of the interface's text is not yet inside a marker (the count the check prints): tables of text written at the top of a file, sentences still joined from pieces, and counts written by hand as one or many. A panel's title is not, nor is the short name under a button, which in a language other than English is the command's title.
+- The Assistant's own text.
 - The engine's own messages (refusals, the names of undo steps, the names it gives new things) are English.
 - The help's pages are in English only.
 - Text set right to left, and the fonts some languages need.

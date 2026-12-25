@@ -15,6 +15,7 @@ import threading
 import time
 
 from editbrain import runtime
+from editbrain import text as TX
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 STAGES = ("faces", "transcribe", "waveforms", "proxies")
@@ -178,12 +179,12 @@ class PrivateEngine:
         try:  # one worker at a time: another's engine answers here
             e = Engine(self.socket)
             e.close()
-            raise RuntimeError(f"{self.name} is running already")
+            raise RuntimeError(TX.tr("{name} is running already", name=self.name))
         except (OSError, ConnectionError):
             pass
         exe = program("editbrain-engine")
         if not exe:
-            raise RuntimeError("editbrain's engine isn't built: no editbrain-engine")
+            raise RuntimeError(TX.tr("editbrain's engine isn't built: no editbrain-engine"))
         os.makedirs(os.path.dirname(self.socket), exist_ok=True)
         env = dict(os.environ, EDITBRAIN_SOCKET=self.socket)
         logf = open(os.path.join(os.path.dirname(log_path()), "library-worker-engine.log"), "a")
@@ -191,12 +192,12 @@ class PrivateEngine:
         t0 = time.time()
         while time.time() - t0 < timeout:
             if self.proc.poll() is not None:
-                raise RuntimeError(f"its engine stopped as it started (see {logf.name})")
+                raise RuntimeError(TX.tr("its engine stopped as it started (see {name})", name=logf.name))
             try:
                 return Engine(self.socket)
             except (OSError, ConnectionError):
                 time.sleep(0.2)
-        raise RuntimeError("its engine didn't start in a minute")
+        raise RuntimeError(TX.tr("its engine didn't start in a minute"))
 
     def stop(self):
         if self.proc is not None and self.proc.poll() is None:
@@ -347,7 +348,7 @@ class Runner(threading.Thread):
                     self.fail(m, why[k])
                 elif not any(x.faces_found for x in e.list_media(k.rpartition("#")[0], ids=[m.id])):
                     # Not there, and the engine's list no longer says why: said, never passed as done.
-                    self.fail(m, "its faces weren't found")
+                    self.fail(m, TX.tr("its faces weren't found"))
                 self.done += 1
             if self.paused:
                 self.hold()
@@ -377,7 +378,7 @@ class Runner(threading.Thread):
                         self.fail(names[k], j.note)
                     elif (j is None or j.state == "cancelled") and not self.stopping:
                         # Not made, and not by this worker's stopping: said, never passed as done.
-                        self.fail(names[k], "its transcribing was canceled" if j is not None else "its transcribing job was lost (cleared from the engine's list)")
+                        self.fail(names[k], TX.tr("its transcribing was canceled") if j is not None else TX.tr("its transcribing job was lost (cleared from the engine's list)"))
             self.now = [os.path.basename(names[k].path) for k in running]
             if self.paused:
                 self.hold()
@@ -388,7 +389,7 @@ class Runner(threading.Thread):
     def run_waveforms(self, e, media):
         exe = program("editbrain-ingest")
         if not exe:
-            raise RuntimeError("editbrain's ingest tool isn't built: no editbrain-ingest")
+            raise RuntimeError(TX.tr("editbrain's ingest tool isn't built: no editbrain-ingest"))
         paths = {p["id"]: p["path"] for p in self.lib["parts"]}
         by_part = {}
         for m in media:

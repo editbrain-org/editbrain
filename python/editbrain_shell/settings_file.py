@@ -146,7 +146,7 @@ def read(path):
         with open(path, encoding="utf-8") as f:
             return json.load(f)
     except json.JSONDecodeError as ex:
-        raise ValueError(f"{os.path.basename(path)} is not a settings file: {ex}") from None
+        raise ValueError(TX.tr("{file} is not a settings file: {problem}", file=os.path.basename(path), problem=ex)) from None
 
 
 def engine_part(data):
@@ -288,13 +288,13 @@ def export_settings(ctx, path=None):
     if path is None:
         start = os.path.join(os.path.expanduser("~"), f"editbrain settings{EXT}")
         from . import choosers as CH
-        path = CH.file(ctx, TX.tr("Export settings"), start, f"editbrain settings (*{EXT})", save=True, over=parent_of(ctx))
+        path = CH.file(ctx, TX.tr("Export settings"), start, TX.tr("editbrain settings (*{EXT})", EXT=EXT), save=True, over=parent_of(ctx))
         if not path:
             return None
         if not path.endswith(EXT):
             path += EXT
     write(path, gather(ctx))
-    ctx.shell.say(f"Settings exported to {path}")
+    ctx.shell.say(TX.tr("Settings exported to {path}", path=path))
     return path
 
 
@@ -306,7 +306,7 @@ def import_settings(ctx, path=None, only=None):
     asked)."""
     if path is None:
         from . import choosers as CH
-        path = CH.file(ctx, TX.tr("Import settings"), os.path.expanduser("~"), f"editbrain settings (*{EXT});;All files (*)", over=parent_of(ctx))
+        path = CH.file(ctx, TX.tr("Import settings"), os.path.expanduser("~"), TX.tr("editbrain settings (*{EXT});;All files (*)", EXT=EXT), over=parent_of(ctx))
         if not path:
             return None
     data = read(path)

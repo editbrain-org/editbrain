@@ -130,7 +130,7 @@ def clip_gain(ctx, db=None, clips=None):
             return None
     db = float(db)
     if not BOTTOM_DB <= db <= TOP_DB:
-        raise RuntimeError(f"clip gain is {BOTTOM_DB:g} to +{TOP_DB:g} dB, not {db:g}")
+        raise RuntimeError(TX.tr("clip gain is {BOTTOM_DB} to +{TOP_DB} dB, not {db}", BOTTOM_DB=f"{BOTTOM_DB:g}", TOP_DB=f"{TOP_DB:g}", db=f"{db:g}"))
     value = None if abs(db) < 0.05 else gain_of(db)
     set_levels(ctx.engine, [(c, CLIP_GAIN, value) for c in clips], "clip gain")
     n = len(clips)

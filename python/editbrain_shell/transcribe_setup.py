@@ -100,16 +100,16 @@ def start(shell, then=None):
     """Install it in the background, saying each step in the status bar; when it is in, the
     preference set and `then()` called (transcribing what came in meanwhile)."""
     if STATE["state"] == "running":
-        shell.say(f"The transcriber is being set up already: {STATE['step']}")
+        shell.say(TX.tr("The transcriber is being set up already: {step}", step=STATE['step']))
         return
     sig = getattr(shell, "transcribe_setup_signals", None)
     if sig is None:
         sig = shell.transcribe_setup_signals = Said()
-        sig.said.connect(lambda t: shell.say(f"Setting up transcription: {t}"))
+        sig.said.connect(lambda t: shell.say(TX.tr("Setting up transcription: {t}", t=t)))
 
         def finished(err):
             if err:
-                shell.say(f"Transcription wasn't set up: {err}")
+                shell.say(TX.tr("Transcription wasn't set up: {problem}", problem=err))
                 return
             from editbrain_shell import words as W
             shell.engine.set_preference(W.TOOLS, FOLDER)

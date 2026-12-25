@@ -66,7 +66,7 @@ def _step(ctx, closer, monitor):
     if not pick:
         raise RuntimeError(f"the waveform is as {'close' if closer else 'wide'} as it goes ({now:g} s across)")
     w = set_waveform(ctx, on=True, seconds=float(pick[-1] if closer else pick[0]), monitor=monitor)
-    ctx.shell.say(f"Waveform: {w['seconds']:g} s across")
+    ctx.shell.say(TX.tr("Waveform: {seconds} s across", seconds=f"{w['seconds']:g}"))
     return w
 
 
@@ -211,7 +211,7 @@ def set_wave_zoom(ctx, zoom=1):
     monitor's. 1 is as loud as they are."""
     z = float(zoom)
     if not 1 <= z <= 16:
-        raise RuntimeError(f"the waveforms' magnify is 1 to 16, not {zoom}")
+        raise RuntimeError(TX.tr("the waveforms' magnify is 1 to 16, not {zoom}", zoom=zoom))
     if z == 1:
         ctx.engine.set_preference(ZOOM, remove=True)
     else:

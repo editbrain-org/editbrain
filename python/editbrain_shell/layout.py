@@ -19,6 +19,7 @@ alone: the windows are rebuilt from it.
 """
 
 import copy
+from editbrain import text as TX
 
 
 def panel(id, kind, title, **args):
@@ -329,7 +330,7 @@ def _take_drawer(layout, panel_id):
                         else:
                             drawers[name] = kept
                         return t
-    raise KeyError(f"no panel {panel_id!r} in the layout")
+    raise KeyError(TX.tr("no panel {panel_id} in the layout", panel_id=repr(panel_id)))
 
 
 def take(layout, panel_id):
@@ -757,14 +758,14 @@ def check(layout):
     try:
         ids = [p["id"] for p in panels(layout)]
         if not layout["windows"]:
-            return "a layout needs a window"
+            return TX.tr("a layout needs a window")
         for w in layout["windows"]:
             if w["state"] not in ("normal", "maximized", "full_screen") or len(w["geometry"]) != 4:
-                return f"window {w}: state or geometry"
+                return TX.tr("window {w}: state or geometry", w=w)
             for p in w["pages"]:
                 for _, g in groups(p["root"]):
                     if not g["tabs"]:
-                        return "an empty tab group"
+                        return TX.tr("an empty tab group")
     except (KeyError, TypeError, IndexError) as e:
         return f"not a layout: {e!r}"
     dup = {i for i in ids if ids.count(i) > 1}

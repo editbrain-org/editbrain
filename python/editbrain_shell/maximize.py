@@ -104,7 +104,7 @@ class FoldStrip(QtWidgets.QWidget):
         if pid != self.hover:
             self.hover = pid
             title = next((t for i, t in self.names if i == pid), None)
-            self.setToolTip(f"Fill the window with {title}" if title else self.toolTip())
+            self.setToolTip(TX.tr("Fill the window with {title}", title=title) if title else self.toolTip())
             self.update()
 
     def leaveEvent(self, e):

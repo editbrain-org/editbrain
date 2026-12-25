@@ -222,10 +222,10 @@ def ask_transcription(ctx):
     sh = ctx._shell if hasattr(ctx, "_shell") else ctx.shell
     from . import transcribe_setup as TSU
     if TSU.STATE["state"] == "running":
-        ctx.say(f"The transcriber is being set up ({TSU.STATE['step']}): these files are transcribed once it is in")
+        ctx.say(TX.tr("The transcriber is being set up ({step}): these files are transcribed once it is in", step=TSU.STATE['step']))
         return True
     stops = TSU.blockers()
-    choices = ({} if stops else {"install": "Set it up for me (about 6 GB)"})
+    choices = ({} if stops else {"install": TX.tr("Set it up for me (about 6 GB)")})
     choices.update({"command": "Show me the command", "choose": "It's installed elsewhere…", "without": "Ingest without transcribing"})
     choice = sh.ask(f"Transcribe when ingesting is on, but the transcriber isn't set up on this machine ({why}). "
                     f"editbrain can install it in {TSU.FOLDER}, or give you the command to run yourself."
@@ -252,7 +252,7 @@ def ask_transcription(ctx):
             return False
         if os.path.exists(runtime.venv_python(os.path.join(d, "venv"))):
             e.set_preference(TOOLS, d)
-            ctx.say(f"Transcribing with the tools in {d}")
+            ctx.say(TX.tr("Transcribing with the tools in {d}", d=d))
             return True
         if sh.ask(f"{d} has no transcriber in it ({runtime.venv_python('venv')}).", {"again": "Choose another"}) is None:
             return False
@@ -320,10 +320,10 @@ def transcribe(ctx, keys=None, again=None):
     if done and again is None:
         fixed = [k for k in done if info[k].transcript_fixed]
         n = len(done)
-        text = (f"{n} of the {len(keys)} chosen ha{'s' if n == 1 else 've'} a transcript already." if len(keys) > 1 else "It has a transcript already.")
+        text = (f"{n} of the {len(keys)} chosen ha{'s' if n == 1 else 've'} a transcript already." if len(keys) > 1 else TX.tr("It has a transcript already."))
         if fixed:
             words = sum(info[k].transcript_fixed for k in fixed)
-            who = "it loses its" if len(done) == 1 else f"{len(fixed)} of them lose{'s' if len(fixed) == 1 else ''} their"
+            who = TX.tr("it loses its") if len(done) == 1 else f"{len(fixed)} of them lose{'s' if len(fixed) == 1 else ''} their"
             text += f" Transcribed again, {who} fixes: {words} word{'s' if words != 1 else ''} taken out or typed over."
         else:
             text += " Transcribed again, the new transcript replaces it."
@@ -445,9 +445,9 @@ def find_speakers(ctx, keys=None, again=None):
     have = [k for k in keys if k in info and info[k].transcript_speakers]
     if have and again is None:
         n = len(have)
-        text = (f"{n} of the {len(keys)} chosen ha{'s' if n == 1 else 've'} speakers found already." if len(keys) > 1 else "Its speakers were found already.")
+        text = (f"{n} of the {len(keys)} chosen ha{'s' if n == 1 else 've'} speakers found already." if len(keys) > 1 else TX.tr("Its speakers were found already."))
         text += " Found again, the names given to them are lost; the words and fixes are kept."
-        choices = {"again": "Find them again"}
+        choices = {"again": TX.tr("Find them again")}
         if len(have) < len(keys):
             choices["new"] = f"Only the {len(keys) - len(have)} without"
         answer = ctx.shell.ask(text, choices)

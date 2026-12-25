@@ -8,6 +8,7 @@ import os
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 
 from . import drives as D
@@ -47,7 +48,7 @@ class Plan(QtWidgets.QDialog):
         lay.addWidget(head)
         self.form = QtWidgets.QFormLayout()
         lay.addLayout(self.form)
-        lay.addWidget(CT.heading(QtWidgets.QLabel("WHAT WOULD BE DONE"), t))
+        lay.addWidget(CT.heading(QtWidgets.QLabel(TX.tr("WHAT WOULD BE DONE")), t))
         self.plan = QtWidgets.QLabel()
         self.plan.setWordWrap(True)
         self.plan.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -56,7 +57,7 @@ class Plan(QtWidgets.QDialog):
         lay.addWidget(self.plan, 1)
         row = QtWidgets.QHBoxLayout()
         row.addStretch(1)
-        row.addWidget(CT.Button(self.ctx, "Cancel", kind="ghost", key=False, on_click=self.reject))
+        row.addWidget(CT.Button(self.ctx, TX.tr("Cancel"), kind="ghost", key=False, on_click=self.reject))
         self.go = CT.Button(self.ctx, go_label, kind="danger" if danger else "primary", key=False, on_click=self.do)
         row.addWidget(self.go)
         lay.addLayout(row)
@@ -82,7 +83,7 @@ class Plan(QtWidgets.QDialog):
         try:
             self.result_value = self.run()
         except Exception as ex:  # noqa: BLE001
-            self.plan.setText(f"Refused: {ex}")
+            self.plan.setText(TX.tr("Refused: {problem}", problem=ex))
             self.go.setEnabled(False)
             return
         self.accept()
@@ -117,7 +118,7 @@ class MovePartDialog(Plan):
         for p in lib["parts"]:
             base = os.path.basename(p["path"].rstrip("/\\"))
             self.part.addItem(f"{base}  ({p.get('location') or '?'}, {D.size_text(p.get('bytes') or 0)})", p["id"])
-        self.form.addRow("Part", self.part)
+        self.form.addRow(TX.tr("Part"), self.part)
         self.to = QtWidgets.QComboBox()
         self.form.addRow("To", self.to)
         self.part.currentIndexChanged.connect(self.fill_to)
@@ -159,7 +160,7 @@ class IntoLibraryDialog(Plan):
         for l in libs:
             if l["id"] != here:
                 self.to.addItem(l["name"], l["id"])
-        self.form.addRow("Into", self.to)
+        self.form.addRow(TX.tr("Into"), self.to)
         self.to.currentIndexChanged.connect(self.refresh)
         self.refresh()
 
@@ -184,24 +185,24 @@ class KeepDialog(Plan):
     def __init__(self, tool, lib, keys, names, libs):
         super().__init__(tool, f"Keep footage from {lib['name']}", "Keep")
         self.lib, self.keys, self.names = lib, keys, names
-        self.form.addRow("Clips", QtWidgets.QLabel(f"{len(keys)} chosen" + (f" · {len(self.ranges())} range(s) marked in the viewer" if self.ranges() else "")))
-        self.how = CT.Segmented(self.ctx, (("handles", "What is used, with handles"), ("whole", "Whole clips")), "handles", on_change=lambda *_: self.refresh())
-        self.form.addRow("How much", self.how)
+        self.form.addRow(TX.tr("Clips"), QtWidgets.QLabel(f"{len(keys)} chosen" + (f" · {len(self.ranges())} range(s) marked in the viewer" if self.ranges() else "")))
+        self.how = CT.Segmented(self.ctx, (("handles", TX.tr("What is used, with handles")), ("whole", TX.tr("Whole clips"))), "handles", on_change=lambda *_: self.refresh())
+        self.form.addRow(TX.tr("How much"), self.how)
         self.handles = QtWidgets.QSpinBox()
         self.handles.setRange(0, 24 * 60 * 10)
         self.handles.setValue(24)
-        self.handles.setSuffix(" frames each side")
+        self.handles.setSuffix(TX.tr(" frames each side"))
         self.handles.valueChanged.connect(self.refresh)
-        self.form.addRow("Handles", self.handles)
+        self.form.addRow(TX.tr("Handles"), self.handles)
         self.into = QtWidgets.QComboBox()
-        self.into.addItem("A new stock library", self.NEW)
+        self.into.addItem(TX.tr("A new stock library"), self.NEW)
         for l in libs:
             if l["id"] != lib["id"]:
                 self.into.addItem(l["name"], l["id"])
         self.into.currentIndexChanged.connect(self.refresh)
-        self.form.addRow("Into", self.into)
+        self.form.addRow(TX.tr("Into"), self.into)
         self.name = QtWidgets.QLineEdit(f"{lib['name']} kept")
-        self.form.addRow("New library's name", self.name)
+        self.form.addRow(TX.tr("New library's name"), self.name)
         self.drive = QtWidgets.QComboBox()
         for d in writable_drives(tool):
             self.drive.addItem(d["name"], d["name"])
@@ -214,7 +215,7 @@ class KeepDialog(Plan):
             it.setFlags(it.flags() | QtCore.Qt.ItemFlag.ItemIsUserCheckable)
             it.setCheckState(QtCore.Qt.CheckState.Unchecked)
             self.projects.addItem(it)
-        self.form.addRow("Associated with", self.projects)
+        self.form.addRow(TX.tr("Associated with"), self.projects)
         self.refresh()
 
     def ranges(self):
@@ -279,13 +280,13 @@ class DeleteLibraryDialog(Plan):
         self.lib = lib
         self.password = QtWidgets.QLineEdit()
         self.password.setEchoMode(QtWidgets.QLineEdit.EchoMode.Password)
-        self.password.setPlaceholderText("Only if you aren't its owner")
+        self.password.setPlaceholderText(TX.tr("Only if you aren't its owner"))
         self.password.textChanged.connect(self.refresh)
         self.form.addRow("Production's password", self.password)
         self.typed = QtWidgets.QLineEdit()
         self.typed.setPlaceholderText(lib["name"])
         self.typed.textChanged.connect(self.refresh)
-        self.form.addRow("Type its name to delete it", self.typed)
+        self.form.addRow(TX.tr("Type its name to delete it"), self.typed)
         self.refresh()
 
     def ask(self):
@@ -306,11 +307,11 @@ class DeleteLeftDialog(Plan):
     def __init__(self, tool, left):
         super().__init__(tool, "Delete what a move left behind", "Delete", danger=True)
         self.left = left
-        self.form.addRow("Folder", CT.dim(QtWidgets.QLabel(left["path"])))
-        self.form.addRow("Moved to", CT.dim(QtWidgets.QLabel(str(left["to"]))))
+        self.form.addRow(TX.tr("Folder"), CT.dim(QtWidgets.QLabel(left["path"])))
+        self.form.addRow(TX.tr("Moved to"), CT.dim(QtWidgets.QLabel(str(left["to"]))))
         self.password = QtWidgets.QLineEdit()
         self.password.setEchoMode(QtWidgets.QLineEdit.EchoMode.Password)
-        self.password.setPlaceholderText("Only if you aren't its owner")
+        self.password.setPlaceholderText(TX.tr("Only if you aren't its owner"))
         self.password.textChanged.connect(self.refresh)
         self.form.addRow("Production's password", self.password)
         self.refresh()
@@ -336,25 +337,25 @@ class MovesTab(QtWidgets.QWidget):
         lay.addWidget(CT.heading(QtWidgets.QLabel("MOVES"), t))
         self.list = QtWidgets.QTreeWidget()
         self.list.setRootIsDecorated(False)
-        self.list.setHeaderLabels(["Part", "To", "State", "Done", "By"])
+        self.list.setHeaderLabels([TX.tr("Part"), "To", TX.tr("State"), TX.tr("Done"), "By"])
         self.list.currentItemChanged.connect(lambda *_: self.show_buttons())
         lay.addWidget(self.list, 2)
         row = QtWidgets.QHBoxLayout()
         row.addStretch(1)
-        self.stop = CT.Button(self.ctx, "Stop", key=False, on_click=self.stop_chosen)
+        self.stop = CT.Button(self.ctx, TX.tr("Stop"), key=False, on_click=self.stop_chosen)
         row.addWidget(self.stop)
-        self.again = CT.Button(self.ctx, "Carry on", key=False, on_click=self.carry_on)
+        self.again = CT.Button(self.ctx, TX.tr("Carry on"), key=False, on_click=self.carry_on)
         row.addWidget(self.again)
         lay.addLayout(row)
-        lay.addWidget(CT.heading(QtWidgets.QLabel("LEFT BEHIND BY MOVES"), t))
+        lay.addWidget(CT.heading(QtWidgets.QLabel(TX.tr("LEFT BEHIND BY MOVES")), t))
         self.left_list = QtWidgets.QTreeWidget()
         self.left_list.setRootIsDecorated(False)
-        self.left_list.setHeaderLabels(["Folder", "Moved to", "When", "By", "Size"])
+        self.left_list.setHeaderLabels([TX.tr("Folder"), TX.tr("Moved to"), TX.tr("When"), "By", TX.tr("Size")])
         self.left_list.currentItemChanged.connect(lambda *_: self.show_buttons())
         lay.addWidget(self.left_list, 1)
         row = QtWidgets.QHBoxLayout()
-        row.addWidget(CT.dim(QtWidgets.QLabel("A folder a move left stays until deleted here, once every file it moved is checked where it went.")), 1)
-        self.delete = CT.Button(self.ctx, "Delete…", kind="danger", key=False, on_click=self.delete_chosen)
+        row.addWidget(CT.dim(QtWidgets.QLabel(TX.tr("A folder a move left stays until deleted here, once every file it moved is checked where it went."))), 1)
+        self.delete = CT.Button(self.ctx, TX.tr("Delete…"), kind="danger", key=False, on_click=self.delete_chosen)
         row.addWidget(self.delete)
         lay.addLayout(row)
         self.state = {"moves": [], "left": []}
@@ -375,7 +376,7 @@ class MovesTab(QtWidgets.QWidget):
         try:
             self.state = self.tool.engine.moves()
         except Exception as ex:  # noqa: BLE001
-            self.tool.say(f"Couldn't read the moves: {ex}")
+            self.tool.say(TX.tr("Couldn't read the moves: {problem}", problem=ex))
             return
         keep = self.chosen()
         self.list.clear()

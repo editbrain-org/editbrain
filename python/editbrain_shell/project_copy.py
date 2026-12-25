@@ -146,7 +146,7 @@ class CopyBox(QtWidgets.QDialog):
     def show_plan(self):
         s, p = self.settings(), self.plan
         if p is None:
-            self.said.setText(TX.tr("Choose the folder it goes to.") if not s["to"] else f"{s['to']} is not a folder here.")
+            self.said.setText(TX.tr("Choose the folder it goes to.") if not s["to"] else TX.tr("{to} is not a folder here.", to=s['to']))
             C.tone(self.said, self.ctx.theme, "text")
             self.copy_button.setEnabled(False)
             return
@@ -172,7 +172,7 @@ class CopyBox(QtWidgets.QDialog):
             text = (f"This folder holds a travel copy of this project{made_text(up)}. Updating it replaces its project and bins with this project as it is now; "
                     "the ones there go to the trash on that drive. No media is copied.")
         elif not self.media:
-            text = f"The project and its bins alone, into {s['to']}: no media. Opened where its media already is, every clip finds it."
+            text = TX.tr("The project and its bins alone, into {to}: no media. Opened where its media already is, every clip finds it.", to=s['to'])
         else:
             how = ""
             if p.get("sample") and p["bytes"]:
@@ -184,7 +184,7 @@ class CopyBox(QtWidgets.QDialog):
                     self.rate_timer.start()
                 rate = self.rates[key]
                 if rate is None:
-                    how = "; timing a copy between the two…"
+                    how = TX.tr("; timing a copy between the two…")
                 else:
                     self.rate_timer.stop()
                     how = f", {time_text(new_bytes / 1e6 / rate)} at the {rate:,.0f} MB/s a copy between the two ran at" if rate and new_bytes else ""
@@ -252,7 +252,7 @@ def copy_out(ctx, media, to=None, kind=None, used=False, handles=HANDLES, render
     used = bool(used and media)
     got = ctx.engine.copy_project_out(to, media=media, travel=kind == "travel", used=used, handles=int(handles) if used else 0, renders=bool(renders and media))
     name = os.path.splitext(os.path.basename(got["project"]))[0]
-    up = "The travel copy there is brought up to date: its project replaced with this one, the one there in the trash. " if got.get("update") else ""
+    up = TX.tr("The travel copy there is brought up to date: its project replaced with this one, the one there in the trash. ") if got.get("update") else ""
     if got["job"]:
         shell.project_copy = {"job": got["job"], "name": name, "to": to, "said": False}
         shell.say(up + (f"Copying what is new of {name}'s media to {to} in the background (the activity indicator shows how far)" if up
@@ -306,8 +306,8 @@ def made_away(media):
 def move_label(media):
     has_media = any(m.get("files", 1) for m in media)
     renders = any(m.get("renders", 0) for m in media)
-    what = "the media and renders made away" if has_media and renders else "the renders made away" if renders and not has_media else "the media ingested away"
-    return f"Move {what} home too"
+    what = TX.tr("the media and renders made away") if has_media and renders else TX.tr("the renders made away") if renders and not has_media else TX.tr("the media ingested away")
+    return TX.tr("Move {what} home too", what=what)
 
 
 def back_text(r):
@@ -315,11 +315,11 @@ def back_text(r):
     rep = r.get("report") or {}
     beside = r.get("renders_beside") or {}
     if rep.get("nothing") and not beside:
-        return "Nothing was made or changed in it since it left that is not here already."
-    lines = ["Nothing else was made or changed in it since it left that is not here already."] if rep.get("nothing") else []
+        return TX.tr("Nothing was made or changed in it since it left that is not here already.")
+    lines = [TX.tr("Nothing else was made or changed in it since it left that is not here already.")] if rep.get("nothing") else []
     v = rep.get("versions") or []
     if v:
-        how = "it comes as a new version beside the one here, which is not changed" if len(v) == 1 else "each comes as a new version beside the one here, which is not changed"
+        how = TX.tr("it comes as a new version beside the one here, which is not changed") if len(v) == 1 else TX.tr("each comes as a new version beside the one here, which is not changed")
         lines.append(f"{count(len(v), 'sequence')} changed away: {how} ({names([x['name'] for x in v])}).")
     made = [t for t in (count(len(rep.get("sequences") or []), "sequence") if rep.get("sequences") else "",
                         count(len(rep.get("bins") or []), "bin") if rep.get("bins") else "",
@@ -533,7 +533,7 @@ class BackBox(QtWidgets.QDialog):
             self.adjustSize()
             return
         to = self.where.currentText()
-        plan = move_plan(self.ctx.engine, self.parts, to) if to else {"refused": ["this machine has no media location to move it to"]}
+        plan = move_plan(self.ctx.engine, self.parts, to) if to else {"refused": [TX.tr("this machine has no media location to move it to")]}
         if plan["refused"]:
             self.move.blockSignals(True)
             self.move.setChecked(False)
@@ -619,13 +619,13 @@ def bring_back(ctx, path=None, move_to=None, renders=False):
     if got.get("renders_job"):
         ctx.shell.renders_home = {"job": got["renders_job"], "to": beside["to"], "said": False}
     if nothing:
-        ctx.shell.say(f"The renders made away are being copied to {beside['to']}.")
+        ctx.shell.say(TX.tr("The renders made away are being copied to {to}.", to=beside['to']))
         return got
     came = len(got.get("versions") or []) + len(got.get("sequences") or [])
     if got.get("moves"):
         ctx.shell.media_home = {"to": move_to, "said": False}
     elif got.get("moves_error"):
-        ctx.shell.say(f"Brought back, but what was made away was not moved home: {got['moves_error']}. Move it with the Media tool (File ▸ Media tool…).")
+        ctx.shell.say(TX.tr("Brought back, but what was made away was not moved home: {moves_error}. Move it with the Media tool (File ▸ Media tool…).", moves_error=got['moves_error']))
         return got
     ctx.shell.say(f"Brought back: {count(came, 'sequence')}, {count(len(got.get('bins') or []), 'new bin')}, {count(got.get('clips', 0), 'new clip')}; "
                   f"{count(got.get('marked', 0), 'bin')} marked in the bin list. Undo takes it back.")
@@ -655,11 +655,11 @@ def moving_home(shell):
             shell.say(f"What was made away was not all moved to {to}: {'; '.join(failed)}. It plays from the travel drive; move it with the Media tool (File ▸ Media tool…).")
         return (None, f"Media moved home to {to} stopped: {'; '.join(failed)}", f"home:{home['moves'][0]['job']}")
     if home["state"] == "done":
-        shell.say(f"What was made away is home on {to}, every file checked. What is on the travel drive is left there.")
+        shell.say(TX.tr("What was made away is home on {to}, every file checked. What is on the travel drive is left there.", to=to))
         shell.media_home = None
         return None
     if home["state"] == "waiting":
-        return ("Media home: waiting for the drive", f"Moving what was made away to {to}: waiting for the travel drive; it carries on when the drive is connected.", None)
+        return (TX.tr("Media home: waiting for the drive"), TX.tr("Moving what was made away to {to}: waiting for the travel drive; it carries on when the drive is connected.", to=to), None)
     bytes_done, total = home["bytes_done"], home["bytes"]
     share = bytes_done / total if total else 0
     return (f"Media home: {share:.0%}", f"Moving what was made away to {to}: {size_text(bytes_done)} of {size_text(total)}", None)
@@ -683,13 +683,13 @@ def renders_coming(shell):
         share = job["bytes_done"] / job["bytes"] if job["bytes"] else 0
         return (f"Renders home: {share:.0%}", f"Copying the renders made away to {rh['to']}: {size_text(job['bytes_done'])} of {size_text(job['bytes'])}", None)
     if job["state"] == "done":
-        shell.say(f"The renders made away are home in {rh['to']}, every file checked. Those on the travel drive are left there.")
+        shell.say(TX.tr("The renders made away are home in {to}, every file checked. Those on the travel drive are left there.", to=rh['to']))
         shell.renders_home = None
         return None
     if not rh["said"]:
         rh["said"] = True
-        shell.say(f"The renders made away were not all copied to {rh['to']}: {job['note']}. Bring the project back again to carry on.")
-    return (None, f"Renders copied home to {rh['to']} {job['state']}: {job['note']}", f"renders:{rh['job']}")
+        shell.say(TX.tr("The renders made away were not all copied to {to}: {note}. Bring the project back again to carry on.", to=rh['to'], note=job['note']))
+    return (None, TX.tr("Renders copied home to {to} {state}: {note}", to=rh['to'], state=job['state'], note=job['note']), f"renders:{rh['job']}")
 
 
 def activity(shell):
@@ -711,9 +711,9 @@ def activity(shell):
     if not pc["said"]:
         pc["said"] = True
         if job["state"] == "done":
-            shell.say(f"{pc['name']} and its media are copied to {pc['to']}, every file checked. On the machine it is opened on, add that drive as a media location (the Project media tab ▸ Media locations…).")
+            shell.say(TX.tr("{name} and its media are copied to {to}, every file checked. On the machine it is opened on, add that drive as a media location (the Project media tab ▸ Media locations…).", name=pc['name'], to=pc['to']))
         else:
-            shell.say(f"The copy of {pc['name']} {job['state']}: {job['note']}")
+            shell.say(TX.tr("The copy of {name} {state}: {note}", name=pc['name'], state=job['state'], note=job['note']))
     if job["state"] == "done":
         shell.project_copy = None
         return None

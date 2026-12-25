@@ -167,7 +167,7 @@ class History(registry.Panel):
             for c, text in enumerate(cells):
                 it = QtWidgets.QTableWidgetItem(text)
                 it.setFlags(QtCore.Qt.ItemFlag.ItemIsEnabled | QtCore.Qt.ItemFlag.ItemIsSelectable)
-                it.setToolTip(text if made else f"{text}: undone; a click brings it back" if c == 0 else text)
+                it.setToolTip(text if made else TX.tr("{text_}: undone; a click brings it back", text_=text) if c == 0 else text)
                 if not made:
                     it.setForeground(dim)
                 if here:

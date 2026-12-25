@@ -581,7 +581,7 @@ class StrokeDrawerCanvas:
             o.choose_strokes(hit[1], [hit[2]["id"]])
         M = _tl(self).M
         m = M.Menu(o.ctx, "timeline.paint", TX.tr("Paint"), help="task/paint", thing={"track": track["id"]})
-        none = None if o.paint_chosen else "no strokes are chosen"
+        none = None if o.paint_chosen else TX.tr("no strokes are chosen")
         m.command("paint.extend_here", TX.tr("Extend the chosen strokes to the playhead"), why=none)
         m.command("timeline.remove_strokes", why=none)
         m.sep()

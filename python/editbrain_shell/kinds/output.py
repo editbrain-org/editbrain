@@ -236,7 +236,7 @@ class Output(registry.Panel):
         try:
             presets = self.ctx.engine.render_presets()
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"render presets: {ex}")
+            self.ctx.say(TX.tr("render presets: {problem}", problem=ex))
             return
         self.presets_by_name = {p["name"]: p for p in presets}
         choose = choose or (self.chosen_preset() or {}).get("name") or O.last(self.ctx.engine)["preset"]
@@ -360,7 +360,7 @@ class Output(registry.Panel):
         if seq is None:
             self.seq_label.setText(TX.tr("No sequence in the record monitor"))
         else:
-            w = f"{seq['size'][0]}×{seq['size'][1]}" if seq["size"] else "no size of its own"
+            w = f"{seq['size'][0]}×{seq['size'][1]}" if seq["size"] else TX.tr("no size of its own")
             fps = seq["rate"][0] / seq["rate"][1]
             self.seq_label.setText(f"Sequence: {seq['name']}   {w}  {fps:.3f}".rstrip("0").rstrip(".") + " fps")
         labels = self.caption_labels() if self.built else []

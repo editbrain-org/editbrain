@@ -96,7 +96,7 @@ def place_text(pan, depth, center=0.0, lfe=0.0):
 
 def place_words(pan, depth, center=0.0, lfe=0.0):
     """A place in words, for a tooltip."""
-    side = "in the middle" if abs(pan) < 0.005 else f"{round(abs(pan) * 100)}% {'left' if pan < 0 else 'right'}"
+    side = TX.tr("in the middle") if abs(pan) < 0.005 else f"{round(abs(pan) * 100)}% {'left' if pan < 0 else 'right'}"
     back = "in front" if depth < 0.005 else f"{round(depth * 100)}% of the way back"
     more = (f", {round(center * 100)}% from the center speaker" if center > 0.005 else "") + (f", {round(lfe * 100)}% sent to the LFE" if lfe > 0.005 else "")
     return f"{side}, {back}{more}"
@@ -350,7 +350,7 @@ class Panner(QtWidgets.QFrame):
         hard to one side), the row reads 0 and is grayed, saying why; what was set is
         kept, and shows again when the puck comes back."""
         pan, depth, center, _ = self.strip.place
-        why = "the sound is all the way back" if depth >= 0.995 else "the sound is hard to one side" if abs(pan) >= 0.995 else ""
+        why = TX.tr("the sound is all the way back") if depth >= 0.995 else TX.tr("the sound is hard to one side") if abs(pan) >= 0.995 else ""
         self.centre.setEnabled(not why)
         self.centre.set_value(0 if why else round(center * 100))
         self.centre.setToolTip(f"Nothing reaches the center speaker here: {why}. It is set to {round(center * 100)}%, which shows again when the puck moves" if why
@@ -388,7 +388,7 @@ def speaker_test(ctx, channel=""):
         ctx.engine.speaker_test(want)
     except Exception as e:  # noqa: BLE001
         shell.speaker_testing = ""
-        raise RuntimeError(f"Speaker test: {e}") from e
+        raise RuntimeError(TX.tr("Speaker test: {problem}", problem=e)) from e
     shell.speaker_testing = want
     shell.say(f"Speaker test: noise from the {LONG.get(want, want)} speaker; click it again to stop" if want else TX.tr("Speaker test stopped"))
     return want

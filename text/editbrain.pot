@@ -7,6 +7,596 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#: python/editbrain_library_worker/__main__.py
+#: python/editbrain_media_tool/moves.py
+#: python/editbrain_shell/jobs.py
+msgid "Carry on"
+msgstr ""
+
+#: python/editbrain_library_worker/__main__.py
+msgid "Choose a library"
+msgstr ""
+
+#: python/editbrain_library_worker/__main__.py
+msgid "Counting what is done…"
+msgstr ""
+
+#: python/editbrain_library_worker/__main__.py
+msgid "Done: shutting down canceled"
+msgstr ""
+
+#: python/editbrain_library_worker/__main__.py
+msgid "Each keeps about 12 of the processor's cores busy; more than 6 were no faster on a NAS"
+msgstr ""
+
+#: python/editbrain_library_worker/__main__.py
+msgid "Editbrain started: finishing the files being worked on, then closing"
+msgstr ""
+
+#: python/editbrain_library_worker/__main__.py
+#: python/editbrain_shell/settings.py
+msgid "Faces: files at once"
+msgstr ""
+
+#: python/editbrain_library_worker/__main__.py
+#: python/editbrain_media_tool/__main__.py
+msgid "Keep going in the tray"
+msgstr ""
+
+#: python/editbrain_library_worker/__main__.py
+#: python/editbrain_media_tool/libraries.py
+#: python/editbrain_shell/avid_convert.py
+msgid "Library"
+msgstr ""
+
+#: python/editbrain_library_worker/__main__.py
+msgid "Library worker"
+msgstr ""
+
+#: python/editbrain_library_worker/__main__.py
+#, python-brace-format
+msgid "Library worker: {text_}"
+msgstr ""
+
+#: python/editbrain_library_worker/__main__.py
+msgid "No library on drives this job may write to: choose them in the Drives tab, then Use these drives"
+msgstr ""
+
+#: python/editbrain_library_worker/__main__.py
+msgid "nothing in this library"
+msgstr ""
+
+#: python/editbrain_library_worker/__main__.py
+#: python/editbrain_media_tool/viewer.py
+#: python/editbrain_shell/jobs.py
+msgid "Pause"
+msgstr ""
+
+#. The title of the command shell.quit
+#: python/editbrain_library_worker/__main__.py
+#: python/editbrain_media_tool/__main__.py
+#: python/editbrain_shell/actions.py
+msgid "Quit"
+msgstr ""
+
+#: python/editbrain_library_worker/__main__.py
+#: python/editbrain_media_tool/__main__.py
+#: python/editbrain_shell/controls.py
+#: python/editbrain_shell/gen_setup.py
+#: python/editbrain_shell/kinds/markers.py
+#: python/editbrain_shell/kinds/project_media.py
+#: python/editbrain_shell/kinds/timeline.py
+#: python/editbrain_shell/shells/flow/canvas.py
+msgid "Show"
+msgstr ""
+
+#: python/editbrain_library_worker/__main__.py
+msgid "Shut down the computer when done"
+msgstr ""
+
+#: python/editbrain_library_worker/__main__.py
+#: python/editbrain_shell/shell.py
+msgid "Start"
+msgstr ""
+
+#. The title of the command editbrain.stop
+#: python/editbrain_library_worker/__main__.py
+#: python/editbrain_media_tool/__main__.py
+#: python/editbrain_media_tool/moves.py
+#: python/editbrain_shell/actions.py
+#: python/editbrain_shell/generate_ui.py
+#: python/editbrain_shell/system_analytics.py
+#: python/editbrain_shell/kinds/assistant.py
+#: python/editbrain_shell/kinds/dialogue.py
+#: python/editbrain_shell/kinds/monitor.py
+#: python/editbrain_shell/kinds/stabilize_section.py
+#: python/editbrain_shell/kinds/tracking.py
+msgid "Stop"
+msgstr ""
+
+#: python/editbrain_library_worker/__main__.py
+msgid "Stopped: editbrain started. Start again to hand the rest to it"
+msgstr ""
+
+#: python/editbrain_library_worker/__main__.py
+msgid "Stopping once the files being worked on are done…"
+msgstr ""
+
+#: python/editbrain_library_worker/work.py
+#: python/editbrain_media_tool/viewer.py
+msgid "editbrain's engine isn't built: no editbrain-engine"
+msgstr ""
+
+#: python/editbrain_library_worker/work.py
+msgid "editbrain's ingest tool isn't built: no editbrain-ingest"
+msgstr ""
+
+#: python/editbrain_library_worker/work.py
+msgid "its engine didn't start in a minute"
+msgstr ""
+
+#: python/editbrain_library_worker/work.py
+#, python-brace-format
+msgid "its engine stopped as it started (see {name})"
+msgstr ""
+
+#: python/editbrain_library_worker/work.py
+msgid "its faces weren't found"
+msgstr ""
+
+#: python/editbrain_library_worker/work.py
+msgid "its transcribing job was lost (cleared from the engine's list)"
+msgstr ""
+
+#: python/editbrain_library_worker/work.py
+msgid "its transcribing was canceled"
+msgstr ""
+
+#: python/editbrain_library_worker/work.py
+#, python-brace-format
+msgid "{name} is running already"
+msgstr ""
+
+#: python/editbrain_media_tool/__main__.py
+msgid "Add a drive"
+msgstr ""
+
+#: python/editbrain_media_tool/__main__.py
+msgid "Add a drive…"
+msgstr ""
+
+#: python/editbrain_media_tool/__main__.py
+msgid "Checked by every command."
+msgstr ""
+
+#: python/editbrain_media_tool/__main__.py
+msgid "Close anyway"
+msgstr ""
+
+#: python/editbrain_media_tool/__main__.py
+msgid "Drives"
+msgstr ""
+
+#: python/editbrain_media_tool/__main__.py
+msgid "Its name (as this machine's media locations name it):"
+msgstr ""
+
+#: python/editbrain_media_tool/__main__.py
+msgid "Libraries"
+msgstr ""
+
+#: python/editbrain_media_tool/__main__.py
+msgid "Moves"
+msgstr ""
+
+#: python/editbrain_media_tool/__main__.py
+msgid "No media locations on this machine yet: Add a drive…"
+msgstr ""
+
+#: python/editbrain_media_tool/__main__.py
+msgid "Not there now: plug it in or mount it, then look again"
+msgstr ""
+
+#: python/editbrain_media_tool/__main__.py
+msgid "Nothing is read from a drive that is off, and nothing is written to a drive that isn't set to Can write. New drives start off."
+msgstr ""
+
+#: python/editbrain_media_tool/__main__.py
+msgid "Same as the last job"
+msgstr ""
+
+#: python/editbrain_media_tool/__main__.py
+msgid "Storage"
+msgstr ""
+
+#: python/editbrain_media_tool/__main__.py
+#, python-brace-format
+msgid "The engine still has the drives as they were: {problem}"
+msgstr ""
+
+#: python/editbrain_media_tool/__main__.py
+msgid "These choices stay along the top while the job runs: a move that would write to a drive not set to Can write is refused before it starts, naming the drive."
+msgstr ""
+
+#: python/editbrain_media_tool/__main__.py
+msgid "This machine can't write there (mounted read-only, or no permission)"
+msgstr ""
+
+#: python/editbrain_media_tool/__main__.py
+msgid "Use these drives"
+msgstr ""
+
+#: python/editbrain_media_tool/__main__.py
+msgid "Wait"
+msgstr ""
+
+#: python/editbrain_media_tool/__main__.py
+msgid "Which drives may this job use?"
+msgstr ""
+
+#: python/editbrain_media_tool/__main__.py
+msgid "Work"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+msgid "All drives"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+#: python/editbrain_shell/billboards.py
+#: python/editbrain_shell/colour_lists.py
+#: python/editbrain_shell/kinds/bins.py
+#: python/editbrain_shell/kinds/sync.py
+msgid "Clip"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+#: python/editbrain_media_tool/moves.py
+#: python/editbrain_shell/kinds/mixer.py
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Clips"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+#, python-brace-format
+msgid "Couldn't read them: {out}"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+msgid "Delete library…"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+msgid "Into another library…"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+msgid "Its name (a library no project owns: B-roll, stock):"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+msgid "Keep footage…"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+#: python/editbrain_shell/transitions.py
+#: python/editbrain_shell/kinds/particles.py
+msgid "Kind"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+#: python/editbrain_shell/generate_ui.py
+#: python/editbrain_shell/transitions.py
+#: python/editbrain_shell/kinds/found.py
+#: python/editbrain_shell/kinds/performances.py
+msgid "Length"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+msgid "Look again"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+msgid "Make a stock library"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+msgid "Make a stock library…"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+msgid "Move to a drive…"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+msgid "No drive this job may write to: set one to Can write in the Drives tab, then Use these drives."
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+#: python/editbrain_media_tool/storage.py
+msgid "No drives chosen for this job: choose them in the Drives tab"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+msgid "Not used"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+msgid "Only a library no project uses is deleted here"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+msgid "Original"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+msgid "Projects"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+#: python/editbrain_shell/proxies.py
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/shell.py
+msgid "Proxies"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+msgid "Reading its clips, where each is used, and measuring them…"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+msgid "Reading the libraries and the projects that use them…"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+msgid "Search clips"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+msgid "Search libraries and projects"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+msgid "Show its clips"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+#: python/editbrain_media_tool/moves.py
+#: python/editbrain_media_tool/storage.py
+#: python/editbrain_shell/frames.py
+#: python/editbrain_shell/sequence_format.py
+#: python/editbrain_shell/kinds/output.py
+#: python/editbrain_shell/kinds/paint_section.py
+#: python/editbrain_shell/kinds/title.py
+#: python/editbrain_shell/kinds/titler.py
+msgid "Size"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+msgid "Used"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+msgid "Used in"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+msgid "Used or not"
+msgstr ""
+
+#: python/editbrain_media_tool/libraries.py
+msgid "Waveform, transcript, faces, thumbnails"
+msgstr ""
+
+#: python/editbrain_media_tool/moves.py
+msgid " frames each side"
+msgstr ""
+
+#: python/editbrain_media_tool/moves.py
+msgid "A folder a move left stays until deleted here, once every file it moved is checked where it went."
+msgstr ""
+
+#: python/editbrain_media_tool/moves.py
+msgid "A new stock library"
+msgstr ""
+
+#: python/editbrain_media_tool/moves.py
+msgid "Associated with"
+msgstr ""
+
+#: python/editbrain_media_tool/moves.py
+#: python/editbrain_shell/ai_policy_ui.py
+#: python/editbrain_shell/avid_convert.py
+#: python/editbrain_shell/billboards.py
+#: python/editbrain_shell/bug_notes.py
+#: python/editbrain_shell/bug_send.py
+#: python/editbrain_shell/captions_ui.py
+#: python/editbrain_shell/controls.py
+#: python/editbrain_shell/jobs.py
+#: python/editbrain_shell/project_copy.py
+#: python/editbrain_shell/speed_ui.py
+#: python/editbrain_shell/sub_master.py
+#: python/editbrain_shell/kinds/output.py
+#: python/editbrain_shell/kinds/sync.py
+msgid "Cancel"
+msgstr ""
+
+#: python/editbrain_media_tool/moves.py
+#, python-brace-format
+msgid "Couldn't read the moves: {problem}"
+msgstr ""
+
+#: python/editbrain_media_tool/moves.py
+#: python/editbrain_shell/projects_window.py
+#: python/editbrain_shell/kinds/bins.py
+msgid "Delete…"
+msgstr ""
+
+#: python/editbrain_media_tool/moves.py
+#: python/editbrain_shell/ai_policy_ui.py
+#: python/editbrain_shell/captions_ui.py
+#: python/editbrain_shell/kinds/compare.py
+#: python/editbrain_shell/kinds/monitor.py
+#: python/editbrain_shell/kinds/title.py
+msgid "Done"
+msgstr ""
+
+#: python/editbrain_media_tool/moves.py
+#: python/editbrain_shell/frames.py
+#: python/editbrain_shell/startup.py
+#: python/editbrain_shell/kinds/output.py
+msgid "Folder"
+msgstr ""
+
+#: python/editbrain_media_tool/moves.py
+#: python/editbrain_shell/project_copy.py
+#: python/editbrain_shell/kinds/interchange.py
+#: python/editbrain_shell/kinds/performances.py
+msgid "Handles"
+msgstr ""
+
+#: python/editbrain_media_tool/moves.py
+msgid "How much"
+msgstr ""
+
+#: python/editbrain_media_tool/moves.py
+#: python/editbrain_shell/sharing.py
+msgid "Into"
+msgstr ""
+
+#: python/editbrain_media_tool/moves.py
+msgid "LEFT BEHIND BY MOVES"
+msgstr ""
+
+#: python/editbrain_media_tool/moves.py
+msgid "Moved to"
+msgstr ""
+
+#: python/editbrain_media_tool/moves.py
+msgid "New library's name"
+msgstr ""
+
+#: python/editbrain_media_tool/moves.py
+msgid "Only if you aren't its owner"
+msgstr ""
+
+#: python/editbrain_media_tool/moves.py
+msgid "Part"
+msgstr ""
+
+#: python/editbrain_media_tool/moves.py
+#, python-brace-format
+msgid "Refused: {problem}"
+msgstr ""
+
+#: python/editbrain_media_tool/moves.py
+#: python/editbrain_shell/generate_ui.py
+msgid "State"
+msgstr ""
+
+#: python/editbrain_media_tool/moves.py
+msgid "Type its name to delete it"
+msgstr ""
+
+#: python/editbrain_media_tool/moves.py
+msgid "What is used, with handles"
+msgstr ""
+
+#: python/editbrain_media_tool/moves.py
+msgid "WHAT WOULD BE DONE"
+msgstr ""
+
+#: python/editbrain_media_tool/moves.py
+msgid "When"
+msgstr ""
+
+#: python/editbrain_media_tool/moves.py
+msgid "Whole clips"
+msgstr ""
+
+#: python/editbrain_media_tool/storage.py
+msgid "Measure again"
+msgstr ""
+
+#: python/editbrain_media_tool/storage.py
+msgid "Measuring the libraries on the drives allowed…"
+msgstr ""
+
+#: python/editbrain_media_tool/storage.py
+msgid "Nothing here deletes: each leads to where it can be dealt with."
+msgstr ""
+
+#: python/editbrain_media_tool/storage.py
+msgid "Show it"
+msgstr ""
+
+#: python/editbrain_media_tool/storage.py
+#: python/editbrain_shell/kinds/sync.py
+msgid "What"
+msgstr ""
+
+#: python/editbrain_media_tool/storage.py
+msgid "What could go"
+msgstr ""
+
+#: python/editbrain_media_tool/storage.py
+msgid "What fills each drive"
+msgstr ""
+
+#: python/editbrain_media_tool/viewer.py
+#, python-brace-format
+msgid "Can't play it: {problem}"
+msgstr ""
+
+#: python/editbrain_media_tool/viewer.py
+msgid "Choose a clip to play it"
+msgstr ""
+
+#: python/editbrain_media_tool/viewer.py
+msgid "J K L, space, ← → and I O as in editbrain. Picture and sound from the same engine as editbrain; it runs only while the viewer is in use."
+msgstr ""
+
+#: python/editbrain_media_tool/viewer.py
+msgid "Keep this range"
+msgstr ""
+
+#. The title of the command editbrain.mark_in
+#: python/editbrain_media_tool/viewer.py
+#: python/editbrain_shell/actions.py
+msgid "Mark in"
+msgstr ""
+
+#. The title of the command editbrain.mark_out
+#: python/editbrain_media_tool/viewer.py
+#: python/editbrain_shell/actions.py
+msgid "Mark out"
+msgstr ""
+
+#: python/editbrain_media_tool/viewer.py
+msgid "Play"
+msgstr ""
+
+#: python/editbrain_media_tool/viewer.py
+msgid "playing the original"
+msgstr ""
+
+#: python/editbrain_media_tool/viewer.py
+msgid "playing the proxy"
+msgstr ""
+
+#: python/editbrain_media_tool/viewer.py
+msgid "Starting the viewer's engine…"
+msgstr ""
+
+#: python/editbrain_media_tool/viewer.py
+msgid "the viewer's engine didn't start in a minute"
+msgstr ""
+
+#: python/editbrain_media_tool/viewer.py
+#, python-brace-format
+msgid "the viewer's engine stopped as it started (see {name})"
+msgstr ""
+
 #. The title of the command help.about
 #: python/editbrain_shell/about.py
 msgid "About editbrain"
@@ -31,6 +621,11 @@ msgstr ""
 #: python/editbrain_shell/whats_new.py
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Close"
+msgstr ""
+
+#: python/editbrain_shell/about.py
+#, python-brace-format
+msgid "Designed by {DESIGNER}\n{COPYRIGHT}"
 msgstr ""
 
 #: python/editbrain_shell/about.py
@@ -586,16 +1181,6 @@ msgstr ""
 msgid "Make this my default layout"
 msgstr ""
 
-#. The title of the command editbrain.mark_in
-#: python/editbrain_shell/actions.py
-msgid "Mark in"
-msgstr ""
-
-#. The title of the command editbrain.mark_out
-#: python/editbrain_shell/actions.py
-msgid "Mark out"
-msgstr ""
-
 #: python/editbrain_shell/actions.py
 #: python/editbrain_shell/tool_strip.py
 #: python/editbrain_shell/kinds/timeline.py
@@ -744,11 +1329,6 @@ msgstr ""
 #. The help of the command shell.default_layout
 #: python/editbrain_shell/actions.py
 msgid "Put the panels back as the default layout has them: your own, if you made one\n(Make this my default layout), else the factory one."
-msgstr ""
-
-#. The title of the command shell.quit
-#: python/editbrain_shell/actions.py
-msgid "Quit"
 msgstr ""
 
 #. The title of the command shell.quit_and_stop
@@ -946,18 +1526,6 @@ msgstr ""
 #. The title of the command editbrain.step_forward
 #: python/editbrain_shell/actions.py
 msgid "Step forward a frame"
-msgstr ""
-
-#. The title of the command editbrain.stop
-#: python/editbrain_shell/actions.py
-#: python/editbrain_shell/generate_ui.py
-#: python/editbrain_shell/system_analytics.py
-#: python/editbrain_shell/kinds/assistant.py
-#: python/editbrain_shell/kinds/dialogue.py
-#: python/editbrain_shell/kinds/monitor.py
-#: python/editbrain_shell/kinds/stabilize_section.py
-#: python/editbrain_shell/kinds/tracking.py
-msgid "Stop"
 msgstr ""
 
 #. The help of the command editbrain.stop
@@ -1248,6 +1816,11 @@ msgstr ""
 msgid "AI in this production"
 msgstr ""
 
+#: python/editbrain_shell/ai_policy_ui.py
+#, python-brace-format
+msgid "AI in this production: {problem}"
+msgstr ""
+
 #. The title of the command project.ai_policy
 #: python/editbrain_shell/ai_policy_ui.py
 msgid "AI in this production…"
@@ -1265,22 +1838,6 @@ msgid "at least 4 characters"
 msgstr ""
 
 #: python/editbrain_shell/ai_policy_ui.py
-#: python/editbrain_shell/avid_convert.py
-#: python/editbrain_shell/billboards.py
-#: python/editbrain_shell/bug_notes.py
-#: python/editbrain_shell/bug_send.py
-#: python/editbrain_shell/captions_ui.py
-#: python/editbrain_shell/controls.py
-#: python/editbrain_shell/jobs.py
-#: python/editbrain_shell/project_copy.py
-#: python/editbrain_shell/speed_ui.py
-#: python/editbrain_shell/sub_master.py
-#: python/editbrain_shell/kinds/output.py
-#: python/editbrain_shell/kinds/sync.py
-msgid "Cancel"
-msgstr ""
-
-#: python/editbrain_shell/ai_policy_ui.py
 msgid "Chosen once for the whole production: everyone who opens this project, on any machine, works within it, and so do scripts and the Assistant."
 msgstr ""
 
@@ -1291,14 +1848,6 @@ msgstr ""
 #: python/editbrain_shell/kinds/help.py
 #: python/editbrain_shell/kinds/inspector.py
 msgid "Copy"
-msgstr ""
-
-#: python/editbrain_shell/ai_policy_ui.py
-#: python/editbrain_shell/captions_ui.py
-#: python/editbrain_shell/kinds/compare.py
-#: python/editbrain_shell/kinds/monitor.py
-#: python/editbrain_shell/kinds/title.py
-msgid "Done"
 msgstr ""
 
 #: python/editbrain_shell/ai_policy_ui.py
@@ -1443,6 +1992,25 @@ msgid "Medium"
 msgstr ""
 
 #: python/editbrain_shell/avid_convert.py
+#, python-brace-format
+msgid ", about {took} at the {rate} MB/s a copy between the two ran at"
+msgstr ""
+
+#: python/editbrain_shell/avid_convert.py
+#: python/editbrain_shell/project_copy.py
+msgid "; timing a copy between the two…"
+msgstr ""
+
+#: python/editbrain_shell/avid_convert.py
+#, python-brace-format
+msgid "about {minutes} min left"
+msgstr ""
+
+#: python/editbrain_shell/avid_convert.py
+msgid "Add a folder its media is in."
+msgstr ""
+
+#: python/editbrain_shell/avid_convert.py
 msgid "Add a folder…"
 msgstr ""
 
@@ -1486,6 +2054,22 @@ msgid "Choose bins…"
 msgstr ""
 
 #: python/editbrain_shell/avid_convert.py
+msgid "Choose the Avid project's folder."
+msgstr ""
+
+#: python/editbrain_shell/avid_convert.py
+msgid "Choose the bins to bring in."
+msgstr ""
+
+#: python/editbrain_shell/avid_convert.py
+msgid "Choose where its library goes."
+msgstr ""
+
+#: python/editbrain_shell/avid_convert.py
+msgid "Choose where the editbrain project goes."
+msgstr ""
+
+#: python/editbrain_shell/avid_convert.py
 msgid "Chosen bins"
 msgstr ""
 
@@ -1511,6 +2095,10 @@ msgid "Convert without transcribing"
 msgstr ""
 
 #: python/editbrain_shell/avid_convert.py
+msgid "Copied into the library unchanged: the project plays without the Avid media. Look says how much and how long the copy adds."
+msgstr ""
+
+#: python/editbrain_shell/avid_convert.py
 msgid "Copy into the library"
 msgstr ""
 
@@ -1520,6 +2108,11 @@ msgstr ""
 
 #: python/editbrain_shell/avid_convert.py
 msgid "editbrain project"
+msgstr ""
+
+#: python/editbrain_shell/avid_convert.py
+#, python-brace-format
+msgid "Faces can't be found on this machine yet ({why})."
 msgstr ""
 
 #: python/editbrain_shell/avid_convert.py
@@ -1537,11 +2130,11 @@ msgid "Its media"
 msgstr ""
 
 #: python/editbrain_shell/avid_convert.py
-msgid "Its name"
+msgid "its media is connected"
 msgstr ""
 
 #: python/editbrain_shell/avid_convert.py
-msgid "Library"
+msgid "Its name"
 msgstr ""
 
 #: python/editbrain_shell/avid_convert.py
@@ -1555,7 +2148,20 @@ msgid "Look first: it reads what the conversion would bring in (the first time o
 msgstr ""
 
 #: python/editbrain_shell/avid_convert.py
+msgid "Looking at the Avid project"
+msgstr ""
+
+#: python/editbrain_shell/avid_convert.py
+#, python-brace-format
+msgid "Looking: {last}"
+msgstr ""
+
+#: python/editbrain_shell/avid_convert.py
 msgid "Media files"
+msgstr ""
+
+#: python/editbrain_shell/avid_convert.py
+msgid "Name the editbrain project."
 msgstr ""
 
 #: python/editbrain_shell/avid_convert.py
@@ -1581,11 +2187,24 @@ msgid "The Avid project's folder"
 msgstr ""
 
 #: python/editbrain_shell/avid_convert.py
+msgid "The converter isn't set up on this machine: run scripts/avid_setup.sh in a terminal."
+msgstr ""
+
+#: python/editbrain_shell/avid_convert.py
 msgid "The folder with its .avp and bins"
 msgstr ""
 
 #: python/editbrain_shell/avid_convert.py
+#, python-brace-format
+msgid "The library's place has no room for the media: {gb} GB to copy, {free} GB free."
+msgstr ""
+
+#: python/editbrain_shell/avid_convert.py
 msgid "Transcribe"
+msgstr ""
+
+#: python/editbrain_shell/avid_convert.py
+msgid "under a minute left"
 msgstr ""
 
 #: python/editbrain_shell/avid_convert.py
@@ -1601,6 +2220,21 @@ msgstr ""
 msgid "Whole project"
 msgstr ""
 
+#: python/editbrain_shell/avid_convert.py
+#, python-brace-format
+msgid "{gb} GB to copy, and {place} has {free} GB free."
+msgstr ""
+
+#: python/editbrain_shell/avid_convert.py
+#, python-brace-format
+msgid "{project} has no Avid project or bins in it."
+msgstr ""
+
+#: python/editbrain_shell/avid_convert.py
+#, python-brace-format
+msgid "{what} can't go in {theirs}: the Avid project and its media are only read."
+msgstr ""
+
 #: python/editbrain_shell/billboards.py
 msgid "A color of your own, from the color picker"
 msgstr ""
@@ -1614,10 +2248,8 @@ msgid "Billboard color"
 msgstr ""
 
 #: python/editbrain_shell/billboards.py
-#: python/editbrain_shell/colour_lists.py
-#: python/editbrain_shell/kinds/bins.py
-#: python/editbrain_shell/kinds/sync.py
-msgid "Clip"
+#, python-brace-format
+msgid "Billboards for every {every}"
 msgstr ""
 
 #: python/editbrain_shell/billboards.py
@@ -1677,7 +2309,16 @@ msgid "Your own color"
 msgstr ""
 
 #: python/editbrain_shell/bug_notes.py
+#, python-brace-format
+msgid "Bug note saved: {path}"
+msgstr ""
+
+#: python/editbrain_shell/bug_notes.py
 msgid "Kept with it, on this machine: a picture of the window as it was, the last commands and edits, what is chosen, and the ends of both logs."
+msgstr ""
+
+#: python/editbrain_shell/bug_notes.py
+msgid "Newest last. did: a command run (its name in brackets); step: the project changed (the label Undo shows); said: the status bar; error: one the shell did not expect."
 msgstr ""
 
 #: python/editbrain_shell/bug_notes.py
@@ -1741,6 +2382,11 @@ msgid "For someone with a GitHub account: a new issue in editbrain's repository 
 msgstr ""
 
 #: python/editbrain_shell/bug_send.py
+#, python-brace-format
+msgid "It didn't go: {why}. Nothing was sent. Try again, or Save as a file… and send it another way."
+msgstr ""
+
+#: python/editbrain_shell/bug_send.py
 msgid "Left empty, nobody can ask you about it or tell you where it went"
 msgstr ""
 
@@ -1781,6 +2427,11 @@ msgid "Save the bug note"
 msgstr ""
 
 #: python/editbrain_shell/bug_send.py
+#, python-brace-format
+msgid "Saved: {path}"
+msgstr ""
+
+#: python/editbrain_shell/bug_send.py
 msgid "Send a bug note"
 msgstr ""
 
@@ -1812,6 +2463,11 @@ msgstr ""
 
 #: python/editbrain_shell/bug_send.py
 msgid "The picture of the window will be sent. It shows what was on screen: your footage, your bins."
+msgstr ""
+
+#: python/editbrain_shell/bug_send.py
+#, python-brace-format
+msgid "the relay answered {code}"
 msgstr ""
 
 #: python/editbrain_shell/bug_send.py
@@ -1940,6 +2596,10 @@ msgstr ""
 msgid "Take off {button}"
 msgstr ""
 
+#: python/editbrain_shell/buttons.py
+msgid "The active monitor: S for source, R for record. It does nothing; it shows which monitor the buttons act on."
+msgstr ""
+
 #. The help of the command shell.buttons
 #: python/editbrain_shell/buttons.py
 msgid "The Buttons panel: every button there is, by group, to drag onto the toolbars, the\nmonitor buttons or any bar of buttons. While it shows, the bars are customized: drag\na button to move it (Ctrl copies), off a bar or its × to take it off."
@@ -1958,6 +2618,11 @@ msgstr ""
 
 #: python/editbrain_shell/buttons.py
 msgid "Under the buttons"
+msgstr ""
+
+#: python/editbrain_shell/buttons.py
+#, python-brace-format
+msgid "{name}: no such action now"
 msgstr ""
 
 #. The help of the command captions.add
@@ -2015,6 +2680,11 @@ msgstr ""
 
 #: python/editbrain_shell/captions_ui.py
 msgid "Caption styles"
+msgstr ""
+
+#: python/editbrain_shell/captions_ui.py
+#, python-brace-format
+msgid "Caption styles: {problem}"
 msgstr ""
 
 #. The title of the command captions.styles
@@ -2229,6 +2899,11 @@ msgid "New style"
 msgstr ""
 
 #: python/editbrain_shell/captions_ui.py
+#, python-brace-format
+msgid "no caption standard {standard}"
+msgstr ""
+
+#: python/editbrain_shell/captions_ui.py
 msgid "no cue after this one to join"
 msgstr ""
 
@@ -2369,11 +3044,20 @@ msgid "the sequence has no caption track: Make captions… or New caption track 
 msgstr ""
 
 #: python/editbrain_shell/captions_ui.py
+#, python-brace-format
+msgid "The track keeps to {name}"
+msgstr ""
+
+#: python/editbrain_shell/captions_ui.py
 msgid "there is a cue at the playhead already: Split it, or move off it"
 msgstr ""
 
 #: python/editbrain_shell/captions_ui.py
 msgid "They are written as they are: Conform first to fix them."
+msgstr ""
+
+#: python/editbrain_shell/captions_ui.py
+msgid "They said it would open at nine,"
 msgstr ""
 
 #: python/editbrain_shell/captions_ui.py
@@ -2450,11 +3134,21 @@ msgid "Footage found by character, scene and the kind of shot, from the faces al
 msgstr ""
 
 #: python/editbrain_shell/check.py
+#, python-brace-format
+msgid "no engine (checking): {name}"
+msgstr ""
+
+#: python/editbrain_shell/check.py
 msgid "the checker opens no other panels: try opening it in the shell"
 msgstr ""
 
 #: python/editbrain_shell/colour.py
 msgid "A LUT file"
+msgstr ""
+
+#: python/editbrain_shell/colour.py
+#, python-brace-format
+msgid "Automatic: {said}"
 msgstr ""
 
 #: python/editbrain_shell/colour.py
@@ -2499,6 +3193,11 @@ msgstr ""
 #. The help of the command clip.colour
 #: python/editbrain_shell/colour.py
 msgid "What the chosen clips' pictures were recorded as (`clips`, else the bin's chosen\nclips, the timeline's chosen items' clips or the source monitor's clip): `input` a\ncolor space's id, \"lut:NAME\" of a LUT in the library, a LUT file's path to copy in,\nor \"auto\"; none asks with the Input color box. `gives` says what picture a LUT\ngives, \"rec709\" or \"acescct\", kept with it. One undo step."
+msgstr ""
+
+#: python/editbrain_shell/colour_lists.py
+#, python-brace-format
+msgid "Back to Automatic: the file names its curve ({n})"
 msgstr ""
 
 #. The title of the command clip.camera_luts_auto
@@ -2653,6 +3352,14 @@ msgstr ""
 msgid "{value} is not a color"
 msgstr ""
 
+#: python/editbrain_shell/compare.py
+msgid "choose two sequences"
+msgstr ""
+
+#: python/editbrain_shell/compare.py
+msgid "choose two sequences, or two versions of each reel (versions made from one another, by Duplicate)"
+msgstr ""
+
 #. The title of the command compare.open
 #: python/editbrain_shell/compare.py
 msgid "Compare two versions"
@@ -2671,6 +3378,10 @@ msgstr ""
 #. The help of the command compare.done
 #: python/editbrain_shell/compare.py
 msgid "Leave the Compare page for the layout you were in before it. What was taken stays\nin the result, and what was left or taken is kept with it, to go on later."
+msgstr ""
+
+#: python/editbrain_shell/compare.py
+msgid "three chosen: one must be the version both others were made from"
 msgstr ""
 
 #: python/editbrain_shell/controls.py
@@ -2795,15 +3506,6 @@ msgid "Segmented"
 msgstr ""
 
 #: python/editbrain_shell/controls.py
-#: python/editbrain_shell/gen_setup.py
-#: python/editbrain_shell/kinds/markers.py
-#: python/editbrain_shell/kinds/project_media.py
-#: python/editbrain_shell/kinds/timeline.py
-#: python/editbrain_shell/shells/flow/canvas.py
-msgid "Show"
-msgstr ""
-
-#: python/editbrain_shell/controls.py
 #: python/editbrain_shell/kinds/inspector.py
 msgid "Show it too"
 msgstr ""
@@ -2880,6 +3582,11 @@ msgstr ""
 #. The title of the command colour.window
 #: python/editbrain_shell/correction.py
 msgid "Color tab"
+msgstr ""
+
+#: python/editbrain_shell/correction.py
+#, python-brace-format
+msgid "Copied the correction of {name}"
 msgstr ""
 
 #. The help of the command colour.import_look
@@ -3113,6 +3820,11 @@ msgstr ""
 msgid "What this look is for…"
 msgstr ""
 
+#: python/editbrain_shell/correction.py
+#, python-brace-format
+msgid "{name} isn't used anywhere else in the sequence"
+msgstr ""
+
 #. The help of the command project.trash_with_media
 #: python/editbrain_shell/deletes.py
 msgid "A closed project (the one chosen in the Projects and libraries window) and the copies ingest made\nof its media into the Trash, the project file last, with a manifest. Originals used\nin place and copies' camera originals stay; files other projects use stay unless\ntheir keys are in `shared`; rendered files stay unless trash_renders. Given no\nname, a dialog shows it all and asks for the project's name to be typed."
@@ -3133,6 +3845,16 @@ msgid "Delete project with its media…"
 msgstr ""
 
 #: python/editbrain_shell/deletes.py
+#, python-brace-format
+msgid "Delete {name} and its media"
+msgstr ""
+
+#: python/editbrain_shell/deletes.py
+#, python-brace-format
+msgid "Keep the rendered files ({n})"
+msgstr ""
+
+#: python/editbrain_shell/deletes.py
 msgid "Move all to Trash"
 msgstr ""
 
@@ -3145,6 +3867,11 @@ msgstr ""
 #. The help of the command media.trash
 #: python/editbrain_shell/deletes.py
 msgid "The chosen files on the Project media tab (or `keys`) into the Trash: only copies ingest\nmade, never an original used in place, and none cut into a sequence. Files in bins\nare asked about first, naming the bins whose clips go offline (sure: no question)."
+msgstr ""
+
+#: python/editbrain_shell/deletes.py
+#, python-brace-format
+msgid "Type the project's name, {name}, to delete it:"
 msgstr ""
 
 #: python/editbrain_shell/dialogue_hooks.py
@@ -3221,6 +3948,11 @@ msgstr ""
 msgid "Something went wrong"
 msgstr ""
 
+#: python/editbrain_shell/errors.py
+#, python-brace-format
+msgid "Something went wrong: {said}"
+msgstr ""
+
 #. The help of the command help.shell_log
 #: python/editbrain_shell/errors.py
 msgid "The shell's log (shell.log, beside the engine's) in the desktop's text editor:\nevery error the shell did not expect, with where it happened, and what it said."
@@ -3278,7 +4010,24 @@ msgid "Finding faces in every take, in the background"
 msgstr ""
 
 #: python/editbrain_shell/faces.py
+#, python-brace-format
+msgid "Finding faces is missing its model {m}: run scripts/faces_setup.sh again"
+msgstr ""
+
+#: python/editbrain_shell/faces.py
+msgid "Finding faces needs its tools set up once: run scripts/faces_setup.sh (about 250 MB)"
+msgstr ""
+
+#: python/editbrain_shell/faces.py
 msgid "Their faces are being found already"
+msgstr ""
+
+#: python/editbrain_shell/faces.py
+msgid "waiting for play to stop"
+msgstr ""
+
+#: python/editbrain_shell/faces.py
+msgid "waiting for the fast-tracked ingest"
 msgstr ""
 
 #. The title of the command media.check_files
@@ -3289,7 +4038,16 @@ msgid "Check files"
 msgstr ""
 
 #: python/editbrain_shell/file_check.py
+#, python-brace-format
+msgid "Check files: listing {name}'s media"
+msgstr ""
+
+#: python/editbrain_shell/file_check.py
 msgid "Check files: stopping"
+msgstr ""
+
+#: python/editbrain_shell/file_check.py
+msgid "Files not checked on this machine"
 msgstr ""
 
 #. The help of the command media.check_files
@@ -3317,12 +4075,6 @@ msgid "Export marked frames…"
 msgstr ""
 
 #: python/editbrain_shell/frames.py
-#: python/editbrain_shell/startup.py
-#: python/editbrain_shell/kinds/output.py
-msgid "Folder"
-msgstr ""
-
-#: python/editbrain_shell/frames.py
 msgid "Its own"
 msgstr ""
 
@@ -3345,16 +4097,22 @@ msgid "Save the frame a monitor shows (`monitor` \"source\" or \"record\", else 
 msgstr ""
 
 #: python/editbrain_shell/frames.py
-#: python/editbrain_shell/sequence_format.py
-#: python/editbrain_shell/kinds/output.py
-#: python/editbrain_shell/kinds/paint_section.py
-#: python/editbrain_shell/kinds/title.py
-#: python/editbrain_shell/kinds/titler.py
-msgid "Size"
+msgid "The output folder"
 msgstr ""
 
 #: python/editbrain_shell/frames.py
-msgid "The output folder"
+#: python/editbrain_shell/sequence_format.py
+msgid "The size is whole pairs of pixels: even on both sides."
+msgstr ""
+
+#: python/editbrain_shell/frames.py
+#, python-brace-format
+msgid "the {role} monitor has nothing loaded"
+msgstr ""
+
+#: python/editbrain_shell/frames.py
+#, python-brace-format
+msgid "{f} is not a folder that is there."
 msgstr ""
 
 #: python/editbrain_shell/gen_setup.py
@@ -3363,6 +4121,11 @@ msgstr ""
 
 #: python/editbrain_shell/gen_setup.py
 msgid "2 · Installing (the box can close; it goes on)"
+msgstr ""
+
+#: python/editbrain_shell/gen_setup.py
+#, python-brace-format
+msgid "Asks {title} whether it takes the key kept (its price list: free)"
 msgstr ""
 
 #: python/editbrain_shell/gen_setup.py
@@ -3381,6 +4144,11 @@ msgid "Generative AI settings…"
 msgstr ""
 
 #: python/editbrain_shell/gen_setup.py
+#, python-brace-format
+msgid "Get a key at {key_help}. Or keep it from a terminal: run this and paste the key when it asks (not saved in your shell's history), then Test."
+msgstr ""
+
+#: python/editbrain_shell/gen_setup.py
 #: python/editbrain_shell/page_grid.py
 msgid "Hide"
 msgstr ""
@@ -3390,9 +4158,39 @@ msgid "Install"
 msgstr ""
 
 #: python/editbrain_shell/gen_setup.py
+#: python/editbrain_shell/kinds/assistant.py
+#, python-brace-format
+msgid "It couldn't be kept: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/gen_setup.py
+#, python-brace-format
+msgid "It couldn't be taken out: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/gen_setup.py
 #: python/editbrain_shell/sharing.py
 #: python/editbrain_shell/kinds/assistant.py
 msgid "Keep it"
+msgstr ""
+
+#: python/editbrain_shell/gen_setup.py
+msgid "no NVIDIA card found"
+msgstr ""
+
+#: python/editbrain_shell/gen_setup.py
+#, python-brace-format
+msgid "No {title} key kept yet."
+msgstr ""
+
+#: python/editbrain_shell/gen_setup.py
+#, python-brace-format
+msgid "none yet: a fresh one in {folder} ({SOFTWARE_GB} GB)"
+msgstr ""
+
+#: python/editbrain_shell/gen_setup.py
+#, python-brace-format
+msgid "Not kept: {why}."
 msgstr ""
 
 #: python/editbrain_shell/gen_setup.py
@@ -3426,6 +4224,11 @@ msgstr ""
 #. The help of the command gen.setup
 #: python/editbrain_shell/gen_setup.py
 msgid "Set up ComfyUI on this machine, to make shots here: it looks at the card,\nthe driver, the disk and any install first, says what it would download, and downloads\nonly after Install. On a card under the floor (16 GB, or 12 if Settings says) it says so."
+msgstr ""
+
+#: python/editbrain_shell/gen_setup.py
+#, python-brace-format
+msgid "Set up ComfyUI stopped: {problem} (it picks up where it stopped next time)"
 msgstr ""
 
 #. The title of the command gen.setup
@@ -3465,7 +4268,27 @@ msgid "The command is copied: run it in a terminal"
 msgstr ""
 
 #: python/editbrain_shell/gen_setup.py
+#, python-brace-format
+msgid "The {title} key is forgotten"
+msgstr ""
+
+#: python/editbrain_shell/gen_setup.py
+#, python-brace-format
+msgid "The {title} key is kept"
+msgstr ""
+
+#: python/editbrain_shell/gen_setup.py
+#, python-brace-format
+msgid "The {title} key kept won't work: {why}. Paste it again and Keep it."
+msgstr ""
+
+#: python/editbrain_shell/gen_setup.py
 msgid "Update PyTorch in the install found (some models need a newer one; it changes your install)"
+msgstr ""
+
+#: python/editbrain_shell/gen_setup.py
+#, python-brace-format
+msgid "✓ {title} takes the key: its models are in AI ▸ Generate a shot…"
 msgstr ""
 
 #: python/editbrain_shell/generate_ui.py
@@ -3511,13 +4334,6 @@ msgstr ""
 
 #: python/editbrain_shell/generate_ui.py
 msgid "In the Generate panel: check its price and press Make"
-msgstr ""
-
-#: python/editbrain_shell/generate_ui.py
-#: python/editbrain_shell/transitions.py
-#: python/editbrain_shell/kinds/found.py
-#: python/editbrain_shell/kinds/performances.py
-msgid "Length"
 msgstr ""
 
 #: python/editbrain_shell/generate_ui.py
@@ -3577,6 +4393,16 @@ msgstr ""
 #. The title of the command gen.again_clip
 #: python/editbrain_shell/generate_ui.py
 msgid "Make the chosen made clip again (another seed)"
+msgstr ""
+
+#: python/editbrain_shell/generate_ui.py
+#, python-brace-format
+msgid "Not made: {error}"
+msgstr ""
+
+#: python/editbrain_shell/generate_ui.py
+#, python-brace-format
+msgid "Not made: {problem}"
 msgstr ""
 
 #: python/editbrain_shell/generate_ui.py
@@ -3647,10 +4473,6 @@ msgstr ""
 
 #: python/editbrain_shell/generate_ui.py
 msgid "Start from the record monitor's frame, as it stands"
-msgstr ""
-
-#: python/editbrain_shell/generate_ui.py
-msgid "State"
 msgstr ""
 
 #. The title of the command gen.stop
@@ -3744,6 +4566,11 @@ msgstr ""
 msgid "What to make"
 msgstr ""
 
+#: python/editbrain_shell/generate_ui.py
+#, python-brace-format
+msgid "{title} · this machine"
+msgstr ""
+
 #: python/editbrain_shell/generated.py
 msgid "0 left to right, 90 top to bottom"
 msgstr ""
@@ -3825,6 +4652,11 @@ msgstr ""
 
 #: python/editbrain_shell/generated.py
 msgid "Click the bar to add a stop; drag one to move it, or down off the bar to take it away; double-click one for its color"
+msgstr ""
+
+#: python/editbrain_shell/generated.py
+#, python-brace-format
+msgid "Color of {name}"
 msgstr ""
 
 #: python/editbrain_shell/generated.py
@@ -4152,7 +4984,29 @@ msgid "Zoom"
 msgstr ""
 
 #: python/editbrain_shell/incoming.py
+#, python-brace-format
+msgid "and {more} more coming in"
+msgstr ""
+
+#: python/editbrain_shell/incoming.py
+msgid "cut at once · copy waiting"
+msgstr ""
+
+#: python/editbrain_shell/incoming.py
+#, python-brace-format
+msgid "cut at once · copying {pct}%"
+msgstr ""
+
+#: python/editbrain_shell/incoming.py
+msgid "didn't come in"
+msgstr ""
+
+#: python/editbrain_shell/incoming.py
 msgid "it isn't media editbrain can read"
+msgstr ""
+
+#: python/editbrain_shell/incoming.py
+msgid "no room on its drive"
 msgstr ""
 
 #: python/editbrain_shell/ingest_again.py
@@ -4203,6 +5057,11 @@ msgstr ""
 #: python/editbrain_shell/ingest_again.py
 #: python/editbrain_shell/settings.py
 msgid "Use where they are"
+msgstr ""
+
+#: python/editbrain_shell/ingest_again.py
+#, python-brace-format
+msgid "{FIRST_LOCATION}\n\nThe largest drive on this machine is {drive} ({room})."
 msgstr ""
 
 #: python/editbrain_shell/inserts_ui.py
@@ -4334,6 +5193,11 @@ msgid "Learn the noise from the marks"
 msgstr ""
 
 #: python/editbrain_shell/inserts_ui.py
+#, python-brace-format
+msgid "Learned the noise from {seconds} s"
+msgstr ""
+
+#: python/editbrain_shell/inserts_ui.py
 msgid "Mark In and Out round a second or more of room tone first"
 msgstr ""
 
@@ -4359,6 +5223,10 @@ msgstr ""
 #: python/editbrain_shell/inserts_ui.py
 #: python/editbrain_shell/shell.py
 msgid "Noise Reduction"
+msgstr ""
+
+#: python/editbrain_shell/inserts_ui.py
+msgid "not on this machine: it plays without it"
 msgstr ""
 
 #: python/editbrain_shell/inserts_ui.py
@@ -4491,6 +5359,16 @@ msgstr ""
 msgid "Window"
 msgstr ""
 
+#: python/editbrain_shell/inserts_ui.py
+#, python-brace-format
+msgid "{name} stopped working."
+msgstr ""
+
+#: python/editbrain_shell/inserts_ui.py
+#, python-brace-format
+msgid "{who} isn't on this machine."
+msgstr ""
+
 #. The title of the command inspector.add_blur
 #: python/editbrain_shell/inspector.py
 msgid "Add a blur"
@@ -4600,6 +5478,11 @@ msgstr ""
 
 #: python/editbrain_shell/inspector.py
 msgid "Click the polygon's corners on the record monitor; click the first again, or Enter, to close it"
+msgstr ""
+
+#: python/editbrain_shell/inspector.py
+#, python-brace-format
+msgid "Click the {kind}'s points on the record monitor; drag to pull a point's handles; click the first again, or Enter, to close it"
 msgstr ""
 
 #: python/editbrain_shell/inspector.py
@@ -4811,6 +5694,11 @@ msgstr ""
 msgid "a package needs a name"
 msgstr ""
 
+#: python/editbrain_shell/interface.py
+#, python-brace-format
+msgid "{file} is not an editbrain interface package"
+msgstr ""
+
 #: python/editbrain_shell/interface_actions.py
 msgid "as installed: yours is kept as it was"
 msgstr ""
@@ -4828,6 +5716,11 @@ msgstr ""
 #: python/editbrain_shell/interface_actions.py
 #: python/editbrain_shell/shell.py
 msgid "From a file…"
+msgstr ""
+
+#: python/editbrain_shell/interface_actions.py
+#, python-brace-format
+msgid "Interface packages (*{EXT})"
 msgstr ""
 
 #. The help of the command shell.my_interface
@@ -4917,6 +5810,19 @@ msgstr ""
 msgid "Start the shell again on the default interface, as first installed, one's own kept\nas it is (Back to my interface returns to it). From a terminal, scripts/editbrain\n--default does the same, even when one's own won't start."
 msgstr ""
 
+#: python/editbrain_shell/interface_actions.py
+msgid "starting the default interface"
+msgstr ""
+
+#: python/editbrain_shell/interface_actions.py
+msgid "starting your interface"
+msgstr ""
+
+#: python/editbrain_shell/interface_actions.py
+#, python-brace-format
+msgid "The default interface is yours now; your own was kept as {file}"
+msgstr ""
+
 #. The help of the command shell.interfaces_folder
 #: python/editbrain_shell/interface_actions.py
 msgid "The folder of interface packages (and their backups), in the file manager."
@@ -4949,10 +5855,6 @@ msgstr ""
 #. The title of the command ingest.cancel
 #: python/editbrain_shell/jobs.py
 msgid "Cancel ingest"
-msgstr ""
-
-#: python/editbrain_shell/jobs.py
-msgid "Carry on"
 msgstr ""
 
 #. The title of the command ingest.carry_on
@@ -5000,10 +5902,6 @@ msgstr ""
 
 #: python/editbrain_shell/jobs.py
 msgid "Nothing is waiting from before"
-msgstr ""
-
-#: python/editbrain_shell/jobs.py
-msgid "Pause"
 msgstr ""
 
 #. The help of the command ingest.pause
@@ -5517,6 +6415,11 @@ msgid "Debug: also the engine's and the shell's logs and playback statistics"
 msgstr ""
 
 #: python/editbrain_shell/kinds/assistant.py
+#, python-brace-format
+msgid "Dropped “{label}”: nothing changed."
+msgstr ""
+
+#: python/editbrain_shell/kinds/assistant.py
 msgid "Forget API key"
 msgstr ""
 
@@ -5552,6 +6455,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/assistant.py
 msgid "Keep (one undo)"
+msgstr ""
+
+#: python/editbrain_shell/kinds/assistant.py
+#, python-brace-format
+msgid "Kept “{label}”: one undo step."
 msgstr ""
 
 #: python/editbrain_shell/kinds/assistant.py
@@ -5659,6 +6567,16 @@ msgstr ""
 msgid "The Assistant is answering: stop it first"
 msgstr ""
 
+#: python/editbrain_shell/kinds/assistant.py
+#, python-brace-format
+msgid "The Assistant's list of models stays as it was: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/kinds/assistant.py
+#, python-brace-format
+msgid "The key couldn't be taken out of the keyring: {problem}"
+msgstr ""
+
 #. The help of the command assistant.use_model
 #: python/editbrain_shell/kinds/assistant.py
 msgid "The model the Assistant talks to, by its id (\"claude-opus-5-5\", \"gemini-4-carbon\",\nor a service and a model, \"openai:model-id\"): kept as the machine's preference\n\"assistant.model\". The conversation goes on with it; a service with no key kept\nasks for one."
@@ -5675,6 +6593,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/assistant.py
 msgid "The service the Assistant talks to, each with your own API key"
+msgstr ""
+
+#: python/editbrain_shell/kinds/assistant.py
+#, python-brace-format
+msgid "The {name} API key is forgotten"
 msgstr ""
 
 #: python/editbrain_shell/kinds/assistant.py
@@ -5712,6 +6635,11 @@ msgstr ""
 #. The help of the command bin.duplicate
 #: python/editbrain_shell/kinds/bins.py
 msgid "A new version of each chosen sequence, beside it in the bin: a copy of the same\nfamily, its items keeping their origins, so versions can be compared and merged\nwhatever they are called. Named with the next version number (\"Reel 2 v3\"); with\none, its name is open to type at once. One undo step."
+msgstr ""
+
+#: python/editbrain_shell/kinds/bins.py
+#, python-brace-format
+msgid "A note on {name}:"
 msgstr ""
 
 #. The help of the command bin.subclip
@@ -5780,6 +6708,16 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/bins.py
 msgid "Bin"
+msgstr ""
+
+#: python/editbrain_shell/kinds/bins.py
+#, python-brace-format
+msgid "bin pictures: {problem} (asking again)"
+msgstr ""
+
+#: python/editbrain_shell/kinds/bins.py
+#, python-brace-format
+msgid "bin {bin} is not in the project"
 msgstr ""
 
 #. The help of the command bins.hide_not_mine
@@ -5907,7 +6845,16 @@ msgid "Choose the next thing up: as frames, the nearest frame that way (an open 
 msgstr ""
 
 #: python/editbrain_shell/kinds/bins.py
+msgid "choose two or more clips"
+msgstr ""
+
+#: python/editbrain_shell/kinds/bins.py
 msgid "choose two or more frames"
+msgstr ""
+
+#: python/editbrain_shell/kinds/bins.py
+#, python-brace-format
+msgid "Choose {least} or more frames"
 msgstr ""
 
 #: python/editbrain_shell/kinds/bins.py
@@ -5990,6 +6937,11 @@ msgstr ""
 #. The help of the command bin.delete
 #: python/editbrain_shell/kinds/bins.py
 msgid "Delete the chosen clips and sequences from the project, asking first (taking them only out of the bin left them\nin the project unseen, still holding their media). One also in another bin is only\ntaken out of this one, and said so. A sequence goes with its items, so a clip only\nit plays can go with it; a clip another sequence plays is refused, naming it. One\nundo step. Take out of the bin (the right-click) takes out only. With a clip's notes\nor other held things open and some chosen, those are removed instead, unasked (one\nundo step), as Delete did before it deleted clips."
+msgstr ""
+
+#: python/editbrain_shell/kinds/bins.py
+#, python-brace-format
+msgid "Delete {what}? Undo brings them back."
 msgstr ""
 
 #: python/editbrain_shell/kinds/bins.py
@@ -6218,6 +7170,11 @@ msgid "no bin is open"
 msgstr ""
 
 #: python/editbrain_shell/kinds/bins.py
+#, python-brace-format
+msgid "no column {by} to sort by"
+msgstr ""
+
+#: python/editbrain_shell/kinds/bins.py
 msgid "no picture"
 msgstr ""
 
@@ -6226,7 +7183,17 @@ msgid "not a stack"
 msgstr ""
 
 #: python/editbrain_shell/kinds/bins.py
+#, python-brace-format
+msgid "Nothing deleted: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/kinds/bins.py
 msgid "Nothing ingested: no file was given"
+msgstr ""
+
+#: python/editbrain_shell/kinds/bins.py
+#, python-brace-format
+msgid "Nothing ingested: {why}"
 msgstr ""
 
 #: python/editbrain_shell/kinds/bins.py
@@ -6262,6 +7229,10 @@ msgstr ""
 #. The title of the command bins.open
 #: python/editbrain_shell/kinds/bins.py
 msgid "Open the chosen bins"
+msgstr ""
+
+#: python/editbrain_shell/kinds/bins.py
+msgid "Open, used last: clips from the Project media tab go here"
 msgstr ""
 
 #. The help of the command bin.remove
@@ -6325,6 +7296,11 @@ msgid "Sequence"
 msgstr ""
 
 #: python/editbrain_shell/kinds/bins.py
+#, python-brace-format
+msgid "Sequence · {name} · {user} has it"
+msgstr ""
+
+#: python/editbrain_shell/kinds/bins.py
 msgid "Sequence…"
 msgstr ""
 
@@ -6377,6 +7353,10 @@ msgstr ""
 #. The title of the command bin.show_frames
 #: python/editbrain_shell/kinds/bins.py
 msgid "Show the bin as frames"
+msgstr ""
+
+#: python/editbrain_shell/kinds/bins.py
+msgid "Show the bin as frames first"
 msgstr ""
 
 #. The help of the command bin.show_frames
@@ -6499,6 +7479,10 @@ msgid "The chosen sequence into the source monitor, to mark and cut from into th
 msgstr ""
 
 #: python/editbrain_shell/kinds/bins.py
+msgid "the clipboard is empty"
+msgstr ""
+
+#: python/editbrain_shell/kinds/bins.py
 msgid "The color clips start with"
 msgstr ""
 
@@ -6528,6 +7512,11 @@ msgstr ""
 #. The title of the command bin.retry_incoming
 #: python/editbrain_shell/kinds/bins.py
 msgid "Try again a file that didn't come into the bin"
+msgstr ""
+
+#: python/editbrain_shell/kinds/bins.py
+#, python-brace-format
+msgid "try again: {problem}"
 msgstr ""
 
 #. The help of the command bins.rename
@@ -6561,6 +7550,11 @@ msgstr ""
 #. The help of the command bin.find_clip
 #: python/editbrain_shell/kinds/bins.py
 msgid "With a subclip chosen, choose the clip it was made from (when it is in this bin)."
+msgstr ""
+
+#: python/editbrain_shell/kinds/bins.py
+#, python-brace-format
+msgid "{user} closed {name}: it's free to edit"
 msgstr ""
 
 #: python/editbrain_shell/kinds/bins.py
@@ -6623,6 +7617,18 @@ msgstr ""
 msgid "Put the button chosen in the Buttons panel in the top toolbar's first empty slot\n(the toolbar grows a slot if it has none)."
 msgstr ""
 
+#: python/editbrain_shell/kinds/buttons.py
+msgid "the monitor buttons"
+msgstr ""
+
+#: python/editbrain_shell/kinds/buttons.py
+msgid "the side toolbar"
+msgstr ""
+
+#: python/editbrain_shell/kinds/buttons.py
+msgid "the top toolbar"
+msgstr ""
+
 #: python/editbrain_shell/kinds/captions.py
 #: python/editbrain_shell/kinds/timeline.py
 msgid "All"
@@ -6639,6 +7645,11 @@ msgstr ""
 #: python/editbrain_shell/kinds/captions.py
 #: python/editbrain_shell/kinds/output.py
 msgid "Caption track"
+msgstr ""
+
+#: python/editbrain_shell/kinds/captions.py
+#, python-brace-format
+msgid "Captions: {problem}"
 msgstr ""
 
 #: python/editbrain_shell/kinds/captions.py
@@ -6698,6 +7709,11 @@ msgid "Speaker"
 msgstr ""
 
 #: python/editbrain_shell/kinds/captions.py
+#, python-brace-format
+msgid "Style: {sname}  ▾"
+msgstr ""
+
+#: python/editbrain_shell/kinds/captions.py
 msgid "The caption track shown"
 msgstr ""
 
@@ -6711,6 +7727,10 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/captions.py
 msgid "Warnings"
+msgstr ""
+
+#: python/editbrain_shell/kinds/compare.py
+msgid "A and B have the same cut."
 msgstr ""
 
 #. The title of the command compare.flip
@@ -6760,12 +7780,24 @@ msgid "Compare"
 msgstr ""
 
 #: python/editbrain_shell/kinds/compare.py
+msgid "Every change is taken or left. Done goes back to the layout you were in; the result is beside A in the bin."
+msgstr ""
+
+#: python/editbrain_shell/kinds/compare.py
 msgid "Everything in this block is taken."
 msgstr ""
 
 #. The help of the command compare.close_block
 #: python/editbrain_shell/kinds/compare.py
 msgid "Fold the block up to its one line, chosen: Enter then takes all of it."
+msgstr ""
+
+#: python/editbrain_shell/kinds/compare.py
+msgid "Go through B's changes"
+msgstr ""
+
+#: python/editbrain_shell/kinds/compare.py
+msgid "it is made as B has it"
 msgstr ""
 
 #. The help of the command compare.leave
@@ -6786,6 +7818,10 @@ msgstr ""
 #. The help of the command compare.play_result
 #: python/editbrain_shell/kinds/compare.py
 msgid "Loop the record monitor round where the change was taken into the result, from\nthe result's pre-roll before it to its post-roll after; playing, it stops."
+msgstr ""
+
+#: python/editbrain_shell/kinds/compare.py
+msgid "Made by your takes"
 msgstr ""
 
 #. The title of the command compare.follow_up
@@ -6858,6 +7894,14 @@ msgstr ""
 msgid "swap before the first take: the result is a version of A"
 msgstr ""
 
+#: python/editbrain_shell/kinds/compare.py
+msgid "Sync: as B has it."
+msgstr ""
+
+#: python/editbrain_shell/kinds/compare.py
+msgid "Take a change"
+msgstr ""
+
 #. The help of the command compare.take
 #: python/editbrain_shell/kinds/compare.py
 msgid "Take the change chosen (a block chosen: all of it) into the result, made as an\neditor would make it, sync kept; the first take makes the result, a new version of\nA beside it in the bin. One undo step. The record monitor then loops round it."
@@ -6868,6 +7912,11 @@ msgstr ""
 msgid "Take the change into the result"
 msgstr ""
 
+#: python/editbrain_shell/kinds/compare.py
+#, python-brace-format
+msgid "Taken: on {track}, {how}. Play in result loops it in the record monitor; Undo takes it back."
+msgstr ""
+
 #. The help of the command compare.previous
 #: python/editbrain_shell/kinds/compare.py
 msgid "The change before in the list."
@@ -6876,6 +7925,10 @@ msgstr ""
 #. The help of the command compare.next
 #: python/editbrain_shell/kinds/compare.py
 msgid "The next change in the list (into the next block at the end of one)."
+msgstr ""
+
+#: python/editbrain_shell/kinds/compare.py
+msgid "the result (made now, a new version of A)"
 msgstr ""
 
 #. The help of the command compare.follow_up_note
@@ -6957,6 +8010,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/correction.py
 msgid "This use"
+msgstr ""
+
+#: python/editbrain_shell/kinds/correction.py
+#, python-brace-format
+msgid "Track <b>{track_name}</b>: everything on it, after each item's own"
 msgstr ""
 
 #: python/editbrain_shell/kinds/correction.py
@@ -7062,6 +8120,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/dialogue.py
 msgid "Cut the ticked one in"
+msgstr ""
+
+#: python/editbrain_shell/kinds/dialogue.py
+#, python-brace-format
+msgid "Cut the {ticked} ticked in"
 msgstr ""
 
 #: python/editbrain_shell/kinds/dialogue.py
@@ -7252,6 +8315,21 @@ msgstr ""
 msgid "Voice"
 msgstr ""
 
+#: python/editbrain_shell/kinds/dialogue.py
+#, python-brace-format
+msgid "{label} (built in)"
+msgstr ""
+
+#: python/editbrain_shell/kinds/dialogue.py
+#, python-brace-format
+msgid "{seconds} s of speech."
+msgstr ""
+
+#: python/editbrain_shell/kinds/dialogue.py
+#, python-brace-format
+msgid "{title} · not in this production"
+msgstr ""
+
 #: python/editbrain_shell/kinds/editlist.py
 msgid "1 word"
 msgstr ""
@@ -7265,11 +8343,19 @@ msgid "choose a row in the edit list"
 msgstr ""
 
 #: python/editbrain_shell/kinds/editlist.py
+msgid "Choose a row to see its words."
+msgstr ""
+
+#: python/editbrain_shell/kinds/editlist.py
 msgid "choose a row, then words of it below"
 msgstr ""
 
 #: python/editbrain_shell/kinds/editlist.py
 msgid "choose one row"
+msgstr ""
+
+#: python/editbrain_shell/kinds/editlist.py
+msgid "choose rows first"
 msgstr ""
 
 #: python/editbrain_shell/kinds/editlist.py
@@ -7295,6 +8381,10 @@ msgstr ""
 #. The title of the command editlist.cut_words
 #: python/editbrain_shell/kinds/editlist.py
 msgid "Cut the chosen words out of the row"
+msgstr ""
+
+#: python/editbrain_shell/kinds/editlist.py
+msgid "Empty. Choose words in the Transcript panel and Add to edit list."
 msgstr ""
 
 #: python/editbrain_shell/kinds/editlist.py
@@ -7330,6 +8420,15 @@ msgid "Load the edit list row into the source monitor"
 msgstr ""
 
 #: python/editbrain_shell/kinds/editlist.py
+#, python-brace-format
+msgid "no speaker called {name} in the edit list"
+msgstr ""
+
+#: python/editbrain_shell/kinds/editlist.py
+msgid "No words: its clips have no transcript."
+msgstr ""
+
+#: python/editbrain_shell/kinds/editlist.py
 msgid "nothing cut"
 msgstr ""
 
@@ -7346,9 +8445,20 @@ msgstr ""
 msgid "nothing undone"
 msgstr ""
 
+#: python/editbrain_shell/kinds/editlist.py
+#, python-brace-format
+msgid "Only {name}'s rows: {shown} of {n}"
+msgstr ""
+
 #. The title of the command editlist.paste
 #: python/editbrain_shell/kinds/editlist.py
 msgid "Paste into the edit list"
+msgstr ""
+
+#: python/editbrain_shell/kinds/editlist.py
+#: python/editbrain_shell/kinds/transcript.py
+#, python-brace-format
+msgid "Redid: {label}"
 msgstr ""
 
 #. The help of the command editlist.redo
@@ -7381,6 +8491,10 @@ msgid "Show only the rows one speaker says (`name`; empty or none: every row). T
 msgstr ""
 
 #: python/editbrain_shell/kinds/editlist.py
+msgid "Taken out of the transcript"
+msgstr ""
+
+#: python/editbrain_shell/kinds/editlist.py
 msgid "that is every word of it: Delete on the row removes it"
 msgstr ""
 
@@ -7406,6 +8520,12 @@ msgstr ""
 #. The help of the command editlist.cut_words
 #: python/editbrain_shell/kinds/editlist.py
 msgid "The words chosen under the list cut out of their row: at its start or end that\ntrims it, in its middle it splits in two round them (each new end in the pause\nbeside the words kept, so none is clipped)."
+msgstr ""
+
+#: python/editbrain_shell/kinds/editlist.py
+#: python/editbrain_shell/kinds/transcript.py
+#, python-brace-format
+msgid "Undid: {label}"
 msgstr ""
 
 #. The help of the command editlist.undo
@@ -7442,9 +8562,19 @@ msgstr ""
 msgid "Find again"
 msgstr ""
 
+#: python/editbrain_shell/kinds/find.py
+#, python-brace-format
+msgid "Find: {problem}"
+msgstr ""
+
 #. The title of the command find.load
 #: python/editbrain_shell/kinds/find.py
 msgid "Load what was found in the source monitor"
+msgstr ""
+
+#: python/editbrain_shell/kinds/find.py
+#, python-brace-format
+msgid "Looking for “{text_}”…"
 msgstr ""
 
 #: python/editbrain_shell/kinds/find.py
@@ -7484,6 +8614,10 @@ msgid "Words said, a clip's name, who is in the shot, a marker"
 msgstr ""
 
 #: python/editbrain_shell/kinds/found.py
+msgid "choose a take first"
+msgstr ""
+
+#: python/editbrain_shell/kinds/found.py
 msgid "Found"
 msgstr ""
 
@@ -7505,6 +8639,11 @@ msgstr ""
 msgid "Keep as a bin"
 msgstr ""
 
+#: python/editbrain_shell/kinds/found.py
+#, python-brace-format
+msgid "Keep as a bin: {problem}"
+msgstr ""
+
 #. The title of the command found.keep
 #: python/editbrain_shell/kinds/found.py
 msgid "Keep the found takes as a bin"
@@ -7512,6 +8651,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/found.py
 msgid "Lay out in a sequence"
+msgstr ""
+
+#: python/editbrain_shell/kinds/found.py
+#, python-brace-format
+msgid "Lay out in a sequence: {problem}"
 msgstr ""
 
 #. The title of the command found.lay_out
@@ -7571,6 +8715,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/found.py
 msgid "These takes are here only while this panel is open. Keep as a bin makes a bin of them."
+msgstr ""
+
+#: python/editbrain_shell/kinds/found.py
+#, python-brace-format
+msgid "{label} kept as a bin"
 msgstr ""
 
 #: python/editbrain_shell/kinds/help.py
@@ -7716,6 +8865,11 @@ msgstr ""
 msgid "Undo or redo until the project is as it was after the chosen step. The steps\nafter it stay for Redo until a new edit is made."
 msgstr ""
 
+#: python/editbrain_shell/kinds/history.py
+#, python-brace-format
+msgid "{text_}: undone; a click brings it back"
+msgstr ""
+
 #: python/editbrain_shell/kinds/insert_panels.py
 msgid "A floor is learned and kept with this insert."
 msgstr ""
@@ -7780,6 +8934,10 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/inspector.py
 msgid "A picture track whose picture, drawn alone, keeps this one where it says; that track is then not shown itself"
+msgstr ""
+
+#: python/editbrain_shell/kinds/inspector.py
+msgid "a speed ramp"
 msgstr ""
 
 #: python/editbrain_shell/kinds/inspector.py
@@ -7873,7 +9031,35 @@ msgid "Fold this section"
 msgstr ""
 
 #: python/editbrain_shell/kinds/inspector.py
+msgid "For a caption cue: choose one in the timeline"
+msgstr ""
+
+#: python/editbrain_shell/kinds/inspector.py
+msgid "For a clip in a sequence: the source monitor's clip has only a Transform of its own"
+msgstr ""
+
+#: python/editbrain_shell/kinds/inspector.py
+msgid "For a clip that plays from a file (not a title or a color)"
+msgstr ""
+
+#: python/editbrain_shell/kinds/inspector.py
+msgid "For a clip: choose one in the timeline"
+msgstr ""
+
+#: python/editbrain_shell/kinds/inspector.py
+msgid "For a picture clip: choose one, or park the record monitor on one"
+msgstr ""
+
+#: python/editbrain_shell/kinds/inspector.py
+msgid "For a sound clip: choose one in the timeline"
+msgstr ""
+
+#: python/editbrain_shell/kinds/inspector.py
 msgid "Its style's place"
+msgstr ""
+
+#: python/editbrain_shell/kinds/inspector.py
+msgid "Needs another picture track to take a matte from"
 msgstr ""
 
 #: python/editbrain_shell/kinds/inspector.py
@@ -8015,6 +9201,11 @@ msgid "How the sound goes with the AAF"
 msgstr ""
 
 #: python/editbrain_shell/kinds/interchange.py
+#, python-brace-format
+msgid "Interchange: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/kinds/interchange.py
 msgid "Media either side of each sound clip, for the mixer to trim and fade into"
 msgstr ""
 
@@ -8088,6 +9279,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/interchange.py
 msgid "What it couldn't carry, or didn't find"
+msgstr ""
+
+#: python/editbrain_shell/kinds/interchange.py
+#, python-brace-format
+msgid "{file} is there already. Write over it?"
 msgstr ""
 
 #: python/editbrain_shell/kinds/keyboard.py
@@ -8341,6 +9537,12 @@ msgstr ""
 msgid "None match."
 msgstr ""
 
+#: python/editbrain_shell/kinds/markers.py
+#: python/editbrain_shell/kinds/transcript.py
+#, python-brace-format
+msgid "Nothing in the {role} monitor."
+msgstr ""
+
 #. The help of the command markers.remove
 #: python/editbrain_shell/kinds/markers.py
 msgid "Remove the chosen markers: a clip marker from its clip (and every use of it), a\nsequence marker from the sequence. One undo step for them all."
@@ -8416,6 +9618,10 @@ msgid "Freezing…"
 msgstr ""
 
 #: python/editbrain_shell/kinds/mask_stack.py
+msgid "Grow or shrink"
+msgstr ""
+
+#: python/editbrain_shell/kinds/mask_stack.py
 #: python/editbrain_shell/kinds/timeline.py
 #: python/editbrain_shell/kinds/titler.py
 msgid "Height"
@@ -8482,6 +9688,10 @@ msgstr ""
 msgid "This item has no mask."
 msgstr ""
 
+#: python/editbrain_shell/kinds/mixer.py
+msgid "a clip's own levels: mute and solo are a sequence's"
+msgstr ""
+
 #. The help of the command mixer.automation
 #: python/editbrain_shell/kinds/mixer.py
 msgid "A sound track's automation mode (Off, Read, Touch, Latch, Write), kept with the\nsequence as mute is, not an undo step."
@@ -8513,11 +9723,6 @@ msgstr ""
 #. The title of the command mixer.automation
 #: python/editbrain_shell/kinds/mixer.py
 msgid "Choose a track's automation mode"
-msgstr ""
-
-#: python/editbrain_shell/kinds/mixer.py
-#: python/editbrain_shell/kinds/timeline.py
-msgid "Clips"
 msgstr ""
 
 #: python/editbrain_shell/kinds/mixer.py
@@ -8556,6 +9761,10 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/mixer.py
 msgid "Mute this track"
+msgstr ""
+
+#: python/editbrain_shell/kinds/mixer.py
+msgid "nothing here to set"
 msgstr ""
 
 #: python/editbrain_shell/kinds/mixer.py
@@ -8834,6 +10043,11 @@ msgid "Earlier"
 msgstr ""
 
 #: python/editbrain_shell/kinds/ofx_section.py
+#, python-brace-format
+msgid "Its second picture ({second}) is what lies under this clip."
+msgstr ""
+
+#: python/editbrain_shell/kinds/ofx_section.py
 msgid "No OpenFX effects on this clip."
 msgstr ""
 
@@ -8965,6 +10179,10 @@ msgid "No caption track in the sequence"
 msgstr ""
 
 #: python/editbrain_shell/kinds/output.py
+msgid "no size of its own"
+msgstr ""
+
+#: python/editbrain_shell/kinds/output.py
 msgid "not finished"
 msgstr ""
 
@@ -8988,6 +10206,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/output.py
 msgid "Reframe"
+msgstr ""
+
+#: python/editbrain_shell/kinds/output.py
+#, python-brace-format
+msgid "render presets: {problem}"
 msgstr ""
 
 #. The help of the command output.render_chosen
@@ -9190,6 +10413,10 @@ msgid "Nearly"
 msgstr ""
 
 #: python/editbrain_shell/kinds/page.py
+msgid "Nearly as written: a speech with at least this share of its words said as written (and few added) shows striped blue, not as said differently. Changing it lines nothing up again."
+msgstr ""
+
+#: python/editbrain_shell/kinds/page.py
 msgid "No setup was hidden"
 msgstr ""
 
@@ -9316,6 +10543,10 @@ msgid "Choose one picture item to paint on it."
 msgstr ""
 
 #: python/editbrain_shell/kinds/paint_section.py
+msgid "from the start"
+msgstr ""
+
+#: python/editbrain_shell/kinds/paint_section.py
 msgid "Group"
 msgstr ""
 
@@ -9356,6 +10587,10 @@ msgid "The Color tool's color (Alt-click the picture with it to pick one there)"
 msgstr ""
 
 #: python/editbrain_shell/kinds/paint_section.py
+msgid "to the end"
+msgstr ""
+
+#: python/editbrain_shell/kinds/paint_section.py
 msgid "Ungroup"
 msgstr ""
 
@@ -9393,6 +10628,10 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/particles.py
 msgid "Change seed"
+msgstr ""
+
+#: python/editbrain_shell/kinds/particles.py
+msgid "choose a particle clip first"
 msgstr ""
 
 #: python/editbrain_shell/kinds/particles.py
@@ -9497,11 +10736,21 @@ msgid "Particles: baking…"
 msgstr ""
 
 #: python/editbrain_shell/kinds/particles.py
+#, python-brace-format
+msgid "Particles: kept as the look {title}"
+msgstr ""
+
+#: python/editbrain_shell/kinds/particles.py
 msgid "Particles: listened"
 msgstr ""
 
 #: python/editbrain_shell/kinds/particles.py
 msgid "Particles: listening needs the particle clip cut into the record monitor's sequence"
+msgstr ""
+
+#: python/editbrain_shell/kinds/particles.py
+#, python-brace-format
+msgid "Particles: not baked: {error}"
 msgstr ""
 
 #: python/editbrain_shell/kinds/particles.py
@@ -9518,6 +10767,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/particles.py
 msgid "Particles: track a point in the shot under the particle clip first (Window ▸ Tools ▸ Tracking)"
+msgstr ""
+
+#: python/editbrain_shell/kinds/particles.py
+#, python-brace-format
+msgid "Particles: {label}"
 msgstr ""
 
 #: python/editbrain_shell/kinds/particles.py
@@ -9610,6 +10864,11 @@ msgid "At the playhead: no take whose faces were found."
 msgstr ""
 
 #: python/editbrain_shell/kinds/people.py
+#, python-brace-format
+msgid "Couldn't work it out: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/kinds/people.py
 msgid "Every scene"
 msgstr ""
 
@@ -9685,6 +10944,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/people.py
 msgid "No sequence is in the record monitor."
+msgstr ""
+
+#: python/editbrain_shell/kinds/people.py
+#, python-brace-format
+msgid "No speaker to name as {name}"
 msgstr ""
 
 #: python/editbrain_shell/kinds/people.py
@@ -9788,6 +11052,10 @@ msgid "Work out screen time"
 msgstr ""
 
 #: python/editbrain_shell/kinds/performances.py
+msgid " · lined up by their waveforms"
+msgstr ""
+
+#: python/editbrain_shell/kinds/performances.py
 #: python/editbrain_shell/shells/paper/source_page.py
 msgid "Anyone"
 msgstr ""
@@ -9806,6 +11074,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/performances.py
 msgid "Close readings too"
+msgstr ""
+
+#: python/editbrain_shell/kinds/performances.py
+#, python-brace-format
+msgid "Couldn't cut them in: {problem}"
 msgstr ""
 
 #: python/editbrain_shell/kinds/performances.py
@@ -10005,6 +11278,11 @@ msgstr ""
 msgid "open a bin to make the clips in"
 msgstr ""
 
+#: python/editbrain_shell/kinds/project_media.py
+#, python-brace-format
+msgid "Project media: {got}"
+msgstr ""
+
 #. The help of the command project_media.read_again
 #: python/editbrain_shell/kinds/project_media.py
 msgid "Read the project's media again (it reads again by itself as files come in and\ntranscripts finish), and look through its library's folder again."
@@ -10035,6 +11313,23 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/project_media.py
 msgid "this project has no library yet"
+msgstr ""
+
+#: python/editbrain_shell/kinds/project_media.py
+msgid "waiting to find speakers"
+msgstr ""
+
+#: python/editbrain_shell/kinds/project_media.py
+msgid "waiting to transcribe"
+msgstr ""
+
+#: python/editbrain_shell/kinds/project_media.py
+#, python-brace-format
+msgid "{files} · not checked yet"
+msgstr ""
+
+#: python/editbrain_shell/kinds/scopes.py
+msgid "cd/m², as the sequence holds it (HDR)"
 msgstr ""
 
 #: python/editbrain_shell/kinds/scopes.py
@@ -10177,6 +11472,10 @@ msgid "Nothing needs a look."
 msgstr ""
 
 #: python/editbrain_shell/kinds/sync.py
+msgid "self-synced: nothing to do"
+msgstr ""
+
+#: python/editbrain_shell/kinds/sync.py
 msgid "Slipped and locked: every use of it follows (one undo step)."
 msgstr ""
 
@@ -10225,15 +11524,16 @@ msgid "Use the chosen clips"
 msgstr ""
 
 #: python/editbrain_shell/kinds/sync.py
-msgid "What"
-msgstr ""
-
-#: python/editbrain_shell/kinds/sync.py
 msgid "What to do"
 msgstr ""
 
 #: python/editbrain_shell/kinds/sync.py
 msgid "Work on the clips chosen in a bin, or every clip of the bins chosen in the Bins panel"
+msgstr ""
+
+#: python/editbrain_shell/kinds/sync.py
+#, python-brace-format
+msgid "{what}: nothing done: {error}"
 msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
@@ -10287,6 +11587,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Add edit at the playhead"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "add edit: {problem}"
 msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
@@ -10361,6 +11666,19 @@ msgid "Boss"
 msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
+msgid "Boss · waiting for the Worker"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Boss: the picture's action"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "Both monitors play, the {where} one heard"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
 msgid "Bring it back as whisper heard it"
 msgstr ""
 
@@ -10405,6 +11723,10 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Choose clips, a transition, keyframes or strokes to delete"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "choose edit points first"
 msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
@@ -10563,6 +11885,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Delete renders here"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "Delete renders: {problem}"
 msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
@@ -10759,6 +12086,10 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Hand"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "in to out"
 msgstr ""
 
 #. The help of the command timeline.slide_trim
@@ -11050,6 +12381,11 @@ msgid "Name the super track `track` is in (else the top chosen track's); an empt
 msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "Name trim selection {slot}"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
 msgid "Name…"
 msgstr ""
 
@@ -11090,7 +12426,17 @@ msgid "no through edit at the playhead on the selected tracks"
 msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "No timeline view called {name}"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
 msgid "No timeline view saved yet: Timeline ▸ Show ▸ Save the view as…"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "No track selection {slot} kept"
 msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
@@ -11107,6 +12453,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
 msgid "No trim selection let go yet in this sequence"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "No trim selection {slot} kept in this sequence"
 msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
@@ -11131,6 +12482,10 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
 msgid "nothing is chosen"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Nothing to render"
 msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
@@ -11164,6 +12519,10 @@ msgid "Open the keyframe drawer"
 msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
+msgid "out of date"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
 msgid "Overwrite trim"
 msgstr ""
 
@@ -11194,6 +12553,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Rate stretch"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "rate stretch: {problem}"
 msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
@@ -11281,6 +12645,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Render: no sequence in the record monitor"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "Render: {problem}"
 msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
@@ -11635,9 +13004,41 @@ msgstr ""
 msgid "The chosen pieces out of sync with their linked ones slipped back into line\nwhere they are: they show the part of their source that lines up; one undo step."
 msgstr ""
 
+#: python/editbrain_shell/kinds/timeline.py
+msgid "The chosen sides would change their tracks' lengths by different amounts and go out of sync. Trim them apart."
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "the clip's first frame"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "the clip's last frame"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "the clips have no more handle for it"
+msgstr ""
+
 #. The help of the command timeline.nearest_edit
 #: python/editbrain_shell/kinds/timeline.py
 msgid "The cuts nearest the playhead, on every selected track that has one\nthere, chosen as a roll (or on `side`); , . M / trim them."
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "the end before the cut"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "the frame after the clip"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "the frame before the clip"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "the item leaves no more room for it"
 msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
@@ -11689,6 +13090,10 @@ msgid "The source sequence"
 msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
+msgid "the start after the cut"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
 msgid "The time bar's height is free to drag"
 msgstr ""
 
@@ -11725,9 +13130,22 @@ msgstr ""
 msgid "The tracks' heights and colors as the saved view `name` has them (asked for\nfrom a list if not given): the tracks this sequence has by kind and number, the\nrest left as they are; a track the view has no color for goes back to its\nkind's. The colors are one undo step; heights are not an edit."
 msgstr ""
 
+#: python/editbrain_shell/kinds/timeline.py
+msgid "the whole sequence"
+msgstr ""
+
 #. The help of the command timeline.zoom_fit
 #: python/editbrain_shell/kinds/timeline.py
 msgid "The whole sequence across the timeline, and kept so as the sequence grows or the\npanel changes size, until you zoom yourself."
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "The {where} monitor plays {side}"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+msgid "this track is in no super track"
 msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
@@ -11763,6 +13181,16 @@ msgid "Timecode along the foot too"
 msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "Timeline view {name}"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "Timeline view {name} deleted"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
 msgid "Timeline views"
 msgstr ""
 
@@ -11781,6 +13209,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Track select forward"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "Track selection {slot} deleted"
 msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
@@ -11814,6 +13247,16 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Trim by the number typed"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "Trim by {typed}: Enter trims, Esc drops"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "Trim selection {slot} forgotten"
 msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
@@ -11868,6 +13311,11 @@ msgstr ""
 #. The help of the command timeline.trim_typed
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Trim the chosen edit points by what was typed on the keypad (`text` instead:\n\"+12\", \"-102\", \"+200f\"), as one undo step, as far as it goes."
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "trim: putting the sequence back: {problem}"
 msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
@@ -12026,6 +13474,10 @@ msgstr ""
 msgid "Worker"
 msgstr ""
 
+#: python/editbrain_shell/kinds/timeline.py
+msgid "Worker: the music's hit, its tracks sliding to keep it there"
+msgstr ""
+
 #. The title of the command timeline.zoom_in
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Zoom in"
@@ -12073,6 +13525,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
 #, python-brace-format
+msgid "{group} · {a} (no such angle)"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
 msgid "{n} (the next free one)"
 msgstr ""
 
@@ -12086,6 +13543,11 @@ msgstr[1] ""
 #: python/editbrain_shell/kinds/timeline.py
 #, python-brace-format
 msgid "{n} pieces chosen"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "{tip}  (no key: give it one in the keymap editor)"
 msgstr ""
 
 #: python/editbrain_shell/kinds/timeline.py
@@ -12106,6 +13568,16 @@ msgstr ""
 #: python/editbrain_shell/kinds/timeline.py
 #, python-brace-format
 msgid "{track}: track color"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "{typed} is not a trim: + or - and a number"
+msgstr ""
+
+#: python/editbrain_shell/kinds/timeline.py
+#, python-brace-format
+msgid "{what}'s cuts are gone"
 msgstr ""
 
 #: python/editbrain_shell/kinds/title.py
@@ -12142,7 +13614,16 @@ msgid "no title is being edited"
 msgstr ""
 
 #: python/editbrain_shell/kinds/title.py
+#, python-brace-format
+msgid "Not on this machine: drawn in {family}"
+msgstr ""
+
+#: python/editbrain_shell/kinds/title.py
 msgid "On a frame 1080 lines high; it scales with the frame"
+msgstr ""
+
+#: python/editbrain_shell/kinds/title.py
+msgid "on the record monitor"
 msgstr ""
 
 #: python/editbrain_shell/kinds/title.py
@@ -12162,6 +13643,10 @@ msgstr ""
 #: python/editbrain_shell/kinds/title.py
 #: python/editbrain_shell/kinds/titler.py
 msgid "Scale"
+msgstr ""
+
+#: python/editbrain_shell/kinds/title.py
+msgid "the clip, on the source monitor"
 msgstr ""
 
 #: python/editbrain_shell/kinds/title.py
@@ -12239,6 +13724,10 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/titler.py
 msgid "Describe it…"
+msgstr ""
+
+#: python/editbrain_shell/kinds/titler.py
+msgid "Fade in by character"
 msgstr ""
 
 #: python/editbrain_shell/kinds/titler.py
@@ -12330,6 +13819,10 @@ msgid "Path data"
 msgstr ""
 
 #: python/editbrain_shell/kinds/titler.py
+msgid "Pop by word"
+msgstr ""
+
+#: python/editbrain_shell/kinds/titler.py
 msgid "Preset fields"
 msgstr ""
 
@@ -12354,7 +13847,26 @@ msgid "Render roll to"
 msgstr ""
 
 #: python/editbrain_shell/kinds/titler.py
+#, python-brace-format
+msgid "Render roll: {error}"
+msgstr ""
+
+#: python/editbrain_shell/kinds/titler.py
+#, python-brace-format
+msgid "Render roll: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/kinds/titler.py
 msgid "Render roll…"
+msgstr ""
+
+#: python/editbrain_shell/kinds/titler.py
+#, python-brace-format
+msgid "Rendered the roll to {path}"
+msgstr ""
+
+#: python/editbrain_shell/kinds/titler.py
+msgid "Rise by word"
 msgstr ""
 
 #: python/editbrain_shell/kinds/titler.py
@@ -12367,6 +13879,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/titler.py
 msgid "Save as preset…"
+msgstr ""
+
+#: python/editbrain_shell/kinds/titler.py
+#, python-brace-format
+msgid "Saved the preset {title}"
 msgstr ""
 
 #: python/editbrain_shell/kinds/titler.py
@@ -12431,6 +13948,11 @@ msgid "Title script…"
 msgstr ""
 
 #: python/editbrain_shell/kinds/titler.py
+#, python-brace-format
+msgid "titler: its file: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/kinds/titler.py
 msgid "titler: the title's file had changed elsewhere; taken in"
 msgstr ""
 
@@ -12448,11 +13970,19 @@ msgid "Wrap"
 msgstr ""
 
 #: python/editbrain_shell/kinds/tracking.py
+msgid "a price fal.ai doesn't say ahead"
+msgstr ""
+
+#: python/editbrain_shell/kinds/tracking.py
 msgid "Add a plane"
 msgstr ""
 
 #: python/editbrain_shell/kinds/tracking.py
 msgid "Add a point"
+msgstr ""
+
+#: python/editbrain_shell/kinds/tracking.py
+msgid "choose a point or plane first"
 msgstr ""
 
 #. The title of the command tracking.delete
@@ -12481,6 +14011,11 @@ msgid "Make inside the plane uses fal.ai: keep its key in Settings ▸ Generativ
 msgstr ""
 
 #: python/editbrain_shell/kinds/tracking.py
+#, python-brace-format
+msgid "Make inside the plane: the model makes {most} s at most, so the first {most} s of the plane are sent"
+msgstr ""
+
+#: python/editbrain_shell/kinds/tracking.py
 msgid "Make inside the plane: track it over the shot first"
 msgstr ""
 
@@ -12490,6 +14025,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/tracking.py
 msgid "Making inside the plane: preparing the shot and its mask"
+msgstr ""
+
+#: python/editbrain_shell/kinds/tracking.py
+#, python-brace-format
+msgid "Making inside the plane: {st}"
 msgstr ""
 
 #: python/editbrain_shell/kinds/tracking.py
@@ -12522,6 +14062,10 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/tracking.py
 msgid "Place the point on this frame first: the stand-in keeps its distance from it"
+msgstr ""
+
+#: python/editbrain_shell/kinds/tracking.py
+msgid "play a shot on a monitor first"
 msgstr ""
 
 #: python/editbrain_shell/kinds/tracking.py
@@ -12562,6 +14106,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/tracking.py
 msgid "solve the camera first"
+msgstr ""
+
+#: python/editbrain_shell/kinds/tracking.py
+#, python-brace-format
+msgid "Solving the camera: {problem}"
 msgstr ""
 
 #: python/editbrain_shell/kinds/tracking.py
@@ -12630,6 +14179,11 @@ msgid "Track the plane from a frame it is on"
 msgstr ""
 
 #: python/editbrain_shell/kinds/tracking.py
+#, python-brace-format
+msgid "Tracking follows the pattern as it is on frame {frame} from now"
+msgstr ""
+
+#: python/editbrain_shell/kinds/tracking.py
 msgid "Tracking follows the stand-in, the point kept at the same distance from it"
 msgstr ""
 
@@ -12638,11 +14192,21 @@ msgid "tracking: Stop it first"
 msgstr ""
 
 #: python/editbrain_shell/kinds/tracking.py
+#, python-brace-format
+msgid "Tracking: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/kinds/tracking.py
 msgid "Work out the shot's 3D camera from its frames here (COLMAP, on this machine)"
 msgstr ""
 
 #: python/editbrain_shell/kinds/tracking.py
 msgid "◀◀ Track back"
+msgstr ""
+
+#: python/editbrain_shell/kinds/transcript.py
+#, python-brace-format
+msgid "A name for {old}:"
 msgstr ""
 
 #: python/editbrain_shell/kinds/transcript.py
@@ -12675,6 +14239,10 @@ msgstr ""
 #. The title of the command transcript.cadence
 #: python/editbrain_shell/kinds/transcript.py
 msgid "Cadence: show the pauses between words, or not"
+msgstr ""
+
+#: python/editbrain_shell/kinds/transcript.py
+msgid "choose a word with a speaker"
 msgstr ""
 
 #. The help of the command transcript.select_pauses
@@ -12842,6 +14410,11 @@ msgid "no pauses of 0.4 s or more here"
 msgstr ""
 
 #: python/editbrain_shell/kinds/transcript.py
+#, python-brace-format
+msgid "no speaker called {name} here"
+msgstr ""
+
+#: python/editbrain_shell/kinds/transcript.py
 msgid "no speaker was found for that word: Find speakers on the Project media tab"
 msgstr ""
 
@@ -12858,6 +14431,10 @@ msgid "No transcript fix to undo"
 msgstr ""
 
 #: python/editbrain_shell/kinds/transcript.py
+msgid "No transcript for its sound. Transcribe its clips first."
+msgstr ""
+
+#: python/editbrain_shell/kinds/transcript.py
 msgid "not found"
 msgstr ""
 
@@ -12867,6 +14444,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/transcript.py
 msgid "nothing found"
+msgstr ""
+
+#: python/editbrain_shell/kinds/transcript.py
+#, python-brace-format
+msgid "nothing in the {role} monitor"
 msgstr ""
 
 #. The help of the command transcript.follow_on
@@ -12964,6 +14546,10 @@ msgstr ""
 msgid "show the record monitor's sequence in the Transcript panel to lift or delete from it"
 msgstr ""
 
+#: python/editbrain_shell/kinds/transcript.py
+msgid "show the record monitor's words first"
+msgstr ""
+
 #. The help of the command transcript.insert
 #: python/editbrain_shell/kinds/transcript.py
 msgid "Splice in (insert) by the marks, the chosen words marked first: with the source\nmonitor shown, its words go into the record sequence at its in (or playhead); with\nthe record monitor shown, the source's marked clip goes in at the chosen words."
@@ -13013,6 +14599,10 @@ msgid "Turn fixing the transcript on or off: with it on, Delete takes chosen wor
 msgstr ""
 
 #: python/editbrain_shell/kinds/transcript.py
+msgid "turn on Fix words first"
+msgstr ""
+
+#: python/editbrain_shell/kinds/transcript.py
 msgid "turn on Fix words in the Transcript panel to fix the transcript (Ctrl+E)"
 msgstr ""
 
@@ -13058,10 +14648,38 @@ msgstr ""
 msgid "With the record monitor shown: the chosen pauses (Select all pauses), else the\nchosen words (else the record marks), lifted out of the selected tracks, a gap left."
 msgstr ""
 
+#: python/editbrain_shell/kinds/transcript.py
+#, python-brace-format
+msgid "{old} is now {new}"
+msgstr ""
+
+#: python/editbrain_shell/layout.py
+msgid "a layout needs a window"
+msgstr ""
+
+#: python/editbrain_shell/layout.py
+msgid "an empty tab group"
+msgstr ""
+
+#: python/editbrain_shell/layout.py
+#, python-brace-format
+msgid "no panel {panel_id} in the layout"
+msgstr ""
+
+#: python/editbrain_shell/layout.py
+#, python-brace-format
+msgid "window {w}: state or geometry"
+msgstr ""
+
 #. The title of the command audio.mixer
 #: python/editbrain_shell/levels.py
 #: python/editbrain_shell/kinds/mixer.py
 msgid "Audio Mixer"
+msgstr ""
+
+#: python/editbrain_shell/levels.py
+#, python-brace-format
+msgid "clip gain is {BOTTOM_DB} to +{TOP_DB} dB, not {db}"
 msgstr ""
 
 #. The title of the command clip.gain
@@ -13126,6 +14744,21 @@ msgstr ""
 #. The title of the command library.rename_folders
 #: python/editbrain_shell/libraries.py
 msgid "Rename a library's folders to match…"
+msgstr ""
+
+#: python/editbrain_shell/libraries.py
+#, python-brace-format
+msgid "Type its name, {name}, to delete it:"
+msgstr ""
+
+#: python/editbrain_shell/libraries.py
+#, python-brace-format
+msgid "{name}  (no project found)"
+msgstr ""
+
+#: python/editbrain_shell/libraries.py
+#, python-brace-format
+msgid "{name}  (no project found: made for {made})"
 msgstr ""
 
 #: python/editbrain_shell/markers.py
@@ -13321,6 +14954,14 @@ msgstr ""
 msgid "choose the item's mask in the Inspector first (or Add ▾ Automatic mask)"
 msgstr ""
 
+#: python/editbrain_shell/masking.py
+msgid "Click the object"
+msgstr ""
+
+#: python/editbrain_shell/masking.py
+msgid "click the object"
+msgstr ""
+
 #. The title of the command mask.close
 #: python/editbrain_shell/masking.py
 msgid "Close the shape"
@@ -13333,6 +14974,10 @@ msgstr ""
 
 #: python/editbrain_shell/masking.py
 msgid "Feather"
+msgstr ""
+
+#: python/editbrain_shell/masking.py
+msgid "Frozen: plays without the model"
 msgstr ""
 
 #: python/editbrain_shell/masking.py
@@ -13527,6 +15172,11 @@ msgid "The monitor buttons' match frame: Match frame with the record monitor act
 msgstr ""
 
 #: python/editbrain_shell/maximize.py
+#, python-brace-format
+msgid "Fill the window with {title}"
+msgstr ""
+
+#: python/editbrain_shell/maximize.py
 msgid "Folded while a panel fills the window: click a name to fill the window with it, ` to put it all back"
 msgstr ""
 
@@ -13551,6 +15201,11 @@ msgstr ""
 
 #: python/editbrain_shell/media_places.py
 msgid "Say where…"
+msgstr ""
+
+#: python/editbrain_shell/media_places.py
+#, python-brace-format
+msgid "Where is {name} on this machine? Choose the folder that is {name}"
 msgstr ""
 
 #. The title of the command media_tool.open
@@ -13753,12 +15408,22 @@ msgid "live pass dropped"
 msgstr ""
 
 #: python/editbrain_shell/multicam.py
+#, python-brace-format
+msgid "live pass kept as {name}: one undo step"
+msgstr ""
+
+#: python/editbrain_shell/multicam.py
 msgid "Live pass latency"
 msgstr ""
 
 #. The title of the command multicam.latency
 #: python/editbrain_shell/multicam.py
 msgid "Live pass latency…"
+msgstr ""
+
+#: python/editbrain_shell/multicam.py
+#, python-brace-format
+msgid "live pass: {problem}"
 msgstr ""
 
 #: python/editbrain_shell/multicam.py
@@ -14001,6 +15666,11 @@ msgstr ""
 msgid "The group's sound follows its picture"
 msgstr ""
 
+#: python/editbrain_shell/multicam.py
+#, python-brace-format
+msgid "The group's sound: from {angle}"
+msgstr ""
+
 #. The help of the command multicam.takes
 #: python/editbrain_shell/multicam.py
 msgid "The live passes kept on the record monitor's cut: lay one down again, over its\nrange or the marks, or compare two."
@@ -14060,6 +15730,11 @@ msgid "{n} tile a page"
 msgid_plural "{n} tiles a page"
 msgstr[0] ""
 msgstr[1] ""
+
+#: python/editbrain_shell/multicam.py
+#, python-brace-format
+msgid "{title} made nothing.\n\n{why}"
+msgstr ""
 
 #: python/editbrain_shell/multicam.py
 msgid "↑ ↓ preview until Enter keeps it"
@@ -14130,6 +15805,11 @@ msgid "The Inspector is not open"
 msgstr ""
 
 #: python/editbrain_shell/output.py
+#, python-brace-format
+msgid "a file name, not a path: {n}"
+msgstr ""
+
+#: python/editbrain_shell/output.py
 msgid "a preset needs a name"
 msgstr ""
 
@@ -14151,6 +15831,16 @@ msgstr ""
 #: python/editbrain_shell/kinds/timeline.py
 #: python/editbrain_shell/kinds/tracking.py
 msgid "Name:"
+msgstr ""
+
+#: python/editbrain_shell/output.py
+#, python-brace-format
+msgid "no render preset {name}"
+msgstr ""
+
+#: python/editbrain_shell/output.py
+#, python-brace-format
+msgid "no render preset {preset}"
 msgstr ""
 
 #: python/editbrain_shell/output.py
@@ -14199,8 +15889,22 @@ msgstr ""
 msgid "Take away a preset of one's own (the built-in ones stay): `name`, else the one\nlast chosen. Asks first unless ask is false."
 msgstr ""
 
+#: python/editbrain_shell/output.py
+#, python-brace-format
+msgid "{name} has nothing to render"
+msgstr ""
+
+#: python/editbrain_shell/output.py
+#, python-brace-format
+msgid "{name} is built in: it can't be deleted"
+msgstr ""
+
 #: python/editbrain_shell/overflow.py
 msgid "More: the buttons there is no room for"
+msgstr ""
+
+#: python/editbrain_shell/page_grid.py
+msgid "a pass stops here"
 msgstr ""
 
 #: python/editbrain_shell/page_grid.py
@@ -14229,6 +15933,10 @@ msgstr ""
 
 #: python/editbrain_shell/page_grid.py
 msgid "Move right"
+msgstr ""
+
+#: python/editbrain_shell/page_grid.py
+msgid "nearly as written"
 msgstr ""
 
 #: python/editbrain_shell/page_grid.py
@@ -14313,6 +16021,18 @@ msgid "Clips whose transcripts say this scene's lines: tick them to add them as 
 msgstr ""
 
 #: python/editbrain_shell/pages.py
+msgid "Drag down a take's column, or a pass's bar over the page, to select lines (Ctrl: another)"
+msgstr ""
+
+#: python/editbrain_shell/pages.py
+msgid "Every selection in order spliced in at the record playhead, one undo step"
+msgstr ""
+
+#: python/editbrain_shell/pages.py
+msgid "Every selection in order, each in to out: the cut previewed"
+msgstr ""
+
+#: python/editbrain_shell/pages.py
 msgid "every setup showing is expanded"
 msgstr ""
 
@@ -14331,6 +16051,10 @@ msgstr ""
 
 #: python/editbrain_shell/pages.py
 msgid "Go to a page"
+msgstr ""
+
+#: python/editbrain_shell/pages.py
+msgid "Hidden by hand"
 msgstr ""
 
 #: python/editbrain_shell/pages.py
@@ -14360,6 +16084,15 @@ msgid "Load the script…"
 msgstr ""
 
 #: python/editbrain_shell/pages.py
+msgid "Mark in the Source"
+msgstr ""
+
+#: python/editbrain_shell/pages.py
+#, python-brace-format
+msgid "No dialogue on page {auto_page}"
+msgstr ""
+
+#: python/editbrain_shell/pages.py
 msgid "no setup is hidden"
 msgstr ""
 
@@ -14383,13 +16116,29 @@ msgstr ""
 msgid "Order setups"
 msgstr ""
 
+#: python/editbrain_shell/pages.py
+msgid "Overwrite the chosen selection into the record sequence at its playhead"
+msgstr ""
+
 #. The help of the command script.pass_note
 #: python/editbrain_shell/pages.py
 msgid "Pass `n` of take `clip` in scene `scene` noted `note` (\"false start\", \"good from\nJane's line 2\"); an empty note takes it off. One undo step."
 msgstr ""
 
 #: python/editbrain_shell/pages.py
+msgid "Play in to out"
+msgstr ""
+
+#: python/editbrain_shell/pages.py
+msgid "Play the chosen selection in the source monitor, in to out"
+msgstr ""
+
+#: python/editbrain_shell/pages.py
 msgid "Read it"
+msgstr ""
+
+#: python/editbrain_shell/pages.py
+msgid "Reading the script…"
 msgstr ""
 
 #. The title of the command script.remove_takes
@@ -14439,9 +16188,26 @@ msgstr ""
 msgid "Show the text"
 msgstr ""
 
+#: python/editbrain_shell/pages.py
+#, python-brace-format
+msgid "Splice all: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/pages.py
+msgid "Splice the chosen selection into the record sequence at its playhead"
+msgstr ""
+
 #. The help of the command script.show_take_place
 #: python/editbrain_shell/pages.py
 msgid "Take `clip` of scene `scene` loaded in the source monitor at about the place in it\nthat a place on the page comes to. `place` is a line's number in the scene plus how\nfar down that line (12.5 is half way down line 12): action and headings too, not\nonly speeches. The engine works the time out from where pass `n` (not given: the\npass that says the lines nearest either side) says the lines before and after it.\nOn the Page, double-click a take's column or lane where it says no line."
+msgstr ""
+
+#: python/editbrain_shell/pages.py
+msgid "Take the chosen selection off the list"
+msgstr ""
+
+#: python/editbrain_shell/pages.py
+msgid "The chosen selection's take in the source monitor, marked round it"
 msgstr ""
 
 #: python/editbrain_shell/pages.py
@@ -14462,7 +16228,17 @@ msgid "The scene shown: choose one, or type its number, where it is or who is in
 msgstr ""
 
 #: python/editbrain_shell/pages.py
+#, python-brace-format
+msgid "The script couldn't be read: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/pages.py
 msgid "The sound files"
+msgstr ""
+
+#: python/editbrain_shell/pages.py
+#, python-brace-format
+msgid "The take can't be shown there: {problem}"
 msgstr ""
 
 #: python/editbrain_shell/pages.py
@@ -14495,6 +16271,16 @@ msgstr ""
 
 #: python/editbrain_shell/pages.py
 msgid "Untick every clip in the list"
+msgstr ""
+
+#: python/editbrain_shell/pages.py
+#, python-brace-format
+msgid "{name} no longer has those words"
+msgstr ""
+
+#: python/editbrain_shell/pages.py
+#, python-brace-format
+msgid "{name}: named {setup} take {take}; its sound file says {sound}"
 msgstr ""
 
 #: python/editbrain_shell/pages.py
@@ -14651,6 +16437,11 @@ msgid "Type a command"
 msgstr ""
 
 #: python/editbrain_shell/panels.py
+#, python-brace-format
+msgid "it failed in {what}"
+msgstr ""
+
+#: python/editbrain_shell/panels.py
 msgid "it failed to build"
 msgstr ""
 
@@ -14660,6 +16451,21 @@ msgstr ""
 
 #: python/editbrain_shell/panels.py
 msgid "no such panel kind"
+msgstr ""
+
+#: python/editbrain_shell/panels.py
+#, python-brace-format
+msgid "not a frame count: {text_}"
+msgstr ""
+
+#: python/editbrain_shell/panels.py
+#, python-brace-format
+msgid "panel folders: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/panels.py
+#, python-brace-format
+msgid "{file} did not load"
 msgstr ""
 
 #. The help of the command particles.new
@@ -14680,6 +16486,11 @@ msgstr ""
 #. The help of the command inspector.paste_settings_choose
 #: python/editbrain_shell/paste_settings.py
 msgid "Choose which of the copied settings to paste onto the items chosen in the\ntimeline: Transform and crop, mask, border and shadow, effects, opacity and blend,\ncolor correction, sound level and pan. `groups` (their keys: transform, mask,\nframe, effects, compositing, correction, sound) skips asking."
+msgstr ""
+
+#: python/editbrain_shell/paste_settings.py
+#, python-brace-format
+msgid "Copied the settings of {name}"
 msgstr ""
 
 #. The title of the command inspector.copy_settings
@@ -14727,11 +16538,25 @@ msgid "Choose the takes to cut in"
 msgstr ""
 
 #: python/editbrain_shell/plugins_ui.py
+#, python-brace-format
+msgid "Add insert: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/plugins_ui.py
 msgid "Built-in effects, or plugins of one format"
 msgstr ""
 
 #: python/editbrain_shell/plugins_ui.py
 msgid "Every kind"
+msgstr ""
+
+#: python/editbrain_shell/plugins_ui.py
+#, python-brace-format
+msgid "It stopped again: {stopped}"
+msgstr ""
+
+#: python/editbrain_shell/plugins_ui.py
+msgid "It stopped answering"
 msgstr ""
 
 #: python/editbrain_shell/plugins_ui.py
@@ -14860,6 +16685,11 @@ msgid "Bring project back…"
 msgstr ""
 
 #: python/editbrain_shell/project_copy.py
+#, python-brace-format
+msgid "Brought back, but what was made away was not moved home: {moves_error}. Move it with the Media tool (File ▸ Media tool…)."
+msgstr ""
+
+#: python/editbrain_shell/project_copy.py
 msgid "Choose the folder it goes to."
 msgstr ""
 
@@ -14890,9 +16720,11 @@ msgid "Copy the renders made away home too"
 msgstr ""
 
 #: python/editbrain_shell/project_copy.py
-#: python/editbrain_shell/kinds/interchange.py
-#: python/editbrain_shell/kinds/performances.py
-msgid "Handles"
+msgid "each comes as a new version beside the one here, which is not changed"
+msgstr ""
+
+#: python/editbrain_shell/project_copy.py
+msgid "it comes as a new version beside the one here, which is not changed"
 msgstr ""
 
 #: python/editbrain_shell/project_copy.py
@@ -14905,7 +16737,21 @@ msgid "Media"
 msgstr ""
 
 #: python/editbrain_shell/project_copy.py
+msgid "Media home: waiting for the drive"
+msgstr ""
+
+#: python/editbrain_shell/project_copy.py
 msgid "Move the media ingested away home too"
+msgstr ""
+
+#: python/editbrain_shell/project_copy.py
+#, python-brace-format
+msgid "Move {what} home too"
+msgstr ""
+
+#: python/editbrain_shell/project_copy.py
+#, python-brace-format
+msgid "Moving what was made away to {to}: waiting for the travel drive; it carries on when the drive is connected."
 msgstr ""
 
 #: python/editbrain_shell/project_copy.py
@@ -14917,7 +16763,15 @@ msgid "no project is open: open the project to copy"
 msgstr ""
 
 #: python/editbrain_shell/project_copy.py
+msgid "Nothing else was made or changed in it since it left that is not here already."
+msgstr ""
+
+#: python/editbrain_shell/project_copy.py
 msgid "Nothing to bring back: it is all here already"
+msgstr ""
+
+#: python/editbrain_shell/project_copy.py
+msgid "Nothing was made or changed in it since it left that is not here already."
 msgstr ""
 
 #: python/editbrain_shell/project_copy.py
@@ -14938,11 +16792,29 @@ msgid "Renders"
 msgstr ""
 
 #: python/editbrain_shell/project_copy.py
+#, python-brace-format
+msgid "Renders copied home to {to} {state}: {note}"
+msgstr ""
+
+#: python/editbrain_shell/project_copy.py
 msgid "Take the timeline renders too"
 msgstr ""
 
 #: python/editbrain_shell/project_copy.py
+#, python-brace-format
+msgid "The copy of {name} {state}: {note}"
+msgstr ""
+
+#: python/editbrain_shell/project_copy.py
 msgid "The folder the project is copied into"
+msgstr ""
+
+#: python/editbrain_shell/project_copy.py
+msgid "the media and renders made away"
+msgstr ""
+
+#: python/editbrain_shell/project_copy.py
+msgid "the media ingested away"
 msgstr ""
 
 #. The help of the command project.copy_without_media
@@ -14953,6 +16825,34 @@ msgstr ""
 #. The help of the command project.copy_with_media
 #: python/editbrain_shell/project_copy.py
 msgid "The open project copied to another drive with its media: its project file and bins,\nits libraries, and every file they use where it is, copied in. Asked first: the folder\nit goes to, and whether the copy is a travel project (it goes out and comes back,\nversioning up each sequence when it is first changed) or a replacement (the project\nfrom then on). What it takes is said before anything is copied; the copy runs in the\nbackground, each file checked against its source. `used`: only what its sequences use\ngoes, each clip's used part with `handles` frames more each side, a clip no sequence\nuses left out. `renders`: a travel copy's timeline renders go too (a replacement\nalways takes them)."
+msgstr ""
+
+#: python/editbrain_shell/project_copy.py
+#, python-brace-format
+msgid "The project and its bins alone, into {to}: no media. Opened where its media already is, every clip finds it."
+msgstr ""
+
+#: python/editbrain_shell/project_copy.py
+msgid "the renders made away"
+msgstr ""
+
+#: python/editbrain_shell/project_copy.py
+#, python-brace-format
+msgid "The renders made away are being copied to {to}."
+msgstr ""
+
+#: python/editbrain_shell/project_copy.py
+#, python-brace-format
+msgid "The renders made away are home in {to}, every file checked. Those on the travel drive are left there."
+msgstr ""
+
+#: python/editbrain_shell/project_copy.py
+#, python-brace-format
+msgid "The renders made away were not all copied to {to}: {note}. Bring the project back again to carry on."
+msgstr ""
+
+#: python/editbrain_shell/project_copy.py
+msgid "The travel copy there is brought up to date: its project replaced with this one, the one there in the trash. "
 msgstr ""
 
 #: python/editbrain_shell/project_copy.py
@@ -14972,7 +16872,26 @@ msgid "This copy is"
 msgstr ""
 
 #: python/editbrain_shell/project_copy.py
+msgid "this machine has no media location to move it to"
+msgstr ""
+
+#: python/editbrain_shell/project_copy.py
 msgid "Update the copy"
+msgstr ""
+
+#: python/editbrain_shell/project_copy.py
+#, python-brace-format
+msgid "What was made away is home on {to}, every file checked. What is on the travel drive is left there."
+msgstr ""
+
+#: python/editbrain_shell/project_copy.py
+#, python-brace-format
+msgid "{name} and its media are copied to {to}, every file checked. On the machine it is opened on, add that drive as a media location (the Project media tab ▸ Media locations…)."
+msgstr ""
+
+#: python/editbrain_shell/project_copy.py
+#, python-brace-format
+msgid "{to} is not a folder here."
 msgstr ""
 
 #. The title of the command bin.project_media
@@ -15086,6 +17005,11 @@ msgid "New project…"
 msgstr ""
 
 #: python/editbrain_shell/projects.py
+#, python-brace-format
+msgid "no project at {path}"
+msgstr ""
+
+#: python/editbrain_shell/projects.py
 #: python/editbrain_shell/sharing.py
 msgid "no project is open"
 msgstr ""
@@ -15169,6 +17093,16 @@ msgstr ""
 msgid "The Projects and libraries window: every project in the project folders and those\nopened lately, each with its library and what it shares, and the libraries no project\nuses (projects_window.py)."
 msgstr ""
 
+#: python/editbrain_shell/projects.py
+#, python-brace-format
+msgid "{d} is a project folder now ({name})"
+msgstr ""
+
+#: python/editbrain_shell/projects.py
+#, python-brace-format
+msgid "{title}: a folder to keep projects in"
+msgstr ""
+
 #. The help of the command library.adopt
 #: python/editbrain_shell/projects_window.py
 msgid "`library` (an id) becomes the open project's own: what it ingests into from now on.\nFor a library whose project is gone, or one brought from another machine. The library\nthe project had stays as it is, its media played from there as before. Refused while\nanother project found has it as its own. Asked first (sure: no question)."
@@ -15177,6 +17111,10 @@ msgstr ""
 #. The help of the command library.delete
 #: python/editbrain_shell/projects_window.py
 msgid "`library` (an id), in every part, into the Trash with the copies ingest\nmade (its waveforms, proxies, thumbnails and transcripts too). Only for a library no\nproject found uses: a dialog shows what goes and wants its name typed (sure: no\ndialog). Originals used in place stay."
+msgstr ""
+
+#: python/editbrain_shell/projects_window.py
+msgid "a backup: opens as a copy"
 msgstr ""
 
 #: python/editbrain_shell/projects_window.py
@@ -15194,6 +17132,11 @@ msgstr ""
 
 #: python/editbrain_shell/projects_window.py
 msgid "Bring into its library the files it uses where they lie…"
+msgstr ""
+
+#: python/editbrain_shell/projects_window.py
+#, python-brace-format
+msgid "can't be read: {error}"
 msgstr ""
 
 #: python/editbrain_shell/projects_window.py
@@ -15220,11 +17163,6 @@ msgstr ""
 
 #: python/editbrain_shell/projects_window.py
 msgid "Delete with its media…"
-msgstr ""
-
-#: python/editbrain_shell/projects_window.py
-#: python/editbrain_shell/kinds/bins.py
-msgid "Delete…"
 msgstr ""
 
 #: python/editbrain_shell/projects_window.py
@@ -15284,6 +17222,10 @@ msgid "Open"
 msgstr ""
 
 #: python/editbrain_shell/projects_window.py
+msgid "open the project first"
+msgstr ""
+
+#: python/editbrain_shell/projects_window.py
 msgid "open the project the travel copy was made from"
 msgstr ""
 
@@ -15304,6 +17246,11 @@ msgstr ""
 
 #: python/editbrain_shell/projects_window.py
 msgid "Projects and libraries"
+msgstr ""
+
+#: python/editbrain_shell/projects_window.py
+#, python-brace-format
+msgid "Projects and libraries: {got}"
 msgstr ""
 
 #. The title of the command project_media.read_again
@@ -15339,6 +17286,16 @@ msgstr ""
 #: python/editbrain_shell/projects_window.py
 #, python-brace-format
 msgid "Stop listing {name} ({path})"
+msgstr ""
+
+#: python/editbrain_shell/projects_window.py
+#, python-brace-format
+msgid "The library is {name}'s now"
+msgstr ""
+
+#: python/editbrain_shell/projects_window.py
+#, python-brace-format
+msgid "The library {name} is in the Trash"
 msgstr ""
 
 #. The help of the command projects.read_again
@@ -15415,12 +17372,6 @@ msgstr ""
 
 #: python/editbrain_shell/proxies.py
 #: python/editbrain_shell/settings.py
-#: python/editbrain_shell/shell.py
-msgid "Proxies"
-msgstr ""
-
-#: python/editbrain_shell/proxies.py
-#: python/editbrain_shell/settings.py
 msgid "Proxies where made"
 msgstr ""
 
@@ -15454,6 +17405,14 @@ msgid "Delete unused renders"
 msgstr ""
 
 #: python/editbrain_shell/renders_cache.py
+msgid "No project open"
+msgstr ""
+
+#: python/editbrain_shell/renders_cache.py
+msgid "No render cache: the project has no library"
+msgstr ""
+
+#: python/editbrain_shell/renders_cache.py
 #: python/editbrain_shell/startup.py
 msgid "Not now"
 msgstr ""
@@ -15469,6 +17428,11 @@ msgstr ""
 #: python/editbrain_shell/renders_cache.py
 #: python/editbrain_shell/settings.py
 msgid "Render cache"
+msgstr ""
+
+#: python/editbrain_shell/renders_cache.py
+#, python-brace-format
+msgid "Render cache: {problem}"
 msgstr ""
 
 #: python/editbrain_shell/renders_cache.py
@@ -15495,6 +17459,21 @@ msgstr ""
 msgid "Close the interface and start it again at once, in a fresh process (shell code\nchanged since it began is used), the engine, the project, the layout and work going\non (renders, ingests) carrying on. While playing, it refuses: the monitors close and\nopen again."
 msgstr ""
 
+#: python/editbrain_shell/requests.py
+#, python-brace-format
+msgid "could not save {path}"
+msgstr ""
+
+#: python/editbrain_shell/requests.py
+#, python-brace-format
+msgid "no action {name} (shell.actions lists them)"
+msgstr ""
+
+#: python/editbrain_shell/requests.py
+#, python-brace-format
+msgid "no shell answered {name} in {timeout} s (is editbrain's shell running?)"
+msgstr ""
+
 #. The title of the command shell.restart
 #: python/editbrain_shell/requests.py
 msgid "Restart the shell"
@@ -15505,6 +17484,11 @@ msgstr ""
 msgid "Save a picture of the interface"
 msgstr ""
 
+#: python/editbrain_shell/requests.py
+#, python-brace-format
+msgid "Saved a picture of the interface: {path}"
+msgstr ""
+
 #. The title of the command shell.selection
 #: python/editbrain_shell/requests.py
 msgid "What is chosen"
@@ -15513,6 +17497,48 @@ msgstr ""
 #. The help of the command shell.selection
 #: python/editbrain_shell/requests.py
 msgid "What is chosen in each open panel, for scripts and the AI connector: the\ntimeline's items (with its sequence), each bin's clips and sequences, the Bins\ntree's bins and folders; and which panel has the keys. Ids are the engine's."
+msgstr ""
+
+#: python/editbrain_shell/resolve_send.py
+msgid "/Applications/DaVinci Resolve/DaVinci Resolve.app/Contents/Libraries/Fusion/fusionscript.so"
+msgstr ""
+
+#: python/editbrain_shell/resolve_send.py
+msgid "C:/Program Files/Blackmagic Design/DaVinci Resolve/fusionscript.dll"
+msgstr ""
+
+#: python/editbrain_shell/resolve_send.py
+msgid "DaVinci Resolve Studio was not found on this machine"
+msgstr ""
+
+#: python/editbrain_shell/resolve_send.py
+msgid "no project is open in Resolve: open the project the shot is to be worked on in, then send it again"
+msgstr ""
+
+#: python/editbrain_shell/resolve_send.py
+#, python-brace-format
+msgid "Resolve did not take the plate's frames ({plate})"
+msgstr ""
+
+#: python/editbrain_shell/resolve_send.py
+msgid "Resolve is not running, or its scripting is closed to other programs (Preferences ▸ System ▸ General ▸ External scripting using: Local)"
+msgstr ""
+
+#: python/editbrain_shell/resolve_send.py
+msgid "Resolve made no timeline of the plate"
+msgstr ""
+
+#: python/editbrain_shell/resolve_send.py
+#, python-brace-format
+msgid "Resolve's scripting could not be loaded ({problem})"
+msgstr ""
+
+#: python/editbrain_shell/resolve_send.py
+msgid "the shot's plate is a movie: it goes to Resolve as an OpenEXR sequence"
+msgstr ""
+
+#: python/editbrain_shell/resolve_send.py
+msgid "the timeline Resolve made has no clip"
 msgstr ""
 
 #: python/editbrain_shell/screening.py
@@ -15531,6 +17557,16 @@ msgid "Full-screen playback on: choose the screen"
 msgstr ""
 
 #: python/editbrain_shell/screening.py
+#, python-brace-format
+msgid "full-screen playback: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/screening.py
+#, python-brace-format
+msgid "full-screen playback: {text_}"
+msgstr ""
+
+#: python/editbrain_shell/screening.py
 #: python/editbrain_shell/kinds/monitor.py
 msgid "Go to the in"
 msgstr ""
@@ -15542,6 +17578,11 @@ msgstr ""
 
 #: python/editbrain_shell/screening.py
 msgid "Leave full-screen playback"
+msgstr ""
+
+#: python/editbrain_shell/screening.py
+#, python-brace-format
+msgid "no screen named {name}"
 msgstr ""
 
 #: python/editbrain_shell/screening.py
@@ -15590,6 +17631,11 @@ msgstr ""
 #: python/editbrain_shell/screening.py
 #: python/editbrain_shell/settings.py
 msgid "Timecode in full-screen playback"
+msgstr ""
+
+#: python/editbrain_shell/screening.py
+#, python-brace-format
+msgid "{missing} isn't plugged in: full-screen playback on editbrain's own screen"
 msgstr ""
 
 #: python/editbrain_shell/sequence_format.py
@@ -16145,10 +18191,6 @@ msgstr ""
 
 #: python/editbrain_shell/settings.py
 msgid "Export…"
-msgstr ""
-
-#: python/editbrain_shell/settings.py
-msgid "Faces: files at once"
 msgstr ""
 
 #: python/editbrain_shell/settings.py
@@ -17976,6 +20018,16 @@ msgid "×"
 msgstr ""
 
 #: python/editbrain_shell/settings_file.py
+#, python-brace-format
+msgid "editbrain settings (*{EXT})"
+msgstr ""
+
+#: python/editbrain_shell/settings_file.py
+#, python-brace-format
+msgid "editbrain settings (*{EXT});;All files (*)"
+msgstr ""
+
+#: python/editbrain_shell/settings_file.py
 msgid "Export settings"
 msgstr ""
 
@@ -18003,6 +20055,11 @@ msgstr ""
 msgid "Save this machine's settings into a file to take to another (or leave on a\nserver): keymaps, layouts and their toolbars, colors and themes, sizes, every\nsetting and render preset of your own; not this machine's folders, drives or timing.\npath: the file (else asked)."
 msgstr ""
 
+#: python/editbrain_shell/settings_file.py
+#, python-brace-format
+msgid "Settings exported to {path}"
+msgstr ""
+
 #. The help of the command settings.import
 #: python/editbrain_shell/settings_file.py
 msgid "Use the settings in a file exported from editbrain: the sections ticked replace\nthis machine's (only: their names, else asked), the rest stay. The settings as\nthey were go into a backup file first; import it to go back. path: the file (else\nasked)."
@@ -18010,6 +20067,11 @@ msgstr ""
 
 #: python/editbrain_shell/settings_file.py
 msgid "Your settings now are saved in a backup first."
+msgstr ""
+
+#: python/editbrain_shell/settings_file.py
+#, python-brace-format
+msgid "{file} is not a settings file: {problem}"
 msgstr ""
 
 #. The help of the command sharing.duplicate_mine
@@ -18043,6 +20105,16 @@ msgid "Duplicate into a bin of mine…"
 msgstr ""
 
 #: python/editbrain_shell/sharing.py
+#, python-brace-format
+msgid "Duplicate {name} into a bin of mine"
+msgstr ""
+
+#: python/editbrain_shell/sharing.py
+#, python-brace-format
+msgid "free their locks: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/sharing.py
 msgid "Free their locks…"
 msgstr ""
 
@@ -18064,7 +20136,7 @@ msgid "Idle: you let go of your bins and sequences. Your next change takes each 
 msgstr ""
 
 #: python/editbrain_shell/sharing.py
-msgid "Into"
+msgid "its engine seems to have stopped"
 msgstr ""
 
 #: python/editbrain_shell/sharing.py
@@ -18107,6 +20179,11 @@ msgstr ""
 msgid "Take off the list"
 msgstr ""
 
+#: python/editbrain_shell/sharing.py
+#, python-brace-format
+msgid "take off the list: {problem}"
+msgstr ""
+
 #. The title of the command sharing.take_over
 #: python/editbrain_shell/sharing.py
 #: python/editbrain_shell/shell.py
@@ -18122,6 +20199,41 @@ msgstr ""
 #. The help of the command project.people
 #: python/editbrain_shell/sharing.py
 msgid "Who has worked on a project (path; else the one chosen in the Projects and libraries window, or\nthe open one), who is working in it now and what each holds: free what a machine\nwhose engine has stopped left held, or take someone off the list."
+msgstr ""
+
+#: python/editbrain_shell/sharing.py
+#, python-brace-format
+msgid "{by} turned idle release off"
+msgstr ""
+
+#: python/editbrain_shell/sharing.py
+#, python-brace-format
+msgid "{name} is yours"
+msgstr ""
+
+#: python/editbrain_shell/sharing.py
+#, python-brace-format
+msgid "{name} is yours now"
+msgstr ""
+
+#: python/editbrain_shell/sharing.py
+#, python-brace-format
+msgid "{name} is yours: you can change it"
+msgstr ""
+
+#: python/editbrain_shell/sharing.py
+#, python-brace-format
+msgid "{name}: they're keeping it for now"
+msgstr ""
+
+#: python/editbrain_shell/sharing.py
+#, python-brace-format
+msgid "{user} would like {name}"
+msgstr ""
+
+#: python/editbrain_shell/sharing.py
+#, python-brace-format
+msgid "{why}: in the source monitor, to cut from. To change it, duplicate it into a bin of yours"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
@@ -18158,6 +20270,20 @@ msgstr ""
 
 #: python/editbrain_shell/shell.py
 msgid "&Window"
+msgstr ""
+
+#: python/editbrain_shell/shell.py
+msgid "a bar of buttons doesn't fold"
+msgstr ""
+
+#: python/editbrain_shell/shell.py
+#, python-brace-format
+msgid "a keymap from the engine is not used: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/shell.py
+#, python-brace-format
+msgid "a layout from the engine is not used: {problem}"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
@@ -18208,6 +20334,11 @@ msgstr ""
 #: python/editbrain_shell/shell.py
 #: python/editbrain_shell/kinds/assistant.py
 msgid "Assistant"
+msgstr ""
+
+#: python/editbrain_shell/shell.py
+#, python-brace-format
+msgid "at start: {problem}"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
@@ -18270,6 +20401,21 @@ msgid "Cancel transcribing"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
+#, python-brace-format
+msgid "Cancel {them} and quit"
+msgstr ""
+
+#: python/editbrain_shell/shell.py
+#, python-brace-format
+msgid "Cancel {them}, quit and stop the engine"
+msgstr ""
+
+#: python/editbrain_shell/shell.py
+#, python-brace-format
+msgid "canceling an ingest: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/shell.py
 msgid "Captions…"
 msgstr ""
 
@@ -18291,6 +20437,11 @@ msgstr ""
 #: python/editbrain_shell/shell.py
 #: python/editbrain_shell/kinds/monitor.py
 msgid "Closer"
+msgstr ""
+
+#: python/editbrain_shell/shell.py
+#, python-brace-format
+msgid "closing what was loaded from the bin: {problem}"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
@@ -18534,6 +20685,10 @@ msgid "Input color"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
+msgid "it is not showing"
+msgstr ""
+
+#: python/editbrain_shell/shell.py
 msgid "Join the through edit"
 msgstr ""
 
@@ -18709,7 +20864,27 @@ msgid "Next take"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
+#, python-brace-format
+msgid "no keymap {name}"
+msgstr ""
+
+#: python/editbrain_shell/shell.py
+#, python-brace-format
+msgid "no layout {name}"
+msgstr ""
+
+#: python/editbrain_shell/shell.py
 msgid "No panel to fold"
+msgstr ""
+
+#: python/editbrain_shell/shell.py
+#, python-brace-format
+msgid "no {kind} panel is open"
+msgstr ""
+
+#: python/editbrain_shell/shell.py
+#, python-brace-format
+msgid "no {monitor} monitor is open"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
@@ -18724,6 +20899,14 @@ msgstr ""
 #: python/editbrain_shell/shell.py
 #: python/editbrain_shell/kinds/timeline.py
 msgid "None saved yet"
+msgstr ""
+
+#: python/editbrain_shell/shell.py
+msgid "nothing is beside it to take its room"
+msgstr ""
+
+#: python/editbrain_shell/shell.py
+msgid "nothing is left showing beside it to take its room"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
@@ -18765,6 +20948,11 @@ msgstr ""
 
 #: python/editbrain_shell/shell.py
 msgid "Panel"
+msgstr ""
+
+#: python/editbrain_shell/shell.py
+#, python-brace-format
+msgid "panel {kind}: action {name} is already an action"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
@@ -18839,6 +21027,14 @@ msgstr ""
 
 #: python/editbrain_shell/shell.py
 msgid "Quick transition"
+msgstr ""
+
+#: python/editbrain_shell/shell.py
+msgid "Quit once they finish"
+msgstr ""
+
+#: python/editbrain_shell/shell.py
+msgid "Quit; they carry on in the engine"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
@@ -19032,11 +21228,11 @@ msgid "Stack the chosen"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
-msgid "Start"
+msgid "Starting editbrain…"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
-msgid "Starting editbrain…"
+msgid "Stop once they finish"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
@@ -19093,11 +21289,26 @@ msgid "The chosen clips, with their effects"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
+#, python-brace-format
+msgid "the interface size is from 100 to 300 percent, not {scale}"
+msgstr ""
+
+#: python/editbrain_shell/shell.py
 msgid "The record monitor"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
+#, python-brace-format
+msgid "the saved layout is not used: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/shell.py
 msgid "The source monitor"
+msgstr ""
+
+#: python/editbrain_shell/shell.py
+#, python-brace-format
+msgid "the theme is not used: {problem}"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
@@ -19124,6 +21335,12 @@ msgstr ""
 #: python/editbrain_shell/kinds/title.py
 #: python/editbrain_shell/kinds/titler.py
 msgid "Title"
+msgstr ""
+
+#: python/editbrain_shell/shell.py
+#: python/editbrain_shell/kinds/bins.py
+#, python-brace-format
+msgid "Title files: {problem}"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
@@ -19240,6 +21457,11 @@ msgstr ""
 msgid "{panel} commands"
 msgstr ""
 
+#: python/editbrain_shell/shells/__init__.py
+#, python-brace-format
+msgid "no shell {name} (Window ▸ Layouts lists them)"
+msgstr ""
+
 #. The help of the command shell.use_face
 #: python/editbrain_shell/shells/__init__.py
 msgid "Switch to another of the shell's faces (Window ▸ Layouts lists them), as a\nlayout is switched: the cut, its frame, the source clip and its marks go on as they\nwere; each face comes back as it was left."
@@ -19248,6 +21470,11 @@ msgstr ""
 #. The title of the command shell.use_face
 #: python/editbrain_shell/shells/__init__.py
 msgid "Use a shell"
+msgstr ""
+
+#: python/editbrain_shell/shells/__init__.py
+#, python-brace-format
+msgid "{title} once play stops"
 msgstr ""
 
 #: python/editbrain_shell/shells/flow/__init__.py
@@ -19274,6 +21501,10 @@ msgstr ""
 
 #: python/editbrain_shell/shells/flow/canvas.py
 msgid "a gap has no clip to match"
+msgstr ""
+
+#: python/editbrain_shell/shells/flow/canvas.py
+msgid "a gap is in no scene"
 msgstr ""
 
 #: python/editbrain_shell/shells/flow/canvas.py
@@ -19318,6 +21549,15 @@ msgstr ""
 
 #: python/editbrain_shell/shells/flow/canvas.py
 msgid "choose the cards to group first"
+msgstr ""
+
+#: python/editbrain_shell/shells/flow/canvas.py
+msgid "choose two or more cards first"
+msgstr ""
+
+#: python/editbrain_shell/shells/flow/canvas.py
+#, python-brace-format
+msgid "choose {least} or more cards (or closed scenes) first"
 msgstr ""
 
 #: python/editbrain_shell/shells/flow/canvas.py
@@ -19397,6 +21637,36 @@ msgid "Flow"
 msgstr ""
 
 #: python/editbrain_shell/shells/flow/canvas.py
+#, python-brace-format
+msgid "Flow: couldn't go there: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/shells/flow/canvas.py
+#, python-brace-format
+msgid "Flow: couldn't let them run over: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/shells/flow/canvas.py
+#, python-brace-format
+msgid "Flow: couldn't let them run over: {refused}"
+msgstr ""
+
+#: python/editbrain_shell/shells/flow/canvas.py
+#, python-brace-format
+msgid "Flow: couldn't move it in the cut: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/shells/flow/canvas.py
+#, python-brace-format
+msgid "Flow: couldn't move the scene: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/shells/flow/canvas.py
+#, python-brace-format
+msgid "Flow: couldn't put it in: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/shells/flow/canvas.py
 msgid "Flow: no sound under this piece"
 msgstr ""
 
@@ -19409,7 +21679,27 @@ msgid "Flow: open a sequence in the record monitor first"
 msgstr ""
 
 #: python/editbrain_shell/shells/flow/canvas.py
+#, python-brace-format
+msgid "Flow: other sequences' uses not read: {answer}"
+msgstr ""
+
+#: python/editbrain_shell/shells/flow/canvas.py
 msgid "Flow: Put back: the wires as they were"
+msgstr ""
+
+#: python/editbrain_shell/shells/flow/canvas.py
+#, python-brace-format
+msgid "Flow: Redo {what}, on the canvas"
+msgstr ""
+
+#: python/editbrain_shell/shells/flow/canvas.py
+#, python-brace-format
+msgid "Flow: Undo {label}, in the project: the canvas has nothing newer"
+msgstr ""
+
+#: python/editbrain_shell/shells/flow/canvas.py
+#, python-brace-format
+msgid "Flow: Undo {what}, on the canvas"
 msgstr ""
 
 #: python/editbrain_shell/shells/flow/canvas.py
@@ -19433,6 +21723,10 @@ msgstr ""
 
 #: python/editbrain_shell/shells/flow/canvas.py
 msgid "it has none"
+msgstr ""
+
+#: python/editbrain_shell/shells/flow/canvas.py
+msgid "it is the scene's first card"
 msgstr ""
 
 #. The title of the command flow.join_next_scene
@@ -19465,6 +21759,10 @@ msgstr ""
 #. The title of the command flow.set_roomy
 #: python/editbrain_shell/shells/flow/canvas.py
 msgid "Leave room for a card between cards"
+msgstr ""
+
+#: python/editbrain_shell/shells/flow/canvas.py
+msgid "led its first picture"
 msgstr ""
 
 #. The title of the command flow.arrange_column
@@ -19514,6 +21812,11 @@ msgid "no cut here"
 msgstr ""
 
 #: python/editbrain_shell/shells/flow/canvas.py
+#, python-brace-format
+msgid "no direction {how}: ltr, rtl, ttb or btt"
+msgstr ""
+
+#: python/editbrain_shell/shells/flow/canvas.py
 msgid "no scene after it"
 msgstr ""
 
@@ -19523,6 +21826,10 @@ msgstr ""
 
 #: python/editbrain_shell/shells/flow/canvas.py
 msgid "no scene has a billboard"
+msgstr ""
+
+#: python/editbrain_shell/shells/flow/canvas.py
+msgid "no scenes in this cut"
 msgstr ""
 
 #: python/editbrain_shell/shells/flow/canvas.py
@@ -19581,6 +21888,10 @@ msgstr ""
 msgid "Put the chosen cards in a grid"
 msgstr ""
 
+#: python/editbrain_shell/shells/flow/canvas.py
+msgid "ran past its last picture"
+msgstr ""
+
 #. The title of the command flow.redo
 #: python/editbrain_shell/shells/flow/canvas.py
 msgid "Redo, the canvas's changes in their turn"
@@ -19602,6 +21913,10 @@ msgstr ""
 #. The title of the command flow.rename_scene
 #: python/editbrain_shell/shells/flow/canvas.py
 msgid "Rename the scene"
+msgstr ""
+
+#: python/editbrain_shell/shells/flow/canvas.py
+msgid "right-click the card to split at"
 msgstr ""
 
 #: python/editbrain_shell/shells/flow/canvas.py
@@ -19777,6 +22092,10 @@ msgid "The timeline under the canvas, on this page; off, on a page of its own"
 msgstr ""
 
 #: python/editbrain_shell/shells/flow/canvas.py
+msgid "this card is in no scene"
+msgstr ""
+
+#: python/editbrain_shell/shells/flow/canvas.py
 msgid "Threads"
 msgstr ""
 
@@ -19946,6 +22265,16 @@ msgstr ""
 msgid "Cut page"
 msgstr ""
 
+#: python/editbrain_shell/shells/paper/cut_page.py
+#, python-brace-format
+msgid "Cut page: {got}"
+msgstr ""
+
+#: python/editbrain_shell/shells/paper/cut_page.py
+#, python-brace-format
+msgid "Cut page: {problem}"
+msgstr ""
+
 #. The title of the command paper.drop
 #: python/editbrain_shell/shells/paper/cut_page.py
 msgid "Drop the change tried"
@@ -20005,7 +22334,19 @@ msgid "No script in this project: load it from the Page (the tool strip's Page),
 msgstr ""
 
 #: python/editbrain_shell/shells/paper/cut_page.py
+msgid "Nothing in this sequence is transcribed yet: transcribe its clips (Clip ▸ Transcript and faces), and the cut shows here as said."
+msgstr ""
+
+#: python/editbrain_shell/shells/paper/cut_page.py
+msgid "nothing is being tried"
+msgstr ""
+
+#: python/editbrain_shell/shells/paper/cut_page.py
 msgid "nothing is being tried: Take out, Lift or Try a reading first"
+msgstr ""
+
+#: python/editbrain_shell/shells/paper/cut_page.py
+msgid "Open a sequence in the record monitor: its cut shows here as said."
 msgstr ""
 
 #: python/editbrain_shell/shells/paper/cut_page.py
@@ -20139,9 +22480,23 @@ msgstr ""
 msgid "choose words on the cut page first: Readings lists the takes saying them"
 msgstr ""
 
+#: python/editbrain_shell/shells/paper/source_page.py
+#, python-brace-format
+msgid "Couldn't read the takes: {found}"
+msgstr ""
+
+#: python/editbrain_shell/shells/paper/source_page.py
+#, python-brace-format
+msgid "couldn't try it: {problem}"
+msgstr ""
+
 #. The help of the command paper.next_reading
 #: python/editbrain_shell/shells/paper/source_page.py
 msgid "Down the list of readings: the next one loaded into the source, marked round its words."
+msgstr ""
+
+#: python/editbrain_shell/shells/paper/source_page.py
+msgid "In the cut in place of the cut's own, lined up by its sound; the record monitor plays it."
 msgstr ""
 
 #: python/editbrain_shell/shells/paper/source_page.py
@@ -20151,6 +22506,10 @@ msgstr ""
 #. The title of the command paper.keep_reading
 #: python/editbrain_shell/shells/paper/source_page.py
 msgid "Keep the reading tried"
+msgstr ""
+
+#: python/editbrain_shell/shells/paper/source_page.py
+msgid "Load a clip into the source monitor: its words show here."
 msgstr ""
 
 #: python/editbrain_shell/shells/paper/source_page.py
@@ -20174,7 +22533,17 @@ msgid "Open a sequence in the record monitor: the takes saying the words chosen 
 msgstr ""
 
 #: python/editbrain_shell/shells/paper/source_page.py
+#, python-brace-format
+msgid "Reading the takes for “{text_}”…"
+msgstr ""
+
+#: python/editbrain_shell/shells/paper/source_page.py
 msgid "Source page"
+msgstr ""
+
+#: python/editbrain_shell/shells/paper/source_page.py
+#, python-brace-format
+msgid "Source page: {problem}"
 msgstr ""
 
 #. The title of the command paper.next_reading
@@ -20203,6 +22572,10 @@ msgid "The reading chosen put in the cut in place of the cut's own, lined up by 
 msgstr ""
 
 #: python/editbrain_shell/shells/paper/source_page.py
+msgid "This clip isn't transcribed yet (Clip ▸ Transcript and faces)."
+msgstr ""
+
+#: python/editbrain_shell/shells/paper/source_page.py
 msgid "Transcripts"
 msgstr ""
 
@@ -20222,6 +22595,11 @@ msgstr ""
 
 #: python/editbrain_shell/shells/paper/source_page.py
 msgid "Words said, across the project"
+msgstr ""
+
+#: python/editbrain_shell/shells/paper/source_page.py
+#, python-brace-format
+msgid "{problem}. Choose words on the cut page to list every take that says them."
 msgstr ""
 
 #. The title of the command paper.full_timeline
@@ -20260,6 +22638,11 @@ msgstr ""
 msgid "Time strip"
 msgstr ""
 
+#: python/editbrain_shell/shells/paper/strip.py
+#, python-brace-format
+msgid "Time strip: {problem}"
+msgstr ""
+
 #. The help of the command shot.take
 #: python/editbrain_shell/shots.py
 msgid "Bring the chosen shot's result back: the newest in its result folder (a movie, or\nfor a shot sent as an image sequence a folder of frames; or `path`) comes into the\nproject's library and the clip plays it, frame for frame\nwhere the original was. Its clip goes in the bin used last, and a shot's later\nversions go where its first is, stacked there with the newest on top. One undo\nstep once it is in."
@@ -20275,6 +22658,11 @@ msgstr ""
 
 #: python/editbrain_shell/shots.py
 msgid "choose one version of a shot (its clip in the bin, or its piece in the timeline)"
+msgstr ""
+
+#: python/editbrain_shell/shots.py
+#, python-brace-format
+msgid "every version of {name} was deleted from the project"
 msgstr ""
 
 #. The help of the command shot.play_original
@@ -20293,7 +22681,20 @@ msgid "Have the chosen shot's clip play version `version` of those taken (1 the 
 msgstr ""
 
 #: python/editbrain_shell/shots.py
+msgid "its render is in Deliver's queue, into the shot's result folder"
+msgstr ""
+
+#: python/editbrain_shell/shots.py
+msgid "no render job"
+msgstr ""
+
+#: python/editbrain_shell/shots.py
 msgid "No result is waiting in the shot's result folder"
+msgstr ""
+
+#: python/editbrain_shell/shots.py
+#, python-brace-format
+msgid "no result yet for {name}: it is looked for in {folder}/result"
 msgstr ""
 
 #: python/editbrain_shell/shots.py
@@ -20302,6 +22703,11 @@ msgstr ""
 
 #: python/editbrain_shell/shots.py
 msgid "No shot of this sequence has been sent out"
+msgstr ""
+
+#: python/editbrain_shell/shots.py
+#, python-brace-format
+msgid "no version of {name} has been taken"
 msgstr ""
 
 #. The help of the command shot.open_script
@@ -20322,6 +22728,10 @@ msgstr ""
 #. The help of the command shot.keep_script
 #: python/editbrain_shell/shots.py
 msgid "Put right the script kept with a shot's version: one taken before its script was\nsaved has the script as it was sent, with none of the work. Keeps the copy the\nresult's render left beside it, else the script in the shot's folder as it stands\nnow (or `path`). `clip`, else the one clip chosen in the bin, or the clip the chosen\ntimeline piece plays. One undo step."
+msgstr ""
+
+#: python/editbrain_shell/shots.py
+msgid "Resolve did not answer: it may be waiting on a message of its own. Answer it, then send again"
 msgstr ""
 
 #. The help of the command shot.say
@@ -20350,11 +22760,44 @@ msgid "Send the chosen picture clip out as a shot with no app's script: the plat
 msgstr ""
 
 #: python/editbrain_shell/shots.py
+msgid "shot coming in"
+msgstr ""
+
+#: python/editbrain_shell/shots.py
+msgid "shot going out"
+msgstr ""
+
+#: python/editbrain_shell/shots.py
+#, python-brace-format
+msgid "Shot {name} is out, but not set up in Resolve: {error}"
+msgstr ""
+
+#: python/editbrain_shell/shots.py
+#, python-brace-format
+msgid "Shot {name} sent out: setting it up in Resolve once its plate is made"
+msgstr ""
+
+#: python/editbrain_shell/shots.py
 msgid "that clip is not a shot sent out"
 msgstr ""
 
 #: python/editbrain_shell/shots.py
 msgid "This version's clip was deleted from the project"
+msgstr ""
+
+#: python/editbrain_shell/shots.py
+#, python-brace-format
+msgid "{name} already plays {what}"
+msgstr ""
+
+#: python/editbrain_shell/shots.py
+#, python-brace-format
+msgid "{name} is kept with this version, from {from_}"
+msgstr ""
+
+#: python/editbrain_shell/shots.py
+#, python-brace-format
+msgid "{name} is written to {path}, for {app} to open"
 msgstr ""
 
 #: python/editbrain_shell/speed.py
@@ -20507,6 +22950,11 @@ msgid "What the chosen sound pieces do while their speed isn't 100%: \"left_out\
 msgstr ""
 
 #: python/editbrain_shell/spelling.py
+#, python-brace-format
+msgid "Add “{word}” to the dictionary"
+msgstr ""
+
+#: python/editbrain_shell/spelling.py
 msgid "No spelling found"
 msgstr ""
 
@@ -20609,6 +23057,10 @@ msgid "Extend the chosen strokes to the playhead"
 msgstr ""
 
 #: python/editbrain_shell/stroke_drawer.py
+msgid "no strokes are chosen"
+msgstr ""
+
+#: python/editbrain_shell/stroke_drawer.py
 msgid "Nothing is painted on these tracks: paint on the monitor first (Picture ▸ Paint)"
 msgstr ""
 
@@ -20651,12 +23103,21 @@ msgstr ""
 msgid "Sound too, as a stereo mix"
 msgstr ""
 
+#: python/editbrain_shell/sub_master.py
+#, python-brace-format
+msgid "Takes the picture of {tracks}, the tracks turned on."
+msgstr ""
+
 #: python/editbrain_shell/surround.py
 msgid "How much is also sent to the LFE channel; the sound's level in the other speakers is not changed"
 msgstr ""
 
 #: python/editbrain_shell/surround.py
 msgid "How much of what sits between left and right comes from the center speaker: 0 is the left and right speakers alone"
+msgstr ""
+
+#: python/editbrain_shell/surround.py
+msgid "in the middle"
 msgstr ""
 
 #: python/editbrain_shell/surround.py
@@ -20678,6 +23139,19 @@ msgid "Speaker test: noise from one speaker"
 msgstr ""
 
 #: python/editbrain_shell/surround.py
+#, python-brace-format
+msgid "Speaker test: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/surround.py
+msgid "the sound is all the way back"
+msgstr ""
+
+#: python/editbrain_shell/surround.py
+msgid "the sound is hard to one side"
+msgstr ""
+
+#: python/editbrain_shell/surround.py
 msgid "Where the sound sits: across is left to right, down is front to back. Drag (Shift: finely); double-click for the front, in the middle"
 msgstr ""
 
@@ -20687,6 +23161,11 @@ msgstr ""
 
 #: python/editbrain_shell/syncmode.py
 msgid "Cuts of it from now on play the ticked tracks; the rest come in turned off.\nCuts already made keep theirs (Turn on in the timeline)."
+msgstr ""
+
+#: python/editbrain_shell/syncmode.py
+#, python-brace-format
+msgid "made {name}: double-click the next clip with picture"
 msgstr ""
 
 #: python/editbrain_shell/syncmode.py
@@ -20708,6 +23187,11 @@ msgstr ""
 
 #: python/editbrain_shell/syncmode.py
 msgid "Sync mode: double-click a clip with picture in a bin"
+msgstr ""
+
+#: python/editbrain_shell/syncmode.py
+#, python-brace-format
+msgid "sync mode: {problem}"
 msgstr ""
 
 #. The help of the command sync.mode
@@ -20738,6 +23222,11 @@ msgid "Measured on another machine"
 msgstr ""
 
 #: python/editbrain_shell/system_analytics.py
+#, python-brace-format
+msgid "Measured on another machine ({other_machine}): measure this one"
+msgstr ""
+
+#: python/editbrain_shell/system_analytics.py
 msgid "Measured on the open project's footage, with every decode thread busy. The render bar's yellow and red follow these, refined whenever playback drops frames."
 msgstr ""
 
@@ -20758,6 +23247,16 @@ msgstr ""
 #. The help of the command analytics.measure
 #: python/editbrain_shell/system_analytics.py
 msgid "System analytics: where this machine's limits are, measured on the open project's\nfootage (about half a minute); the results page shows its progress."
+msgstr ""
+
+#: python/editbrain_shell/system_analytics.py
+#, python-brace-format
+msgid "System analytics: {failed}"
+msgstr ""
+
+#: python/editbrain_shell/system_analytics.py
+#, python-brace-format
+msgid "System analytics: {problem}"
 msgstr ""
 
 #: python/editbrain_shell/theme.py
@@ -21382,7 +23881,16 @@ msgid "no scene right before it"
 msgstr ""
 
 #: python/editbrain_shell/timeline_scenes.py
+#, python-brace-format
+msgid "No track of its kind has room there. Overwrite what's on {home}, end it at the scene's edge, or add a track for it."
+msgstr ""
+
+#: python/editbrain_shell/timeline_scenes.py
 msgid "not grouped by hand"
+msgstr ""
+
+#: python/editbrain_shell/timeline_scenes.py
+msgid "Put the scene back"
 msgstr ""
 
 #: python/editbrain_shell/timeline_scenes.py
@@ -21404,7 +23912,17 @@ msgid "Scene grouping, same size: the scenes' order, no times"
 msgstr ""
 
 #: python/editbrain_shell/timeline_scenes.py
+#, python-brace-format
+msgid "Scene grouping: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/timeline_scenes.py
 msgid "Split the scene here"
+msgstr ""
+
+#: python/editbrain_shell/timeline_scenes.py
+#, python-brace-format
+msgid "There's no room for it on {home} there. Put it on:"
 msgstr ""
 
 #: python/editbrain_shell/title_library.py
@@ -21429,6 +23947,11 @@ msgstr ""
 #. The title of the command titler.import_file
 #: python/editbrain_shell/titler.py
 msgid "Import title file"
+msgstr ""
+
+#: python/editbrain_shell/titler.py
+#, python-brace-format
+msgid "Import title file: {problem}"
 msgstr ""
 
 #. The title of the command titler.new
@@ -21490,6 +24013,16 @@ msgstr ""
 
 #: python/editbrain_shell/titles.py
 msgid "Delivery matte taken off"
+msgstr ""
+
+#: python/editbrain_shell/titles.py
+#, python-brace-format
+msgid "Delivery matte: {aspect}"
+msgstr ""
+
+#: python/editbrain_shell/titles.py
+#, python-brace-format
+msgid "Delivery matte: {aspect}, over the whole sequence on a track of its own"
 msgstr ""
 
 #. The title of the command title.done
@@ -21584,7 +24117,17 @@ msgid "Set up transcription yourself"
 msgstr ""
 
 #: python/editbrain_shell/transcribe_setup.py
+#, python-brace-format
+msgid "Setting up transcription: {t}"
+msgstr ""
+
+#: python/editbrain_shell/transcribe_setup.py
 msgid "The command is copied: paste it into a terminal"
+msgstr ""
+
+#: python/editbrain_shell/transcribe_setup.py
+#, python-brace-format
+msgid "The transcriber is being set up already: {step}"
 msgstr ""
 
 #: python/editbrain_shell/transcribe_setup.py
@@ -21593,6 +24136,11 @@ msgstr ""
 
 #: python/editbrain_shell/transcribe_setup.py
 msgid "Transcription is set up: files are transcribed as they come in"
+msgstr ""
+
+#: python/editbrain_shell/transcribe_setup.py
+#, python-brace-format
+msgid "Transcription wasn't set up: {problem}"
 msgstr ""
 
 #: python/editbrain_shell/transitions.py
@@ -21673,16 +24221,16 @@ msgid "give a length in seconds or frames"
 msgstr ""
 
 #: python/editbrain_shell/transitions.py
-#: python/editbrain_shell/kinds/particles.py
-msgid "Kind"
-msgstr ""
-
-#: python/editbrain_shell/transitions.py
 msgid "Linear"
 msgstr ""
 
 #: python/editbrain_shell/transitions.py
 msgid "no cut on the selected tracks"
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
+#, python-brace-format
+msgid "no transition {kind}"
 msgstr ""
 
 #: python/editbrain_shell/transitions.py
@@ -21762,8 +24310,33 @@ msgid "Transition: {kind}"
 msgstr ""
 
 #: python/editbrain_shell/transitions.py
+#, python-brace-format
+msgid "Transition: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/transitions.py
 #: python/editbrain_shell/kinds/compare.py
 msgid "Where"
+msgstr ""
+
+#: python/editbrain_shell/trim_sets.py
+msgid "its cuts are gone"
+msgstr ""
+
+#: python/editbrain_shell/trim_view.py
+msgid "After the clip"
+msgstr ""
+
+#: python/editbrain_shell/trim_view.py
+msgid "After the cut"
+msgstr ""
+
+#: python/editbrain_shell/trim_view.py
+msgid "Before the clip"
+msgstr ""
+
+#: python/editbrain_shell/trim_view.py
+msgid "Before the cut"
 msgstr ""
 
 #. The help of the command trim.dual
@@ -21784,6 +24357,14 @@ msgstr ""
 #. The help of the command trim.watch_other
 #: python/editbrain_shell/trim_view.py
 msgid "In a roll, watch the other side of the cut: the one heard while trimming by\nplaying, and the one that plays when only one does. The pointer over a monitor's\npicture chooses it too."
+msgstr ""
+
+#: python/editbrain_shell/trim_view.py
+msgid "Its first frame"
+msgstr ""
+
+#: python/editbrain_shell/trim_view.py
+msgid "Its last frame"
 msgstr ""
 
 #. The title of the command trim.enter
@@ -21812,9 +24393,24 @@ msgstr ""
 msgid "Trim shows: {choice}"
 msgstr ""
 
+#: python/editbrain_shell/trim_view.py
+#, python-brace-format
+msgid "trim shows: {problem}"
+msgstr ""
+
 #. The title of the command trim.dual
 #: python/editbrain_shell/trim_view.py
 msgid "Trim: play both pictures"
+msgstr ""
+
+#: python/editbrain_shell/trim_view.py
+#, python-brace-format
+msgid "trim: putting the source monitor back: {problem}"
+msgstr ""
+
+#: python/editbrain_shell/trim_view.py
+#, python-brace-format
+msgid "trim: the frames that hold: {problem}"
 msgstr ""
 
 #. The title of the command trim.watch_other
@@ -21842,7 +24438,31 @@ msgid "Check for updates…"
 msgstr ""
 
 #: python/editbrain_shell/updates.py
+#, python-brace-format
+msgid "editbrain {version} is out (Help ▸ Check for updates…)"
+msgstr ""
+
+#: python/editbrain_shell/updates.py
+#, python-brace-format
+msgid "This editbrain ({mine}) is newer than the newest release ({version})."
+msgstr ""
+
+#: python/editbrain_shell/updates.py
+#, python-brace-format
+msgid "This is the newest editbrain: {mine}."
+msgstr ""
+
+#: python/editbrain_shell/updates.py
 msgid "what came back is not a release's file"
+msgstr ""
+
+#: python/editbrain_shell/updates.py
+#, python-brace-format
+msgid "{out}\n\nIt is downloaded from its release page. Nothing is downloaded or installed from here."
+msgstr ""
+
+#: python/editbrain_shell/waits.py
+msgid "No waits written down yet (waits.log is empty).\n"
 msgstr ""
 
 #. The title of the command help.slow_waits
@@ -21853,6 +24473,11 @@ msgstr ""
 #. The help of the command help.slow_waits
 #: python/editbrain_shell/waits.py
 msgid "Where the shell kept you waiting, worst first, in the desktop's text editor: the\ntimes it didn't answer (the busy notice among them) and the engine requests it waited\non, from waits.log beside the shell's log. Written to waits-ranked.txt beside it."
+msgstr ""
+
+#: python/editbrain_shell/watchdog.py
+#, python-brace-format
+msgid "busy {share} of the time for {busy_for} s"
 msgstr ""
 
 #. The help of the command audio.wave_zoom
@@ -21913,6 +24538,11 @@ msgstr ""
 msgid "The waveform over the source monitor's picture: shown (`on`), the time across the\npicture (`seconds`, 0.5 to 600) and the share of its height the lanes take (`height`,\n0.1 to 0.6). What is not given stays."
 msgstr ""
 
+#: python/editbrain_shell/waves.py
+#, python-brace-format
+msgid "the waveforms' magnify is 1 to 16, not {zoom}"
+msgstr ""
+
 #. The title of the command monitor.waveform_closer
 #: python/editbrain_shell/waves.py
 msgid "Waveform closer"
@@ -21929,6 +24559,11 @@ msgstr ""
 #. The title of the command monitor.waveform_wider
 #: python/editbrain_shell/waves.py
 msgid "Waveform wider"
+msgstr ""
+
+#: python/editbrain_shell/waves.py
+#, python-brace-format
+msgid "Waveform: {seconds} s across"
 msgstr ""
 
 #. The title of the command audio.wave_actual
@@ -21997,6 +24632,10 @@ msgstr ""
 msgid "Every file with sound is transcribed"
 msgstr ""
 
+#: python/editbrain_shell/words.py
+msgid "Find them again"
+msgstr ""
+
 #. The help of the command media.find_speakers
 #: python/editbrain_shell/words.py
 msgid "Find who speaks in the transcripts of the files chosen on the Project media tab (or\n`keys`), in the background: the voices are heard again, not the words, so the words\nand every fix are kept. Speakers come as Speaker 1, Speaker 2…, per clip; rename them\nin the Transcript panel. Files whose speakers were found already are asked about\nfirst: found again, the names given to them are lost (`again` answers). Files with no\ntranscript are transcribed, which finds their speakers too."
@@ -22012,6 +24651,18 @@ msgstr ""
 
 #: python/editbrain_shell/words.py
 msgid "Ingesting without transcripts: Transcribe when ingesting is off (Settings ▸ Media and ingest)"
+msgstr ""
+
+#: python/editbrain_shell/words.py
+msgid "It has a transcript already."
+msgstr ""
+
+#: python/editbrain_shell/words.py
+msgid "it loses its"
+msgstr ""
+
+#: python/editbrain_shell/words.py
+msgid "Its speakers were found already."
 msgstr ""
 
 #: python/editbrain_shell/words.py
@@ -22039,6 +24690,10 @@ msgid "Run the command in a terminal; the files come in now and are transcribed 
 msgstr ""
 
 #: python/editbrain_shell/words.py
+msgid "Set it up for me (about 6 GB)"
+msgstr ""
+
+#: python/editbrain_shell/words.py
 msgid "Setting up transcription in the background: the files come in now and are transcribed once it is in"
 msgstr ""
 
@@ -22058,6 +24713,11 @@ msgid "Take word `word` of media `media`'s transcript out: noise, or a word neve
 msgstr ""
 
 #: python/editbrain_shell/words.py
+#, python-brace-format
+msgid "The transcriber is being set up ({step}): these files are transcribed once it is in"
+msgstr ""
+
+#: python/editbrain_shell/words.py
 msgid "The transcriber's tools folder (whisper in its venv)"
 msgstr ""
 
@@ -22074,6 +24734,11 @@ msgstr ""
 #. The help of the command media.transcribe
 #: python/editbrain_shell/words.py
 msgid "Transcribe the speech of the clips chosen in a bin, or of the files chosen on the\nProject media tab (or `keys`), in the\nbackground, one at a time: for word tips, the Transcript panel and cutting by text.\nFiles with a transcript already are asked about first: transcribed again, their\nfixes (words taken out or typed over) are lost (`again` answers: True or False)."
+msgstr ""
+
+#: python/editbrain_shell/words.py
+#, python-brace-format
+msgid "Transcribing with the tools in {d}"
 msgstr ""
 
 #: python/editbrain_shell/words.py

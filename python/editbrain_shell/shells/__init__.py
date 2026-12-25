@@ -185,7 +185,7 @@ def use(shell, name):
     (else its factory layout). The main window stays where it is; while playing, the
     switch waits for play to stop."""
     if name not in FACES:
-        raise RuntimeError(f"no shell {name!r} (Window ▸ Layouts lists them)")
+        raise RuntimeError(TX.tr("no shell {name} (Window ▸ Layouts lists them)", name=repr(name)))
     now = getattr(shell, "face", CLASSIC)
     if name == now:
         return
@@ -202,7 +202,7 @@ def use(shell, name):
         layout = with_bins(layout, bins)
     chosen = FACES[now].chosen(shell)
     if shell.playing:
-        shell.say(f"{FACES[name].title} once play stops")
+        shell.say(TX.tr("{title} once play stops", title=FACES[name].title))
     shell.apply(stamped(layout, name), wait=True)
     if chosen:
         from PySide6 import QtCore

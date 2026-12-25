@@ -50,7 +50,7 @@ def choose_location(ctx, parent):
         sh = getattr(ctx, "_shell", None) or getattr(ctx, "shell", None) or ctx
         if offer:
             room = f"{offer['total'] / 1000 ** 3:,.0f} GB, {offer['free'] / 1000 ** 3:,.0f} GB free"
-            choice = sh.ask(f"{FIRST_LOCATION}\n\nThe largest drive on this machine is {offer['drive']} ({room}).",
+            choice = sh.ask(TX.tr("{FIRST_LOCATION}\n\nThe largest drive on this machine is {drive} ({room}).", FIRST_LOCATION=FIRST_LOCATION, drive=offer['drive'], room=room),
                             {"use": f"Use {offer['path']}", "choose": TX.tr("Choose another folder…")}, default="use")
         else:
             choice = sh.ask(FIRST_LOCATION, {"choose": TX.tr("Choose the folder…")}, default="choose")

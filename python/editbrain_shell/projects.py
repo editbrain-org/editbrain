@@ -72,7 +72,7 @@ def new_folder(ctx, title, start=""):
     """A folder of one's own chosen and made a project folder; its path, or None. One the
     engine refuses (a project's own Bins folder) is said why, and nothing is kept."""
     from . import choosers as CH
-    d = CH.folder(ctx, f"{title}: a folder to keep projects in", start or os.path.expanduser("~"))
+    d = CH.folder(ctx, TX.tr("{title}: a folder to keep projects in", title=title), start or os.path.expanduser("~"))
     if not d:
         return None
     fs = folders(ctx)
@@ -84,7 +84,7 @@ def new_folder(ctx, title, start=""):
     while name in fs:  # another folder of the same name, elsewhere
         name, n = f"{base}-{n}", n + 1
     ctx.engine.set_project_folder(name, d)
-    ctx.shell.say(f"{d} is a project folder now ({name})")
+    ctx.shell.say(TX.tr("{d} is a project folder now ({name})", d=d, name=name))
     return d
 
 
@@ -172,7 +172,7 @@ def open_(ctx, path=None, name=None):
         ctx.shell.project_changed()
         return
     if not os.path.isfile(path):
-        raise RuntimeError(f"no project at {path}")
+        raise RuntimeError(TX.tr("no project at {path}", path=path))
     of = next((p.get("backup_of") for p in ctx.engine.projects()["projects"] if p["path"] == path), None)
     if of:
         if name is None:

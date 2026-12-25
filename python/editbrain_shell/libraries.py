@@ -37,7 +37,7 @@ class TypedDialog(QtWidgets.QDialog):
         t = QtWidgets.QLabel(text)
         t.setWordWrap(True)
         lay.addWidget(t)
-        lay.addWidget(QtWidgets.QLabel(f"Type its name, {name}, to delete it:"))
+        lay.addWidget(QtWidgets.QLabel(TX.tr("Type its name, {name}, to delete it:", name=name)))
         self.name = QtWidgets.QLineEdit()
         self.name.textChanged.connect(lambda s: self.ok.setEnabled(s == self.want))
         lay.addWidget(self.name)
@@ -70,8 +70,8 @@ def library_label(lib, name=None, used=None):
     if others:
         return f"{name}  ({f'made for {made}, ' if made else ''}used by {', '.join(others)})"
     if made and name != made:
-        return f"{name}  (no project found: made for {made})"
-    return f"{name}  (no project found)"
+        return TX.tr("{name}  (no project found: made for {made})", name=name, made=made)
+    return TX.tr("{name}  (no project found)", name=name)
 
 
 def use_text(uses):

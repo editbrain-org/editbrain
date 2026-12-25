@@ -499,11 +499,11 @@ class Performances(registry.Panel):
         try:
             placed = PF.cut_in(self.ctx.engine, self.got["sequence"], self.got, chosen, self.what, head=self.head, tail=self.tail)
         except Exception as ex:  # noqa: BLE001
-            self.say(f"Couldn't cut them in: {ex}")
+            self.say(TX.tr("Couldn't cut them in: {problem}", problem=ex))
             return False
         self.say("")
         by_words = [x["name"] for x in placed if x.get("by") == "words"]
-        how = (" · lined up by their waveforms" if not by_words else
+        how = (TX.tr(" · lined up by their waveforms") if not by_words else
                f" · {', '.join(by_words)} by {'its' if len(by_words) == 1 else 'their'} words alone (no clear match in the sound)")
         self.ctx.say(f"Cut {len(placed)} performance{'s' if len(placed) != 1 else ''} in, stacked over the cut" + how)
         return placed

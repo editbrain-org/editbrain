@@ -66,7 +66,7 @@ def load_interface(ctx, name="", path="", panels=None):
         path = next((p for n, p in I.listed() if n == name), "") or I.path_of(name)
     elif not path:
         from editbrain_shell import choosers
-        path = choosers.file(ctx, TX.tr("Load an interface package"), I.packages_dir(), f"Interface packages (*{I.EXT})")
+        path = choosers.file(ctx, TX.tr("Load an interface package"), I.packages_dir(), TX.tr("Interface packages (*{EXT})", EXT=I.EXT))
         if not path:
             return None
     if path:
@@ -97,7 +97,7 @@ def default_interface(ctx):
     as it is (Back to my interface returns to it). From a terminal, scripts/editbrain
     --default does the same, even when one's own won't start."""
     restart(ctx.shell, default=True)
-    return "starting the default interface"
+    return TX.tr("starting the default interface")
 
 
 @action("shell.my_interface", "Back to my interface")
@@ -106,7 +106,7 @@ def my_interface(ctx):
     if ctx.shell.default_view is None:
         raise RuntimeError(TX.tr("this is your own interface already"))
     restart(ctx.shell, default=False)
-    return "starting your interface"
+    return TX.tr("starting your interface")
 
 
 @action("shell.adopt_default_interface", "Make the default interface mine")
@@ -118,7 +118,7 @@ def adopt_default_interface(ctx):
     if sh.default_view is None:
         raise RuntimeError(TX.tr("start the default interface first (Window ▸ Interface)"))
     backup = I.adopt_default(sh.default_view)
-    sh.say(f"The default interface is yours now; your own was kept as {os.path.basename(backup)}")
+    sh.say(TX.tr("The default interface is yours now; your own was kept as {file}", file=os.path.basename(backup)))
     if sh.relaunch is not None:
         restart(sh, default=False)
     return backup

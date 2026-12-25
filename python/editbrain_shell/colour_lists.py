@@ -64,7 +64,7 @@ class ListDialog(QtWidgets.QDialog):
         tick = QtCore.Qt.ItemFlag.ItemIsUserCheckable | QtCore.Qt.ItemFlag.ItemIsAutoTristate
         self.auto_items, self.hand_items = [], []
         if auto:
-            top = QtWidgets.QTreeWidgetItem(self.tree, [f"Back to Automatic: the file names its curve ({len(auto)})", "", ""])
+            top = QtWidgets.QTreeWidgetItem(self.tree, [TX.tr("Back to Automatic: the file names its curve ({n})", n=len(auto)), "", ""])
             top.setFlags(top.flags() | tick)
             for r in auto:
                 it = QtWidgets.QTreeWidgetItem(top, [r["name"], self.now(r), "Automatic: " + self.labels.get(r["detected"], r["detected"])])

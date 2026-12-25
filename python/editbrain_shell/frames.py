@@ -33,7 +33,7 @@ def _what(ctx, monitor):
         return m, {"sequence": m.sequence}
     if m.clip:
         return m, {"clip": m.clip}
-    raise RuntimeError(f"the {role} monitor has nothing loaded")
+    raise RuntimeError(TX.tr("the {role} monitor has nothing loaded", role=role))
 
 
 class ExportBox(QtWidgets.QDialog):
@@ -99,8 +99,8 @@ class ExportBox(QtWidgets.QDialog):
         for b in (self.width, self.height):
             b.setEnabled(not self.own.isChecked())
         f = self.folder.text().strip()
-        bad = ("The size is whole pairs of pixels: even on both sides." if not self.own.isChecked() and (self.width.value() % 2 or self.height.value() % 2)
-               else f"{f} is not a folder that is there." if f and not os.path.isdir(f) else "")
+        bad = (TX.tr("The size is whole pairs of pixels: even on both sides.") if not self.own.isChecked() and (self.width.value() % 2 or self.height.value() % 2)
+               else TX.tr("{f} is not a folder that is there.", f=f) if f and not os.path.isdir(f) else "")
         self.problem.setText(bad)
         self.problem.setVisible(bool(bad))
         self.ok.setEnabled(not bad)

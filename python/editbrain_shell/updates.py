@@ -62,11 +62,11 @@ def words(found, mine=about.VERSION):
     """What is said for the newest release `found` (read()'s answer): (text, whether a
     newer one is out)."""
     if parts(found["version"]) == parts(mine):
-        return f"This is the newest editbrain: {mine}.", False
+        return TX.tr("This is the newest editbrain: {mine}.", mine=mine), False
     if parts(found["version"]) < parts(mine):
-        return f"This editbrain ({mine}) is newer than the newest release ({found['version']}).", False
+        return TX.tr("This editbrain ({mine}) is newer than the newest release ({version}).", mine=mine, version=found['version']), False
     out = f"editbrain {found['version']} is out" + (f" ({found['date']})" if found["date"] else "") + f". This is {mine}."
-    return f"{out}\n\nIt is downloaded from its release page. Nothing is downloaded or installed from here.", True
+    return TX.tr("{out}\n\nIt is downloaded from its release page. Nothing is downloaded or installed from here.", out=out), True
 
 
 def open_page(url):
@@ -154,7 +154,7 @@ def at_start(sh):
         if not newer:
             return
         if got.get(TOLD) == found["version"]:
-            sh.say(f"editbrain {found['version']} is out (Help ▸ Check for updates…)")
+            sh.say(TX.tr("editbrain {version} is out (Help ▸ Check for updates…)", version=found['version']))
             return
         try:
             sh.engine.set_preference(TOLD, found["version"])

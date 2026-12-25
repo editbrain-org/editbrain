@@ -766,7 +766,7 @@ class Canvas(KD.DrawerCanvas, SD.StrokeDrawerCanvas, QtWidgets.QWidget):
                         p.setBrush(QtCore.Qt.BrushStyle.NoBrush)
                         p.drawRect(r.adjusted(1, 1, -2, -2))
                     if stale and b - a > 90 and lh >= fm.height() + 4:
-                        mark = "out of date"
+                        mark = TX.tr("out of date")
                         mw = fm.horizontalAdvance(mark) + 6
                         box = QtCore.QRectF(b - mw - 3, top + 3, mw, fm.height())
                         p.fillRect(box, t.color("lane", 170))
@@ -1545,7 +1545,7 @@ class Canvas(KD.DrawerCanvas, SD.StrokeDrawerCanvas, QtWidgets.QWidget):
         c = MR.pair_colour(None)
         s = max(6, round(7 * TEXT_K))
         self.waiting_boss = MR.diamond(p, x, y, s, c, "B", self.owner.ctx.font("ui"))
-        text = "Boss · waiting for the Worker"
+        text = TX.tr("Boss · waiting for the Worker")
         fm = QtGui.QFontMetrics(self.owner.ctx.font("ui"))
         tag = QtCore.QRectF(x + s + 4, y - fm.height() / 2 - 1, fm.horizontalAdvance(text) + 8, fm.height() + 2)
         p.save()
@@ -1569,7 +1569,7 @@ class Canvas(KD.DrawerCanvas, SD.StrokeDrawerCanvas, QtWidgets.QWidget):
         if row["kind"] in ("boss", "worker"):
             pair = row["pair"]
             at = pair["boss_at"] if row["kind"] == "boss" else pair["worker_at"]
-            who = "Boss: the picture's action" if row["kind"] == "boss" else "Worker: the music's hit, its tracks sliding to keep it there"
+            who = TX.tr("Boss: the picture's action") if row["kind"] == "boss" else TX.tr("Worker: the music's hit, its tracks sliding to keep it there")
             return f"<b>{who}</b> · {o.timecode(round(at / o.frame_flicks()))}<br><span style='color:#8a8a8a'>Right-click for the pair's color, or to break it</span>"
         return MR.tip(row, o.timecode(round(row["at"] / o.frame_flicks())))
 
@@ -2393,7 +2393,7 @@ class Canvas(KD.DrawerCanvas, SD.StrokeDrawerCanvas, QtWidgets.QWidget):
         try:
             o.ctx.engine.set_speed(ids, r.numerator, r.denominator, keep_content=True, ripple=True, label="Rate stretch")
         except Exception as ex:  # noqa: BLE001  (refused: said)
-            o.ctx.say(f"rate stretch: {ex}")
+            o.ctx.say(TX.tr("rate stretch: {problem}", problem=ex))
 
     def paint_stretch(self, p, t, lanes):
         """Rate stretch, being dragged: the item's new length outlined on its lane."""
@@ -3258,7 +3258,7 @@ class ToolStrip(QtWidgets.QWidget):
             key = sh.key_text(action) if hasattr(sh, "key_text") else ""
             title, what = TOOLS[name]
             tip = f"{title}: {what}"
-            b.setToolTip(f"{tip}  ({key})" if key else f"{tip}  (no key: give it one in the keymap editor)")
+            b.setToolTip(f"{tip}  ({key})" if key else TX.tr("{tip}  (no key: give it one in the keymap editor)", tip=tip))
 
     # As the toolbar band (buttons.band): toolbars parked here.
 
@@ -3935,8 +3935,8 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         """The marks in flicks (from, to), else the whole sequence (0, 0); and which."""
         i, o = self.marks()
         if not whole and i is not None and o is not None and o > i:
-            return i, o, "in to out"
-        return 0, 0, "the whole sequence"
+            return i, o, TX.tr("in to out")
+        return 0, 0, TX.tr("the whole sequence")
 
     def fetch_shots(self):
         """How each of the sequence's shots stands (GetShots), asked only when it has one;
@@ -4075,7 +4075,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         try:
             got = self.ctx.engine.render_timeline(self.sequence, a, b, needing=needing)
         except Exception as e:  # noqa: BLE001
-            self.ctx.say(f"Render: {e}")
+            self.ctx.say(TX.tr("Render: {problem}", problem=e))
             return
         n, done = got.get("queued", 0), got.get("rendered", 0)
         if n:
@@ -4100,10 +4100,10 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         try:
             got = self.ctx.engine.render_items(self.sequence, items)
         except Exception as e:  # noqa: BLE001
-            self.ctx.say(f"Render: {e}")
+            self.ctx.say(TX.tr("Render: {problem}", problem=e))
             return
         n, done, skipped = got.get("queued", 0), got.get("rendered", 0), got.get("skipped", 0)
-        said = f"Rendering {n} piece{'s' if n != 1 else ''} of {len(items)} clip{'s' if len(items) != 1 else ''}" if n else "Nothing to render"
+        said = f"Rendering {n} piece{'s' if n != 1 else ''} of {len(items)} clip{'s' if len(items) != 1 else ''}" if n else TX.tr("Nothing to render")
         if done:
             said += f" ({done} rendered already)"
         if skipped:
@@ -4125,7 +4125,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         try:
             got = self.ctx.engine.delete_renders(self.sequence, a, b)
         except Exception as e:  # noqa: BLE001
-            self.ctx.say(f"Delete renders: {e}")
+            self.ctx.say(TX.tr("Delete renders: {problem}", problem=e))
             return
         n = got.get("deleted", 0)
         self.ctx.say(f"Deleted {n} render{'s' if n != 1 else ''} {'of ' + what if what != 'here' else 'here'} ({got.get('bytes', 0) / 1e9:.1f} GB)" if n else f"No renders {what if what == 'here' else 'in ' + what}")
@@ -5011,7 +5011,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
                 a = (it.get("props") or {}).get("editbrain.angle") or default
                 # The group's name, as the bin has it, then the angle the piece plays.
                 group = self.names.get(src["Clip"]["clip"], "")
-                return f"{group} · {a}" if a in angles else f"{group} · {a} (no such angle)"
+                return f"{group} · {a}" if a in angles else TX.tr("{group} · {a} (no such angle)", group=group, a=a)
             return self.names.get(src["Clip"]["clip"], "")
         return it.get("props", {}).get("editbrain.name", "")
 
@@ -5376,7 +5376,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         """An engine's refusal of a trim in fewer words, naming the tracks."""
         text = str(text)
         if "by different amounts" in text:
-            return "The chosen sides would change their tracks' lengths by different amounts and go out of sync. Trim them apart."
+            return TX.tr("The chosen sides would change their tracks' lengths by different amounts and go out of sync. Trim them apart.")
         return text.replace("Instead: trim", "Trim").replace(", or choose cut_through or skip", "")
 
     def refused(self, text):
@@ -5996,7 +5996,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         points, watched, gone = TS.find(self.tracks, kept)
         total = len(kept.get("points") or [])
         if not points:
-            self.ctx.say(f"{what}'s cuts are gone")
+            self.ctx.say(TX.tr("{what}'s cuts are gone", what=what))
             return False
         self.select_points(points, watch=watched)
         self.recalled = frozenset(self.points)
@@ -6072,10 +6072,10 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         kept = self.trim_sets.get(str(slot))
         if kept is None:
             if slot:
-                self.ctx.say(f"No trim selection {slot} kept in this sequence")
+                self.ctx.say(TX.tr("No trim selection {slot} kept in this sequence", slot=slot))
             return
         if name is None:
-            name, ok = QtWidgets.QInputDialog.getText(self.widget, f"Name trim selection {slot}", TX.tr("Name:"), text=kept.get("name", ""))
+            name, ok = QtWidgets.QInputDialog.getText(self.widget, TX.tr("Name trim selection {slot}", slot=slot), TX.tr("Name:"), text=kept.get("name", ""))
             if not ok:
                 return
         sets = dict(self.trim_sets)
@@ -6093,13 +6093,13 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         if not slot:
             return
         if str(slot) not in self.trim_sets:
-            self.ctx.say(f"No trim selection {slot} kept in this sequence")
+            self.ctx.say(TX.tr("No trim selection {slot} kept in this sequence", slot=slot))
             return
         sets = {k: v for k, v in self.trim_sets.items() if k != str(slot)}
         self.trim_sets = sets
         try:
             self.ctx.engine.set_view(self.sequence, TS.TRIM_SETS, sets)
-            self.ctx.say(f"Trim selection {slot} forgotten")
+            self.ctx.say(TX.tr("Trim selection {slot} forgotten", slot=slot))
         except Exception as e:  # noqa: BLE001
             self.ctx.say(f"timeline: {e}")
 
@@ -6122,7 +6122,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
             m.command(f"timeline.recall_trim_{n}", f"{n}: {self.trim_title(n)}")
         m.sep()
         free = next((n for n in range(1, 10) if str(n) not in self.trim_sets), 0)
-        why = None if self.points else "choose edit points first"
+        why = None if self.points else TX.tr("choose edit points first")
         slots = m.sub(TX.tr("Keep as"))
         if free:
             slots.command(f"timeline.keep_trim_{free}", TX.tr("{n} (the next free one)", n=free), why=why)
@@ -6396,7 +6396,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         chosen_now = [t for t in self.tracks if t["id"] not in self.tracks_off]
         sup.command("timeline.super_make", TX.tr("Make of the {n} tracks chosen", n=len(chosen_now)) if len(chosen_now) > 1 else TX.tr("Make of the tracks chosen"),
                     why=None if len(chosen_now) > 1 else TX.tr("turn on the selectors of two or more tracks"))
-        none = None if g is not None else "this track is in no super track"
+        none = None if g is not None else TX.tr("this track is in no super track")
         sup.command("timeline.super_collapse", TX.tr("Expand into its tracks") if g is not None and g["collapsed"] else TX.tr("Collapse into one lane"), track=tid, why=none)
         sup.command("timeline.super_rename", TX.tr("Name…"), track=tid, why=none)
         sup.command("timeline.super_dissolve", TX.tr("Dissolve"), track=tid, why=none)
@@ -6577,7 +6577,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
                 return False
         view = self.views().get(name)
         if view is None or not self.sequence:
-            self.ctx.say(f"No timeline view called {name}")
+            self.ctx.say(TX.tr("No timeline view called {name}", name=name))
             return False
         e = self.ctx.engine
         for t in self.tracks:
@@ -6602,7 +6602,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
                     self.ctx.say(f"timeline: {ex}")
         self.clamp()
         self.canvas.update()
-        self.ctx.say(f"Timeline view {name}")
+        self.ctx.say(TX.tr("Timeline view {name}", name=name))
         return True
 
     @registry.panel_action("timeline.forget_view", "Delete a saved timeline view…")
@@ -6614,10 +6614,10 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
                 return False
         views = dict(self.views())
         if views.pop(name, None) is None:
-            self.ctx.say(f"No timeline view called {name}")
+            self.ctx.say(TX.tr("No timeline view called {name}", name=name))
             return False
         self.ctx.engine.set_preference(VIEWS, views)
-        self.ctx.say(f"Timeline view {name} deleted")
+        self.ctx.say(TX.tr("Timeline view {name} deleted", name=name))
         return True
 
     def views_menu(self, m):
@@ -6655,13 +6655,13 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
     def forget_tracks(self, slot=0):
         """Delete the track selection kept in `slot` (1 to 9)."""
         if str(slot) not in self.track_sets:
-            self.ctx.say(f"No track selection {slot} kept")
+            self.ctx.say(TX.tr("No track selection {slot} kept", slot=slot))
             return
         sets = {k: v for k, v in self.track_sets.items() if k != str(slot)}
         self.track_sets = sets
         try:
             self.ctx.engine.set_view(PROJECT_VIEW, TRACK_SETS, sets)
-            self.ctx.say(f"Track selection {slot} deleted")
+            self.ctx.say(TX.tr("Track selection {slot} deleted", slot=slot))
         except Exception as e:  # noqa: BLE001
             self.ctx.say(f"timeline: {e}")
 
@@ -7432,7 +7432,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         if typed[1:].count("+") or typed[1:].count("-"):
             typed = typed[-1] if typed[-1] in "+-" else typed  # a new sign starts it again
         self.trim_typed = typed
-        self.ctx.say(f"Trim by {typed}: Enter trims, Esc drops")
+        self.ctx.say(TX.tr("Trim by {typed}: Enter trims, Esc drops", typed=typed))
 
     def typed_frames(self, typed):
         """Frames a typed trim means (Avid's rule): up to 99, frames; more, a timecode
@@ -7442,7 +7442,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         if body.endswith("f") and body[:-1].isdigit():
             return sign * int(body[:-1])
         if not body.isdigit():
-            raise ValueError(f"{typed!r} is not a trim: + or - and a number")
+            raise ValueError(TX.tr("{typed} is not a trim: + or - and a number", typed=repr(typed)))
         n = int(body)
         if n <= 99:
             return sign * n
@@ -7540,9 +7540,9 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
                     TV.borrow_source(sh)
                 # A slip played forward shows a later part of the clip: the other way to
                 # the trim keys' later (Avid's Slip Right shows an earlier part).
-                what = ("the end before the cut" if follow == "out" else "the start after the cut") if not seg else \
-                    ("the clip's first frame" if follow == "out" else "the clip's last frame") if seg[0] == "slip" else \
-                    ("the frame before the clip" if follow == "out" else "the frame after the clip")
+                what = (TX.tr("the end before the cut") if follow == "out" else TX.tr("the start after the cut")) if not seg else \
+                    (TX.tr("the clip's first frame") if follow == "out" else TX.tr("the clip's last frame")) if seg[0] == "slip" else \
+                    (TX.tr("the frame before the clip") if follow == "out" else TX.tr("the frame after the clip"))
                 self.play_trimming = {"start": 0, "follow": follow, "rate": (0, 1), "monitor": mon, "sequence": self.sequence, "cut": at,
                                       "dual": both is not None, "clip_in_record": mon == "record" or both is not None,
                                       "sign": -1 if seg and seg[0] == "slip" else 1, "what": what, "seg": seg[0] if seg else None}
@@ -7584,7 +7584,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
             return
         went = round(drag.get("moved", 0) / self.frame_flicks()) if drag.get("made") else 0
         where = "left" if d and d.get("monitor") == "source" else "right"
-        plays = f"Both monitors play, the {where} one heard" if d and d.get("dual") else f"The {where} monitor plays {side}"
+        plays = TX.tr("Both monitors play, the {where} one heard", where=where) if d and d.get("dual") else TX.tr("The {where} monitor plays {side}", where=where, side=side)
         text = f"{plays}; the cuts follow it here. {went:+d} frames. K keeps the trim, Esc drops it."
         if r.get("stopped"):
             text = f"{went:+d} frames, as far as it goes: {self.why_not(r['stopped'])} K keeps the trim, Esc drops it."
@@ -7672,7 +7672,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
                 self.record_back = (d["sequence"], time.monotonic() + 3.0)
                 e.play_sequence(d["sequence"], start_at=max(int(at), 0))
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"trim: putting the sequence back: {ex}")
+            self.ctx.say(TX.tr("trim: putting the sequence back: {problem}", problem=ex))
         TV.end_borrow(self.ctx._shell, self)
 
     def trim_plays_record(self):
@@ -7750,7 +7750,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
             return
         got = rows[0] if rows else None
         if got and got["shortened"]:
-            why = "the item leaves no more room for it" if got.get("edge") else "the clips have no more handle for it"
+            why = TX.tr("the item leaves no more room for it") if got.get("edge") else TX.tr("the clips have no more handle for it")
             self.ctx.tip(f"Held at {TR.length_label(got['before'] + got['after'], self.rate)}: {why}", self.canvas)
 
     def split_at(self, track_id, item_id, at):
@@ -7769,7 +7769,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         try:
             self.ctx.engine.add_edit(tracks, at, label="Add edit")
         except Exception as ex:  # noqa: BLE001  (refused: said)
-            self.ctx.say(f"add edit: {ex}")
+            self.ctx.say(TX.tr("add edit: {problem}", problem=ex))
 
     def through_points(self):
         """The chosen edit points that are through edits: (track, at)."""

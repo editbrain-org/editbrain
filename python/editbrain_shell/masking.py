@@ -319,13 +319,13 @@ class Showing:
             return "Looking…"
         d = self.drawn or {}
         if d.get("kind") == "media":
-            return "Frozen: plays without the model"
+            return TX.tr("Frozen: plays without the model")
         cl = d.get("clicks") or []
         if d.get("kind") != "auto":
-            return "Click the object"
+            return TX.tr("Click the object")
         n_in = sum(1 for c in cl if c[2] > 0.5)
         n_out = len(cl) - n_in
-        said = f"{n_in} in" + (f", {n_out} out" if n_out else "") if cl else "click the object"
+        said = f"{n_in} in" + (f", {n_out} out" if n_out else "") if cl else TX.tr("click the object")
         return f"Frame {d.get('frame', 0)} · {said}"
 
     # A session.

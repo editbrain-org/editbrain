@@ -169,7 +169,7 @@ class Markers(registry.Panel):
         finally:
             self.filling = False
         self.empty.setVisible(not rows)
-        self.empty.setText(f"Nothing in the {self.role} monitor." if not any(self.shown) else
+        self.empty.setText(TX.tr("Nothing in the {role} monitor.", role=self.role) if not any(self.shown) else
                            TX.tr("No markers yet: F5 adds one at the playhead.") if not self.all else TX.tr("None match."))
 
     @staticmethod

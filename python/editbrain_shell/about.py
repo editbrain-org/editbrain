@@ -72,7 +72,7 @@ class AboutBox(QtWidgets.QDialog):
         self.version = QtWidgets.QLabel(f"Version {VERSION}" + (f" ({commit})" if commit else ""))
         C.dim(self.version)
         v.addWidget(self.version)
-        self.designer = QtWidgets.QLabel(f"Designed by {DESIGNER}\n{COPYRIGHT}")
+        self.designer = QtWidgets.QLabel(TX.tr("Designed by {DESIGNER}\n{COPYRIGHT}", DESIGNER=DESIGNER, COPYRIGHT=COPYRIGHT))
         C.strong(self.designer)
         v.addWidget(self.designer)
         self.notice = QtWidgets.QLabel(NOTICE)

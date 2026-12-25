@@ -586,7 +586,7 @@ class Bins(registry.Panel):
             used = last == f"bin-{oid}" and oid in opened
             why = self.hidden.get(oid, "")
             it.setForeground(0, sh.theme.color("marks") if used else self.tree.palette().placeholderText() if why else self.tree.palette().text())
-            tip = "Open, used last: clips from the Project media tab go here" if used else "Open" if oid in opened else ""
+            tip = TX.tr("Open, used last: clips from the Project media tab go here") if used else "Open" if oid in opened else ""
             held = SH.holds(sh).tip(oid, name_of(self.objects[oid]))
             came = self.objects[oid]["props"].get(CAME_BACK) or {}
             back = f"Something was brought back into this bin ({came.get('at', '')}, from {came.get('from', 'a travel copy')})" if came else ""
@@ -1484,7 +1484,7 @@ class FrameView(QtWidgets.QAbstractScrollArea):
                 # a moment rather than never, which left pictures missing until the bin was
                 # redrawn some other way. Said once, not each time.
                 if not self.poll_failing:
-                    self.owner.ctx.say(f"bin pictures: {ex} (asking again)")
+                    self.owner.ctx.say(TX.tr("bin pictures: {problem} (asking again)", problem=ex))
                 self.poll_failing = True
                 self.poll.start(1000)
                 return
@@ -2177,7 +2177,7 @@ class FrameView(QtWidgets.QAbstractScrollArea):
                 from editbrain_shell import drops
                 paths, why = drops.paths(m)
                 if not paths:
-                    self.owner.ctx.say(f"Nothing ingested: {why}")
+                    self.owner.ctx.say(TX.tr("Nothing ingested: {why}", why=why))
                 else:
                     drops.later(self.owner.ingest, paths)  # after the drop, never inside it
         elif m.hasFormat(MIME):
@@ -2588,7 +2588,7 @@ class Bin(registry.Panel):
             self.banner.say("locked", text, buttons, closable=False, theme=th)
         elif st is None and self.freed_by is not None:
             name = self.freed_by.name
-            self.banner.say("yours", f"{self.freed_by.user} closed {name}: it's free to edit",
+            self.banner.say("yours", TX.tr("{user} closed {name}: it's free to edit", user=self.freed_by.user, name=name),
                             [(TX.tr("Open for editing"), lambda: self.ctx.run("sharing.open_for_editing", oid=self.bin))], theme=th)
         else:
             self.freed_by = None
@@ -2835,7 +2835,7 @@ class Bin(registry.Panel):
             if not b or b[0]["kind"] != BIN:
                 self.model.reset([], [])
                 if not getattr(self, "said_gone", False):
-                    self.ctx.say(f"bin {self.bin} is not in the project")
+                    self.ctx.say(TX.tr("bin {bin} is not in the project", bin=self.bin))
                     self.said_gone = True
                 return
             self.said_gone = False
@@ -2857,7 +2857,7 @@ class Bin(registry.Panel):
                 try:
                     sync_titles(self.bin, list(objects.values()))
                 except Exception as ex:  # noqa: BLE001
-                    self.ctx.say(f"Title files: {ex}")  # never in the way of the bin showing
+                    self.ctx.say(TX.tr("Title files: {problem}", problem=ex))  # never in the way of the bin showing
             sequences = {s["id"]: s for s in project.get("sequences") or [] if s["id"] in set(contents)}
             clips = [i for i in contents if objects.get(i, {}).get("kind") in CLIPS]
             info = k["info"] if k is not None else {c["id"]: c for c in e.clips(clips)} if clips else {}
@@ -3010,9 +3010,9 @@ class Bin(registry.Panel):
     def tidy_refused(self, ids=None, least=1):
         """Why the frames can't be tidied now, or None."""
         if (self.view.get(MODE) or "list") != "frames":
-            return "Show the bin as frames first"
+            return TX.tr("Show the bin as frames first")
         if ids is not None and len(ids) < least:
-            return f"Choose {least} or more frames"
+            return TX.tr("Choose {least} or more frames", least=least)
         return None
 
     def tidy_ids(self, ids=None):
@@ -3114,7 +3114,7 @@ class Bin(registry.Panel):
         group keeps its shape."""
         key = self.tidy_key(by)
         if key is None:
-            raise RuntimeError(f"no column {by!r} to sort by")
+            raise RuntimeError(TX.tr("no column {by} to sort by", by=repr(by)))
         ids = self.tidy_ids(ids)
         why = self.tidy_refused(ids, 2)
         if why:
@@ -3135,7 +3135,7 @@ class Bin(registry.Panel):
         bin is now; sorted by a column (`by`), or with none in the order they are in."""
         key = None if by is None else self.tidy_key(by)
         if by is not None and key is None:
-            raise RuntimeError(f"no column {by!r} to sort by")
+            raise RuntimeError(TX.tr("no column {by} to sort by", by=repr(by)))
         why = self.tidy_refused()
         if why:
             self.ctx.tip(why, self.views)
@@ -3527,7 +3527,7 @@ class Bin(registry.Panel):
                 if rr is not None:
                     self.frames.ask_text(self.frames.label_rect(rr), "", lambda t: self.add_note(t, rid) if t else None, hint="A note")
                     return None
-            text, ok = QtWidgets.QInputDialog.getText(self.table, TX.tr("Note"), f"A note on {self.by_id[rid]['name']}:")
+            text, ok = QtWidgets.QInputDialog.getText(self.table, TX.tr("Note"), TX.tr("A note on {name}:", name=self.by_id[rid]['name']))
             if not ok:
                 return None
         text = text.strip()
@@ -3612,7 +3612,7 @@ class Bin(registry.Panel):
         theirs = hs.holder(rid) if one and seqs else None  # a sequence someone else has
         locked = self.locked_why()
         if theirs is not None:
-            heading = f"Sequence · {name} · {theirs.user} has it"
+            heading = TX.tr("Sequence · {name} · {user} has it", name=name, user=theirs.user)
         m = M.Menu(self.ctx, "bin.row", heading, help="panel/bin", thing={"ids": chosen}, parent=self.views)
         if theirs is not None:
             m.command("bin.load_source", TX.tr("Open in the source monitor"))
@@ -3640,7 +3640,7 @@ class Bin(registry.Panel):
             if any((self.by_id.get(c, {}).get("props") or {}).get("editbrain.subclip_of") for c in clips):
                 m.command("bin.find_clip", TX.tr("Choose the clip it came from"))
             if not multi:  # sound put to picture, and a multicam made: of clips, not of a multicam
-                two = None if len(clips) >= 2 else "choose two or more clips"
+                two = None if len(clips) >= 2 else TX.tr("choose two or more clips")
                 sy = m.sub(TX.tr("Sync"), help="panel/sync")
                 sy.command("sync.by_waveform", TX.tr("By waveform"), clips=clips, why=None if len(clips) >= 2 else TX.tr("choose clips with picture and the sound recorded with them"))
                 sy.command("sync.by_timecode", TX.tr("By timecode"), clips=clips, why=None if len(clips) >= 2 else TX.tr("choose clips with picture and the sound recorded with them"))
@@ -4148,11 +4148,11 @@ class Bin(registry.Panel):
         try:
             plan = e.delete_from_bin(self.bin, ids, dry_run=True)
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"Nothing deleted: {ex}")
+            self.ctx.say(TX.tr("Nothing deleted: {problem}", problem=ex))
             return
         go, out_only, what = plan["deleted"], plan["taken_out"], plan["what"]
         if ask and go:
-            text = f"Delete {what}? Undo brings them back."
+            text = TX.tr("Delete {what}? Undo brings them back.", what=what)
             if out_only:
                 text += f" {len(out_only)} more {'are' if len(out_only) != 1 else 'is'} in another bin too: only taken out of this one."
             if self.ctx.ask(text, {"delete": "Delete"}) != "delete":
@@ -4160,7 +4160,7 @@ class Bin(registry.Panel):
         try:
             done = e.delete_from_bin(self.bin, ids)
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"Nothing deleted: {ex}")
+            self.ctx.say(TX.tr("Nothing deleted: {problem}", problem=ex))
             return
         go, out_only, what = done["deleted"], done["taken_out"], done["what"]
         said = f"Deleted {what}" if go else ""
@@ -4189,7 +4189,7 @@ class Bin(registry.Panel):
             from editbrain_shell import drops
             paths, why = drops.paths(m)
             if not paths:
-                self.ctx.say(f"Nothing ingested: {why}")
+                self.ctx.say(TX.tr("Nothing ingested: {why}", why=why))
                 return
             drops.later(self.ingest, paths)
         elif m.hasFormat(MIME):
@@ -4218,7 +4218,7 @@ class Bin(registry.Panel):
         bin, as a drop does."""
         from editbrain_shell import drops
         mime = QtWidgets.QApplication.clipboard().mimeData()
-        paths, why = drops.paths(mime) if mime is not None else ([], "the clipboard is empty")
+        paths, why = drops.paths(mime) if mime is not None else ([], TX.tr("the clipboard is empty"))
         paths = [p for p in paths if os.path.exists(p)]
         if not paths:
             self.ctx.say(f"Nothing to ingest: copy files or folders in the file manager first ({why or 'none on this machine'})")
@@ -4284,7 +4284,7 @@ class Bin(registry.Panel):
         try:
             self.ctx.engine.retry_ingest([(library, int(job))])
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"try again: {ex}")
+            self.ctx.say(TX.tr("try again: {problem}", problem=ex))
 
     @registry.panel_action("bin.remove_incoming", "Remove a file that didn't come into the bin")
     def remove_incoming(self, library="", job=0):

@@ -88,7 +88,7 @@ class MonitorState:
         t = t[len(sign):]
         if t.lower().endswith("f"):
             if not t[:-1].isdigit():
-                raise ValueError(f"not a frame count: {text!r}")
+                raise ValueError(TX.tr("not a frame count: {text_}", text_=repr(text)))
             n = int(t[:-1])
             frame = self.frame + (n if sign == "+" else -n) if sign else n
         else:
@@ -425,7 +425,7 @@ class Host(QtWidgets.QWidget):
         try:
             return getattr(self.instance, method)(*args)
         except Exception:  # noqa: BLE001
-            self.fail(f"it failed in {what}", traceback.format_exc())
+            self.fail(TX.tr("it failed in {what}", what=what), traceback.format_exc())
             return None
 
     def event_(self, event):
@@ -485,7 +485,7 @@ class Kinds(QtCore.QObject):
         try:
             extra = self.shell.engine.preferences(PANEL_PATHS).get(PANEL_PATHS) or []
         except Exception as e:  # noqa: BLE001
-            self.shell.say(f"panel folders: {e}")
+            self.shell.say(TX.tr("panel folders: {problem}", problem=e))
         return [BUILT_IN, user_dir()] + [p for p in extra if isinstance(p, str)]
 
     def load_all(self):
@@ -508,7 +508,7 @@ class Kinds(QtCore.QObject):
             text = traceback.format_exc()
             for k in before:
                 self.shell.kind_errors[k] = text
-            self.shell.say(f"{os.path.basename(path)} did not load")
+            self.shell.say(TX.tr("{file} did not load", file=os.path.basename(path)))
             ok = False
         kinds = [n for w, n in registry.owned(path) if w == "panel"] if ok else before
         for k in kinds:

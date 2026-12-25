@@ -333,7 +333,7 @@ def _draw(kind):
         if m is not None:
             m.pen_kind = kind
             m.set_tool("pen")
-        ctx.shell.say(f"Click the {kind}'s points on the record monitor; drag to pull a point's handles; click the first again, or Enter, to close it"
+        ctx.shell.say(TX.tr("Click the {kind}'s points on the record monitor; drag to pull a point's handles; click the first again, or Enter, to close it", kind=kind)
                       if kind == "spline" else TX.tr("Click the polygon's corners on the record monitor; click the first again, or Enter, to close it"))
     title, run.__doc__ = DRAWN[kind]
     action("inspector.draw_mask" if kind == "spline" else "inspector.draw_polygon", title)(run)

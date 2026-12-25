@@ -103,7 +103,7 @@ class View:
             try:
                 self.cache = {"key": key, **adopted(o.ctx.engine.scenes(o.sequence))}
             except Exception as ex:  # noqa: BLE001  (the sequence gone)
-                o.ctx.say(f"Scene grouping: {ex}")
+                o.ctx.say(TX.tr("Scene grouping: {problem}", problem=ex))
                 self.cache = {"key": key, **NONE}
         return self.cache
 
@@ -362,7 +362,7 @@ class View:
                 d["order"], d["plan"] = self.planned(d["unit"], to)
                 d["to"] = to
             except Exception as ex:  # noqa: BLE001
-                self.owner.ctx.say(f"Scene grouping: {ex}")
+                self.owner.ctx.say(TX.tr("Scene grouping: {problem}", problem=ex))
         self.owner.canvas.update()
         return True
 
@@ -432,13 +432,13 @@ class View:
         whose = f"Scene {g['name']}'s" if g else "The"
         what = "lead-in" if tb["edge"] == "in" else "run-out"
         home = self.label(tb["home"])
-        buttons = [("Put the scene back", self.put_back)]
+        buttons = [(TX.tr("Put the scene back"), self.put_back)]
         if tb["free"]:
-            text = f"There's no room for it on {home} there. Put it on:"
+            text = TX.tr("There's no room for it on {home} there. Put it on:", home=home)
             for k, tid in enumerate(tb["free"]):
                 buttons.append((f"{self.label(tid)}{' (nearest)' if k == 0 else ''}", lambda tid=tid: self.answer(("track", tid)), "primary" if k == 0 else "secondary"))
         else:
-            text = f"No track of its kind has room there. Overwrite what's on {home}, end it at the scene's edge, or add a track for it."
+            text = TX.tr("No track of its kind has room there. Overwrite what's on {home}, end it at the scene's edge, or add a track for it.", home=home)
             buttons += [(f"Overwrite on {home}", lambda: self.answer(("over",))), ("Straight cut", lambda: self.answer(("straight",))),
                         ("Add a track", lambda: self.answer(("new",)), "primary")]
         self.show_banner("ask", f"{whose} {what} ({length_text(tb['b'] - tb['a'])})", text, "warn", buttons, closable=False)

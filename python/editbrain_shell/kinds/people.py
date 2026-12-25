@@ -492,7 +492,7 @@ class People(registry.Panel):
         try:
             rows = CH.screen_time(self.ctx.engine, st.sequence)
         except Exception as ex:  # noqa: BLE001
-            self.times.setText(f"Couldn't work it out: {ex}")
+            self.times.setText(TX.tr("Couldn't work it out: {problem}", problem=ex))
             return []
         clock = lambda s: f"{int(s) // 60}:{int(s) % 60:02d}"  # noqa: E731
         self.times.setText("\n".join(f"{r['name']}: on screen {clock(r['seen'])}, speaks {clock(r['speaks'])}" for r in rows)
@@ -661,7 +661,7 @@ class People(registry.Panel):
     def name_voice(self, pid):
         n = CH.name_voice(self.ctx.engine, pid)
         name = FC.names(self.ctx.engine).get(pid, "them")
-        self.ctx.say(f"{name}'s voice named in {n} take{'s' if n != 1 else ''}" if n else f"No speaker to name as {name}")
+        self.ctx.say(f"{name}'s voice named in {n} take{'s' if n != 1 else ''}" if n else TX.tr("No speaker to name as {name}", name=name))
 
     def merge(self, keep, gone):
         try:

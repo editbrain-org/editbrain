@@ -11,6 +11,8 @@ A2), items by id (0: filler, nothing there). Kept per sequence as view values: t
 slots as TRIM_SETS ({"1": shape}), the last eight let go as TRIM_RECENT ([shape],
 newest first)."""
 
+from editbrain import text as TX
+
 TRIM_SETS = "timeline.trim_sets"
 TRIM_RECENT = "timeline.trim_recent"
 RECENT = 8  # how many let-go trim selections Alt+U goes back through
@@ -167,7 +169,7 @@ def describe(tracks, kept, timecode):
         return kept["name"]
     points, _, gone = find(tracks, kept)
     if not points:
-        return "its cuts are gone"
+        return TX.tr("its cuts are gone")
     labels = {t["id"]: t["label"] for t in tracks}
     by_side = {}
     for tid, _, side in sorted(points, key=lambda p: [t["id"] for t in tracks].index(p[0]) if p[0] in labels else 0):

@@ -73,7 +73,7 @@ def transcript_words(m, job=None):
             doing = job.stage or ("finding who speaks" if job.speakers_only else "transcribing")
             pct = f" {job.progress * 100:.0f}%" if doing == "hearing the words" and 0.01 <= job.progress < 1 else ""
             return doing + pct
-        return "waiting to find speakers" if job.speakers_only else "waiting to transcribe"
+        return TX.tr("waiting to find speakers") if job.speakers_only else TX.tr("waiting to transcribe")
     if not m.get("transcribed"):
         return ""
     words = int(m.get("transcript_words") or 0)
@@ -133,7 +133,7 @@ def checked_words(s):
     c = s.get("checked")
     files = f"{s.get('files', 0):,} file{'s' if s.get('files', 0) != 1 else ''}"
     if not c:
-        return f"{files} · not checked yet"
+        return TX.tr("{files} · not checked yet", files=files)
     stamp = c.get("at")
     if isinstance(stamp, (int, float)):  # the file check's own record: seconds since 1970
         stamp = datetime.datetime.fromtimestamp(stamp, datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
@@ -376,7 +376,7 @@ class ProjectMedia(registry.Panel):
         if mine != self.asked or not shiboken6.isValid(self.name):
             return  # asked again since, or the tab closed while it was read
         if isinstance(got, Exception):
-            self.ctx.say(f"Project media: {got}")
+            self.ctx.say(TX.tr("Project media: {got}", got=got))
             return
         self.files, self.summary = got["files"], got["summary"]
         self.show_files()
@@ -583,7 +583,7 @@ class ProjectMedia(registry.Panel):
         m.exec(at)
 
     def library_commands(self, m, lib):
-        none = None if lib else "this project has no library yet"
+        none = None if lib else TX.tr("this project has no library yet")
         m.command("media.transcribe_not_done", why=none)
         m.command("media.find_faces_not_done", why=none)
         m.command("media.check_files", why=none, library=lib)

@@ -376,7 +376,7 @@ def set_standard(ctx, track=0, standard="us_broadcast"):
     """Choose the caption track's broadcast standard (US broadcast, UK broadcast or
     streaming): what its cues are checked against. Nothing is changed until Conform."""
     if standard not in dict(STANDARDS):
-        raise RuntimeError(f"no caption standard {standard!r}")
+        raise RuntimeError(TX.tr("no caption standard {standard}", standard=repr(standard)))
     tid = the_track(ctx, track)
     ctx.engine.set_property(tid, STANDARD, standard)
     p = panel(ctx)
@@ -734,7 +734,7 @@ class ExportBox(Box):
                 self.state.set_text(f"{warned} cues break {name}", TX.tr("They are written as they are: Conform first to fix them."))
             else:
                 self.state.set_tone("ok")
-                self.state.set_text(f"The track keeps to {name}", f"{len(got['cues'])} cues, none warned of.")
+                self.state.set_text(TX.tr("The track keeps to {name}", name=name), f"{len(got['cues'])} cues, none warned of.")
         except Exception:  # noqa: BLE001
             self.state.hide()
 
@@ -864,7 +864,7 @@ class StylesBox(QtWidgets.QDialog):
             try:
                 self.e.set_caption_style({k: v for k, v in st.items()})
             except Exception as ex:  # noqa: BLE001
-                shell_of(self.ctx).say(f"Caption styles: {ex}")
+                shell_of(self.ctx).say(TX.tr("Caption styles: {problem}", problem=ex))
 
     def font_menu(self):
         m = M.Menu(self.ctx, "captions", TX.tr("Font"), help="panel/captions")
@@ -929,7 +929,7 @@ class Preview(QtWidgets.QWidget):
         f.setItalic(False)
         p.setFont(f)
         fm = QtGui.QFontMetrics(f)
-        text = "They said it would open at nine,"
+        text = TX.tr("They said it would open at nine,")
         w, h = fm.horizontalAdvance(text) + 10, fm.height() + 2
         x = (self.width() - w) / 2
         y = self.height() * (1 - float(st.get("margin", 0.1))) - h

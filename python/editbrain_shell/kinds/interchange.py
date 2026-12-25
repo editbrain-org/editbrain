@@ -392,7 +392,7 @@ class Interchange(registry.Panel):
             self.say_result("Say where to write it.", None)
             return
         if os.path.exists(path):
-            ok = QtWidgets.QMessageBox.question(self.root, TX.tr("Send"), f"{os.path.basename(path)} is there already. Write over it?")
+            ok = QtWidgets.QMessageBox.question(self.root, TX.tr("Send"), TX.tr("{file} is there already. Write over it?", file=os.path.basename(path)))
             if ok != QtWidgets.QMessageBox.StandardButton.Yes:
                 return
         args = {"sequence": self.sequence.currentData() or 0, "path": path, "format": self.format.currentData(),
@@ -431,7 +431,7 @@ class Interchange(registry.Panel):
             return A.ACTIONS[name].fn(A.Context(self.ctx._shell, self.ctx._shell.focused_panel()), **args)
         except Exception as e:  # noqa: BLE001  (refused: said)
             self.say_result(f"Couldn't: {e}", None)
-            self.ctx.say(f"Interchange: {e}")
+            self.ctx.say(TX.tr("Interchange: {problem}", problem=e))
             return None
 
     def say_result(self, text, report):

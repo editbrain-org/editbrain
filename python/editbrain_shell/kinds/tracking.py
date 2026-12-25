@@ -407,13 +407,13 @@ class Tracking(registry.Panel):
         busy = bool(self.watching)
 
         def why(b, need):
-            return None if b.isEnabled() else ("tracking: Stop it first" if busy else need)
-        no_shot = "play a shot on a monitor first"
+            return None if b.isEnabled() else (TX.tr("tracking: Stop it first") if busy else need)
+        no_shot = TX.tr("play a shot on a monitor first")
         m = M.Menu(self.ctx, "tracking.panel", t["name"] if t else TX.tr("Tracking"), help="panel/tracking", parent=self.root, own=True)
         m.do(TX.tr("Add a point"), self.add_button.click, why=why(self.add_button, no_shot))
         m.do(TX.tr("Add a plane"), self.plane_button.click, why=why(self.plane_button, no_shot))
         m.sep()
-        need = "choose a point or plane first" if sh is not None else no_shot
+        need = TX.tr("choose a point or plane first") if sh is not None else no_shot
         m.do(TX.tr("Track forward"), self.forward.click, why=why(self.forward, need))
         m.do(TX.tr("Track back"), self.back.click, why=why(self.back, need))
         m.do(TX.tr("Track 1 frame on"), self.step_on.click, why=why(self.step_on, need))
@@ -548,7 +548,7 @@ class Tracking(registry.Panel):
         fps = sh["rate"][0] / sh["rate"][1]
         if (last - first + 1) / fps > most:
             last = first + int(most * fps) - 1
-            self.ctx.say(f"Make inside the plane: the model makes {most:.0f} s at most, so the first {most:.0f} s of the plane are sent")
+            self.ctx.say(TX.tr("Make inside the plane: the model makes {most} s at most, so the first {most} s of the plane are sent", most=f"{most:.0f}"))
         seconds = (last - first + 1) / fps
         inside = {"clip": sh["clip"], "first": first, "last": last, "plane": t["track"], "sequence": sh.get("sequence") or 0,
                   "above_track": sh.get("number") or 0, "at": int(round(sh["to_seq"](first))) if sh.get("sequence") else 0}
@@ -606,7 +606,7 @@ class Tracking(registry.Panel):
                         en.cancel_generate(r["job"])
                     if j["stage"] and j["stage"] != said:
                         said = j["stage"]
-                        self.later(lambda st=said: self.progress.setText(f"Making inside the plane: {st}"))
+                        self.later(lambda st=said: self.progress.setText(TX.tr("Making inside the plane: {st}", st=st)))
                     time.sleep(0.3)
                 self.later(lambda: ended(j))
             threading.Thread(target=watch, daemon=True, name="inside").start()
@@ -617,7 +617,7 @@ class Tracking(registry.Panel):
                 return
             if agreed:
                 return send(q, "send")
-            price = f"${q['usd']:.2f}" if q.get("usd") is not None else "a price fal.ai doesn't say ahead"
+            price = f"${q['usd']:.2f}" if q.get("usd") is not None else TX.tr("a price fal.ai doesn't say ahead")
             if self.ctx.ask(f"Repaint {t['name']} over {seconds:.1f} s of the shot with “{prompt.strip()}”, by {model['title']}, for {price}?",
                             {"send": "Make it"}) != "send":
                 finish("Make inside the plane: not sent")
@@ -654,7 +654,7 @@ class Tracking(registry.Panel):
         try:
             self.watching = self.ctx.engine.start_pass("solve", sh["clip"], sh["first"], sh["last"], name="Camera", params={"out": out})
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"Solving the camera: {ex}")
+            self.ctx.say(TX.tr("Solving the camera: {problem}", problem=ex))
             return None
         self.solved_dir = out
         self.enable()
@@ -696,7 +696,7 @@ class Tracking(registry.Panel):
     def take_reference(self):
         if self.shot and self.chosen:
             self.reference[self.chosen] = self.shot["frame"]
-            self.ctx.say(f"Tracking follows the pattern as it is on frame {self.shot['frame']} from now")
+            self.ctx.say(TX.tr("Tracking follows the pattern as it is on frame {frame} from now", frame=self.shot['frame']))
 
     def set_stand_in(self, fx, fy):
         t, sh = self.chosen_track(), self.shot
@@ -748,7 +748,7 @@ class Tracking(registry.Panel):
             try:
                 self.watching = self.ctx.engine.start_pass("plane", sh["clip"], frm, to, track=t["track"], params={"corners": [list(c) for c in cs], "base": h[:9]})
             except Exception as ex:  # noqa: BLE001
-                self.ctx.say(f"Tracking: {ex}")
+                self.ctx.say(TX.tr("Tracking: {problem}", problem=ex))
                 return None
             self.enable()
             return self.watching
@@ -769,7 +769,7 @@ class Tracking(registry.Panel):
             kind = "learned" if self.learned_toggle.isChecked() else "point"
             self.watching = self.ctx.engine.start_pass(kind, sh["clip"], frm, to, track=t["track"], params=params, correct=correct)
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"Tracking: {ex}")
+            self.ctx.say(TX.tr("Tracking: {problem}", problem=ex))
             return None
         self.enable()
         return self.watching

@@ -96,7 +96,7 @@ class Take(QtWidgets.QWidget):
 
     @property
     def empty_text(self):
-        return "Load a clip into the source monitor: its words show here." if not self.clip else "This clip isn't transcribed yet (Clip ▸ Transcript and faces)."
+        return TX.tr("Load a clip into the source monitor: its words show here.") if not self.clip else TX.tr("This clip isn't transcribed yet (Clip ▸ Transcript and faces).")
 
     def read(self, clip):
         self.clip, self.rows, self.trs, self.chosen, self.anchor = clip, [], {}, set(), None
@@ -120,7 +120,7 @@ class Take(QtWidgets.QWidget):
                 i, o = W.bounds(self.ctx.engine, {"clip": self.clip}, min(self.chosen), max(self.chosen))
                 self.ctx.engine.set_marks(self.clip, i, o)
             except Exception as ex:  # noqa: BLE001
-                self.ctx.say(f"Source page: {ex}")
+                self.ctx.say(TX.tr("Source page: {problem}", problem=ex))
 
     def go(self, n):
         st = self.ctx.monitors["source"]
@@ -128,7 +128,7 @@ class Take(QtWidgets.QWidget):
             self.ctx.engine.set_monitor("source")
             self.ctx.engine.seek_frame(self.rows[n]["start"] // st.frame_flicks())
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"Source page: {ex}")
+            self.ctx.say(TX.tr("Source page: {problem}", problem=ex))
 
     def word_tip(self, n):
         st = self.ctx.monitors["source"]
@@ -208,7 +208,7 @@ class Transcripts(QtWidgets.QWidget):
             i, o = W.bounds(self.ctx.engine, {"clip": clip}, self.rows[min(self.chosen)]["word"], self.rows[max(self.chosen)]["word"])
             self.load(clip, i, o)
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"Source page: {ex}")
+            self.ctx.say(TX.tr("Source page: {problem}", problem=ex))
 
     def press_head(self, n):
         """A click on a clip's name: the clip loaded, its marks as they were."""
@@ -217,7 +217,7 @@ class Transcripts(QtWidgets.QWidget):
         try:
             self.load(self.rows[n]["item"])
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"Source page: {ex}")
+            self.ctx.say(TX.tr("Source page: {problem}", problem=ex))
 
     def go(self, n):
         r = self.rows[n]
@@ -226,7 +226,7 @@ class Transcripts(QtWidgets.QWidget):
             self.ctx.engine.play_clip(r["item"], start_at=r["start"])
             self.loading = r["item"]
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"Source page: {ex}")
+            self.ctx.say(TX.tr("Source page: {problem}", problem=ex))
 
     def word_tip(self, n):
         r = self.rows[n]
@@ -407,7 +407,7 @@ class SourcePage(registry.Panel):
                 {"script": self.fill_scenes, "transcripts": lambda: self.fill_bins("transcripts"), "bin": lambda: self.fill_bins("bin"),
                  "people": self.fill_people}.get(self.view_name, lambda: None)()
             except Exception as ex:  # noqa: BLE001
-                self.ctx.say(f"Source page: {ex}")
+                self.ctx.say(TX.tr("Source page: {problem}", problem=ex))
         if self.view_name == "people":
             self.show_on_screen()
         if self.view_name == "readings":
@@ -464,7 +464,7 @@ class SourcePage(registry.Panel):
         try:
             load(self.ctx, d["clip"], d.get("in"), d.get("out"))
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"Source page: {ex}")
+            self.ctx.say(TX.tr("Source page: {problem}", problem=ex))
 
     @staticmethod
     def add(lst, text, data=None, heading=False):
@@ -652,7 +652,7 @@ class SourcePage(registry.Panel):
         try:
             return PF.marked(e, seq), "marked"
         except ValueError as ex:
-            raise ValueError(NO_WORDS if "Mark in and out" in str(ex) else f"{ex}. Choose words on the cut page to list every take that says them.") from ex
+            raise ValueError(NO_WORDS if "Mark in and out" in str(ex) else TX.tr("{problem}. Choose words on the cut page to list every take that says them.", problem=ex)) from ex
 
     def read_readings(self):
         """Readings for the words wanted now (wanted): asked again only when they are
@@ -697,7 +697,7 @@ class SourcePage(registry.Panel):
         self.busy = True
         self.reading_list.clear()
         self.rows_of = []
-        self.reading_count.setText(f"Reading the takes for “{got['text']}”…")
+        self.reading_count.setText(TX.tr("Reading the takes for “{text_}”…", text_=got['text']))
 
         def work():
             w = None
@@ -725,7 +725,7 @@ class SourcePage(registry.Panel):
         self.busy = False
         if isinstance(found, str):
             self.step_after = False
-            self.reading_count.setText(f"Couldn't read the takes: {found}")
+            self.reading_count.setText(TX.tr("Couldn't read the takes: {found}", found=found))
             return
         self.readings, self.unread = found
         self.fill_readings()
@@ -800,7 +800,7 @@ class SourcePage(registry.Panel):
             i, o = W.bounds(self.ctx.engine, {"clip": rd["clip"]}, rd["first"], rd["last"])
             load(self.ctx, rd["clip"], i, o)
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"Source page: {ex}")
+            self.ctx.say(TX.tr("Source page: {problem}", problem=ex))
 
     @registry.panel_action("paper.next_reading", "The next reading")
     def next_reading(self):
@@ -846,12 +846,12 @@ class SourcePage(registry.Panel):
                 pass
             self.trying = None
             self.close_try()
-            raise RuntimeError(f"couldn't try it: {ex}") from ex
+            raise RuntimeError(TX.tr("couldn't try it: {problem}", problem=ex)) from ex
         if not r["tried"]:
             return False
         self.trying = {**tr, "slip": r["slip"]}
         change, at = r["change"], r["at"]
-        text = "In the cut in place of the cut's own, lined up by its sound; the record monitor plays it."
+        text = TX.tr("In the cut in place of the cut's own, lined up by its sound; the record monitor plays it.")
         if change:
             text += f" The cut is {abs(change) / F:.2f} s {'longer' if change > 0 else 'shorter'} for it."
         if self.banner is None:

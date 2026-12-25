@@ -121,7 +121,7 @@ def forget(sh):
         try:
             end_pass(A.Context(sh, sh.focused_panel()), keep=True)
         except Exception as ex:  # noqa: BLE001
-            sh.say(f"live pass: {ex}")
+            sh.say(TX.tr("live pass: {problem}", problem=ex))
     sh.multicam = None
     try:
         sh.engine.close_multicam_grid()
@@ -288,7 +288,7 @@ def end_pass(ctx, keep=True):
         r = ctx.engine.end_live_pass(keep=keep)
     finally:
         refresh(sh)
-    sh.say(f"live pass kept as {name}: one undo step" if keep and r.get("kept") else TX.tr("live pass dropped"))
+    sh.say(TX.tr("live pass kept as {name}: one undo step", name=name) if keep and r.get("kept") else TX.tr("live pass dropped"))
     return r
 
 
@@ -299,7 +299,7 @@ def follow_transport(sh):
         try:
             end_pass(A.Context(sh, sh.focused_panel()), keep=True)
         except Exception as ex:  # noqa: BLE001
-            sh.say(f"live pass: {ex}")
+            sh.say(TX.tr("live pass: {problem}", problem=ex))
 
 
 def step(ctx, delta):
@@ -997,7 +997,7 @@ def source_sound_action(ctx, angle=""):
         e.set_property(clip, "editbrain.sound_angle", angle)
     else:
         e.set_property(clip, "editbrain.sound_angle", remove=True)
-    sh.say(f"The group's sound: from {angle}" if angle else TX.tr("The group's sound follows its picture"))
+    sh.say(TX.tr("The group's sound: from {angle}", angle=angle) if angle else TX.tr("The group's sound follows its picture"))
     refresh(sh)
     return angle
 
@@ -1088,7 +1088,7 @@ MAKE = {"sound": "by waveform", "timecode": "by timecode", "in": "by in marks", 
 
 def tell(sh, title, why):
     """Work that was asked for and made nothing: said where it can't be missed."""
-    sh.tell(f"{title} made nothing.\n\n{why}")
+    sh.tell(TX.tr("{title} made nothing.\n\n{why}", title=title, why=why))
 
 
 def by_sound(sh, n, title, saying, ask, then, wait, reading="reading the sound of {n} clips and matching them"):

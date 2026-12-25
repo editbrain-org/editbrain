@@ -87,25 +87,25 @@ def inside(path, folder):
 def problem(s, locations):
     """What stops this conversion, in words, or ""."""
     if not converter_python():
-        return "The converter isn't set up on this machine: run scripts/avid_setup.sh in a terminal."
+        return TX.tr("The converter isn't set up on this machine: run scripts/avid_setup.sh in a terminal.")
     if not s["project"] or not os.path.isdir(s["project"]):
-        return "Choose the Avid project's folder."
+        return TX.tr("Choose the Avid project's folder.")
     if not any(f.lower().endswith(".avp") for f in os.listdir(s["project"])) and not avid_bins(s["project"])[:1]:
-        return f"{s['project']} has no Avid project or bins in it."
+        return TX.tr("{project} has no Avid project or bins in it.", project=s['project'])
     if not s["roots"]:
-        return "Add a folder its media is in."
+        return TX.tr("Add a folder its media is in.")
     if s["what"] == "bins" and not s["bins"]:
-        return "Choose the bins to bring in."
+        return TX.tr("Choose the bins to bring in.")
     if not s["name"].strip():
-        return "Name the editbrain project."
+        return TX.tr("Name the editbrain project.")
     if not s["folder"]:
-        return "Choose where the editbrain project goes."
+        return TX.tr("Choose where the editbrain project goes.")
     if not s["location"] or s["location"] not in locations:
-        return "Choose where its library goes."
+        return TX.tr("Choose where its library goes.")
     for mine, what in ((s["folder"], "The editbrain project"), (locations[s["location"]], "The library")):
         for theirs in [s["project"], *s["roots"]]:
             if inside(mine, theirs) or inside(theirs, mine):
-                return f"{what} can't go in {theirs}: the Avid project and its media are only read."
+                return TX.tr("{what} can't go in {theirs}: the Avid project and its media are only read.", what=what, theirs=theirs)
     return ""
 
 
@@ -163,10 +163,10 @@ RATE_OVER_S = 300
 def time_left(seconds):
     """"about 35 min left", "about 2 h 10 min left", "under a minute left"."""
     if seconds < 60:
-        return "under a minute left"
+        return TX.tr("under a minute left")
     minutes = round(seconds / 60)
     if minutes < 60:
-        return f"about {minutes} min left"
+        return TX.tr("about {minutes} min left", minutes=minutes)
     return f"about {minutes // 60} h {minutes % 60:02d} min left"
 
 
@@ -200,7 +200,7 @@ class Conversion(QtCore.QObject):
 
     def short(self):
         if self.step == "look":
-            return "Looking at the Avid project"
+            return TX.tr("Looking at the Avid project")
         if self.stage:
             name, done, total = self.stage
             if name == "sequences":
@@ -471,19 +471,19 @@ class ConvertBox(QtWidgets.QDialog):
         if not s["copy"]:
             names = [os.path.basename(os.path.normpath(r)) or r for r in s["roots"]]
             shown = ", ".join(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")
-            where = f"{shown} {'is' if len(names) == 1 else 'are'} connected" if names else "its media is connected"
+            where = f"{shown} {'is' if len(names) == 1 else 'are'} connected" if names else TX.tr("its media is connected")
             return (f"The picture and sound files stay where they are{f' ({gb:,.0f} GB)' if looked else ''}, so the project plays only while {where}: "
                     f"taken elsewhere without {'it' if len(names) == 1 else 'them'}, its clips are offline. "
                     "The conversion still reads every file, for waveforms and for the transcripts and faces ticked below: hours on a feature."), ""
         place = self.locations().get(s["location"])
         if not looked or not place:
-            return "Copied into the library unchanged: the project plays without the Avid media. Look says how much and how long the copy adds.", ""
+            return TX.tr("Copied into the library unchanged: the project plays without the Avid media. Look says how much and how long the copy adds."), ""
         try:
             free = shutil.disk_usage(place).free / 1e9
         except OSError:
             free = None
         if free is not None and gb > free:
-            return f"{gb:,.0f} GB to copy, and {place} has {free:,.0f} GB free.", f"The library's place has no room for the media: {gb:,.0f} GB to copy, {free:,.0f} GB free."
+            return TX.tr("{gb} GB to copy, and {place} has {free} GB free.", gb=f"{gb:,.0f}", place=place, free=f"{free:,.0f}"), TX.tr("The library's place has no room for the media: {gb} GB to copy, {free} GB free.", gb=f"{gb:,.0f}", free=f"{free:,.0f}")
         key = (s["roots"][0], place)
         if key not in self.rates:
             self.rates[key] = None
@@ -491,13 +491,13 @@ class ConvertBox(QtWidgets.QDialog):
             self.rate_timer.start()
         rate = self.rates[key]
         if rate is None:
-            how = "; timing a copy between the two…"
+            how = TX.tr("; timing a copy between the two…")
         else:
             self.rate_timer.stop()
             hours = gb * 1000 / rate / 3600 if rate else 0
             mins = max(1, round(hours * 60))
             took = f"{hours:.0f} hours" if hours >= 1.5 else f"{mins} minute{'s' if mins != 1 else ''}"
-            how = f", about {took} at the {rate:,.0f} MB/s a copy between the two ran at" if rate else ""
+            how = TX.tr(", about {took} at the {rate} MB/s a copy between the two ran at", took=took, rate=f"{rate:,.0f}") if rate else ""
         return f"{gb:,.0f} GB copied into the library{'' if free is None else f' ({free:,.0f} GB free there)'}{how}. That is on top of reading every file for waveforms, transcripts and faces. The project then plays without the Avid media.", ""
 
     def check(self):
@@ -512,7 +512,7 @@ class ConvertBox(QtWidgets.QDialog):
         if bad:
             self.said.setText(bad)
         elif self.look is not None and self.look.running():
-            self.said.setText(f"Looking: {self.look.last}")
+            self.said.setText(TX.tr("Looking: {last}", last=self.look.last))
         elif self.plan and self.plan.get("for") == self.key(s):
             p = self.plan
             if not p["clips"] and not p["sequences"]:
@@ -683,7 +683,7 @@ def start(ctx, s, plan):
         from . import faces as F
         ok, why = F.ready()
         if not ok:
-            choice = shell.ask(f"Faces can't be found on this machine yet ({why}).", {"without": TX.tr("Convert without finding faces")})
+            choice = shell.ask(TX.tr("Faces can't be found on this machine yet ({why}).", why=why), {"without": TX.tr("Convert without finding faces")})
             if choice is None:
                 return None
             s = {**s, "faces": False}

@@ -1754,7 +1754,7 @@ class Shell:
         saved = engine.preferences(LAYOUT).get(LAYOUT)
         problem = L.check(saved) if saved else "none saved"
         if saved and problem:
-            self.say(f"the saved layout is not used: {problem}")
+            self.say(TX.tr("the saved layout is not used: {problem}", problem=problem))
         _starting.mark("settings and panels")
         self.project_path = None
         # The project first, the windows after. With the windows built and shown and the
@@ -1851,7 +1851,7 @@ class Shell:
             how = self.engine.preferences(P.STARTUP).get(P.STARTUP) or "last"
             listed = self.engine.projects()["recent"] if how == "last" else []
         except Exception as e:  # noqa: BLE001  (never in the way of starting)
-            self.say(f"at start: {e}")
+            self.say(TX.tr("at start: {problem}", problem=e))
             return ""
         recent = [r for r in listed if os.path.isfile(r)]
         reason = ""
@@ -1900,7 +1900,7 @@ class Shell:
             n, m = len(found.get("projects") or found.get("recent") or []), len(libs)
             _busy_notice.say(f"{n:,} project{'s' if n != 1 else ''}, {m:,} librar{'ies' if m != 1 else 'y'}", step="inventory")
         except Exception as e:  # noqa: BLE001  (never in the way of starting)
-            self.say(f"at start: {e}")
+            self.say(TX.tr("at start: {problem}", problem=e))
         _starting.mark("projects and libraries")
 
     # How long a project's transcripts may still be being read before the start-up
@@ -1986,7 +1986,7 @@ class Shell:
         try:
             got = self.engine.sync_title_files(titles)
         except Exception as e:  # noqa: BLE001
-            self.say(f"Title files: {e}")
+            self.say(TX.tr("Title files: {problem}", problem=e))
             return
         if got.get("taken"):
             self.say(f"{got['taken']} title{'s' if got['taken'] != 1 else ''} changed elsewhere taken in from {'their files' if got['taken'] != 1 else 'its file'}")
@@ -2047,7 +2047,7 @@ class Shell:
                 if active:
                     e.set_monitor(active)
         except Exception as ex:  # noqa: BLE001  (the bins still close)
-            self.say(f"closing what was loaded from the bin: {ex}")
+            self.say(TX.tr("closing what was loaded from the bin: {problem}", problem=ex))
         self.close_in_place(ids)
         return emptied
 
@@ -2295,7 +2295,7 @@ class Shell:
             km = {"changes": {}} if removed else json.loads(value_json)
             problem = A.check(km)
             if problem:
-                self.say(f"a keymap from the engine is not used: {problem}")
+                self.say(TX.tr("a keymap from the engine is not used: {problem}", problem=problem))
             else:
                 A.use_base(A.base_of(km))
                 self.changes = A.changes_of(km)
@@ -2312,7 +2312,7 @@ class Shell:
         layout = json.loads(value_json)
         problem = L.check(layout)
         if problem:
-            self.say(f"a layout from the engine is not used: {problem}")
+            self.say(TX.tr("a layout from the engine is not used: {problem}", problem=problem))
             return
         self.apply(layout, place=True, wait=True)
 
@@ -2498,7 +2498,7 @@ class Shell:
         for kind in registry.panels.values():
             for pa in kind.actions:
                 if pa.name in A.ACTIONS:
-                    self.say(f"panel {kind.kind}: action {pa.name} is already an action")
+                    self.say(TX.tr("panel {kind}: action {name} is already an action", kind=kind.kind, name=pa.name))
                     continue
                 A.ACTIONS[pa.name] = A.Action(pa.name, pa.title_as, self._panel_runner(kind.kind, pa.method, pa.name), pa.doc_as, pa.repeat)
                 self.panel_actions.add(pa.name)
@@ -2516,7 +2516,7 @@ class Shell:
             host = host or self.widgets.get(self.last_focused.get(kind))  # the one used last
             host = host or next((h for h in self.widgets.values() if h.panel["kind"] == kind and h.instance is not None), None)
             if host is None or host.instance is None:
-                raise RuntimeError(f"no {kind} panel is open")
+                raise RuntimeError(TX.tr("no {kind} panel is open", kind=kind))
             why = getattr(host.instance, "refuses", lambda _name: None)(name)
             if why:  # the panel can't do it now (the timeline's Source tab: nothing changes)
                 raise RuntimeError(why)
@@ -2576,7 +2576,7 @@ class Shell:
         try:
             th, path = T.load(value)
         except ValueError as e:
-            self.say(f"the theme is not used: {e}")
+            self.say(TX.tr("the theme is not used: {problem}", problem=e))
             return
         th = _shells.dressed(self, th)  # the face's own look laid over it
         self.theme, self.theme_file = th, path
@@ -2726,19 +2726,19 @@ class Shell:
         Bins list alone in one). It folds beside something showing that takes its room."""
         from editbrain_shell.maximize import FoldStrip
         if g is None or not g.count() or all(g.widget(i).panel["kind"] in BAR_KINDS for i in range(g.count())):
-            return None, None, "a bar of buttons doesn't fold"
+            return None, None, TX.tr("a bar of buttons doesn't fold")
         node = g
         st = g.parentWidget()
         if isinstance(st, Stack):
             if st.currentWidget() is not g:
-                return None, None, "it is not showing"
+                return None, None, TX.tr("it is not showing")
             node = st
         sp = node.parentWidget()
         if not isinstance(sp, Splitter):
-            return None, None, "nothing is beside it to take its room"
+            return None, None, TX.tr("nothing is beside it to take its room")
         beside = [x for x in (sp.widget(i) for i in range(sp.count())) if x is not node and showing(x)]
         if not beside and self.fold_outer(sp) is None:
-            return None, None, "nothing is left showing beside it to take its room"
+            return None, None, TX.tr("nothing is left showing beside it to take its room")
         return sp, node, ""
 
     def fold_outer(self, sp):
@@ -3722,7 +3722,7 @@ class Shell:
     def use_layout(self, name):
         layout = self.named(LAYOUTS).get(name)
         if layout is None:
-            raise RuntimeError(f"no layout {name!r}")
+            raise RuntimeError(TX.tr("no layout {name}", name=repr(name)))
         problem = L.check(layout)
         if problem:
             raise RuntimeError(problem)
@@ -3754,7 +3754,7 @@ class Shell:
     def use_keymap(self, name):
         km = self.named(KEYMAPS).get(name)
         if km is None:
-            raise RuntimeError(f"no keymap {name!r}")
+            raise RuntimeError(TX.tr("no keymap {name}", name=repr(name)))
         self.set_keymap(km)
 
     def palette(self, panel):
@@ -3886,7 +3886,7 @@ class Shell:
         if pid is None and kind == "bin":
             pid = next((i for i in self.widgets if self.widgets[i].panel["kind"] == "bins"), None)
         if pid is None:
-            self.say(f"no {'bin' if kind == 'bin' else kind} is open" if not monitor else f"no {monitor} monitor is open")
+            self.say(f"no {'bin' if kind == 'bin' else kind} is open" if not monitor else TX.tr("no {monitor} monitor is open", monitor=monitor))
             return
         self.show_panel(pid, keep_monitor=keep_monitor)
 
@@ -3897,7 +3897,7 @@ class Shell:
         fixes its scale at start), the engine and the project carrying on; while playing,
         once play stops."""
         if not isinstance(scale, (int, float)) or not 100 <= scale <= 300:
-            self.say(f"the interface size is from 100 to 300 percent, not {scale!r}")
+            self.say(TX.tr("the interface size is from 100 to 300 percent, not {scale}", scale=repr(scale)))
             return
         self.scale_owed = False
         if round(scale) == self.scale:
@@ -4061,9 +4061,9 @@ class Shell:
                 f"{len(ingests)} file{'s' if len(ingests) != 1 else ''} ingesting" if ingests else "") if p)
             them = 'them' if renders and ingests or len(renders) + len(ingests) > 1 else 'it'
             if self.stopping_engine:
-                choices = {"wait": "Stop once they finish", "cancel": f"Cancel {them}, quit and stop the engine"}
+                choices = {"wait": TX.tr("Stop once they finish"), "cancel": TX.tr("Cancel {them}, quit and stop the engine", them=them)}
             else:
-                choices = {"go": "Quit; they carry on in the engine", "wait": "Quit once they finish", "cancel": f"Cancel {them} and quit"}
+                choices = {"go": TX.tr("Quit; they carry on in the engine"), "wait": TX.tr("Quit once they finish"), "cancel": TX.tr("Cancel {them} and quit", them=them)}
             choice = self.ask(f"{what[:1].upper()}{what[1:]} still going.", choices)
             if choice is None:
                 self.stopping_engine = False
@@ -4084,7 +4084,7 @@ class Shell:
                     try:
                         self.engine.cancel_ingest(lib, [j.job for j in ingests if j.library == lib])
                     except Exception as e:  # noqa: BLE001
-                        self.say(f"canceling an ingest: {e}")
+                        self.say(TX.tr("canceling an ingest: {problem}", problem=e))
         if self.quit_waiting is not None:
             self.quit_waiting.stop()
         self.relaunching = relaunch and not self.quit_asked

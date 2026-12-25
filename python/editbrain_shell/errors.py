@@ -183,7 +183,7 @@ def show(shell, value, tb):
             win.notice.shell = shell
             win.notice.colour(shell.theme)
         win.notice.show_error(said)
-        win.statusBar().showMessage(f"Something went wrong: {said}", 10_000)
+        win.statusBar().showMessage(TX.tr("Something went wrong: {said}", said=said), 10_000)
     except Exception:  # noqa: BLE001  (showing it went wrong too: it is logged)
         pass
 

@@ -87,7 +87,7 @@ def put(ctx, kind=None, remove=False):
     tracks get `kind`, sound tracks a dissolve (none for another kind). The rows the
     engine answers with."""
     if kind is not None and kind not in KINDS:
-        raise RuntimeError(f"no transition {kind!r}")
+        raise RuntimeError(TX.tr("no transition {kind}", kind=repr(kind)))
     r = ctx.engine.transition_at_cut(kind=kind or "", remove=remove)
     rate = tuple(r["rate"])
     said = [t for t in (shortened(r["picture"], rate, KINDS[r["kind"]]), shortened(r["sound"], rate, "Sound dissolve")) if t]
@@ -286,7 +286,7 @@ class TransitionBox(QtWidgets.QFrame):
                                     align=self.align.currentData(), curve=self.curve.currentData() if self.sound else "", remove=remove,
                                     label="Remove transition" if remove else KINDS[kind])
         except Exception as err:  # noqa: BLE001
-            self.ctx.shell.say(f"Transition: {err}")
+            self.ctx.shell.say(TX.tr("Transition: {problem}", problem=err))
             return
         tip = shortened(rows, self.rate, "Sound dissolve" if self.sound else KINDS[kind])
         if tip:

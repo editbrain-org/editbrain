@@ -259,6 +259,6 @@ def ask_new(ctx):
     try:
         ctx.engine.set_ai_policy(level=level)
     except Exception as ex:  # noqa: BLE001
-        ctx.shell.say(f"AI in this production: {ex}")
+        ctx.shell.say(TX.tr("AI in this production: {problem}", problem=ex))
     refresh_badges(ctx.shell)
     return level

@@ -71,7 +71,7 @@ class DeleteDialog(QtWidgets.QDialog):
     def __init__(self, parent, plan):
         super().__init__(parent)
         self.plan = plan
-        self.setWindowTitle(f"Delete {plan['name']} and its media")
+        self.setWindowTitle(TX.tr("Delete {name} and its media", name=plan['name']))
         lay = QtWidgets.QVBoxLayout(self)
         files = plan["files"]
         go = [f for f in files if f["action"] == "trash" and not f["rendered"]]
@@ -95,12 +95,12 @@ class DeleteDialog(QtWidgets.QDialog):
                 t = QtWidgets.QCheckBox(f"{os.path.basename(f['path'])}: {who}")
                 self.ticks[f["key"]] = t
                 lay.addWidget(t)
-        self.keep_renders = QtWidgets.QCheckBox(f"Keep the rendered files ({len(self.renders)})")
+        self.keep_renders = QtWidgets.QCheckBox(TX.tr("Keep the rendered files ({n})", n=len(self.renders)))
         self.keep_renders.setChecked(True)
         self.keep_renders.setToolTip("\n".join(f["source"] if not f["in_place"] else f["path"] for f in self.renders))
         self.keep_renders.setVisible(bool(self.renders))
         lay.addWidget(self.keep_renders)
-        lay.addWidget(QtWidgets.QLabel(f"Type the project's name, {plan['name']}, to delete it:"))
+        lay.addWidget(QtWidgets.QLabel(TX.tr("Type the project's name, {name}, to delete it:", name=plan['name'])))
         self.name = QtWidgets.QLineEdit()
         self.name.textChanged.connect(self.enable)
         lay.addWidget(self.name)

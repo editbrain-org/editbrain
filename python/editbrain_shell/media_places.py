@@ -64,7 +64,7 @@ def say_where(ctx, places=None):
         folder = (places or {}).get(name)
         if folder is None and places is None:
             from . import choosers as CH
-            folder = CH.folder(ctx, f"Where is {name} on this machine? Choose the folder that is {name}", "/mnt", over=QtWidgets.QApplication.activeWindow())
+            folder = CH.folder(ctx, TX.tr("Where is {name} on this machine? Choose the folder that is {name}", name=name), "/mnt", over=QtWidgets.QApplication.activeWindow())
         if not folder:
             continue
         e.set_media_location(name, folder, read_only=True)

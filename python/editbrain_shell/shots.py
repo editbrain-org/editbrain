@@ -36,7 +36,7 @@ def tag(row):
     if state == "failed":
         return "shot failed"
     if state in ("making", "taking"):
-        return "shot coming in" if state == "taking" else "shot going out"
+        return TX.tr("shot coming in") if state == "taking" else TX.tr("shot going out")
     return tag_of(row) if row.get("playing") else ("shot out" if not row.get("versions") else "shot: original")
 
 
@@ -143,7 +143,7 @@ def resolve_set_up(folder, comp, timeout=180):
     try:
         done = subprocess.run([sys.executable, helper, folder, comp or ""], capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
     except subprocess.TimeoutExpired:
-        return {"error": "Resolve did not answer: it may be waiting on a message of its own. Answer it, then send again"}
+        return {"error": TX.tr("Resolve did not answer: it may be waiting on a message of its own. Answer it, then send again")}
     line = next((x for x in reversed(done.stdout.splitlines()) if x.startswith("{")), None)
     try:
         return json.loads(line) if line else {"error": (done.stderr.strip() or "nothing was said")[-300:]}
@@ -154,8 +154,8 @@ def resolve_set_up(folder, comp, timeout=180):
 def said_of_resolve(name, got):
     """What Send to Resolve says of the helper's answer."""
     if got.get("error"):
-        return f"Shot {name} is out, but not set up in Resolve: {got['error']}"
-    how = "its render is in Deliver's queue, into the shot's result folder" if got.get("render") else "no render job"
+        return TX.tr("Shot {name} is out, but not set up in Resolve: {error}", name=name, error=got['error'])
+    how = TX.tr("its render is in Deliver's queue, into the shot's result folder") if got.get("render") else TX.tr("no render job")
     return f"Shot {name} is in Resolve (project {got['project']}): timeline {got['timeline']}, its composition on the clip, {how}" + (f". {got['note']}" if got.get("note") else "")
 
 
@@ -213,7 +213,7 @@ def send_resolve(ctx, item=None, wait=False):
                 return
             sh.say(said_of_resolve(r["name"], box.get("got") or {"error": "nothing was said"}))
         done()
-    sh.say(f"Shot {r['name']} sent out: setting it up in Resolve once its plate is made")
+    sh.say(TX.tr("Shot {name} sent out: setting it up in Resolve once its plate is made", name=r['name']))
     QtCore.QTimer.singleShot(200, look)
     return r
 
@@ -240,7 +240,7 @@ def take(ctx, item=None, path=""):
     if r is None:
         raise RuntimeError(TX.tr("that clip is not a shot sent out"))
     if not path and r["state"] != "back":
-        raise RuntimeError(f"no result yet for {r['name']}: it is looked for in {r['folder']}/result")
+        raise RuntimeError(TX.tr("no result yet for {name}: it is looked for in {folder}/result", name=r['name'], folder=r['folder']))
     host = TI._bin_host(sh)
     took = ctx.engine.take_shot(item, path=path, bin=getattr(getattr(host, "instance", None), "bin", 0) or 0)
     sh.say(f"Taking version {took['version']} of {r['name']}" + (UNSAVED if took.get("script") == "as_sent" else ""))
@@ -266,7 +266,7 @@ def keep_script(ctx, clip=None, path=""):
             raise RuntimeError(TX.tr("choose one version of a shot (its clip in the bin, or its piece in the timeline)"))
         clip = clips[0]
     r = ctx.engine.keep_shot_script(int(clip), path=path)
-    sh.say(f"{r['name']} is kept with this version, from {r['from']}")
+    sh.say(TX.tr("{name} is kept with this version, from {from_}", name=r['name'], from_=r['from']))
     return r
 
 
@@ -277,7 +277,7 @@ def play(ctx, item, pick, what):
         raise RuntimeError(TX.tr("that clip is not a shot sent out"))
     n = pick(r)
     if n == r["playing"]:
-        shell_of(ctx).say(f"{r['name']} already plays {what}")
+        shell_of(ctx).say(TX.tr("{name} already plays {what}", name=r['name'], what=what))
         return r
     r = ctx.engine.set_shot_version(item, n)
     shell_of(ctx).say(f"{r['name']} plays {'the original' if n == 0 else f'version {n}'}")
@@ -299,7 +299,7 @@ def play_newest(ctx, item=None):
         there = clips_there(ctx, [v.get("clip") for v in r["versions"]])
         left = [n for n, v in enumerate(r["versions"], 1) if v.get("clip") in there]
         if not left:
-            raise RuntimeError(f"no version of {r['name']} has been taken" if not r["versions"] else f"every version of {r['name']} was deleted from the project")
+            raise RuntimeError(TX.tr("no version of {name} has been taken", name=r['name']) if not r["versions"] else TX.tr("every version of {name} was deleted from the project", name=r['name']))
         return left[-1]
     return play(ctx, item, pick, "its newest version")
 
@@ -445,5 +445,5 @@ def open_script(ctx, clip=None, launch=True):
     elif find:
         sh.say(f"{r['name']} is written to {r['path']}" + ("" if not launch else f": {app} was not found (Settings ▸ Output ▸ {app} says where it is)"))
     else:
-        sh.say(f"{r['name']} is written to {r['path']}, for {app} to open")
+        sh.say(TX.tr("{name} is written to {path}, for {app} to open", name=r['name'], path=r['path'], app=app))
     return r

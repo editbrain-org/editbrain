@@ -53,7 +53,7 @@ def copy_settings(ctx):
     else:
         raise RuntimeError(TX.tr("Choose one item to copy its settings"))
     sh.copied_settings = {"name": name, "groups": got["groups"]}
-    sh.say(f"Copied the settings of {name}")
+    sh.say(TX.tr("Copied the settings of {name}", name=name))
 
 
 def _copied(sh):

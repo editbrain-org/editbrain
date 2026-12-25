@@ -204,7 +204,7 @@ class CaptionsPanel(registry.Panel):
                 self.rows = got["cues"]
                 self.info = {k: v for k, v in got.items() if k != "cues"}
             except Exception as ex:  # noqa: BLE001
-                self.ctx.say(f"Captions: {ex}")
+                self.ctx.say(TX.tr("Captions: {problem}", problem=ex))
         if self.selected and self.selected not in {c["item"] for c in self.rows}:
             self.selected = 0
         has = bool(self.track)
@@ -227,7 +227,7 @@ class CaptionsPanel(registry.Panel):
             sname = next((s.get("name") or s["id"] for s in self.ctx.engine.caption_styles() if s["id"] == style), style)
         except Exception:  # noqa: BLE001
             sname = style
-        self.style_b.setText(f"Style: {sname}  ▾")
+        self.style_b.setText(TX.tr("Style: {sname}  ▾", sname=sname))
         self.count.setText(f"{len(self.rows)} cues · {len(warned)} warned" if self.rows else TX.tr("No cues yet"))
         self.show_header()
         self.list.relayout()
@@ -369,7 +369,7 @@ class CueEditor(QtWidgets.QWidget):
         try:
             self.ctx.run("captions.set", item=self.item, **fields)
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"Captions: {ex}")
+            self.ctx.say(TX.tr("Captions: {problem}", problem=ex))
 
     def commit(self):
         c = self.owner.cue(self.item)

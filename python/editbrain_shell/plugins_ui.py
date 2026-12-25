@@ -46,7 +46,7 @@ def plain_why(why):
     if "signal" in w or "ended" in w:
         return "It crashed"
     if "timed out" in w or "would block" in w or "temporarily" in w:
-        return "It stopped answering"
+        return TX.tr("It stopped answering")
     return "It stopped"
 
 
@@ -167,7 +167,7 @@ def reload_insert(ctx, target=0, bus="", insert=""):
         _stopped.pop(slot_of(target, bus, insert), None)
         refresh_lists()
         if got.get("stopped"):
-            IU.shell_of(ctx).say(f"It stopped again: {got['stopped']}")
+            IU.shell_of(ctx).say(TX.tr("It stopped again: {stopped}", stopped=got['stopped']))
 
 
 @action("audio.plugin_window", "Plugin window")
@@ -518,7 +518,7 @@ class Chooser(QtWidgets.QFrame):
             else:
                 self.ctx.run("audio.add_insert", **{"target": self.target, "bus": self.bus, "kind": x["kind"]})
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"Add insert: {ex}")
+            self.ctx.say(TX.tr("Add insert: {problem}", problem=ex))
         self.deleteLater()
 
 

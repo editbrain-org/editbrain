@@ -37,10 +37,10 @@ def ready():
     if os.environ.get("EDITBRAIN_FACES_WORKER"):
         return True, ""
     if not os.path.exists(runtime.venv_python(os.path.join(home(), "venv"))):
-        return False, "Finding faces needs its tools set up once: run scripts/faces_setup.sh (about 250 MB)"
+        return False, TX.tr("Finding faces needs its tools set up once: run scripts/faces_setup.sh (about 250 MB)")
     for m in ("face_detection_yunet_2023mar.onnx", "face_recognition_sface_2021dec.onnx"):
         if not os.path.exists(os.path.join(home(), "models", m)):
-            return False, f"Finding faces is missing its model {m}: run scripts/faces_setup.sh again"
+            return False, TX.tr("Finding faces is missing its model {m}: run scripts/faces_setup.sh again", m=m)
     return True, ""
 
 
@@ -184,7 +184,7 @@ class Jobs(QtCore.QObject):
             playing = bool(self.shell.playing)
         except Exception:  # noqa: BLE001  (the shell going)
             playing = False
-        return "waiting for the fast-tracked ingest" if self.fast and not playing else "waiting for play to stop"
+        return TX.tr("waiting for the fast-tracked ingest") if self.fast and not playing else TX.tr("waiting for play to stop")
 
     def states(self):
         """For the Project media tab's Faces column: ({media key: "finding" or "waiting"}, the keys

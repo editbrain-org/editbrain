@@ -31,7 +31,7 @@ class Box(QtWidgets.QDialog):
         form = QtWidgets.QFormLayout()
         form.addRow(TX.tr("Name"), self.name)
         lay.addLayout(form)
-        took = QtWidgets.QLabel(f"Takes the picture of {tracks}, the tracks turned on.")
+        took = QtWidgets.QLabel(TX.tr("Takes the picture of {tracks}, the tracks turned on.", tracks=tracks))
         took.setWordWrap(True)
         lay.addWidget(took)
         self.sound = C.Toggle(ctx, TX.tr("Sound too, as a stereo mix"), False, lambda _on: None)

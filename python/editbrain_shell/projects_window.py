@@ -59,9 +59,9 @@ def part_words(p):
 
 def counts_words(p):
     if p.get("error"):
-        return f"can't be read: {p['error']}"
+        return TX.tr("can't be read: {error}", error=p['error'])
     if p.get("backup_of"):
-        return "a backup: opens as a copy"
+        return TX.tr("a backup: opens as a copy")
     bits = []
     for key, one in (("sequences", "sequence"), ("bins", "bin"), ("files", "file")):
         n = p.get(key)
@@ -85,7 +85,7 @@ def adopt(ctx, library, sure=False):
                                   {"adopt": "Make it the project's"}) != "adopt":
         return None
     r = e.adopt_library(library)
-    ctx.shell.say(f"The library is {name}'s now")
+    ctx.shell.say(TX.tr("The library is {name}'s now", name=name))
     refresh(ctx.shell)
     return r
 
@@ -110,7 +110,7 @@ def delete(ctx, library, name="", sure=False):
         if not d.exec():
             return None
     r = e.delete_library(library)
-    ctx.shell.say(f"The library {name} is in the Trash")
+    ctx.shell.say(TX.tr("The library {name} is in the Trash", name=name))
     refresh(ctx.shell)
     return r
 
@@ -244,7 +244,7 @@ class Window(QtWidgets.QWidget):
             return
         self.reading = False
         if isinstance(got, Exception):
-            self.shell.say(f"Projects and libraries: {got}")
+            self.shell.say(TX.tr("Projects and libraries: {got}", got=got))
             return
         self.data = got
         self.fill()
@@ -413,7 +413,7 @@ class Window(QtWidgets.QWidget):
         if not path:
             return self.more_menu(at)
         p = self.project_of(path) or {}
-        not_open = None if p.get("open") else "open the project first"
+        not_open = None if p.get("open") else TX.tr("open the project first")
         m = M.Menu(self.ctx, "projects.window", p.get("name", ""), help="task/projects-and-libraries", own=True)
         m.command("project.open", TX.tr("Open"), why=TX.tr("it is open") if p.get("open") else None, path=path)
         m.command("project.duplicate", TX.tr("Duplicate…"), path=path)

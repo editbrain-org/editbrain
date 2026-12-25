@@ -48,7 +48,7 @@ def when_words(at, now=None):
 def words(found):
     """What the Project media tab says of a library's files: the last check, or that none was made."""
     if found is None:
-        return "Files not checked on this machine"
+        return TX.tr("Files not checked on this machine")
     n = len(found["missing"])
     what = "all there" if not n else f"{n:,} missing"
     return f"{found.get('files', 0):,} files checked {when_words(found['at'])}: {what}"
@@ -115,7 +115,7 @@ def activity(shell):
     if not g:
         return None
     if not g["total"]:
-        return "Checking files", f"Check files: listing {g['name']}'s media"
+        return "Checking files", TX.tr("Check files: listing {name}'s media", name=g['name'])
     return (f"Checking files {g['done']:,} of {g['total']:,}",
             f"Check files: {g['done']:,} of {g['total']:,} folders of {g['name']} looked in" + (f"; {g['missing']:,} missing so far" if g["missing"] else ""))
 

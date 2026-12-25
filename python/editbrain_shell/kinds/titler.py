@@ -61,16 +61,16 @@ def animator(kind, at):
     sweep = lambda path: {path: [{"t": at, "v": 0.0, "ease": "ease_out"}, {"t": at + 18, "v": 1.0}]}  # noqa: E731
     if kind == "fade_chars":
         # The hidden stretch's start swept across: each character fades as it passes.
-        return {"name": "Fade in by character", "selector": {"unit": "chars", "start": 0.0, "end": 1.0},
+        return {"name": TX.tr("Fade in by character"), "selector": {"unit": "chars", "start": 0.0, "end": 1.0},
                 "properties": {"opacity": 0.0}, "keyframes": {"selector.start": [{"t": at, "v": 0.0, "ease": "ease_in_out"}, {"t": at + 18, "v": 1.0}]}}
     if kind == "typewriter":
         return {"name": "Typewriter", "selector": {"unit": "chars", "start": 0.0, "end": 1.0}, "properties": {"opacity": 0.0},
                 "keyframes": sweep("selector.start")}
     if kind == "rise_words":
-        return {"name": "Rise by word", "selector": {"unit": "words", "start": 0.0, "end": 1.0},
+        return {"name": TX.tr("Rise by word"), "selector": {"unit": "words", "start": 0.0, "end": 1.0},
                 "properties": {"opacity": 0.0, "position": [0.0, -0.05]}, "keyframes": {"selector.start": [{"t": at, "v": 0.0, "ease": "ease_out"}, {"t": at + 18, "v": 1.0}]}}
     if kind == "pop_words":
-        return {"name": "Pop by word", "selector": {"unit": "words", "start": 0.0, "end": 1.0}, "properties": {"opacity": 0.0, "scale": [0.4, 0.4]},
+        return {"name": TX.tr("Pop by word"), "selector": {"unit": "words", "start": 0.0, "end": 1.0}, "properties": {"opacity": 0.0, "scale": [0.4, 0.4]},
                 "keyframes": sweep("selector.start")}
     if kind == "track_out":
         return {"name": "Track out", "selector": {"unit": "chars", "start": 0.0, "end": 1.0}, "properties": {"tracking": 0.0},
@@ -561,7 +561,7 @@ class Titler(registry.Panel):
                 doc = T.doc_of(self.ctx.engine, clip)
                 self.ctx.say(TX.tr("titler: the title's file had changed elsewhere; taken in"))
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"titler: its file: {ex}")
+            self.ctx.say(TX.tr("titler: its file: {problem}", problem=ex))
         self.clip, self.doc = clip, doc
         self.script_said = None
         ids = [l.get("id") for l in doc.get("layers") or []]
@@ -899,7 +899,7 @@ class Titler(registry.Panel):
         try:
             job = e.render_roll(self.clip, doc=self.doc, path=path)
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"Render roll: {ex}")
+            self.ctx.say(TX.tr("Render roll: {problem}", problem=ex))
             return None
         path = job["path"]
         self.roll_button.setEnabled(False)
@@ -914,9 +914,9 @@ class Titler(registry.Panel):
             self.roll_button.setEnabled(True)
             self.roll_button.setText(TX.tr("Render roll…"))
             if row["state"] == "failed":
-                self.ctx.say(f"Render roll: {row['error']}")
+                self.ctx.say(TX.tr("Render roll: {error}", error=row['error']))
             else:
-                self.ctx.say(f"Rendered the roll to {path}")
+                self.ctx.say(TX.tr("Rendered the roll to {path}", path=path))
 
         if wait:
             row = look()
@@ -1084,7 +1084,7 @@ class Titler(registry.Panel):
             return None
         kept = self.ctx.engine.save_title_preset(name.strip(), doc=self.doc)
         self.fill_presets()
-        self.ctx.say(f"Saved the preset {kept['title']}")
+        self.ctx.say(TX.tr("Saved the preset {title}", title=kept['title']))
         return kept["path"]
 
     def describe(self):

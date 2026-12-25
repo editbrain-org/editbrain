@@ -181,7 +181,7 @@ def read(path):
     with zipfile.ZipFile(path) as z:
         info = json.loads(z.read("interface.json"))
     if info.get("format") != FORMAT:
-        raise ValueError(f"{os.path.basename(path)} is not an editbrain interface package")
+        raise ValueError(TX.tr("{file} is not an editbrain interface package", file=os.path.basename(path)))
     if int(info.get("version", 0)) > VERSION:
         raise ValueError(f"{os.path.basename(path)} was made by a newer editbrain (version {info.get('version')})")
     return info

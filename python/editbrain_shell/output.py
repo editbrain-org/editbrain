@@ -95,7 +95,7 @@ def plan(seq, preset, settings, name="", folder=""):
     if name.strip():
         n = name.strip()
         if "/" in n or os.sep in n:
-            raise RuntimeError(f"a file name, not a path: {n!r}")
+            raise RuntimeError(TX.tr("a file name, not a path: {n}", n=repr(n)))
         ext = "." + preset["ext"]
         base = n[: -len(ext)] if n.endswith(ext) else n
         path, k = os.path.join(folder, base + ext), 2
@@ -162,11 +162,11 @@ def render(ctx, preset=None, size=None, reframe=None, offset=None, range=None, n
     presets = {p["name"]: p for p in e.render_presets()}
     p = presets.get(s["preset"])
     if p is None:
-        raise RuntimeError(f"no render preset {s['preset']!r}")
+        raise RuntimeError(TX.tr("no render preset {preset}", preset=repr(s['preset'])))
     info = sequence_info(e, seq)
     pl = plan(info, p, s, name, ctx.status().output_folder)
     if pl["frames"] <= 0:
-        raise RuntimeError(f"{info['name']} has nothing to render")
+        raise RuntimeError(TX.tr("{name} has nothing to render", name=info['name']))
     caps = ""
     if s.get("captions") in ("burn", "beside"):
         tracks_ = [t for t in e.timeline(seq, end=-1)["tracks"] if t["kind"] == "Caption"]
@@ -234,9 +234,9 @@ def delete_preset(ctx, name=None, ask=True):
     name = name or last(e)["preset"]
     p = {p["name"]: p for p in e.render_presets()}.get(name)
     if p is None:
-        raise RuntimeError(f"no render preset {name!r}")
+        raise RuntimeError(TX.tr("no render preset {name}", name=repr(name)))
     if p["builtin"]:
-        raise RuntimeError(f"{name} is built in: it can't be deleted")
+        raise RuntimeError(TX.tr("{name} is built in: it can't be deleted", name=name))
     if ask and ctx.shell.ask(f"Delete your preset {name}?", {"delete": "Delete"}) != "delete":
         return False
     e.set_render_preset(name, remove=True)

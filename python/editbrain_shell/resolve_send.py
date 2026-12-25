@@ -18,6 +18,7 @@ Resolve's library is never loaded into editbrain.
 import json
 import os
 import sys
+from editbrain import text as TX
 
 FIRST = 1001
 BIN = "editbrain shots"
@@ -27,25 +28,25 @@ def resolve_app():
     """Resolve's scripting object, or None with why."""
     if sys.platform.startswith("darwin"):
         api = "/Library/Application Support/Blackmagic Design/DaVinci Resolve/Developer/Scripting"
-        lib = "/Applications/DaVinci Resolve/DaVinci Resolve.app/Contents/Libraries/Fusion/fusionscript.so"
+        lib = TX.tr("/Applications/DaVinci Resolve/DaVinci Resolve.app/Contents/Libraries/Fusion/fusionscript.so")
     elif sys.platform.startswith("win"):
         api = os.path.join(os.environ.get("PROGRAMDATA", "C:/ProgramData"), "Blackmagic Design/DaVinci Resolve/Support/Developer/Scripting")
-        lib = "C:/Program Files/Blackmagic Design/DaVinci Resolve/fusionscript.dll"
+        lib = TX.tr("C:/Program Files/Blackmagic Design/DaVinci Resolve/fusionscript.dll")
     else:
         api = "/opt/resolve/Developer/Scripting"
         lib = "/opt/resolve/libs/Fusion/fusionscript.so"
     api = os.environ.setdefault("RESOLVE_SCRIPT_API", api)
     os.environ.setdefault("RESOLVE_SCRIPT_LIB", lib)
     if not os.path.isdir(os.path.join(api, "Modules")):
-        return None, "DaVinci Resolve Studio was not found on this machine"
+        return None, TX.tr("DaVinci Resolve Studio was not found on this machine")
     sys.path.append(os.path.join(api, "Modules"))
     try:
         import DaVinciResolveScript as dvr
     except Exception as ex:  # noqa: BLE001  (its library not loading is said, not raised)
-        return None, f"Resolve's scripting could not be loaded ({ex})"
+        return None, TX.tr("Resolve's scripting could not be loaded ({problem})", problem=ex)
     app = dvr.scriptapp("Resolve")
     if app is None:
-        return None, "Resolve is not running, or its scripting is closed to other programs (Preferences ▸ System ▸ General ▸ External scripting using: Local)"
+        return None, TX.tr("Resolve is not running, or its scripting is closed to other programs (Preferences ▸ System ▸ General ▸ External scripting using: Local)")
     return app, ""
 
 
@@ -57,7 +58,7 @@ def inside(path, roots):
 def set_up(folder, comp):
     side = json.load(open(os.path.join(folder, "shot.json"), encoding="utf-8"))
     if side.get("plate_format") != "exr":
-        return {"error": "the shot's plate is a movie: it goes to Resolve as an OpenEXR sequence"}
+        return {"error": TX.tr("the shot's plate is a movie: it goes to Resolve as an OpenEXR sequence")}
     frames, (w, h) = int(side["frames"]), side["size"]
     result = os.path.dirname(side["result"])
     name = os.path.basename(result)
@@ -66,7 +67,7 @@ def set_up(folder, comp):
         return {"error": why}
     project = app.GetProjectManager().GetCurrentProject()
     if project is None or app.GetCurrentPage() is None:
-        return {"error": "no project is open in Resolve: open the project the shot is to be worked on in, then send it again"}
+        return {"error": TX.tr("no project is open in Resolve: open the project the shot is to be worked on in, then send it again")}
     pool = project.GetMediaPool()
     root = pool.GetRootFolder()
     was = pool.GetCurrentFolder()
@@ -75,14 +76,14 @@ def set_up(folder, comp):
     try:
         got = pool.ImportMedia([{"FilePath": side["plate"], "StartIndex": FIRST, "EndIndex": FIRST + frames - 1}])
         if not got:
-            return {"error": f"Resolve did not take the plate's frames ({side['plate']})"}
+            return {"error": TX.tr("Resolve did not take the plate's frames ({plate})", plate=side['plate'])}
         clip = got[0]
         # A name no timeline has: asked for one that exists, Resolve stops on a message.
         taken = {project.GetTimelineByIndex(k + 1).GetName() for k in range(int(project.GetTimelineCount() or 0))}
         free = next(x for x in [name] + [f"{name}_{n}" for n in range(2, 1000)] if x not in taken)
         timeline = pool.CreateTimelineFromClips(free, [{"mediaPoolItem": clip}])
         if timeline is None:
-            return {"error": "Resolve made no timeline of the plate"}
+            return {"error": TX.tr("Resolve made no timeline of the plate")}
     finally:
         if was is not None:
             pool.SetCurrentFolder(was)
@@ -93,7 +94,7 @@ def set_up(folder, comp):
         notes.append(f"the timeline could not be made {w}×{h}, the plate's size: set it in the timeline's settings before rendering")
     item = (timeline.GetItemListInTrack("video", 1) or [None])[0]
     if item is None:
-        return {"error": "the timeline Resolve made has no clip"}
+        return {"error": TX.tr("the timeline Resolve made has no clip")}
     if item.GetDuration() != frames:
         notes.append(f"the timeline is {item.GetDuration()} frames and the plate {frames}: this Resolve project's frame rate is not the shot's ({side['rate'][0]}/{side['rate'][1]}), and a result of another length is not taken")
     if comp and os.path.isfile(comp):

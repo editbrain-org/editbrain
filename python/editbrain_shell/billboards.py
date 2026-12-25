@@ -179,7 +179,7 @@ class Box(QtWidgets.QDialog):
     def __init__(self, ctx, parent, text, clips, now, image_of, command="bin.billboard", every=None):
         super().__init__(parent)
         self.ctx, self.image_of, self.removed = ctx, image_of, False
-        self.setWindowTitle(f"Billboards for every {every}" if every else TX.tr("Billboard"))
+        self.setWindowTitle(TX.tr("Billboards for every {every}", every=every) if every else TX.tr("Billboard"))
         H.tag(self, command)
         s = ctx.theme.size
         lay = QtWidgets.QVBoxLayout(self)

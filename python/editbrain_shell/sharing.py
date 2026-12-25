@@ -146,7 +146,7 @@ class Holds(QtCore.QObject):
             return ""
         name = name or h.name
         if h.ours:
-            return f"{name} is yours: you can change it"
+            return TX.tr("{name} is yours: you can change it", name=name)
         text = f"{name} is {held_text(h)}"
         if h.stale:
             return text + ". Their engine seems to have stopped: Take over… to change it"
@@ -173,7 +173,7 @@ class Holds(QtCore.QObject):
         if self.idle_release is not None and now is not None and now != self.idle_release and now[3] != self.idle_release[3]:
             me = self.me()
             if ir.by and (me is None or ir.by != me.user):
-                self.shell.say(f"{ir.by} set idle release to {ir.minutes} minutes" if ir.on else f"{ir.by} turned idle release off")
+                self.shell.say(f"{ir.by} set idle release to {ir.minutes} minutes" if ir.on else TX.tr("{by} turned idle release off", by=ir.by))
         self.idle_release = now
         if st.idle and not self.idle:
             self.shell.say(TX.tr("Idle: you let go of your bins and sequences. Your next change takes each back if it's still free"))
@@ -210,9 +210,9 @@ class Holds(QtCore.QObject):
                     self.answers_seen.add((k, a.answer))
                     h = self.held.get(a.id)
                     if a.answer == "kept":
-                        self.shell.say(f"{a.name}: they're keeping it for now")
+                        self.shell.say(TX.tr("{name}: they're keeping it for now", name=a.name))
                     elif a.answer == "given" and h is not None and h.ours:
-                        self.shell.say(f"{a.name} is yours now")
+                        self.shell.say(TX.tr("{name} is yours now", name=a.name))
                 continue
             if a.answer or k in self.asks_seen:
                 continue
@@ -229,7 +229,7 @@ class Holds(QtCore.QObject):
                 self.shell.say(f"answering: {ex}")
             self.bar().dismiss()
         n = self.bar()
-        n.say("ask", f"{a.user} would like {a.name}", [(TX.tr("Give it"), lambda: answer(True)), (TX.tr("Keep it"), lambda: answer(False))],
+        n.say("ask", TX.tr("{user} would like {name}", user=a.user, name=a.name), [(TX.tr("Give it"), lambda: answer(True)), (TX.tr("Keep it"), lambda: answer(False))],
               theme=self.shell.theme)
         n.setStyleSheet(f"Notice {{ border-top: 3px solid {self.shell.theme.color('locked').name()}; }}")
         self.timer.start()
@@ -282,7 +282,7 @@ def record_changed(shell, old, new):
     except Exception as ex:  # noqa: BLE001
         shell.say(f"{why}: {ex}")
         return
-    shell.say(f"{why}: in the source monitor, to cut from. To change it, duplicate it into a bin of yours")
+    shell.say(TX.tr("{why}: in the source monitor, to cut from. To change it, duplicate it into a bin of yours", why=why))
 
 
 def _chosen(ctx, oid):
@@ -355,7 +355,7 @@ def take_over(ctx, oid=None, sure=False):
                                   "If it is still running there, its next changes to it will be refused.", {"take": "Take over"}) != "take":
         return
     ctx.engine.hold(oid, take_over=True)
-    ctx.shell.say(f"{h.name} is yours now")
+    ctx.shell.say(TX.tr("{name} is yours now", name=h.name))
 
 
 class DuplicateDialog(QtWidgets.QDialog):
@@ -366,7 +366,7 @@ class DuplicateDialog(QtWidgets.QDialog):
         super().__init__(parent)
         self.ctx, self.seq = ctx, seq
         hs = holds(ctx.shell)
-        self.setWindowTitle(f"Duplicate {name} into a bin of mine")
+        self.setWindowTitle(TX.tr("Duplicate {name} into a bin of mine", name=name))
         lay = QtWidgets.QVBoxLayout(self)
         h = hs.holder(seq)
         about = QtWidgets.QLabel(f"A copy of {h.user + chr(39) + 's' if h else 'the'} sequence as it is now, yours to change. "
@@ -439,7 +439,7 @@ def duplicate_mine(ctx, oid=None, name=None, into=None, open_it=True):
         into = it.data(QtCore.Qt.ItemDataRole.UserRole) if it is not None else 0
         open_it = d.open_it.isChecked()
     copy = duplicate_into(ctx, oid, name, int(into), open_it)
-    ctx.shell.say(f"{name} is yours")
+    ctx.shell.say(TX.tr("{name} is yours", name=name))
     return copy
 
 
@@ -487,7 +487,7 @@ class PeopleDialog(QtWidgets.QDialog):
         for w, p in rows:
             if w is not None:
                 held = ", ".join(f"{'Bin' if h['kind'] == 'bin' else 'Sequence'} · {h['name'] or h['id']}" for h in w["holds"]) or "nothing"
-                last = "its engine seems to have stopped" if w["stale"] else f"since {when(w['since'])}"
+                last = TX.tr("its engine seems to have stopped") if w["stale"] else f"since {when(w['since'])}"
                 it = QtWidgets.QTreeWidgetItem([w["user"] + ("  (you)" if w["me"] else ""), w["machine"], held, last])
                 it.setForeground(2, th.color("yours" if w["me"] else "locked"))
                 it.setData(0, QtCore.Qt.ItemDataRole.UserRole, {"working": w})
@@ -518,7 +518,7 @@ class PeopleDialog(QtWidgets.QDialog):
         try:
             self.ctx.engine.free_project_lock(self.path, w["machine_id"], w["pid"])
         except Exception as ex:  # noqa: BLE001
-            self.ctx.shell.say(f"free their locks: {ex}")
+            self.ctx.shell.say(TX.tr("free their locks: {problem}", problem=ex))
         self.fill()
 
     def take_off(self):
@@ -528,7 +528,7 @@ class PeopleDialog(QtWidgets.QDialog):
         try:
             self.ctx.engine.remove_person(p["machine_id"], p["user"], self.path)
         except Exception as ex:  # noqa: BLE001
-            self.ctx.shell.say(f"take off the list: {ex}")
+            self.ctx.shell.say(TX.tr("take off the list: {problem}", problem=ex))
         self.fill()
 
 

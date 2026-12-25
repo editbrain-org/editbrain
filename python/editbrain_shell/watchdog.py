@@ -16,6 +16,7 @@ import time
 
 from PySide6 import QtCore
 
+from editbrain import text as TX
 from . import errors
 from . import waits
 
@@ -220,7 +221,7 @@ class Watchdog(QtCore.QObject):
         share = dc / dw if dw > 0 else 0.0
         self.busy_for = self.busy_for + dw if share > BUSY else 0.0
         if self.busy_for >= BUSY_SECS and wall >= self.quiet_until:
-            why = f"busy {share:.0%} of the time for {self.busy_for:.0f} s"
+            why = TX.tr("busy {share} of the time for {busy_for} s", share=f"{share:.0%}", busy_for=f"{self.busy_for:.0f}")
             errors.log(f"shell: {why}; what took the time: {profile_path()}")
             profile_for(PROFILE_SECS, why)
             self.quiet_until = wall + QUIET_SECS

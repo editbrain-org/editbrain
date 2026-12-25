@@ -324,7 +324,7 @@ class Buttons(registry.Panel):
             return
         a = A.ACTIONS.get(name)
         key = shell.key_text(name)
-        where = {"T": "the top toolbar", "L": "the side toolbar", "M": "the monitor buttons"}
+        where = {"T": TX.tr("the top toolbar"), "L": TX.tr("the side toolbar"), "M": TX.tr("the monitor buttons")}
         on = ", ".join(where[t] for t in places(shell).get(name, [])) if name not in BIT_TITLES else ""
         doc = (a.doc.split("\n\n")[0].replace("\n", " ") if a and a.doc else "")
         self.about.setText(f"{self.title(name)}" + (f"  ·  {key}" if key else "") + (f"  ·  {name}" if a else "")

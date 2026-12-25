@@ -33,7 +33,7 @@ def summary(ctx):
         return f"Measuring: {a['measuring']}"
     r = a.get("results")
     if a.get("other_machine"):
-        return f"Measured on another machine ({a['other_machine']}): measure this one"
+        return TX.tr("Measured on another machine ({other_machine}): measure this one", other_machine=a['other_machine'])
     if not r:
         return "Not measured yet: the render bar uses rough figures" + (f" (the last try: {a['failed']})" if a.get("failed") else "")
     when = _day(time.localtime(r.get("at", 0)))
@@ -104,7 +104,7 @@ class AnalyticsWindow(QtWidgets.QDialog):
         try:
             a = self.shell.engine.analytics()
         except Exception as ex:  # noqa: BLE001
-            self.head.setText(f"System analytics: {ex}")
+            self.head.setText(TX.tr("System analytics: {problem}", problem=ex))
             return
         measuring = a.get("measuring") or ""
         self.measure.setEnabled(not measuring)
@@ -159,7 +159,7 @@ def follow(shell, st):
             except Exception:  # noqa: BLE001
                 return
             if a.get("failed"):
-                shell.say(f"System analytics: {a['failed']}")
+                shell.say(TX.tr("System analytics: {failed}", failed=a['failed']))
             else:
                 shell.say(TX.tr("System analytics: measured (Settings ▸ System analytics)"))
             w = getattr(shell, "analytics_window", None)

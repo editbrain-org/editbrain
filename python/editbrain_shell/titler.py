@@ -123,7 +123,7 @@ def titler_import_file(ctx, path=""):
     try:
         clip = ctx.engine.import_title_file(path, bin=last_bin(sh))["clip"]
     except Exception as e:  # noqa: BLE001  (not a title file: said)
-        sh.say(f"Import title file: {e}")
+        sh.say(TX.tr("Import title file: {problem}", problem=e))
         return None
     sh.say(f"Imported {os.path.basename(path)}")
     return {"clip": clip}

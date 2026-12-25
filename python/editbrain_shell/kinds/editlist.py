@@ -216,12 +216,12 @@ class EditList(registry.Panel):
         if name and name not in names:
             found = next((x for x in names if x.lower() == name.lower()), None)
             if found is None:
-                raise RuntimeError(f"no speaker called {name!r} in the edit list")
+                raise RuntimeError(TX.tr("no speaker called {name} in the edit list", name=repr(name)))
             name = found
         self.only_speaker = name or None
         self.list_speakers()
         shown = sum(1 for i in range(self.table.topLevelItemCount()) if not self.table.topLevelItem(i).isHidden())
-        self.ctx.say(f"Only {name}'s rows: {shown} of {len(self.list)}" if name else TX.tr("Every row"))
+        self.ctx.say(TX.tr("Only {name}'s rows: {shown} of {n}", name=name, shown=shown, n=len(self.list)) if name else TX.tr("Every row"))
 
     def timecode(self, flicks, row, out=False, length=False):
         """A time of a row, as timecode at its rate (an out as its last frame in)."""
@@ -271,14 +271,14 @@ class EditList(registry.Panel):
         key = (r["id"], r["in"], r["out"]) if r else None
         if r is None:
             self.rows, self.trs = [], {}
-            self.empty_text = "Choose a row to see its words." if self.list else "Empty. Choose words in the Transcript panel and Add to edit list."
+            self.empty_text = TX.tr("Choose a row to see its words.") if self.list else TX.tr("Empty. Choose words in the Transcript panel and Add to edit list.")
         else:
             try:
                 self.trs, self.rows = EL.words_of(self.ctx.engine, r)
             except Exception as ex:  # noqa: BLE001
                 self.trs, self.rows = {}, []
                 self.ctx.say(str(ex))
-            self.empty_text = "No words: its clips have no transcript." if not self.rows else ""
+            self.empty_text = TX.tr("No words: its clips have no transcript.") if not self.rows else ""
         if key != self.row_shown:
             self.chosen, self.anchor, self.cursor = set(), None, None
         self.row_shown = key
@@ -303,7 +303,7 @@ class EditList(registry.Panel):
 
     def word_tip(self, n):
         w = self.word(n)
-        return "Taken out of the transcript" if not TS.said(w) else w["text"]
+        return TX.tr("Taken out of the transcript") if not TS.said(w) else w["text"]
 
     def go(self, n):
         """The row loaded in the source monitor, and to the word."""
@@ -350,7 +350,7 @@ class EditList(registry.Panel):
         rows = self.chosen_rows()
         n = len(rows)
         m = M.Menu(self.ctx, "editlist.rows", TX.tr("{n} events", n=n) if n != 1 else TX.tr("Event"), help="panel/editlist", thing={"rows": [r["id"] for r in rows]}, parent=self.table)
-        none = None if n else "choose rows first"
+        none = None if n else TX.tr("choose rows first")
         m.command("editlist.load", why=None if n == 1 else TX.tr("choose one row"))
         m.command("editlist.find_in_transcript", why=None if n == 1 else TX.tr("choose one row"))
         if n == 1:
@@ -462,13 +462,13 @@ class EditList(registry.Panel):
         words cut, tracks chosen."""
         label = self.ctx.engine.edit_list()["undo"]
         EL.change(self.ctx.engine, op="undo")
-        self.ctx.say(f"Undid: {label}")
+        self.ctx.say(TX.tr("Undid: {label}", label=label))
 
     @registry.panel_action("editlist.redo", "Redo the edit list change undone")
     def redo(self):
         """Redo the edit list change last undone."""
         label = self.ctx.engine.edit_list()["redo"]
         EL.change(self.ctx.engine, op="redo")
-        self.ctx.say(f"Redid: {label}")
+        self.ctx.say(TX.tr("Redid: {label}", label=label))
 
 

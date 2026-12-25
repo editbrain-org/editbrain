@@ -80,7 +80,7 @@ def turn_off(ctx):
             e.play_sequence(m["was"])
         e.sync_by_hand("end")
     except Exception as ex:  # noqa: BLE001
-        sh.say(f"sync mode: {ex}")
+        sh.say(TX.tr("sync mode: {problem}", problem=ex))
     refresh(sh)
 
 
@@ -129,7 +129,7 @@ def double_click(ctx, row):
         else:
             return False
     except Exception as ex:  # noqa: BLE001
-        sh.say(f"sync mode: {ex}")
+        sh.say(TX.tr("sync mode: {problem}", problem=ex))
     return True
 
 
@@ -173,7 +173,7 @@ def frame_flicks(sh):
 def finish(ctx):
     sh = ctx.shell
     got = take(sh, ctx.engine.sync_by_hand("make"))
-    sh.say(f"made {got['name']}: double-click the next clip with picture")
+    sh.say(TX.tr("made {name}: double-click the next clip with picture", name=got['name']))
     return got["made"]
 
 
@@ -196,7 +196,7 @@ def key(sh, key):
         else:
             return False
     except Exception as ex:  # noqa: BLE001
-        sh.say(f"sync mode: {ex}")
+        sh.say(TX.tr("sync mode: {problem}", problem=ex))
     return True
 
 
@@ -229,7 +229,7 @@ def run(sh, fn):
     try:
         fn(A.Context(sh, sh.focused_panel()))
     except Exception as ex:  # noqa: BLE001
-        sh.say(f"sync mode: {ex}")
+        sh.say(TX.tr("sync mode: {problem}", problem=ex))
 
 
 @action("sync.mode", "Sync mode")

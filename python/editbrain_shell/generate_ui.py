@@ -191,7 +191,7 @@ class MakeBox(QtWidgets.QWidget):
         self.model.blockSignals(True)
         self.model.clear()
         for n, title, k in self.offered:
-            self.model.addItem(f"{title} · this machine", n)
+            self.model.addItem(TX.tr("{title} · this machine", title=title), n)
         for n, title, k in self.services:
             self.model.addItem(title, n)
         if not self.services:
@@ -227,7 +227,7 @@ class MakeBox(QtWidgets.QWidget):
         try:
             (self.on_make or (lambda x: run(self.shell, x)))(s)
         except Exception as e:  # noqa: BLE001
-            self.shell.say(f"Not made: {e}")
+            self.shell.say(TX.tr("Not made: {problem}", problem=e))
 
     def workflow(self):
         return self.model.currentData()
@@ -520,7 +520,7 @@ def follow(shell, status):
         elif j["error"].startswith("made, but"):
             shell.say("M" + j["error"][1:])
         else:
-            shell.say(f"Not made: {j['error']}")
+            shell.say(TX.tr("Not made: {error}", error=j['error']))
     _redraw_jobs(shell)
 
 

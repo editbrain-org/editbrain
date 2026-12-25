@@ -51,11 +51,11 @@ class SetupWindow(QtWidgets.QDialog):
         card = self.plan.get("card")
         mem = self.fits.get("memory")
         rows = [
-            ("Card", f"{card['name']}, {card['gb']} GB" if card else "no NVIDIA card found"),
+            ("Card", f"{card['name']}, {card['gb']} GB" if card else TX.tr("no NVIDIA card found")),
             ("Memory", f"{mem} GB" if mem else "unknown"),
             ("Driver", str(self.plan.get("driver") or "not found")),
             ("Install", (f"{self.plan['install']}, found and kept" + (f" · PyTorch {self.plan['torch']}" if self.plan.get("torch") else ""))
-             if self.plan.get("install") else f"none yet: a fresh one in {self.plan['folder']} ({GS.SOFTWARE_GB} GB)"),
+             if self.plan.get("install") else TX.tr("none yet: a fresh one in {folder} ({SOFTWARE_GB} GB)", folder=self.plan['folder'], SOFTWARE_GB=GS.SOFTWARE_GB)),
             ("Free disk", f"{self.plan.get('free_gb', 0)} GB"),
             ("Makes here", ", ".join(self.titles(self.fits["workflows"])) if self.fits["ok"] else "nothing: " + self.fits["why"]),
         ]
@@ -170,7 +170,7 @@ class SetupWindow(QtWidgets.QDialog):
                        on_step=lambda name, frac: (STATE["steps"].append((name, frac)), signals.step.emit(name, frac)), engine=Engine(engine_socket))
                 STATE.update(state="done", said=TX.tr("ComfyUI is set up: AI ▸ Generate a shot… makes shots on this machine"))
             except Exception as e:  # noqa: BLE001
-                STATE.update(state="failed", said=f"Set up ComfyUI stopped: {e} (it picks up where it stopped next time)")
+                STATE.update(state="failed", said=TX.tr("Set up ComfyUI stopped: {problem} (it picks up where it stopped next time)", problem=e))
             signals.ended.emit(STATE["said"])
         threading.Thread(target=work, daemon=True, name="setup comfyui").start()
 
@@ -284,7 +284,7 @@ class KeyRow(QtWidgets.QWidget):
         keep.clicked.connect(self.keep)
         row.addWidget(keep)
         self.test_b = QtWidgets.QPushButton(TX.tr("Test"))
-        self.test_b.setToolTip(f"Asks {v.title} whether it takes the key kept (its price list: free)")
+        self.test_b.setToolTip(TX.tr("Asks {title} whether it takes the key kept (its price list: free)", title=v.title))
         self.test_b.clicked.connect(self.test)
         row.addWidget(self.test_b)
         self.forget_b = QtWidgets.QPushButton(TX.tr("Forget"))
@@ -292,7 +292,7 @@ class KeyRow(QtWidgets.QWidget):
         row.addWidget(self.forget_b)
         row.addStretch(1)
         lay.addLayout(row)
-        how = QtWidgets.QLabel(f"Get a key at {v.key_help}. Or keep it from a terminal: run this and paste the key when it asks (not saved in your shell's history), then Test.")
+        how = QtWidgets.QLabel(TX.tr("Get a key at {key_help}. Or keep it from a terminal: run this and paste the key when it asks (not saved in your shell's history), then Test.", key_help=v.key_help))
         how.setWordWrap(True)
         CT.dim(how)
         lay.addWidget(how)
@@ -313,11 +313,11 @@ class KeyRow(QtWidgets.QWidget):
         key = self.v.key()
         why = self.v.key_problem(key) if key else ""
         if not key:
-            text = f"No {self.v.title} key kept yet."
+            text = TX.tr("No {title} key kept yet.", title=self.v.title)
         elif why:
-            text = f"The {self.v.title} key kept won't work: {why}. Paste it again and Keep it."
+            text = TX.tr("The {title} key kept won't work: {why}. Paste it again and Keep it.", title=self.v.title, why=why)
         elif self.verdict is not None:
-            text = (f"✓ {self.v.title} takes the key: its models are in AI ▸ Generate a shot…" if not self.verdict else f"Not taken: {self.verdict}")
+            text = (TX.tr("✓ {title} takes the key: its models are in AI ▸ Generate a shot…", title=self.v.title) if not self.verdict else f"Not taken: {self.verdict}")
         else:
             text = f"A {self.v.title} key is kept ({len(key)} characters). Test asks {self.v.title} whether it takes it."
         self.head.setText(text)
@@ -339,27 +339,27 @@ class KeyRow(QtWidgets.QWidget):
             return
         why = self.v.key_problem(key)
         if why:
-            self.head.setText(f"Not kept: {why}.")
+            self.head.setText(TX.tr("Not kept: {why}.", why=why))
             return
         try:
             self.v.set_key(key)
         except Exception as e:  # noqa: BLE001  (no keyring on this machine)
-            self.head.setText(f"It couldn't be kept: {e}")
+            self.head.setText(TX.tr("It couldn't be kept: {problem}", problem=e))
             return
         self.field.clear()
         self.field.show_button.setChecked(False)
-        self.shell.say(f"The {self.v.title} key is kept")
+        self.shell.say(TX.tr("The {title} key is kept", title=self.v.title))
         self.test()
 
     def forget(self):
         try:
             self.v.set_key("")
         except Exception as e:  # noqa: BLE001
-            self.head.setText(f"It couldn't be taken out: {e}")
+            self.head.setText(TX.tr("It couldn't be taken out: {problem}", problem=e))
             return
         self.verdict = None
         self.show_state()
-        self.shell.say(f"The {self.v.title} key is forgotten")
+        self.shell.say(TX.tr("The {title} key is forgotten", title=self.v.title))
 
 
 def key_box(shell, vendor):

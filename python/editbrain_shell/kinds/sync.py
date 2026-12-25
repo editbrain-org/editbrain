@@ -337,7 +337,7 @@ class Sync(registry.Panel):
         if "error" in box:
             self.status.setText(f"<span style='color:#ff9f6b'>{box['error']}</span>")
             what = {"check": "Check", "apply": "Devices and roles", "solve": "Sync by sound", "group": "Make the group", "wave": "Sync by waveform and group"}[key]
-            self.ctx.say(f"{what}: nothing done: {box['error']}")  # the status bar too: the panel may be behind another
+            self.ctx.say(TX.tr("{what}: nothing done: {error}", what=what, error=box['error']))  # the status bar too: the panel may be behind another
             self.fill()
             return
         if "out" not in box:
@@ -428,7 +428,7 @@ class Sync(registry.Panel):
             drift = "—" if not placed or abs(rate - 1) < 1e-7 else f"{(rate - 1) * 1e6:+.0f} ppm"
             sure = s.get("confidence")
             if c.get("role") == "self":
-                how = "self-synced: nothing to do"
+                how = TX.tr("self-synced: nothing to do")
             elif placed:
                 how = s.get("method", "") + (" · locked" if s.get("locked") else "")
                 if got.get("timecode_differs_ms") and abs(got["timecode_differs_ms"]) > 1000:

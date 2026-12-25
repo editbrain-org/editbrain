@@ -230,11 +230,11 @@ def bring_in_action(ctx, path="", text="", how=""):
         path = CH.file(ctx.shell, TX.tr("Load the script"), filters=SCRIPT_FILES)
         if not path:
             return None
-    ctx.shell.doing = "Reading the script…"  # a long one takes seconds: the busy notice says what
+    ctx.shell.doing = TX.tr("Reading the script…")  # a long one takes seconds: the busy notice says what
     try:
         got = bring_in(ctx.engine, path=path or None, text=text or None, how=how)
     except Exception as e:  # noqa: BLE001
-        ctx.shell.say(f"The script couldn't be read: {e}")
+        ctx.shell.say(TX.tr("The script couldn't be read: {problem}", problem=e))
         return None
     finally:
         ctx.shell.doing = None
@@ -279,7 +279,7 @@ def ask_slates(ctx, clips, again=False):
     def says(d):
         n, s = d["name_says"], d["sound_says"]
         sound = " ".join(x for x in (s["scene"], f"take {s['take']}" if s["take"] else "") if x)
-        return f"{d['name']}: named {n['setup']} take {n['take']}; its sound file says {sound}"
+        return TX.tr("{name}: named {setup} take {take}; its sound file says {sound}", name=d['name'], setup=n['setup'], take=n['take'], sound=sound)
 
     more = len(differ) - SLATES_SHOWN
     listed = "\n".join(says(d) for d in differ[:SLATES_SHOWN]) + (f"\nand {more} more" if more > 0 else "")
@@ -335,7 +335,7 @@ def show_take_place_action(ctx, scene="", clip=0, place=0.0, n=None):
     try:
         got = ctx.engine.show_take_place(str(scene), int(clip), float(place), n=int(n) if n else None)
     except Exception as e:  # noqa: BLE001  (not lined up yet, or it says none of the scene's lines)
-        ctx.shell.say(f"The take can't be shown there: {e}")
+        ctx.shell.say(TX.tr("The take can't be shown there: {problem}", problem=e))
         return None
     ctx.shell.say(f"{got['name']}: pass {got['pass']}, about {clock(got['at'])} in")
     return got
@@ -1384,7 +1384,7 @@ class PageView(QtWidgets.QWidget):
         if at is None:
             at = self.hidden_button.mapToGlobal(QtCore.QPoint(0, self.hidden_button.height()))
         m = M.Menu(self.owner.ctx, "page.hidden", help="panel/pages", parent=self, thing={"scene": self.key})
-        whys = (("hand", "Hidden by hand"), ("page", f"No dialogue on page {self.auto_page}"), ("lines", f"Not saying {self.marked_words()}"))
+        whys = (("hand", TX.tr("Hidden by hand")), ("page", TX.tr("No dialogue on page {auto_page}", auto_page=self.auto_page)), ("lines", f"Not saying {self.marked_words()}"))
         for why, title in whys:
             ids = [g for g in self.groups if hidden.get(g["id"]) == why]
             if not ids:
@@ -1481,7 +1481,7 @@ class PageView(QtWidgets.QWidget):
         if not self.script or self.stack.currentWidget() is self.empty:
             return False
         page = (self.reading if self.reading in self.shown_pages else self.page_in_view()) if page is None else page
-        none = None if self.groups else "this scene has no takes"
+        none = None if self.groups else TX.tr("this scene has no takes")
         hidden = self.grid.hidden
         shown = [g for g in self.groups if g["id"] not in hidden]
         m = M.Menu(self.owner.ctx, "page.sheet", TX.tr("Scene {scene} · page {page}", scene=self.key, page=page) if page not in (None, "title") else TX.tr("Scene {scene}", scene=self.key),
@@ -1805,7 +1805,7 @@ class PageView(QtWidgets.QWidget):
     def sel_bounds(self, sel):
         """A selection's in and out in its take (flicks), as Mark in/out puts them."""
         if sel.get("in") is None:
-            raise RuntimeError(f"{sel['name']} no longer has those words")
+            raise RuntimeError(TX.tr("{name} no longer has those words", name=sel['name']))
         return sel["in"], sel["out"]
 
     def load_selection(self, sel, play=False):
@@ -1856,7 +1856,7 @@ class PageView(QtWidgets.QWidget):
         try:
             done = A.asked(ctx, lambda **choices: e.splice_selections(self.key, sequence=rec.sequence, at=at, **choices))
         except Exception as ex:  # noqa: BLE001
-            self.owner.ctx.say(f"Splice all: {ex}")
+            self.owner.ctx.say(TX.tr("Splice all: {problem}", problem=ex))
             return False
         return done is not None
 
@@ -2054,13 +2054,13 @@ class SelectionsPanel(QtWidgets.QWidget):
         # and all of them (Splice all the one primary, always showing). Those with no room
         # go into the » at the end, so the Page narrows beside the bins.
         self.buttons = OverflowRow()
-        groups = ((("Play in to out", self.play, "Play the chosen selection in the source monitor, in to out", ""),
-                   ("Mark in the Source", self.mark, "The chosen selection's take in the source monitor, marked round it", "")),
-                  (("Splice in", lambda: self.cut("insert"), "Splice the chosen selection into the record sequence at its playhead", ""),
-                   ("Overwrite", lambda: self.cut("overwrite"), "Overwrite the chosen selection into the record sequence at its playhead", "")),
-                  (("Remove", self.remove, "Take the chosen selection off the list", "ghost"),),
-                  (("Play all", lambda: self.view.play_all(), "Every selection in order, each in to out: the cut previewed", ""),
-                   ("Splice all", lambda: self.view.splice_all(), "Every selection in order spliced in at the record playhead, one undo step", "primary")))
+        groups = (((TX.tr("Play in to out"), self.play, TX.tr("Play the chosen selection in the source monitor, in to out"), ""),
+                   (TX.tr("Mark in the Source"), self.mark, TX.tr("The chosen selection's take in the source monitor, marked round it"), "")),
+                  (("Splice in", lambda: self.cut("insert"), TX.tr("Splice the chosen selection into the record sequence at its playhead"), ""),
+                   ("Overwrite", lambda: self.cut("overwrite"), TX.tr("Overwrite the chosen selection into the record sequence at its playhead"), "")),
+                  (("Remove", self.remove, TX.tr("Take the chosen selection off the list"), "ghost"),),
+                  (("Play all", lambda: self.view.play_all(), TX.tr("Every selection in order, each in to out: the cut previewed"), ""),
+                   ("Splice all", lambda: self.view.splice_all(), TX.tr("Every selection in order spliced in at the record playhead, one undo step"), "primary")))
         for gi, group in enumerate(groups):
             for bi, (label, fn, tip, kind) in enumerate(group):
                 b = QtWidgets.QPushButton(label)
@@ -2070,7 +2070,7 @@ class SelectionsPanel(QtWidgets.QWidget):
                 self.buttons.add(b, trailing=kind == "primary", gap=12 if gi and not bi else 0)
         row.addWidget(self.buttons, 3)
         lay.addLayout(row)
-        self.hint = "Drag down a take's column, or a pass's bar over the page, to select lines (Ctrl: another)"
+        self.hint = TX.tr("Drag down a take's column, or a pass's bar over the page, to select lines (Ctrl: another)")
 
     def fill(self):
         from . import page_grid as G
