@@ -14,6 +14,9 @@ Reads the code and the catalogs; starts nothing.
 - text/editbrain.pot is as the code has it (python/text_catalog.py writes it).
 - Every catalog in text/ reads, and each translation takes the values its text takes.
   text/en.po, which rewords the English, has no entry for a text the code no longer has.
+- The engine's texts (Rust, read by python/text_rust.py) are in the same catalog, and
+  its messages with no marker (bail!, ensure!, anyhow!, .context) are counted with the
+  rest; one that no person can cause says so with "// not text".
 - Text not yet marked is counted file by file and may only fall: the counts are kept in
   python/text_baseline.json. A file in DONE has none. What is counted is a guess from
   how a line reads (words with a space between, or a word with a capital, where a person
@@ -35,6 +38,7 @@ ROOT = os.path.dirname(HERE)
 sys.path[:0] = [HERE, os.path.join(HERE, "editbrain_api")]
 from editbrain import text as T  # noqa: E402
 import text_catalog as C  # noqa: E402
+import text_rust as R  # noqa: E402
 
 BASELINE = os.path.join(HERE, "text_baseline.json")
 # Files whose text is all marked: none may come back. (A command's title and its help,
@@ -128,6 +132,10 @@ def counts():
         n = len(unmarked(path))
         if n:
             out[os.path.relpath(path, ROOT).replace(os.sep, "/")] = n
+    for path in R.sources():
+        n = len(R.read(path)[1])
+        if n:
+            out[os.path.relpath(path, ROOT).replace(os.sep, "/")] = n
     return out
 
 
@@ -201,6 +209,11 @@ def marked(bad):
             if c["id"]:
                 counted.setdefault(c["id"], rel) if c["call"] == "trn" else plain.add((c["context"], c["id"]))
         plain |= {("", text) for text, _note in C.declared(path)}
+    for path in R.sources():
+        rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
+        for c in R.read(path)[0]:
+            n += 1
+            counted.setdefault(c["id"], rel) if c["call"] == "txn" else plain.add((c["context"], c["id"]))
     for text, rel in sorted(counted.items()):
         if ("", text) in plain:
             bad.append(f"{rel}: {text[:60]!r} is counted with trn() here and is a text of its own elsewhere: word one of them differently")
@@ -241,7 +254,7 @@ def main():
     ap.add_argument("--list", metavar="FILE", help="show a file's unmarked lines")
     a = ap.parse_args()
     if a.list:
-        for line, s in unmarked(os.path.abspath(a.list)):
+        for line, s in (R.read(os.path.abspath(a.list))[1] if a.list.endswith(".rs") else unmarked(os.path.abspath(a.list))):
             print(f"{a.list}:{line}: {s[:100]!r}")
         return
     bad = []
@@ -263,7 +276,7 @@ def main():
         bad.append("no python/text_baseline.json: --update writes it")
     for rel in sorted(now):
         if rel in DONE:
-            bad += [f"{rel}:{line}: text not marked, in a file whose text is all marked: {s[:80]!r}" for line, s in unmarked(os.path.join(ROOT, rel))]
+            bad += [f"{rel}:{line}: text not marked, in a file whose text is all marked: {s[:80]!r}" for line, s in (R.read(os.path.join(ROOT, rel))[1] if rel.endswith(".rs") else unmarked(os.path.join(ROOT, rel)))]
         elif now[rel] > was.get(rel, 0):
             bad.append(f"{rel}: {now[rel]} texts not marked, {was.get(rel, 0)} before: new text goes inside tr() (python/text_check.py --list {rel} shows them)")
     lower = sorted(r for r in was if now.get(r, 0) < was[r])

@@ -126,6 +126,7 @@ message CommandDone {
   string name = 3;
   bool ok = 4;  // it was done
   string error = 5;  // why not, when not ok
+  string error_shown = 6;  // error in the engine's language (CommandReply.error_shown)
 }
 
 // Events were dropped because this client fell too far behind reading them (4,096

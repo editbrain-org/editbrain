@@ -199,7 +199,7 @@ class Conversation:
         try:
             got = asyncio.run(self.server.call_tool(name, args or {}))
         except Exception as e:  # noqa: BLE001  (bad arguments, an engine refusal: Claude reads it)
-            return [{"type": "text", "text": f"{type(e).__name__}: {e}"}], True, str(e)[:120]
+            return [{"type": "text", "text": f"{type(e).__name__}: {TX.english(e)}"}], True, str(e)[:120]
         content = []
         for c in getattr(got, "content", []) or []:
             if getattr(c, "type", "") == "text":

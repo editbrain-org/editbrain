@@ -135,7 +135,7 @@ class Tools:
             project = {"name": p.get("name", ""), "path": p.get("path", ""),
                        "sequences": [{"id": q["id"], "name": q.get("name", "")} for q in p.get("sequences", [])]}
         except Exception as e:  # noqa: BLE001
-            project = {"error": str(e)}
+            project = {"error": TX.english(e)}
         return {"connector_mode": self.mode, "monitors": monitors, "project": project, "proxy_mode": s.proxy,
                 "playing": any(m["playing"] for m in monitors)}
 
@@ -236,7 +236,7 @@ class Tools:
                 made.append(int(r.get("created") or 0))
             except Exception as ex:
                 e.abort()
-                raise RuntimeError(f"nothing changed: command {i + 1} of {len(commands)} ({c.get('name')}) failed: {ex}") from ex  # not text
+                raise RuntimeError(f"nothing changed: command {i + 1} of {len(commands)} ({c.get('name')}) failed: {TX.english(ex)}") from ex  # not text
         if e.preferences(P.KEEP).get(P.KEEP):
             e.commit()
             return {"kept": True, "why": "kept at once (ai.keep_previews is on)"}  # not text

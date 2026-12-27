@@ -29,6 +29,7 @@ decode = { path = "../decode" }
 ingest = { path = "../ingest" }
 interchange = { path = "../interchange" }
 shared = { path = "../shared" }
+text = { path = "../text" }
 media = { path = "../media" }
 project = { path = "../project" }
 pollster = "1.0.1"

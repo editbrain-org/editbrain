@@ -40,6 +40,27 @@ A text counted with `trn` is not also written as a plain text elsewhere: a catal
 
 Names a script uses (a command's name, a preference's key, a page's id) are never translated.
 
+## The engine's text
+
+The engine's words are written the same way, in its Rust, with the markers of the `text` crate:
+
+```rust
+bail!(tx!("no clip {clip}"));                                  // a value in scope goes in by its name
+ensure!(seq != 0, tx!("load a sequence in the record monitor"));
+file.read().with_context(|| tx!("{name:?} can't be read", name = path.display()))?;
+txn!("{n} item moved", "{n} items moved", moved.len())        // one or many
+txc!("verb", "Open")                                           // told apart by a context
+tx_later!("Untitled sequence")                                 // kept in a table; text::tr() where it is shown
+```
+
+A marker makes a `Text`: the sentence and its values. A value's format (`{name:?}`, `{secs:.1}`) is applied in the code, so the catalog has the sentence with its values by name alone (`{name} can't be read`), as it has the interface's. The catalog is the same one: `text_catalog.py` reads the Rust with the Python, and a translator works in one file.
+
+The engine reads the catalog of the preference `language` as it starts and whenever the preference is set, from `text/` beside it (`$EDITBRAIN_TEXT` names another folder).
+
+An error is an `anyhow` error as before, made of texts. Written out as the code always has (`{e:#}`), it is English: that is what a log holds and what a script reads. `text::shown(&e)` writes the same error in the engine's language. A reply to a command or a query carries both: `error`, English whatever the language, and `error_shown`. The client library's `EngineError` has them as `.english` and `.shown`; `str()` of it is English in a script, and the shown text in a program that has set its language (`text.set_language`), which the interface and its helper programs do. What the Assistant's model is told of an error is the English (`text.english(e)`).
+
+A message no person can cause (a fault in the protocol, a state that should not be) is not translated: its line ends `// not text`.
+
 ## The language
 
 The language is the preference `language`, kept by the engine with the other preferences, so a script sets it as it sets any (`SetPreference language fr`) and Settings ▸ General ▸ Language shows it. A program reads it once, as it starts. Its value is `en`, a catalog's code, or `zz`.
@@ -70,6 +91,7 @@ A text with no entry, an empty one, or one a tool has marked as a guess (`fuzzy`
 - every marked text is whole and is given the values it names;
 - the template is as the code has it;
 - every catalog reads, and each translation takes the values its text takes; `text/en.po` has no entry for a text the code no longer has;
+- the engine's messages with no marker (`bail!`, `ensure!`, `anyhow!`, `.context`) are counted with the rest;
 - text not yet marked is counted file by file and may only fall (`python/text_baseline.json`; `--update` after marking some, `--list <file>` to see a file's). A file whose text is all marked is listed in the check and may have none.
 
 The count is a guess from how a line reads, so it is a measure of what is left, not a list to trust line by line.
@@ -92,8 +114,8 @@ It takes a second, starts nothing, and says each fault with its file and line an
 
 ## Not built
 
-- Some text is not yet inside a marker (the count the check prints): the Avid converter's, the generative services' and the helper programs' own. The short name under a button is not: in a language other than English it is the command's title. A few sentences still take an English phrase as a value.
-- The Assistant's own text.
-- The engine's own messages (refusals, the names of undo steps, the names it gives new things) are English.
+- Some text is not yet inside a marker (the count the check prints). Most of the engine's messages are not: a reply shows those in English. The names of undo steps, the names the engine gives new things, and the names it lists (output presets, voices, particle looks) are English.
+- The short name under a button is, in a language other than English, the command's title. A few sentences still take an English phrase as a value.
+- Dates and times of day are written the English way.
 - The help's pages are in English only.
 - Text set right to left, and the fonts some languages need.

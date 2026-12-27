@@ -2248,6 +2248,7 @@ impl Controller {
         let space = settings.working_space;
         *keys.write().unwrap() = settings.keys.clone();
         let preferences = Preferences::load();
+        follow_language(&preferences);
         crate::colour::set_viewing_off(preferences.get(crate::colour::VIEWING_LUT_OFF).get(crate::colour::VIEWING_LUT_OFF).is_some_and(|v| v.trim() == "true"));
         let mut editing = Editing::default();
         editing.in_background = true;
@@ -2650,6 +2651,7 @@ impl Controller {
                             name,
                             ok: r.is_ok(),
                             error: r.as_ref().err().map(|e| format!("{e:#}")).unwrap_or_default(),
+                            error_shown: r.as_ref().err().map(text::shown).unwrap_or_default(),
                         });
                     }
                     server_message::Kind::Reply(v1::CommandReply {
@@ -2658,6 +2660,7 @@ impl Controller {
                         created: r.as_ref().map(|r| r.0).unwrap_or(0),
                         result_json: r.as_ref().map(|r| r.1.clone()).unwrap_or_default(),
                         refused: r.as_ref().err().is_some_and(|e| e.chain().any(|c| c.is::<crate::editing::Refused>())),
+                        error_shown: r.as_ref().err().map(text::shown).unwrap_or_default(),
                         error: r.err().map(|e| format!("{e:#}")).unwrap_or_default(),
                         state_version: self.editing.version(),
                     })
@@ -2672,14 +2675,14 @@ impl Controller {
                         use query_reply::Kind as Reply; // not spelled out: the API reference pairs queries and replies by reading this file
                         let t0 = Instant::now();
                         let (kind, error) = match crate::libraries::patiently(|| list_media(&l)) {
-                            Ok(k) => (Some(Reply::Media(k)), String::new()),
-                            Err(e) => (None, format!("{e:#}")),
+                            Ok(k) => (Some(Reply::Media(k)), Default::default()),
+                            Err(e) => (None, crate::controller::both(&e)),
                         };
                         if t0.elapsed() >= SLOW_STEP {
                             eprintln!("slow: listing library {} took {:.2} s (on its own thread)", l.library, t0.elapsed().as_secs_f64());
                         }
                         if let Some(tx) = reply {
-                            let _ = tx.send(v1::ServerMessage { kind: Some(server_message::Kind::QueryReply(v1::QueryReply { id, error, kind })) });
+                            let _ = tx.send(v1::ServerMessage { kind: Some(server_message::Kind::QueryReply(v1::QueryReply { id, error: error.0, error_shown: error.1, kind })) });
                         }
                     });
                     if let Err(e) = listing {
@@ -2693,11 +2696,11 @@ impl Controller {
                     let asked = std::thread::Builder::new().name("library outside".into()).spawn(move || {
                         use query_reply::Kind as Reply; // not spelled out: the API reference pairs queries and replies by reading this file
                         let (kind, error) = match outside_json(&q.library) {
-                            Ok(json) => (Some(Reply::Outside(v1::Outside { json })), String::new()),
-                            Err(e) => (None, format!("{e:#}")),
+                            Ok(json) => (Some(Reply::Outside(v1::Outside { json })), Default::default()),
+                            Err(e) => (None, crate::controller::both(&e)),
                         };
                         if let Some(tx) = reply {
-                            let _ = tx.send(v1::ServerMessage { kind: Some(server_message::Kind::QueryReply(v1::QueryReply { id, error, kind })) });
+                            let _ = tx.send(v1::ServerMessage { kind: Some(server_message::Kind::QueryReply(v1::QueryReply { id, error: error.0, error_shown: error.1, kind })) });
                         }
                     });
                     if let Err(e) = asked {
@@ -2719,30 +2722,30 @@ impl Controller {
                         // each one's catalog: 0.8 s with one on shared storage), or with
                         // what uses each, which the projects say.
                         let (kind, error, what) = match &kind {
-                            query::Kind::Libraries(q) if !q.uses => (Some(Reply::Libraries(v1::LibraryList { json: libraries_info(None).to_string() })), String::new(), "the libraries"),
+                            query::Kind::Libraries(q) if !q.uses => (Some(Reply::Libraries(v1::LibraryList { json: libraries_info(None).to_string() })), Default::default(), "the libraries"),
                             query::Kind::ProjectsAndLibraries(_) => match list_projects(&ask) {
                                 Ok(p) => (
                                     Some(Reply::ProjectsAndLibraries(v1::ProjectsAndLibraries { json: project_media::projects_and_libraries(&p, &libraries_info(Some(&p)), open_own.as_deref()).to_string() })),
-                                    String::new(),
+                                    Default::default(),
                                     "the projects and libraries",
                                 ),
-                                Err(e) => (None, format!("{e:#}"), "the projects and libraries"),
+                                Err(e) => (None, crate::controller::both(&e), "the projects and libraries"),
                             },
                             query::Kind::Libraries(_) => match list_projects(&ask) {
-                                Ok(p) => (Some(Reply::Libraries(v1::LibraryList { json: libraries_info(Some(&p)).to_string() })), String::new(), "the libraries and what uses each"),
-                                Err(e) => (None, format!("{e:#}"), "the libraries"),
+                                Ok(p) => (Some(Reply::Libraries(v1::LibraryList { json: libraries_info(Some(&p)).to_string() })), Default::default(), "the libraries and what uses each"),
+                                Err(e) => (None, crate::controller::both(&e), "the libraries"),
                             },
-                            query::Kind::Projects(q) if q.recent_only => (Some(Reply::Projects(v1::ProjectList { json: recent_projects(&ask).to_string() })), String::new(), "the recent projects"),
+                            query::Kind::Projects(q) if q.recent_only => (Some(Reply::Projects(v1::ProjectList { json: recent_projects(&ask).to_string() })), Default::default(), "the recent projects"),
                             _ => match list_projects_as(&ask, media) {
-                                Ok(p) => (Some(Reply::Projects(v1::ProjectList { json: p.to_string() })), String::new(), "the projects"),
-                                Err(e) => (None, format!("{e:#}"), "the projects"),
+                                Ok(p) => (Some(Reply::Projects(v1::ProjectList { json: p.to_string() })), Default::default(), "the projects"),
+                                Err(e) => (None, crate::controller::both(&e), "the projects"),
                             },
                         };
                         if t0.elapsed() >= SLOW_STEP {
                             eprintln!("slow: listing {what} took {:.2} s (on its own thread)", t0.elapsed().as_secs_f64());
                         }
                         if let Some(tx) = reply {
-                            let _ = tx.send(v1::ServerMessage { kind: Some(server_message::Kind::QueryReply(v1::QueryReply { id, error, kind })) });
+                            let _ = tx.send(v1::ServerMessage { kind: Some(server_message::Kind::QueryReply(v1::QueryReply { id, error: error.0, error_shown: error.1, kind })) });
                         }
                     });
                     if let Err(e) = listing {
@@ -2759,14 +2762,14 @@ impl Controller {
                         use query_reply::Kind as Reply; // not spelled out: the API reference pairs queries and replies by reading this file
                         let t0 = Instant::now();
                         let (kind, error) = match project_media::answer(&ask) {
-                            Ok(m) => (Some(Reply::ProjectMedia(m)), String::new()),
-                            Err(e) => (None, format!("{e:#}")),
+                            Ok(m) => (Some(Reply::ProjectMedia(m)), Default::default()),
+                            Err(e) => (None, crate::controller::both(&e)),
                         };
                         if t0.elapsed() >= SLOW_STEP {
                             eprintln!("slow: the project's media took {:.2} s (on its own thread)", t0.elapsed().as_secs_f64());
                         }
                         if let Some(tx) = reply {
-                            let _ = tx.send(v1::ServerMessage { kind: Some(server_message::Kind::QueryReply(v1::QueryReply { id, error, kind })) });
+                            let _ = tx.send(v1::ServerMessage { kind: Some(server_message::Kind::QueryReply(v1::QueryReply { id, error: error.0, error_shown: error.1, kind })) });
                         }
                     });
                     if let Err(e) = reading {
@@ -2783,11 +2786,11 @@ impl Controller {
                     let reply = req.reply;
                     let send = move |r: Result<serde_json::Value>| {
                         let (kind, error) = match r {
-                            Ok(j) => (Some(Reply::SyncReport(v1::SyncReport { json: j.to_string() })), String::new()),
-                            Err(e) => (None, format!("{e:#}")),
+                            Ok(j) => (Some(Reply::SyncReport(v1::SyncReport { json: j.to_string() })), Default::default()),
+                            Err(e) => (None, crate::controller::both(&e)),
                         };
                         if let Some(tx) = reply {
-                            let _ = tx.send(v1::ServerMessage { kind: Some(server_message::Kind::QueryReply(v1::QueryReply { id, error, kind })) });
+                            let _ = tx.send(v1::ServerMessage { kind: Some(server_message::Kind::QueryReply(v1::QueryReply { id, error: error.0, error_shown: error.1, kind })) });
                         }
                     };
                     let t0 = Instant::now();
@@ -2825,7 +2828,7 @@ impl Controller {
                                 self.wait_for_bins(Some(Request { msg, reply: req.reply, client: req.client, events: None }), what);
                                 return;
                             }
-                            server_message::Kind::QueryReply(v1::QueryReply { id, error: format!("{e:#}"), kind: None })
+                            server_message::Kind::QueryReply(v1::QueryReply { id, error: format!("{e:#}"), error_shown: text::shown(&e), kind: None })
                         }
                     }
                 }
@@ -2846,12 +2849,12 @@ impl Controller {
                         return;
                     }
                     let (kind, error) = match r {
-                        Ok(k) => (Some(k), String::new()),
-                        Err(e) => (None, format!("{e:#}")),
+                        Ok(k) => (Some(k), Default::default()),
+                        Err(e) => (None, crate::controller::both(&e)),
                     };
-                    server_message::Kind::QueryReply(v1::QueryReply { id, error, kind })
+                    server_message::Kind::QueryReply(v1::QueryReply { id, error: error.0, error_shown: error.1, kind })
                 }
-                None => server_message::Kind::Reply(v1::CommandReply { id: 0, ok: false, error: "empty message".into(), state_version: self.editing.version(), created: 0, result_json: String::new(), refused: false }),
+                None => server_message::Kind::Reply(v1::CommandReply { id: 0, ok: false, error: "empty message".into(), error_shown: String::new(), state_version: self.editing.version(), created: 0, result_json: String::new(), refused: false }),
             };
             if let Some(tx) = req.reply {
                 let _ = tx.send(v1::ServerMessage { kind: Some(out) });
@@ -2924,8 +2927,8 @@ impl Controller {
                 let why = format!("the project was closed before {} could run: ask again", j.what);
                 for req in j.waiting {
                     let out = match req.msg.kind {
-                        Some(client_message::Kind::Command(c)) => server_message::Kind::Reply(v1::CommandReply { id: c.id, ok: false, error: why.clone(), state_version: self.editing.version(), created: 0, result_json: String::new(), refused: true }),
-                        Some(client_message::Kind::Query(q)) => server_message::Kind::QueryReply(v1::QueryReply { id: q.id, error: why.clone(), kind: None }),
+                        Some(client_message::Kind::Command(c)) => server_message::Kind::Reply(v1::CommandReply { id: c.id, ok: false, error: why.clone(), error_shown: String::new(), state_version: self.editing.version(), created: 0, result_json: String::new(), refused: true }),
+                        Some(client_message::Kind::Query(q)) => server_message::Kind::QueryReply(v1::QueryReply { id: q.id, error: why.clone(), error_shown: String::new(), kind: None }),
                         _ => continue,
                     };
                     if let Some(tx) = req.reply {
@@ -3552,6 +3555,9 @@ impl Controller {
                     crate::buses::set_output(&name)?;
                 }
                 let value_json = self.preferences.set(&p.key, &p.value_json, p.remove)?;
+                if p.key == text::LANGUAGE {
+                    follow_language(&self.preferences);
+                }
                 if p.key == crate::faces::WORKERS {
                     self.follow_faces_workers();
                 }
@@ -12369,4 +12375,19 @@ fn shell_marks(v: &serde_json::Value) -> Result<Vec<compositor::overlay::Mark>> 
         });
     }
     Ok(out)
+}
+
+/// The engine's own words follow the preference "language" (docs/text.md): read as the
+/// engine starts and whenever it is set. A catalog that can't be read leaves English.
+fn follow_language(preferences: &Preferences) {
+    let code = preferences.get(text::LANGUAGE).get(text::LANGUAGE).and_then(|v| serde_json::from_str::<String>(v).ok()).unwrap_or_default();
+    if let Some(why) = text::set_language(&code, None) {
+        eprintln!("language: {why}");
+    }
+}
+
+/// An error as a reply carries it: in English, as a script reads it, and in the
+/// engine's language, as a person does.
+pub(crate) fn both(e: &anyhow::Error) -> (String, String) {
+    (format!("{e:#}"), text::shown(e))
 }

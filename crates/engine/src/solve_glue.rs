@@ -130,7 +130,7 @@ impl Controller {
 
     pub(super) fn answer(&mut self, reply: Option<Sender<v1::ServerMessage>>, client: u64, id: u64, name: &str, r: Result<(u64, String)>) {
         if !self.stream.is_empty() {
-            self.stream.command(v1::CommandDone { client, id, name: name.into(), ok: r.is_ok(), error: r.as_ref().err().map(|e| format!("{e:#}")).unwrap_or_default() });
+            self.stream.command(v1::CommandDone { client, id, name: name.into(), ok: r.is_ok(), error: r.as_ref().err().map(|e| format!("{e:#}")).unwrap_or_default(), error_shown: r.as_ref().err().map(text::shown).unwrap_or_default() });
         }
         let out = server_message::Kind::Reply(v1::CommandReply {
             id,
@@ -138,6 +138,7 @@ impl Controller {
             created: r.as_ref().map(|r| r.0).unwrap_or(0),
             result_json: r.as_ref().map(|r| r.1.clone()).unwrap_or_default(),
             refused: false,
+            error_shown: r.as_ref().err().map(text::shown).unwrap_or_default(),
             error: r.err().map(|e| format!("{e:#}")).unwrap_or_default(),
             state_version: self.editing.version(),
         });

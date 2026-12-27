@@ -4,8 +4,10 @@
     python python/text_catalog.py --check    say whether it is as the code has it
 
 Reads the code, runs none of it: every tr(), trn(), trc() and tr_later() under python/ (the
-checks left out) gives an entry, with the files it is in. A comment on the line above a
-text that starts "# translators:" goes with it, for whoever translates.
+checks left out), and every tx!(), txn!(), txc!() and tx_later!() in the engine's Rust under
+crates/ (python/text_rust.py reads it), gives an entry, with the files it is in. A comment
+on the line above a text that starts "# translators:" ("// translators:" in Rust) goes
+with it, for whoever translates.
 
 text/editbrain.pot is the template a language's catalog is started from and brought up
 to date against, by hand or by any gettext tool (msgmerge, Poedit, a translation site).
@@ -18,8 +20,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-sys.path[:0] = [os.path.join(HERE, "editbrain_api")]
+sys.path[:0] = [HERE, os.path.join(HERE, "editbrain_api")]
 from editbrain import text as T  # noqa: E402
+import text_rust as R  # noqa: E402
 
 TEMPLATE = os.path.join(T.FOLDER, "editbrain.pot")
 CALLS = {"tr": 0, "trn": 0, "trc": 1, "tr_later": 0}  # the text's place among what the call is given
@@ -125,6 +128,10 @@ def entries():
                 add(rel, c["context"], c["id"], c["plural"], c["note"])
         for text, note in declared(path):
             add(rel, "", text, note=note, values=False)  # shown as written: a { in it is itself
+    for path in R.sources():
+        rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
+        for c in R.read(path)[0]:
+            add(rel, c["context"], c["id"], c["plural"], c["note"], values=c["call"] != "tx_later")
     return out
 
 

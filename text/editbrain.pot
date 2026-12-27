@@ -7,6 +7,598 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#: crates/engine/src/editing.rs
+#, python-brace-format
+msgid "a picture track's keyframes are its {join}, not {name}"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "a picture track's scale is one number, the same both ways"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+#, python-brace-format
+msgid "a sequence's {what} is set as both its numbers"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "a slide needs at least one item"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "a slip needs at least one item"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+#, python-brace-format
+msgid "a sound track's keyframes are its level, its pan and its place in a surround mix (pan_depth, pan_center, lfe), not {name}"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "a speed change needs at least one item"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+#, python-brace-format
+msgid "a speed of {num}/{den} is out of range"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "a speed's denominator can't be 0"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "a take names its sequence"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "a trim needs at least one edit point"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "a trim point needs a side"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "AddObject needs a kind"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "AddTrack needs a kind"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "an add edit needs at least one track"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "an asymmetric trim is told for its first point, which must be the end before a cut or the start after it, not a roll"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "changes_json must be a list of timeline changes"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "commit or abort the open transaction or preview first"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "edit_json must be a SourceEdit"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "joining needs at least one track"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "name the bins to hide from others"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "NewVersion needs a name"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "not an editing command"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "nothing to move"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "nothing to place"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+#, python-brace-format
+msgid "opening {path}"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "OpenProject needs a path"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "patch_json must be {{\"A1\": track id}}"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "policy_json"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "policy_json must be JSON"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "props_json must be a JSON object"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "TakeChanges needs a sequence on each side"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "the open project has a transaction or preview open"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+#, python-brace-format
+msgid "the sequence was not there at step {then}"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "unpatched must be leave_out, add, ask or refuse"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+msgid "value_json must be JSON"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+#, python-brace-format
+msgid "{bin} is not a bin of the open project"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+#, python-brace-format
+msgid "{id} is not a bin of the open project"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+#, python-brace-format
+msgid "{id} is not a bin or folder of the open project"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+#, python-brace-format
+msgid "{name} is a sound track's place in a surround mix: a clip has a pan alone"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+#, python-brace-format
+msgid "{name} {v} is not one of the choices"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+#, python-brace-format
+msgid "{sequence} is not a sequence of the open project"
+msgstr ""
+
+#: crates/engine/src/editing.rs
+#, python-brace-format
+msgid "{take} is not a take"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+msgid "a freeze needs a length"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+msgid "a ramp goes forwards: take Backwards or the freeze off first"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+#, python-brace-format
+msgid "a sound track takes dissolves, not a {to_lowercase}"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+#, python-brace-format
+msgid "a track is named as \"V1\" or \"A1\", not {t}"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+msgid "backtimed to before the start of the clip"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+msgid "backtimed to before the start of the sequence"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+#, python-brace-format
+msgid "clip {clip}: its out is not after its in"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+#, python-brace-format
+msgid "clip {clip}: {why}"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+msgid "Fit to fill needs an in and an out on both monitors"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+msgid "GetPauses takes a clip or a sequence"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+#, python-brace-format
+msgid "how is \"overwrite\" or \"insert\", not {h}"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+#, python-brace-format
+msgid "kind is \"insert\" or \"overwrite\", not {k}"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+#, python-brace-format
+msgid "kind is \"insert\", \"overwrite\", \"fit\" or \"sync\", not {kind}"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+msgid "load a clip in the source monitor"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+msgid "mark an in and an out in the record monitor"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+msgid "mark an out: on the source, or on the record with an in"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+#, python-brace-format
+msgid "match_first is \"match\" or \"keep\", not {s}"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+msgid "MatchSequence needs a clip"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+#, python-brace-format
+msgid "no clip {clip}"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+#, python-brace-format
+msgid "no pauses of {flicks_per_second} s or more here"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+msgid "no source track is on and patched to a record track that is on and not locked"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+#, python-brace-format
+msgid "no transition '{kind}'"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+msgid "nothing on the selected tracks to put a transition on"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+msgid "nothing says where it ends: mark an out, or park the record playhead on a clip"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+msgid "nothing says where it starts: mark an in, or park the record playhead on a clip"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+msgid "park the playhead on the piece to ramp"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+#, python-brace-format
+msgid "select the tracks to {close}"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+msgid "the clip has no picture to match"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+msgid "the items are not in the sequence"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+msgid "the out is before the in"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+msgid "the padding round the words fills these pauses: nothing left to take out"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+#, python-brace-format
+msgid "the sequence has items, so its rate stays {rate} (the clip is {rate2}): nothing changed"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+msgid "the source has nothing there: with its playhead on the record playhead it does not reach what is marked"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+#, python-brace-format
+msgid "unpatched is \"add\" or \"leave_out\", not {s}"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+#, python-brace-format
+msgid "{bin} is not a bin"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+#, python-brace-format
+msgid "{name} is {rate} fps and has items, so its rate stays; {name2} is {rate2} fps: cutting from a sequence of another frame rate is not built yet"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+#, python-brace-format
+msgid "{name} is {rate} fps and {name2} is {rate2} fps: cutting from a sequence of another frame rate is not built yet"
+msgstr ""
+
+#: crates/engine/src/marks_edit.rs
+#, python-brace-format
+msgid "{rate}/{rate2} is not a supported frame rate"
+msgstr ""
+
+#: crates/engine/src/small_edits.rs
+#, python-brace-format
+msgid "a key is \"chroma\", \"luma\" or \"difference\", not {keyer}"
+msgstr ""
+
+#: crates/engine/src/small_edits.rs
+#, python-brace-format
+msgid "a matte's aspect is one of {join}"
+msgstr ""
+
+#: crates/engine/src/small_edits.rs
+msgid "fields_json must be a JSON object"
+msgstr ""
+
+#: crates/engine/src/small_edits.rs
+#, python-brace-format
+msgid "item {item} is a caption: it has no settings to copy"
+msgstr ""
+
+#: crates/engine/src/small_edits.rs
+msgid "name the items to paste onto"
+msgstr ""
+
+#: crates/engine/src/small_edits.rs
+#, python-brace-format
+msgid "no settings {g}: {join}"
+msgstr ""
+
+#: crates/engine/src/small_edits.rs
+msgid "SetClipColour needs clips"
+msgstr ""
+
+#: crates/engine/src/small_edits.rs
+msgid "settings_json is the groups GetItemSettings gave"
+msgstr ""
+
+#: crates/engine/src/small_edits.rs
+msgid "settings_json must be JSON"
+msgstr ""
+
+#: crates/engine/src/small_edits.rs
+msgid "the item is not showing on the monitor"
+msgstr ""
+
+#: crates/engine/src/small_edits.rs
+msgid "the sequence has no delivery matte"
+msgstr ""
+
+#: crates/engine/src/small_edits.rs
+msgid "the sequence is empty: cut something in first"
+msgstr ""
+
+#: crates/engine/src/small_edits.rs
+#, python-brace-format
+msgid "{item} is not an item of a sequence"
+msgstr ""
+
+#: crates/engine/src/small_edits.rs
+#, python-brace-format
+msgid "{i} is not an item of a sequence"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+msgid "a rate is rate_num over rate_den, or neither"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+msgid "a roll is written to a path, or brought into a bin: not both"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+msgid "a size is a width and a height, or neither"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+#, python-brace-format
+msgid "a title file's path is \"titles/<name>.ebtitle\", not {path}"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+#, python-brace-format
+msgid "a title of this project is kept in it (clip {users}): remove the title first"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+msgid "a title's document is a JSON object"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+msgid "a title's length is not negative"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+msgid "a transaction stayed open: its file is written, the project not changed"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+msgid "another project is open"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+#, python-brace-format
+msgid "clip {clip} is not a Titler title"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+msgid "doc_json must be JSON"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+#, python-brace-format
+msgid "ffmpeg: {unwrap_or}"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+msgid "frames is not negative"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+msgid "it didn't come into the library: its ingest was not queued"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+#, python-brace-format
+msgid "it didn't come into the library: {unwrap_or}: {jobs}"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+#, python-brace-format
+msgid "making {dir}"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+#, python-brace-format
+msgid "making {folder}"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+msgid "name a title file"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+#, python-brace-format
+msgid "no bin {bin}"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+msgid "no project is open to bring it into"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+#, python-brace-format
+msgid "no roll render {job}"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+#, python-brace-format
+msgid "no saved preset {name}"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+#, python-brace-format
+msgid "no title file {path}"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+msgid "not a command of this kind"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+msgid "not inside a transaction or a preview: it is answered once its thread has read or written the title's file"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+#, python-brace-format
+msgid "reading {path}"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+#, python-brace-format
+msgid "removing {path}"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+msgid "running the title's scripts"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+msgid "starting ffmpeg"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+msgid "the clip is shorter than a frame"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+#, python-brace-format
+msgid "the library part {part} is not here"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+msgid "the record monitor is playing: stop it first"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+msgid "the work was not done"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+msgid "values_json must be JSON"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+#, python-brace-format
+msgid "writing {path}"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+#, python-brace-format
+msgid "writing {tmp}"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+#, python-brace-format
+msgid "{file} is not a title file"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+#, python-brace-format
+msgid "{name} is a built-in preset: only a saved one (\"saved:<name>\") is removed"
+msgstr ""
+
+#: crates/engine/src/titles_glue.rs
+#, python-brace-format
+msgid "{path} is in no folder"
+msgstr ""
+
 #: python/editbrain_ai/assistant.py
 msgid "asked you"
 msgstr ""
@@ -2592,6 +3184,7 @@ msgid "Characters"
 msgstr ""
 
 #: python/editbrain_shell/actions.py
+#: crates/engine/src/marks_edit.rs
 msgid "choose clips in a bin"
 msgstr ""
 
@@ -3023,6 +3616,7 @@ msgid "load a clip in the source monitor, or choose one in a bin"
 msgstr ""
 
 #: python/editbrain_shell/actions.py
+#: crates/engine/src/marks_edit.rs
 msgid "load a clip or a sequence in the source monitor"
 msgstr ""
 
@@ -3030,6 +3624,9 @@ msgstr ""
 #: python/editbrain_shell/captions_ui.py
 #: python/editbrain_shell/markers.py
 #: python/editbrain_shell/output.py
+#: crates/engine/src/marks_edit.rs
+#: crates/engine/src/small_edits.rs
+#: crates/engine/src/titles_glue.rs
 msgid "load a sequence in the record monitor"
 msgstr ""
 
@@ -3519,6 +4116,7 @@ msgid "the sequence is {format}"
 msgstr ""
 
 #: python/editbrain_shell/actions.py
+#: crates/engine/src/marks_edit.rs
 msgid "the source monitor has the record monitor's own sequence: load another"
 msgstr ""
 
@@ -8839,6 +9437,7 @@ msgid "and {more} more coming in"
 msgstr ""
 
 #: python/editbrain_shell/incoming.py
+#: crates/engine/src/titles_glue.rs
 msgid "canceled"
 msgstr ""
 
@@ -10966,6 +11565,7 @@ msgid "The record monitor shows the picture as it lands."
 msgstr ""
 
 #: python/editbrain_shell/keying.py
+#: crates/engine/src/small_edits.rs
 msgid "This item has no key: add one in the Keyer"
 msgstr ""
 
@@ -27438,6 +28038,8 @@ msgstr ""
 
 #: python/editbrain_shell/projects.py
 #: python/editbrain_shell/sharing.py
+#: crates/engine/src/editing.rs
+#: crates/engine/src/titles_glue.rs
 msgid "no project is open"
 msgstr ""
 
@@ -34279,6 +34881,7 @@ msgid "Change the speed of the chosen pieces (else the picture under the record 
 msgstr ""
 
 #: python/editbrain_shell/speed_ui.py
+#: crates/engine/src/marks_edit.rs
 msgid "choose items in the timeline, or park the record monitor on a picture in the sequence"
 msgstr ""
 
@@ -34360,6 +34963,7 @@ msgid "Nearest frame"
 msgstr ""
 
 #: python/editbrain_shell/speed_ui.py
+#: crates/engine/src/marks_edit.rs
 msgid "only a clip's picture can be frozen"
 msgstr ""
 
@@ -34385,6 +34989,7 @@ msgid "Overwrite the source monitor's marked stretch into the record monitor's, 
 msgstr ""
 
 #: python/editbrain_shell/speed_ui.py
+#: crates/engine/src/marks_edit.rs
 msgid "park the record monitor on a picture in the sequence"
 msgstr ""
 
@@ -36055,6 +36660,7 @@ msgid "Make default"
 msgstr ""
 
 #: python/editbrain_shell/transitions.py
+#: crates/engine/src/marks_edit.rs
 msgid "no cut on the selected tracks"
 msgstr ""
 

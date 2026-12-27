@@ -241,7 +241,7 @@ class SpeedBox(QtWidgets.QDialog):
             set_speed(self.ctx, self.items, num, den, keep_content=content, ripple=content and self.ripple.isChecked(),
                       frames=self.frames_value or "", sound=self.sound.value() or "")
         except Exception as e:  # noqa: BLE001  (refused: said, the box stays)
-            self.note.setText(str(e).split(": ", 1)[-1] if "would run" in str(e) else str(e))
+            self.note.setText(str(e).split(": ", 1)[-1] if "would run" in TX.english(e) else str(e))
             self.note.setVisible(True)
             return
         self.accept()

@@ -37,6 +37,7 @@ FIELD = re.compile(r"\{[^{}]*\}")
 _ESCAPES = {"n": "\n", "t": "\t", '"': '"', "\\": "\\", "r": "\r"}
 
 _language = ENGLISH
+_chosen = False  # set_language was called: this program shows text to a person
 _catalog = {}  # (context, text): translation, or [translations] for a counted one
 _plural = None  # n -> which of a counted text's translations
 
@@ -146,10 +147,23 @@ def language():
     return _language
 
 
+def chosen():
+    """Whether this program has set its language: it shows text to a person, so what the
+    engine says went wrong reads in the language here (client.EngineError)."""
+    return _chosen
+
+
+def english(error):
+    """What went wrong as the engine writes it, the same whatever the language: for a
+    log, a bug note, the Assistant's model."""
+    return getattr(error, "english", None) or str(error)
+
+
 def set_language(code, folder=None):
     """Read language `code`'s catalog (None or "" for English). A catalog that isn't
     there or can't be read leaves English, and says why: the reason, else None."""
-    global _language, _catalog, _plural
+    global _language, _catalog, _plural, _chosen
+    _chosen = True
     code = code or ENGLISH
     _language, _catalog, _plural = (TEST if code == TEST else ENGLISH), {}, None
     if code == TEST:

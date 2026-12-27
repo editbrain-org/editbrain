@@ -375,11 +375,11 @@ impl Controller {
     pub(super) fn run_aside(&mut self, id: u64, reply: Option<Sender<v1::ServerMessage>>, job: Aside) {
         let send = move |r: Result<query_reply::Kind>| {
             let (kind, error) = match r {
-                Ok(k) => (Some(k), String::new()),
-                Err(e) => (None, format!("{e:#}")),
+                Ok(k) => (Some(k), Default::default()),
+                Err(e) => (None, crate::controller::both(&e)),
             };
             if let Some(tx) = reply {
-                let _ = tx.send(v1::ServerMessage { kind: Some(server_message::Kind::QueryReply(v1::QueryReply { id, error, kind })) });
+                let _ = tx.send(v1::ServerMessage { kind: Some(server_message::Kind::QueryReply(v1::QueryReply { id, error: error.0, error_shown: error.1, kind })) });
             }
         };
         // The thread's own copy of the answer's way back, so one that cannot start still answers.

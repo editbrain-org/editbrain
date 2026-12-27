@@ -13,6 +13,7 @@
 //! by frame on a thread of its own and handed to ffmpeg; `follow_rolls` brings the movie
 //! into its bin when asked.
 
+use text::tx;
 use std::collections::{BTreeMap, HashSet};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -144,11 +145,11 @@ pub(super) fn beside(path: &Path, suffix: &str) -> PathBuf {
 
 pub(super) fn write_text(path: &Path, text: &str) -> Result<()> {
     if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).with_context(|| format!("making {}", dir.display()))?;
+        std::fs::create_dir_all(dir).with_context(|| tx!("making {dir}", dir = dir.display()))?;
     }
     let tmp = beside(path, &format!(".{}.tmp", std::process::id()));
-    std::fs::write(&tmp, text).with_context(|| format!("writing {}", tmp.display()))?;
-    std::fs::rename(&tmp, path).with_context(|| format!("writing {}", path.display()))
+    std::fs::write(&tmp, text).with_context(|| tx!("writing {tmp}", tmp = tmp.display()))?;
+    std::fs::rename(&tmp, path).with_context(|| tx!("writing {path}", path = path.display()))
 }
 
 fn read_title(path: &Path) -> Option<Value> {
@@ -197,7 +198,7 @@ fn attach(library: Option<&str>, name: &str, doc: &Value) -> Result<Option<(Valu
     let Some(library) = library.map(|l| crate::libraries::id(l).unwrap_or_else(|_| l.to_string())) else { return Ok(None) };
     let Some(part) = part_to_write(&library) else { return Ok(None) };
     let folder = media_of(&part).join(T::FOLDER);
-    std::fs::create_dir_all(&folder).with_context(|| format!("making {}", folder.display()))?;
+    std::fs::create_dir_all(&folder).with_context(|| tx!("making {folder}", folder = folder.display()))?;
     let file = T::free_name(&ingest::names::file_name(name, "Title"), &|n| folder.join(n).exists());
     let path = folder.join(&file);
     write_text(&path, &T::text_of(doc))?;
@@ -228,7 +229,7 @@ fn bring_together(doc: &Value, reference: &Value) -> Result<(&'static str, Value
             taken = json!({"digest": T::digest(&theirs), "doc": theirs, "path": path});
         }
         T::Together::Both => {
-            let folder = path.parent().ok_or_else(|| anyhow!("{} is in no folder", path.display()))?;
+            let folder = path.parent().ok_or_else(|| anyhow!(tx!("{path} is in no folder", path = path.display())))?;
             // The file's own name: made by the rule when it was attached.
             let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
             let other = T::free_name(&ingest::names::file_name(&format!("{stem} (changed elsewhere)"), "Title"), &|n| folder.join(n).exists());
@@ -276,7 +277,7 @@ fn run_scripts(doc: &mut Value, length: i64, fps: f64, force: bool) -> Result<(V
             json!({"ran": runs.iter().map(|r| json!({"error": {"where": if r.at.is_empty() { "title script" } else { "text script" }, "message": text, "line": null,
                                                               "text": format!("{}: {text}", if r.at.is_empty() { "title script" } else { "text script" })}})).collect::<Vec<_>>()})
         }
-        Err(e) => return Err(e.context("running the title's scripts")),
+        Err(e) => return Err(e.context(tx!("running the title's scripts"))),
     };
     let mut errors = Vec::new();
     for (k, run) in runs.iter().enumerate() {
@@ -385,7 +386,7 @@ impl Rolls {
                        "error": j.error, "clip": j.clip, "cut": j.cut, "seconds": j.took})
             })
             .collect();
-        ensure!(job == 0 || !rows.is_empty(), "no roll render {job}");
+        ensure!(job == 0 || !rows.is_empty(), tx!("no roll render {job}"));
         Ok(Value::Array(rows))
     }
 }
@@ -403,7 +404,7 @@ fn render_roll(doc: &titler::TitleDoc, path: &Path, size: (u32, u32), rate: (i32
     let n = if frames > 0 { frames } else { roll_frames(doc, w, h) };
     total.store(n, Ordering::Relaxed);
     if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).with_context(|| format!("making {}", dir.display()))?;
+        std::fs::create_dir_all(dir).with_context(|| tx!("making {dir}", dir = dir.display()))?;
     }
     let part = beside(path, ".part.mov");
     let mut enc = Command::new("ffmpeg")
@@ -416,11 +417,11 @@ fn render_roll(doc: &titler::TitleDoc, path: &Path, size: (u32, u32), rate: (i32
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
         .spawn()
-        .context("starting ffmpeg")?;
+        .context(tx!("starting ffmpeg"))?;
     let drawn = (|| -> Result<()> {
         let mut pipe = enc.stdin.take().expect("piped");
         for k in 0..n {
-            ensure!(!stop.load(Ordering::Relaxed), "canceled");
+            ensure!(!stop.load(Ordering::Relaxed), tx!("canceled"));
             let (mut f, _) = titler::render(doc, k, w, h);
             T::straight(&mut f.rgba);
             if pipe.write_all(&f.rgba).is_err() {
@@ -432,8 +433,8 @@ fn render_roll(doc: &titler::TitleDoc, path: &Path, size: (u32, u32), rate: (i32
     })();
     let ended = match drawn {
         Ok(()) => enc.wait_with_output().map_err(anyhow::Error::from).and_then(|out| {
-            ensure!(out.status.success(), "ffmpeg: {}", String::from_utf8_lossy(&out.stderr).trim().lines().last().unwrap_or("it stopped with an error"));
-            std::fs::rename(&part, path).with_context(|| format!("writing {}", path.display()))
+            ensure!(out.status.success(), tx!("ffmpeg: {unwrap_or}", unwrap_or = String::from_utf8_lossy(&out.stderr).trim().lines().last().unwrap_or("it stopped with an error")));
+            std::fs::rename(&part, path).with_context(|| tx!("writing {path}", path = path.display()))
         }),
         Err(e) => {
             let _ = enc.kill();
@@ -450,7 +451,7 @@ fn render_roll(doc: &titler::TitleDoc, path: &Path, size: (u32, u32), rate: (i32
 impl Controller {
     fn title_doc(&mut self, clip: u64) -> Result<(Value, Value)> {
         let props = self.object_props(clip)?;
-        ensure!(props[titler::PROP].is_object(), "clip {clip} is not a Titler title");
+        ensure!(props[titler::PROP].is_object(), tx!("clip {clip} is not a Titler title"));
         Ok((props[titler::PROP].clone(), props))
     }
 
@@ -512,13 +513,13 @@ impl Controller {
     /// CutTitleIn.
     pub(super) fn cut_title_in(&mut self, x: &v1::CutTitleIn) -> Result<(u64, String)> {
         let rec = self.monitor_of(v1::MonitorRole::Record);
-        ensure!(rec.sequence != 0, "load a sequence in the record monitor");
-        ensure!(!self.record_moving(), "the record monitor is playing: stop it first");
+        ensure!(rec.sequence != 0, tx!("load a sequence in the record monitor"));
+        ensure!(!self.record_moving(), tx!("the record monitor is playing: stop it first"));
         let (seq, ff) = (rec.sequence, rec.frame_flicks.max(1));
         let at = rec.frame * ff;
         let length = self.clips_info(&[x.clip])?.first().and_then(|c| c["length"].as_i64()).filter(|l| *l > 0).unwrap_or(5 * timeline::time::FLICKS_PER_SECOND);
         let dur = length / ff * ff;
-        ensure!(dur > 0, "the clip is shorter than a frame");
+        ensure!(dur > 0, tx!("the clip is shorter than a frame"));
         self.one_step("Cut in the title", |s| {
             let tl = s.timeline_json(seq, at, at + dur, &[])?;
             let video: Vec<&Value> = tl["tracks"].as_array().into_iter().flatten().filter(|t| t["kind"].as_str().is_some_and(|k| k.eq_ignore_ascii_case("video"))).collect();
@@ -537,9 +538,9 @@ impl Controller {
     /// back, and what the loop does then. An error is its answer (or, needing every
     /// bin, has it wait for them).
     pub(super) fn start_title(&mut self, kind: &K) -> Result<(Receiver<Result<Value>>, Then)> {
-        ensure!(self.editing.uid().is_some(), "no project is open");
+        ensure!(self.editing.uid().is_some(), tx!("no project is open"));
         // Its edit is an undo step of its own, made once its file is written.
-        ensure!(!self.editing.in_transaction() && !self.editing.sees_preview(), "not inside a transaction or a preview: it is answered once its thread has read or written the title's file");
+        ensure!(!self.editing.in_transaction() && !self.editing.sees_preview(), tx!("not inside a transaction or a preview: it is answered once its thread has read or written the title's file"));
         // What it names, read first (a bin or a clip of a bin not read yet).
         let named: Vec<u64> = match kind {
             K::MakeTitle(x) => vec![x.bin],
@@ -555,7 +556,7 @@ impl Controller {
             K::SyncTitleFiles(x) => self.start_sync_titles(x),
             K::ImportTitleFile(x) => self.start_import_title(x),
             K::RemoveTitleFile(x) => self.start_remove_title_file(x),
-            _ => bail!("not a command of this kind"),
+            _ => bail!(tx!("not a command of this kind")),
         }
     }
 
@@ -575,7 +576,7 @@ impl Controller {
                         k += 1;
                         continue;
                     }
-                    Err(TryRecvError::Disconnected) => (Err(anyhow!("the work was not done")), Instant::now()),
+                    Err(TryRecvError::Disconnected) => (Err(anyhow!(tx!("the work was not done"))), Instant::now()),
                 },
             };
             // An undo step of its own: a transaction another connection has open is
@@ -586,7 +587,7 @@ impl Controller {
                     k += 1;
                     continue;
                 }
-                Ok(_) if self.editing.in_transaction() => Err(anyhow!("a transaction stayed open: its file is written, the project not changed")),
+                Ok(_) if self.editing.in_transaction() => Err(anyhow!(tx!("a transaction stayed open: its file is written, the project not changed"))),
                 other => other,
             };
             let a = self.title_asks.remove(k);
@@ -629,15 +630,15 @@ impl Controller {
     }
 
     fn same_project(&self, was: &Option<String>) -> Result<()> {
-        ensure!(*was == self.editing.uid(), "another project is open");
+        ensure!(*was == self.editing.uid(), tx!("another project is open"));
         Ok(())
     }
 
     fn start_make_title(&mut self, x: &v1::MakeTitle) -> Result<(Receiver<Result<Value>>, Then)> {
         let mut doc = if !x.doc_json.trim().is_empty() {
-            serde_json::from_str::<Value>(&x.doc_json).context("doc_json must be JSON")?
+            serde_json::from_str::<Value>(&x.doc_json).context(tx!("doc_json must be JSON"))?
         } else if !x.preset.is_empty() {
-            let values = if x.values_json.trim().is_empty() { Value::Null } else { serde_json::from_str(&x.values_json).context("values_json must be JSON")? };
+            let values = if x.values_json.trim().is_empty() { Value::Null } else { serde_json::from_str(&x.values_json).context(tx!("values_json must be JSON"))? };
             let mut d = T::document(&x.preset, &presets_folder())?;
             T::fill(&mut d, &values)?;
             d
@@ -660,15 +661,15 @@ impl Controller {
         if doc.is_null() {
             doc = T::new_doc(&name, x.content.trim());
         }
-        ensure!(doc.is_object(), "a title's document is a JSON object");
+        ensure!(doc.is_object(), tx!("a title's document is a JSON object"));
         titler::TitleDoc::from_json(&doc.to_string()).map_err(|e| anyhow!(e))?;
         if x.hold_scripts {
             T::hold_scripts(&mut doc);
         }
         if x.bin != 0 {
-            ensure!(self.object_props(x.bin)?.is_object(), "no bin {}", x.bin);
+            ensure!(self.object_props(x.bin)?.is_object(), tx!("no bin {bin}", bin = x.bin));
         }
-        ensure!(x.length >= 0, "a title's length is not negative");
+        ensure!(x.length >= 0, tx!("a title's length is not negative"));
         let library = self.title_library()?;
         let (project, bin, length, cut_in) = (self.editing.uid(), x.bin, x.length, x.cut_in);
         let (named, mut made) = (name.clone(), doc);
@@ -701,8 +702,8 @@ impl Controller {
 
     fn start_keep_title(&mut self, x: &v1::KeepTitle) -> Result<(Receiver<Result<Value>>, Then)> {
         let (was, props) = self.title_doc(x.clip)?;
-        let doc: Value = serde_json::from_str(&x.doc_json).context("doc_json must be JSON")?;
-        ensure!(doc.is_object(), "a title's document is a JSON object");
+        let doc: Value = serde_json::from_str(&x.doc_json).context(tx!("doc_json must be JSON"))?;
+        ensure!(doc.is_object(), tx!("a title's document is a JSON object"));
         titler::TitleDoc::from_json(&doc.to_string()).map_err(|e| anyhow!(e))?;
         let (clip, project, changed) = (x.clip, self.editing.uid(), was != doc);
         self.seen_title(clip, &doc);
@@ -820,15 +821,15 @@ impl Controller {
     }
 
     fn start_import_title(&mut self, x: &v1::ImportTitleFile) -> Result<(Receiver<Result<Value>>, Then)> {
-        ensure!(!x.path.is_empty(), "name a title file");
+        ensure!(!x.path.is_empty(), tx!("name a title file"));
         if x.bin != 0 {
-            ensure!(self.object_props(x.bin)?.is_object(), "no bin {}", x.bin);
+            ensure!(self.object_props(x.bin)?.is_object(), tx!("no bin {bin}", bin = x.bin));
         }
         let library = self.title_library()?;
         let (project, bin, path) = (self.editing.uid(), x.bin, PathBuf::from(&x.path));
         let rx = aside("import title", move || {
             let file = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-            let mut doc = read_title(&path).filter(|d| titler::TitleDoc::from_json(&d.to_string()).is_ok()).ok_or_else(|| anyhow!("{file} is not a title file"))?;
+            let mut doc = read_title(&path).filter(|d| titler::TitleDoc::from_json(&d.to_string()).is_ok()).ok_or_else(|| anyhow!(tx!("{file} is not a title file")))?;
             // Made elsewhere: its scripts run only when the person says.
             T::hold_scripts(&mut doc);
             let title = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "Title".into());
@@ -872,14 +873,14 @@ impl Controller {
     }
 
     fn start_remove_title_file(&mut self, x: &v1::RemoveTitleFile) -> Result<(Receiver<Result<Value>>, Then)> {
-        ensure!(inside(&x.path) && x.path.ends_with(T::EXT), "a title file's path is \"titles/<name>.ebtitle\", not {:?}", x.path);
+        ensure!(inside(&x.path) && x.path.ends_with(T::EXT), tx!("a title file's path is \"titles/<name>.ebtitle\", not {path:?}", path = x.path));
         let users: Vec<u64> = self.title_refs()?.into_iter().filter(|(_, r)| r["path"] == x.path.as_str() && r["library"] == x.library.as_str()).map(|(c, _)| c).collect();
-        ensure!(users.is_empty(), "a title of this project is kept in it (clip {}): remove the title first", users[0]);
+        ensure!(users.is_empty(), tx!("a title of this project is kept in it (clip {users}): remove the title first", users = users[0]));
         let (part, rel) = (x.part.clone(), x.path.clone());
         let rx = aside("remove title file", move || {
-            let part = crate::libraries::parts().into_iter().find(|p| p.online && p.id == part).ok_or_else(|| anyhow!("the library part {part} is not here"))?;
+            let part = crate::libraries::parts().into_iter().find(|p| p.online && p.id == part).ok_or_else(|| anyhow!(tx!("the library part {part} is not here")))?;
             let path = under(&media_of(&part), &rel);
-            ensure!(path.is_file(), "no title file {}", path.display());
+            ensure!(path.is_file(), tx!("no title file {path}", path = path.display()));
             crate::trash::put(&path)?;
             remember(&path, None);
             Ok(json!({"removed": path}))
@@ -928,8 +929,8 @@ impl Controller {
 
     /// RunTitleScripts: the document taken here, its scripts run on a thread of its own.
     pub(super) fn run_title_scripts_job(&mut self, q: &v1::RunTitleScripts) -> Result<impl FnOnce() -> Result<Value> + Send + 'static> {
-        let mut doc: Value = if q.doc_json.trim().is_empty() { self.title_doc(q.clip)?.0 } else { serde_json::from_str(&q.doc_json).context("doc_json must be JSON")? };
-        ensure!(doc.is_object(), "a title's document is a JSON object");
+        let mut doc: Value = if q.doc_json.trim().is_empty() { self.title_doc(q.clip)?.0 } else { serde_json::from_str(&q.doc_json).context(tx!("doc_json must be JSON"))? };
+        ensure!(doc.is_object(), tx!("a title's document is a JSON object"));
         let (span, rate) = self.script_span(&doc, q.clip);
         let (frames, fps, force) = (if q.length > 0 { q.length } else { span }.clamp(1, T::MAX_FRAMES), if q.fps > 0.0 { q.fps } else { rate }, q.force);
         Ok(move || {
@@ -946,7 +947,7 @@ impl Controller {
         } else {
             let mut d = T::document(&q.name, &folder)?;
             if !q.values_json.trim().is_empty() {
-                T::fill(&mut d, &serde_json::from_str::<Value>(&q.values_json).context("values_json must be JSON")?)?;
+                T::fill(&mut d, &serde_json::from_str::<Value>(&q.values_json).context(tx!("values_json must be JSON"))?)?;
             }
             d
         };
@@ -955,8 +956,8 @@ impl Controller {
 
     /// SaveTitlePreset.
     pub(super) fn save_title_preset(&mut self, x: &v1::SaveTitlePreset) -> Result<(u64, String)> {
-        let doc: Value = if x.doc_json.trim().is_empty() { self.title_doc(x.clip)?.0 } else { serde_json::from_str(&x.doc_json).context("doc_json must be JSON")? };
-        ensure!(doc.is_object(), "a title's document is a JSON object");
+        let doc: Value = if x.doc_json.trim().is_empty() { self.title_doc(x.clip)?.0 } else { serde_json::from_str(&x.doc_json).context(tx!("doc_json must be JSON"))? };
+        ensure!(doc.is_object(), tx!("a title's document is a JSON object"));
         let name = ingest::names::file_name(x.name.trim(), "My title");
         let path = presets_folder().join(format!("{name}{}", T::EXT));
         write_text(&path, &T::text_of(&T::as_preset(&doc, &name, &x.group)))?;
@@ -965,11 +966,11 @@ impl Controller {
 
     /// RemoveTitlePreset.
     pub(super) fn remove_title_preset(&mut self, x: &v1::RemoveTitlePreset) -> Result<(u64, String)> {
-        let name = x.name.strip_prefix("saved:").ok_or_else(|| anyhow!("{:?} is a built-in preset: only a saved one (\"saved:<name>\") is removed", x.name))?;
-        ensure!(!name.is_empty() && ingest::names::check(name).is_none(), "no saved preset {:?}", x.name);
+        let name = x.name.strip_prefix("saved:").ok_or_else(|| anyhow!(tx!("{name:?} is a built-in preset: only a saved one (\"saved:<name>\") is removed", name = x.name)))?;
+        ensure!(!name.is_empty() && ingest::names::check(name).is_none(), tx!("no saved preset {name:?}", name = x.name));
         let path = presets_folder().join(format!("{name}{}", T::EXT));
-        ensure!(path.is_file(), "no saved preset {:?}", x.name);
-        std::fs::remove_file(&path).with_context(|| format!("removing {}", path.display()))?;
+        ensure!(path.is_file(), tx!("no saved preset {name:?}", name = x.name));
+        std::fs::remove_file(&path).with_context(|| tx!("removing {path}", path = path.display()))?;
         Ok((0, json!({"removed": x.name}).to_string()))
     }
 
@@ -981,10 +982,10 @@ impl Controller {
         if !matches!(q.op.as_str(), "fill" | "scripts" | "hold") {
             return Ok(None);
         }
-        let mut doc: Value = if q.doc_json.trim().is_empty() { self.title_doc(q.clip)?.0 } else { serde_json::from_str(&q.doc_json).context("doc_json must be JSON")? };
+        let mut doc: Value = if q.doc_json.trim().is_empty() { self.title_doc(q.clip)?.0 } else { serde_json::from_str(&q.doc_json).context(tx!("doc_json must be JSON"))? };
         Ok(Some(match q.op.as_str() {
             "fill" => {
-                T::fill(&mut doc, &serde_json::from_str::<Value>(&q.values_json).context("values_json must be JSON")?)?;
+                T::fill(&mut doc, &serde_json::from_str::<Value>(&q.values_json).context(tx!("values_json must be JSON"))?)?;
                 doc.to_string()
             }
             "hold" => {
@@ -1009,14 +1010,14 @@ impl Controller {
             }
         }
         if !x.doc_json.trim().is_empty() {
-            doc = serde_json::from_str(&x.doc_json).context("doc_json must be JSON")?;
+            doc = serde_json::from_str(&x.doc_json).context(tx!("doc_json must be JSON"))?;
         }
         let doc = titler::TitleDoc::from_json(&doc.to_string()).map_err(|e| anyhow!(e))?;
-        ensure!((x.width == 0) == (x.height == 0), "a size is a width and a height, or neither");
-        ensure!((x.rate_num == 0) == (x.rate_den == 0) && x.rate_num >= 0 && x.rate_den >= 0, "a rate is rate_num over rate_den, or neither");
-        ensure!(x.frames >= 0, "frames is not negative");
-        ensure!(x.bin.is_empty() || self.editing.uid().is_some(), "no project is open to bring it into");
-        ensure!(x.bin.is_empty() || x.path.is_empty(), "a roll is written to a path, or brought into a bin: not both");
+        ensure!((x.width == 0) == (x.height == 0), tx!("a size is a width and a height, or neither"));
+        ensure!((x.rate_num == 0) == (x.rate_den == 0) && x.rate_num >= 0 && x.rate_den >= 0, tx!("a rate is rate_num over rate_den, or neither"));
+        ensure!(x.frames >= 0, tx!("frames is not negative"));
+        ensure!(x.bin.is_empty() || self.editing.uid().is_some(), tx!("no project is open to bring it into"));
+        ensure!(x.bin.is_empty() || x.path.is_empty(), tx!("a roll is written to a path, or brought into a bin: not both"));
         let record = if self.active == v1::MonitorRole::Record { self.session.as_ref() } else { self.parked.session.as_ref() };
         let size = match (x.width, record.map(|s| s.canvas)) {
             (0, Some((w, h))) if w > 0 && h > 0 => (w, h),
@@ -1083,7 +1084,7 @@ impl Controller {
             j.stop.store(true, Ordering::Relaxed);
             told += 1;
         }
-        ensure!(x.job == 0 || told > 0 || self.rolls.jobs.iter().any(|j| j.id == x.job), "no roll render {}", x.job);
+        ensure!(x.job == 0 || told > 0 || self.rolls.jobs.iter().any(|j| j.id == x.job), tx!("no roll render {job}", job = x.job));
         Ok((0, json!({"cancelled": told}).to_string()))
     }
 
@@ -1099,17 +1100,17 @@ impl Controller {
     /// A roll written, to be brought in: ingested into its bin.
     fn roll_in(&mut self, id: u64) -> Result<()> {
         let Some(j) = self.rolls.job(id) else { return Ok(()) };
-        ensure!(j.project == self.editing.uid(), "another project is open");
+        ensure!(j.project == self.editing.uid(), tx!("another project is open"));
         let (path, bin) = (j.path.display().to_string(), j.bin.clone());
         let (_, reply) = self.sub(K::Ingest(v1::Ingest { paths: vec![path], bin, ..Default::default() }))?;
         let jobs: Value = serde_json::from_str(&reply)?;
         let (library, n) = (jobs[0]["library"].as_str().unwrap_or_default().to_string(), jobs[0]["job"].as_i64().unwrap_or(0));
-        ensure!(!matches!(jobs[0]["state"].as_str(), Some("rejected" | "failed")), "it didn't come into the library: {}: {}", jobs[0]["state"].as_str().unwrap_or(""), jobs[0]["note"].as_str().unwrap_or_default());
+        ensure!(!matches!(jobs[0]["state"].as_str(), Some("rejected" | "failed")), tx!("it didn't come into the library: {unwrap_or}: {jobs}", unwrap_or = jobs[0]["state"].as_str().unwrap_or(""), jobs = jobs[0]["note"].as_str().unwrap_or_default()));
         self.dialogue.token += 1;
         let token = self.dialogue.token;
         match self.into_bins.iter_mut().rev().find(|b| b.made.is_none() && b.ingest.as_ref().is_some_and(|(l, j)| *l == library && *j == n)) {
             Some(b) => b.made = Some(token),
-            None => bail!("it didn't come into the library: its ingest was not queued"),
+            None => bail!(tx!("it didn't come into the library: its ingest was not queued")),
         }
         if let Some(j) = self.rolls.job(id) {
             (j.phase, j.ingest) = (Phase::Ingest, Some(((library, n), token)));
@@ -1192,7 +1193,7 @@ pub(super) fn scripts_reply(v: Value) -> query_reply::Kind {
 pub(super) fn credits_job(q: &v1::GetCredits) -> impl FnOnce() -> Result<query_reply::Kind> + Send + 'static {
     let path = PathBuf::from(&q.path);
     move || {
-        let raw = std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
+        let raw = std::fs::read(&path).with_context(|| tx!("reading {path}", path = path.display()))?;
         let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         Ok(query_reply::Kind::Credits(v1::Credits { text: T::credits_text(&String::from_utf8_lossy(&raw), &name) }))
     }

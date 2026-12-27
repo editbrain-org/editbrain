@@ -23,6 +23,7 @@ import threading
 import time
 import queue
 
+from editbrain import text as TX
 from editbrain.v1 import commands_pb2 as cmd
 from editbrain.v1 import control_pb2 as ctl
 from editbrain.v1 import state_pb2 as st
@@ -54,7 +55,18 @@ SPACE = {"half": ctl.HALF, "full": ctl.FULL, None: ctl.WORKING_SPACE_UNSPECIFIED
 
 
 class EngineError(RuntimeError):
-    pass
+    """What the engine said went wrong. `english` is the message as the engine writes it,
+    the same whatever the language: what a script reads, and what str() gives one.
+    `shown` is the message in the engine's language, for a person; str() gives it in a
+    program that has set its language (text.set_language), as the interface has."""
+
+    def __init__(self, english="", shown=None):
+        super().__init__(english)
+        self.english = str(english)
+        self.shown = shown or self.english
+
+    def __str__(self):
+        return self.shown if TX.chosen() else self.english
 
 
 class Refused(EngineError):
@@ -191,7 +203,7 @@ class Engine:
         self.next_id += 1
         r = self._exchange(wire.ClientMessage(command=c)).reply
         if not r.ok:
-            raise (Refused if r.refused else EngineError)(r.error)
+            raise (Refused if r.refused else EngineError)(r.error, r.error_shown)
         return r
 
     def query(self, **kind):
@@ -199,7 +211,7 @@ class Engine:
         self.next_id += 1
         r = self._exchange(wire.ClientMessage(query=q)).query_reply
         if r.error:
-            raise EngineError(r.error)
+            raise EngineError(r.error, r.error_shown)
         return getattr(r, r.WhichOneof("kind"))
 
     # Session

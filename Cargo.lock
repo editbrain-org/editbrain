@@ -1074,6 +1074,7 @@ dependencies = [
  "sha2",
  "shared",
  "sync",
+ "text",
  "timeline",
  "title",
  "titler",
@@ -3490,6 +3491,18 @@ version = "0.1.5"
 dependencies = [
  "vst3",
 ]
+
+[[package]]
+name = "text"
+version = "0.1.5"
+dependencies = [
+ "anyhow",
+ "text-macros",
+]
+
+[[package]]
+name = "text-macros"
+version = "0.1.5"
 
 [[package]]
 name = "thiserror"

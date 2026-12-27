@@ -12,6 +12,7 @@
 //! own choice, else by the preference; where that says "ask" and no choice came, the
 //! command changes nothing and its reply's result_json says what to ask ("ask").
 
+use text::tx;
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Result, anyhow, bail, ensure};
@@ -72,12 +73,12 @@ pub fn three_point(si: Option<i64>, so: Option<i64>, ri: Option<i64>, ro: Option
             let si = si.unwrap_or(src_at);
             (si, whole_frames(so - si, rf))
         }
-        _ => bail!("mark an out: on the source, or on the record with an in"),
+        _ => bail!(tx!("mark an out: on the source, or on the record with an in")),
     };
-    ensure!(dur > 0, "the out is before the in");
-    ensure!(si >= 0, "backtimed to before the start of the clip");
+    ensure!(dur > 0, tx!("the out is before the in"));
+    ensure!(si >= 0, tx!("backtimed to before the start of the clip"));
     let ri = ri.unwrap_or_else(|| ro.map_or(rec_at.div_euclid(rf) * rf, |ro| ro - dur));
-    ensure!(ri >= 0, "backtimed to before the start of the sequence");
+    ensure!(ri >= 0, tx!("backtimed to before the start of the sequence"));
     Ok((si, dur, ri))
 }
 
@@ -92,13 +93,13 @@ pub fn three_point(si: Option<i64>, so: Option<i64>, ri: Option<i64>, ro: Option
 pub fn sync_point(si: Option<i64>, so: Option<i64>, ri: Option<i64>, ro: Option<i64>, src_at: i64, rec_at: i64, rf: i64, edits: (Option<i64>, Option<i64>), src_len: i64) -> Result<(i64, i64, i64, bool)> {
     let rec_at = rec_at.div_euclid(rf) * rf;
     let off = rec_at - src_at; // a source time and this is its record time
-    let start = ri.or(si.map(|s| s + off)).or(edits.0).ok_or_else(|| anyhow!("nothing says where it starts: mark an in, or park the record playhead on a clip"))?;
-    let end = ro.or(so.map(|s| s + off)).or(edits.1).ok_or_else(|| anyhow!("nothing says where it ends: mark an out, or park the record playhead on a clip"))?;
-    ensure!(end > start, "the out is before the in");
+    let start = ri.or(si.map(|s| s + off)).or(edits.0).ok_or_else(|| anyhow!(tx!("nothing says where it starts: mark an in, or park the record playhead on a clip")))?;
+    let end = ro.or(so.map(|s| s + off)).or(edits.1).ok_or_else(|| anyhow!(tx!("nothing says where it ends: mark an out, or park the record playhead on a clip")))?;
+    ensure!(end > start, tx!("the out is before the in"));
     let up = |t: i64| -(-t).div_euclid(rf) * rf;
     let (first, last) = (up(off.max(0)), (off + src_len).div_euclid(rf) * rf);
     let (from, to) = (whole_frames(start, rf).max(first), whole_frames(end, rf).min(last));
-    ensure!(to > from, "the source has nothing there: with its playhead on the record playhead it does not reach what is marked");
+    ensure!(to > from, tx!("the source has nothing there: with its playhead on the record playhead it does not reach what is marked"));
     Ok((from - off, to - from, from, from > whole_frames(start, rf) || to < whole_frames(end, rf)))
 }
 
@@ -171,7 +172,7 @@ pub fn place(names: &[String], patch: &BTreeMap<String, u64>, rec: &[RecTrack], 
     }
     let add = how == "add";
     let tracks: Vec<String> = names.iter().filter(|n| placed.get(*n).is_some_and(is_dest) || (add && nowhere.contains(n))).cloned().collect();
-    ensure!(!tracks.is_empty(), "no source track is on and patched to a record track that is on and not locked");
+    ensure!(!tracks.is_empty(), tx!("no source track is on and patched to a record track that is on and not locked"));
     let patch = tracks.iter().filter_map(|n| placed.get(n).map(|t| (n.clone(), *t))).collect();
     Ok(Placing::Go { tracks, patch, add })
 }
@@ -306,7 +307,7 @@ fn kind_name(kind: &str) -> Result<&'static str> {
     match kind {
         "insert" => Ok("insert"),
         "overwrite" => Ok("overwrite"),
-        k => bail!("kind is \"insert\" or \"overwrite\", not {k:?}"),
+        k => bail!(tx!("kind is \"insert\" or \"overwrite\", not {k:?}")),
     }
 }
 
@@ -359,7 +360,7 @@ impl Controller {
     /// The record sequence a command names, else the record monitor's.
     pub(super) fn sequence_into(&mut self, named: u64) -> Result<u64> {
         let seq = if named != 0 { named } else { self.monitor_of(v1::MonitorRole::Record).sequence };
-        ensure!(seq != 0, "load a sequence in the record monitor");
+        ensure!(seq != 0, tx!("load a sequence in the record monitor"));
         self.editing.ensure_named(&seq.to_string(), false)?;
         self.editing.model()?.sequence(seq)?;
         Ok(seq)
@@ -409,7 +410,7 @@ impl Controller {
     /// What GetClips says of one clip.
     pub(super) fn clip_row(&mut self, clip: u64) -> Result<Value> {
         self.editing.ensure_named(&clip.to_string(), false)?;
-        self.clips_info(&[clip])?.into_iter().next().ok_or_else(|| anyhow!("no clip {clip}"))
+        self.clips_info(&[clip])?.into_iter().next().ok_or_else(|| anyhow!(tx!("no clip {clip}")))
     }
 
     /// A clip's picture as a sequence would take it: its size made even, and its rate.
@@ -452,7 +453,7 @@ impl Controller {
         match stated {
             "" => Ok(self.preference_choice(UNPATCHED, &["leave_out", "add", "ask"], "leave_out")),
             "add" | "leave_out" => Ok(stated.into()),
-            s => bail!("unpatched is \"add\" or \"leave_out\", not {s:?}"),
+            s => bail!(tx!("unpatched is \"add\" or \"leave_out\", not {s:?}")),
         }
     }
 
@@ -489,7 +490,7 @@ impl Controller {
         let how = match stated {
             "" => self.preference_choice(MATCH_FIRST, &["ask", "match", "keep"], "ask"),
             "match" | "keep" => stated.to_string(),
-            s => bail!("match_first is \"match\" or \"keep\", not {s:?}"),
+            s => bail!(tx!("match_first is \"match\" or \"keep\", not {s:?}")),
         };
         Ok(match how.as_str() {
             "ask" => First::Ask { clip: describe(Some(size), rate), sequence: describe(f.size, f.rate) },
@@ -504,7 +505,7 @@ impl Controller {
         let s = self.editing.model()?.sequence(seq)?;
         let f = s.format();
         let new_rate = !same_rate(rate, f.rate);
-        ensure!(!new_rate || s.is_empty(), "the sequence has items, so its rate stays {} (the clip is {}): nothing changed", fps(f.rate), fps(rate));
+        ensure!(!new_rate || s.is_empty(), tx!("the sequence has items, so its rate stays {rate} (the clip is {rate2}): nothing changed", rate = fps(f.rate), rate2 = fps(rate)));
         if f.size != Some(size) || new_rate {
             let format = v1::SequenceFormat { width: Some(size.0), height: Some(size.1), rate_num: new_rate.then_some(rate.0), rate_den: new_rate.then_some(rate.1), ..Default::default() };
             self.sub(v1::command::Kind::SetSequenceFormat(v1::SetSequenceFormat { sequence: seq, format: Some(format), name: String::new() }))?;
@@ -516,7 +517,7 @@ impl Controller {
     /// first-clip rule is applied before a clip goes into it.
     pub(super) fn match_sequence(&mut self, m: &v1::MatchSequence) -> Result<(u64, String)> {
         let seq = self.sequence_into(m.sequence)?;
-        ensure!(m.clip != 0, "MatchSequence needs a clip");
+        ensure!(m.clip != 0, tx!("MatchSequence needs a clip"));
         let row = self.clip_row(m.clip)?;
         if m.first {
             return Ok(match self.first_clip(seq, &row, &m.choice)? {
@@ -525,7 +526,7 @@ impl Controller {
                 First::Match { size, rate } => (0, json!({"matched": self.match_to(seq, size, rate)?}).to_string()),
             });
         }
-        let (size, rate) = Self::clip_format(&row).ok_or_else(|| anyhow!("the clip has no picture to match"))?;
+        let (size, rate) = Self::clip_format(&row).ok_or_else(|| anyhow!(tx!("the clip has no picture to match")))?;
         Ok((0, json!({"matched": self.match_to(seq, size, rate)?}).to_string()))
     }
 
@@ -551,7 +552,7 @@ impl Controller {
     /// sequence by their marks.
     pub(super) fn edit_by_marks(&mut self, e: &v1::EditByMarks) -> Result<(u64, String)> {
         let (fit, sync) = (e.kind == "fit", e.kind == "sync");
-        let kind = if fit || sync { "overwrite" } else { kind_name(&e.kind).map_err(|_| anyhow!("kind is \"insert\", \"overwrite\", \"fit\" or \"sync\", not {:?}", e.kind))? };
+        let kind = if fit || sync { "overwrite" } else { kind_name(&e.kind).map_err(|_| anyhow!(tx!("kind is \"insert\", \"overwrite\", \"fit\" or \"sync\", not {kind:?}", kind = e.kind)))? };
         let mut short = false;
         let src = self.monitor_of(v1::MonitorRole::Source);
         // What is cut from: the one named, else the source monitor's clip, else its sequence.
@@ -564,12 +565,12 @@ impl Controller {
             (0, src.sequence)
         };
         if fit {
-            ensure!(clip != 0, "load a clip in the source monitor");
+            ensure!(clip != 0, tx!("load a clip in the source monitor"));
         } else {
-            ensure!(clip != 0 || from_seq != 0, "load a clip or a sequence in the source monitor");
+            ensure!(clip != 0 || from_seq != 0, tx!("load a clip or a sequence in the source monitor"));
         }
         let seq = self.sequence_into(e.sequence)?;
-        ensure!(from_seq != seq, "the source monitor has the record monitor's own sequence: load another");
+        ensure!(from_seq != seq, tx!("the source monitor has the record monitor's own sequence: load another"));
         if from_seq != 0 {
             self.editing.ensure_named(&from_seq.to_string(), false)?;
         }
@@ -588,8 +589,7 @@ impl Controller {
             let (ff, tf) = (from.format(), to.format());
             if !same_rate(ff.rate, tf.rate) {
                 ensure!(to.is_empty(),
-                        "{} is {} fps and has items, so its rate stays; {} is {} fps: cutting from a sequence of another frame rate is not built yet",
-                        to.name, fps(tf.rate), from.name, fps(ff.rate));
+                        tx!("{name} is {rate} fps and has items, so its rate stays; {name2} is {rate2} fps: cutting from a sequence of another frame rate is not built yet", name = to.name, rate = fps(tf.rate), name2 = from.name, rate2 = fps(ff.rate)));
                 match e.match_first.as_str() {
                     "match" => from_format = Some((ff.size, ff.rate)),
                     "" => {
@@ -598,8 +598,8 @@ impl Controller {
                                             from.name, fps(ff.rate), to.name, fps(tf.rate), to.name, fps(ff.rate)),
                             "choices": {"match": format!("Make it {} fps and cut", fps(ff.rate))}}).to_string()));
                     }
-                    "keep" => bail!("{} is {} fps and {} is {} fps: cutting from a sequence of another frame rate is not built yet", to.name, fps(tf.rate), from.name, fps(ff.rate)),
-                    s => bail!("match_first is \"match\" or \"keep\", not {s:?}"),
+                    "keep" => bail!(tx!("{name} is {rate} fps and {name2} is {rate2} fps: cutting from a sequence of another frame rate is not built yet", name = to.name, rate = fps(tf.rate), name2 = from.name, rate2 = fps(ff.rate))),
+                    s => bail!(tx!("match_first is \"match\" or \"keep\", not {s:?}")),
                 }
             }
         }
@@ -622,9 +622,9 @@ impl Controller {
         };
         let rec_at = self.record_playhead(seq);
         let (source_in, dur, at, speed) = if fit {
-            let (Some(si), Some(so), Some(ri), Some(ro)) = (si, so, ri, ro) else { bail!("Fit to fill needs an in and an out on both monitors") };
+            let (Some(si), Some(so), Some(ri), Some(ro)) = (si, so, ri, ro) else { bail!(tx!("Fit to fill needs an in and an out on both monitors")) };
             let (sl, rl) = (so - si, ro - ri);
-            ensure!(sl > 0 && rl > 0, "the out is before the in");
+            ensure!(sl > 0 && rl > 0, tx!("the out is before the in"));
             let g = gcd(sl, rl);
             (si, rl / rf * rf, ri, Some((sl / g, rl / g, sl, rl)))
         } else if sync {
@@ -699,9 +699,9 @@ impl Controller {
     pub(super) fn remove_by_marks(&mut self, r: &v1::RemoveByMarks) -> Result<(u64, String)> {
         use v1::command::Kind as K;
         let seq = self.sequence_into(r.sequence)?;
-        let (Some(i), Some(o)) = self.editing.marks(seq)? else { bail!("mark an in and an out in the record monitor") };
+        let (Some(i), Some(o)) = self.editing.marks(seq)? else { bail!(tx!("mark an in and an out in the record monitor")) };
         let tracks: Vec<u64> = self.record_tracks(seq)?.iter().filter(|t| t.selected).map(|t| t.id).collect();
-        ensure!(!tracks.is_empty(), "select the tracks to {}", if r.close { "extract from" } else { "lift from" });
+        ensure!(!tracks.is_empty(), tx!("select the tracks to {close}", close = if r.close { "extract from" } else { "lift from" }));
         let close = r.close;
         self.one_step(if close { "Extract" } else { "Lift" }, |c| {
             if close {
@@ -720,13 +720,13 @@ impl Controller {
     pub(super) fn pauses(&mut self, q: &v1::GetPauses) -> Result<Value> {
         use crate::edit_list::{self as el, Of};
         let of = match (q.clip, q.sequence) {
-            (0, 0) => bail!("GetPauses takes a clip or a sequence"),
+            (0, 0) => bail!(tx!("GetPauses takes a clip or a sequence")),
             (_, 0) => Of::Clip(q.clip),
             _ => Of::Sequence(q.sequence),
         };
         let least = q.least.unwrap_or(el::PAUSE);
         let rate = self.source_rate(of)?;
-        let frame = timeline::time::frame_flicks(rate[0], rate[1]).ok_or_else(|| anyhow!("{}/{} is not a supported frame rate", rate[0], rate[1]))?;
+        let frame = timeline::time::frame_flicks(rate[0], rate[1]).ok_or_else(|| anyhow!(tx!("{rate}/{rate2} is not a supported frame rate", rate = rate[0], rate2 = rate[1])))?;
         let pads = self.word_pads();
         let find = self.find_transcript();
         let (track, rows, trs) = el::words(self.editing.model()?, &find, of, None)?;
@@ -756,7 +756,7 @@ impl Controller {
         let least = r.least.unwrap_or(el::PAUSE);
         let mut named: Vec<usize> = if r.rows.is_empty() {
             let all = el::pause_rows(&rows, least);
-            ensure!(!all.is_empty(), "no pauses of {} s or more here", least as f64 / timeline::time::FLICKS_PER_SECOND as f64);
+            ensure!(!all.is_empty(), tx!("no pauses of {flicks_per_second} s or more here", flicks_per_second = least as f64 / timeline::time::FLICKS_PER_SECOND as f64));
             all
         } else {
             r.rows.iter().map(|&n| usize::try_from(n).ok().filter(|n| (1..rows.len()).contains(n)).ok_or_else(|| anyhow!("no pause before word {n}: the sequence shows {} words", rows.len()))).collect::<Result<_>>()?
@@ -764,10 +764,10 @@ impl Controller {
         named.sort_unstable();
         named.dedup();
         let spans: Vec<(i64, i64)> = named.iter().filter_map(|&n| el::pause_span(&trs, &rows, n, frame, pads)).collect();
-        ensure!(!spans.is_empty(), "the padding round the words fills these pauses: nothing left to take out");
+        ensure!(!spans.is_empty(), tx!("the padding round the words fills these pauses: nothing left to take out"));
         let close = r.close;
         let tracks: Vec<u64> = self.record_tracks(seq)?.iter().filter(|t| t.selected).map(|t| t.id).collect();
-        ensure!(!tracks.is_empty(), "select the tracks to {}", if close { "delete from" } else { "lift from" });
+        ensure!(!tracks.is_empty(), tx!("select the tracks to {close}", close = if close { "delete from" } else { "lift from" }));
         self.one_step(if close { "Delete pauses" } else { "Lift pauses" }, |c| {
             for &(i, o) in spans.iter().rev() {
                 if close {
@@ -786,7 +786,7 @@ impl Controller {
     pub(super) fn storyboard(&mut self, s: &v1::Storyboard) -> Result<(u64, String)> {
         let kind = kind_name(&s.kind)?;
         let seq = self.sequence_into(s.sequence)?;
-        ensure!(!s.clips.is_empty(), "choose clips in a bin");
+        ensure!(!s.clips.is_empty(), tx!("choose clips in a bin"));
         let ids: Vec<u64> = s.clips.iter().map(|c| c.clip).collect();
         let text = ids.iter().map(|i| i.to_string()).collect::<Vec<_>>().join(" ");
         self.editing.ensure_named(&text, false)?;
@@ -811,14 +811,14 @@ impl Controller {
         let mut add = false;
         for (c, row) in s.clips.iter().zip(&rows) {
             if let Some(why) = row.get("error").and_then(|e| e.as_str()) {
-                bail!("clip {}: {why}", c.clip);
+                bail!(tx!("clip {clip}: {why}", clip = c.clip));
             }
             let (mi, mo) = self.editing.marks(c.clip)?;
             let si = c.source_in.or(mi).unwrap_or(0);
             let so = c.source_out.or(mo).unwrap_or_else(|| row["length"].as_i64().unwrap_or(0));
             // Whole frames of the sequence, so each starts where the last ended.
             let dur = whole_frames(so - si, rf);
-            ensure!(dur > 0, "clip {}: its out is not after its in", c.clip);
+            ensure!(dur > 0, tx!("clip {clip}: its out is not after its in", clip = c.clip));
             let names: Vec<String> = row["tracks"].as_array().into_iter().flatten().filter_map(|t| t.as_str().map(str::to_owned)).collect();
             match self.placing(seq, &names, 0, s.dropped, &how)? {
                 Placing::Ask(nowhere) => return Ok((0, Self::ask_unpatched(&nowhere))),
@@ -884,11 +884,11 @@ impl Controller {
         };
         let tracks: Vec<String> = if n.tracks.is_empty() { ["V1", "A1", "A2"].map(String::from).to_vec() } else { n.tracks.clone() };
         for t in &tracks {
-            ensure!(t.starts_with('V') || t.starts_with('A'), "a track is named as \"V1\" or \"A1\", not {t:?}");
+            ensure!(t.starts_with('V') || t.starts_with('A'), tx!("a track is named as \"V1\" or \"A1\", not {t:?}"));
         }
         if n.bin != 0 {
             self.editing.ensure_named(&n.bin.to_string(), true)?;
-            ensure!(self.editing.model()?.object(n.bin)?.kind == "editbrain.bin", "{} is not a bin", n.bin);
+            ensure!(self.editing.model()?.object(n.bin)?.kind == "editbrain.bin", tx!("{bin} is not a bin", bin = n.bin));
         }
         let (bin, rate, format) = (n.bin, (n.rate_num, n.rate_den), n.format.clone());
         let called = name.clone();
@@ -930,7 +930,7 @@ impl Controller {
             all.extend(edits.iter().copied());
             by_track.push((t.id, t.kind, edits));
         }
-        let cut = nearest(&all, here).ok_or_else(|| anyhow!("nothing on the selected tracks to put a transition on"))?;
+        let cut = nearest(&all, here).ok_or_else(|| anyhow!(tx!("nothing on the selected tracks to put a transition on")))?;
         let of = |kind: TrackKind| by_track.iter().filter(|t| t.1 == kind && t.2.contains(&cut)).map(|t| t.0).collect::<Vec<u64>>();
         Ok((seq, s.rate, cut, of(TrackKind::Video), of(TrackKind::Audio)))
     }
@@ -948,12 +948,12 @@ impl Controller {
         let (seq, rate, at, picture, mut sound) = self.nearest_cut(t.sequence, t.at)?;
         let d = TransitionDefaults::of(self.preference_json(TRANSITION_DEFAULTS).as_ref());
         let kind = if t.kind.is_empty() { d.kind.clone() } else { t.kind.clone() };
-        let title = TRANSITION_KINDS.iter().find(|k| k.0 == kind).map(|k| k.1).ok_or_else(|| anyhow!("no transition '{kind}'"))?;
+        let title = TRANSITION_KINDS.iter().find(|k| k.0 == kind).map(|k| k.1).ok_or_else(|| anyhow!(tx!("no transition '{kind}'")))?;
         if kind != "dissolve" && !t.remove {
-            ensure!(!picture.is_empty(), "a sound track takes dissolves, not a {}", title.to_lowercase());
+            ensure!(!picture.is_empty(), tx!("a sound track takes dissolves, not a {to_lowercase}", to_lowercase = title.to_lowercase()));
             sound.clear();
         }
-        ensure!(!picture.is_empty() || !sound.is_empty(), "no cut on the selected tracks");
+        ensure!(!picture.is_empty() || !sound.is_empty(), tx!("no cut on the selected tracks"));
         let label = if t.remove { "Remove transition" } else { title };
         let (remove, align, curve) = (t.remove, d.align.clone(), d.curve.clone());
         let (pf, sf) = (length_frames(&d.picture, rate), length_frames(&d.sound, rate));
@@ -1004,15 +1004,15 @@ impl Controller {
                 }
                 items.insert(0, it);
             }
-            ensure!(!items.is_empty(), "choose items in the timeline, or park the record monitor on a picture in the sequence");
+            ensure!(!items.is_empty(), tx!("choose items in the timeline, or park the record monitor on a picture in the sequence"));
         } else {
             for t in &s.tracks {
                 items.extend(t.items.iter().filter(|i| k.items.contains(&i.id)).cloned());
             }
-            ensure!(!items.is_empty(), "the items are not in the sequence");
+            ensure!(!items.is_empty(), tx!("the items are not in the sequence"));
         }
         let inside: Vec<timeline::Item> = items.into_iter().filter(|i| i.start <= at && at < i.end()).collect();
-        ensure!(!inside.is_empty(), "park the playhead on the piece to ramp");
+        ensure!(!inside.is_empty(), tx!("park the playhead on the piece to ramp"));
         let mut sets = Vec::new();
         for it in &inside {
             let (value, clip_time, percent) = speed_key(it, at)?;
@@ -1033,18 +1033,18 @@ impl Controller {
         let seq = self.sequence_into(f.sequence)?;
         let frame = frame_of(self.sequence_rate(seq)?);
         let at = f.at.unwrap_or_else(|| self.record_playhead(seq)).div_euclid(frame) * frame;
-        let (track, it) = self.picture_at(seq, at, f.item)?.ok_or_else(|| anyhow!("park the record monitor on a picture in the sequence"))?;
-        let timeline::Source::Clip { clip, track: clip_track } = &it.source else { bail!("only a clip's picture can be frozen") };
+        let (track, it) = self.picture_at(seq, at, f.item)?.ok_or_else(|| anyhow!(tx!("park the record monitor on a picture in the sequence")))?;
+        let timeline::Source::Clip { clip, track: clip_track } = &it.source else { bail!(tx!("only a clip's picture can be frozen")) };
         let src = (it.source_in + timeline::speed::offset(&it.props, it.source_in, at - it.start)).div_euclid(frame) * frame;
         let seconds = match f.seconds {
             Some(s) => s,
             None => self.preference_json(FREEZE_HOLD).and_then(|v| v.as_f64()).filter(|s| *s > 0.0).unwrap_or(2.0),
         };
-        ensure!(seconds > 0.0, "a freeze needs a length");
+        ensure!(seconds > 0.0, tx!("a freeze needs a length"));
         let how = match f.how.as_str() {
             "" => self.preference_choice(FREEZE_HOW, &["overwrite", "insert"], "overwrite"),
             "overwrite" | "insert" => f.how.clone(),
-            h => bail!("how is \"overwrite\" or \"insert\", not {h:?}"),
+            h => bail!(tx!("how is \"overwrite\" or \"insert\", not {h:?}")),
         };
         let dur = ((seconds * FLICKS_PER_SECOND as f64 / frame as f64).round_ties_even() as i64).max(1) * frame;
         let cut = Cut { clip: *clip, tracks: vec![clip_track.clone()], patch: [(clip_track.clone(), track.id)].into(), source_in: src, dur };
@@ -1087,7 +1087,7 @@ pub fn steady_percent(props: &timeline::Props) -> Option<f64> {
 pub fn speed_key(it: &timeline::Item, at: i64) -> Result<(Value, i64, f64)> {
     let ramp = timeline::speed::Ramp::of(&it.props);
     let steady = steady_percent(&it.props);
-    ensure!(ramp.is_some() || steady.is_some(), "a ramp goes forwards: take Backwards or the freeze off first");
+    ensure!(ramp.is_some() || steady.is_some(), tx!("a ramp goes forwards: take Backwards or the freeze off first"));
     let s = it.source_in + timeline::speed::offset(&it.props, it.source_in, at - it.start);
     let percent = match &ramp {
         Some(r) => r.speed_at(s as f64) * 100.0,

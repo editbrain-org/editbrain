@@ -2,6 +2,7 @@
 //! commands that change it. Timeline content crosses the API as the timeline crate's
 //! own JSON, so new kinds of object or property need no API change.
 
+use text::tx;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
@@ -69,7 +70,7 @@ fn open_doc(path: &Path) -> Result<Document> {
     let me = crate::machine::this();
     let uid = platform::user::uid();
     let who = format!("{}-{uid}", me.id.get(..12).unwrap_or(&me.id));
-    Document::open_as(path, &who).with_context(|| format!("opening {}", path.display()))
+    Document::open_as(path, &who).with_context(|| tx!("opening {path}", path = path.display()))
 }
 
 /// Whether what an edit made plays within its media; a refusal saying why not if it
@@ -90,7 +91,7 @@ pub enum Held<'a> {
 
 /// One of a setting's choices, by its name in JSON ("flow", "left_out").
 fn choice<T: serde::de::DeserializeOwned>(name: &str, v: &str) -> Result<T> {
-    serde_json::from_value(serde_json::Value::String(v.into())).with_context(|| format!("{name} {v:?} is not one of the choices"))
+    serde_json::from_value(serde_json::Value::String(v.into())).with_context(|| tx!("{name} {v:?} is not one of the choices"))
 }
 
 /// A sync rule would not make an edit; nothing changed.
@@ -116,11 +117,11 @@ fn props(json: &str) -> Result<Props> {
     if json.trim().is_empty() {
         return Ok(Props::new());
     }
-    serde_json::from_str(json).context("props_json must be a JSON object")
+    serde_json::from_str(json).context(tx!("props_json must be a JSON object"))
 }
 
 fn place(p: Option<v1::Placed>) -> Result<Place> {
-    let p = p.ok_or_else(|| anyhow!("nothing to place"))?;
+    let p = p.ok_or_else(|| anyhow!(tx!("nothing to place")))?;
     let source = match p.clip {
         0 => Source::Media { media: crate::libraries::canonical_or_given(p.media), channel: p.channel },
         clip => Source::Clip { clip, track: p.clip_track },
@@ -139,7 +140,7 @@ fn format_change(f: Option<&v1::SequenceFormat>) -> Result<timeline::format::For
     let both = |a: Option<i64>, b: Option<i64>, what: &str| match (a, b) {
         (Some(a), Some(b)) => Ok(Some((a, b))),
         (None, None) => Ok(None),
-        _ => Err(anyhow!("a sequence's {what} is set as both its numbers")),
+        _ => Err(anyhow!(tx!("a sequence's {what} is set as both its numbers"))),
     };
     Ok(timeline::format::FormatChange {
         size: both(f.width.map(i64::from), f.height.map(i64::from), "size")?.map(|(w, h)| (w as u32, h as u32)),
@@ -291,7 +292,7 @@ impl Editing {
         {
             let p = self.model()?;
             for id in v.hide.iter().chain(&v.unhide) {
-                ensure!(p.objects.get(id).is_some_and(|o| o.kind == BIN || o.kind == FOLDER), "{id} is not a bin or folder of the open project");
+                ensure!(p.objects.get(id).is_some_and(|o| o.kind == BIN || o.kind == FOLDER), tx!("{id} is not a bin or folder of the open project"));
             }
         }
         not_mine = v.not_mine.unwrap_or(not_mine);
@@ -306,7 +307,7 @@ impl Editing {
         let p = self.model()?;
         hidden.retain(|id| p.objects.contains_key(id));
         let user = crate::machine::this().user;
-        let path = self.path().ok_or_else(|| anyhow!("no project is open"))?.to_path_buf();
+        let path = self.path().ok_or_else(|| anyhow!(tx!("no project is open")))?.to_path_buf();
         project::set_bin_view(&path, &user, &serde_json::json!({"not_mine": not_mine, "show_all": show_all, "hidden": hidden}).to_string())?;
         Ok(())
     }
@@ -314,13 +315,13 @@ impl Editing {
     /// Bins the user made hidden from everyone else, or shown again (HideFromOthers).
     pub fn hide_from_others(&mut self, h: &v1::HideFromOthers) -> Result<()> {
         use timeline::media_use::BIN;
-        ensure!(!h.ids.is_empty(), "name the bins to hide from others");
+        ensure!(!h.ids.is_empty(), tx!("name the bins to hide from others"));
         let user = crate::machine::this().user;
         let mut changes = Vec::new();
         {
             let p = self.model()?;
             for id in &h.ids {
-                let o = p.objects.get(id).filter(|o| o.kind == BIN).ok_or_else(|| anyhow!("{id} is not a bin of the open project"))?;
+                let o = p.objects.get(id).filter(|o| o.kind == BIN).ok_or_else(|| anyhow!(tx!("{id} is not a bin of the open project")))?;
                 let name = p.name_of(*id);
                 match o.props.get(project::MADE_BY) {
                     Some(timeline::Value::Text(m)) if *m == user => {}
@@ -421,14 +422,14 @@ impl Editing {
 
     /// Save now (see project::Document::save).
     pub fn save(&self) -> Result<()> {
-        let (_, d) = self.open.as_ref().ok_or_else(|| anyhow!("no project is open"))?;
+        let (_, d) = self.open.as_ref().ok_or_else(|| anyhow!(tx!("no project is open")))?;
         Ok(d.save()?)
     }
 
     /// A copy of the open project, as committed, at `to`.
     pub fn copy_to(&self, to: &Path) -> Result<()> {
-        let (_, d) = self.open.as_ref().ok_or_else(|| anyhow!("no project is open"))?;
-        ensure!(!d.in_transaction() && !d.in_preview(), "commit or abort the open transaction or preview first");
+        let (_, d) = self.open.as_ref().ok_or_else(|| anyhow!(tx!("no project is open")))?;
+        ensure!(!d.in_transaction() && !d.in_preview(), tx!("commit or abort the open transaction or preview first"));
         Ok(d.copy_to(to)?)
     }
 
@@ -436,7 +437,7 @@ impl Editing {
     /// bring it, as one undo step (project::bring_back).
     pub fn bring_back(&mut self, a: &project::bring_back::Away, mark: timeline::Value, apply: bool) -> Result<serde_json::Value> {
         let d = self.doc()?;
-        ensure!(!d.in_transaction() && !d.in_preview(), "commit or abort the open transaction or preview first");
+        ensure!(!d.in_transaction() && !d.in_preview(), tx!("commit or abort the open transaction or preview first"));
         Ok(d.bring_back(a, mark, apply)?)
     }
 
@@ -485,19 +486,19 @@ impl Editing {
     }
 
     fn doc(&mut self) -> Result<&mut Document> {
-        self.open.as_mut().map(|(_, d)| d).ok_or_else(|| anyhow!("no project is open"))
+        self.open.as_mut().map(|(_, d)| d).ok_or_else(|| anyhow!(tx!("no project is open")))
     }
 
     /// The open project's timeline as this request's connection sees it: with the
     /// preview in it for the connection that opened the preview, else as committed.
     pub fn model(&self) -> Result<&timeline::Project> {
-        let (_, d) = self.open.as_ref().ok_or_else(|| anyhow!("no project is open"))?;
+        let (_, d) = self.open.as_ref().ok_or_else(|| anyhow!(tx!("no project is open")))?;
         Ok(if d.in_preview() && self.client == self.owner { d.working() } else { d.project() })
     }
 
     /// The open project's timeline as it plays: with any preview in it.
     pub fn playing(&self) -> Result<&timeline::Project> {
-        let (_, d) = self.open.as_ref().ok_or_else(|| anyhow!("no project is open"))?;
+        let (_, d) = self.open.as_ref().ok_or_else(|| anyhow!(tx!("no project is open")))?;
         Ok(d.working())
     }
 
@@ -554,7 +555,7 @@ impl Editing {
                 // first, so no bin is listed with less than it holds.
                 d.read_suspect(true)?;
             }
-            let (_, d) = self.open.as_ref().ok_or_else(|| anyhow!("no project is open"))?;
+            let (_, d) = self.open.as_ref().ok_or_else(|| anyhow!(tx!("no project is open")))?;
             let p = self.model()?;
             let mut found: Vec<timeline::Object> = p.objects.values().filter(|o| (kinds.is_empty() || kinds.contains(&o.kind)) && (ids.is_empty() || ids.contains(&o.id))).cloned().collect();
             // Those in bins not read (asked for by id: a bin's clips kept in another bin).
@@ -563,7 +564,7 @@ impl Editing {
             }
             found
         };
-        let (_, d) = self.open.as_ref().ok_or_else(|| anyhow!("no project is open"))?;
+        let (_, d) = self.open.as_ref().ok_or_else(|| anyhow!(tx!("no project is open")))?;
         let list: Vec<serde_json::Value> = found
             .iter()
             .map(|o| {
@@ -581,7 +582,7 @@ impl Editing {
     /// Every object `want` takes, read or not (from the index rows for bins not read).
     /// A few bins whose rows can't answer (changed by someone else) are read here.
     pub fn every_object(&mut self, want: &dyn Fn(&timeline::Object) -> bool) -> Result<Vec<timeline::Object>> {
-        let (_, d) = self.open.as_mut().ok_or_else(|| anyhow!("no project is open"))?;
+        let (_, d) = self.open.as_mut().ok_or_else(|| anyhow!(tx!("no project is open")))?;
         // Many to read first (a project whose rows an older engine wrote, once): in the
         // background as every bin was, answered once they are in.
         if self.in_background && d.unanswered().len() > READ_HERE {
@@ -593,7 +594,7 @@ impl Editing {
     /// The project with `ids`' objects from the index rows of bins not read added (a copy,
     /// to answer questions about clips from; nothing is read).
     pub fn model_with(&self, ids: &[u64]) -> Result<std::borrow::Cow<'_, timeline::Project>> {
-        let (_, d) = self.open.as_ref().ok_or_else(|| anyhow!("no project is open"))?;
+        let (_, d) = self.open.as_ref().ok_or_else(|| anyhow!(tx!("no project is open")))?;
         // Every one read already: the model as it is (a copy of a feature's is 15 to 40 ms,
         // at every asking for a bin's clips or their pictures).
         if d.objects_from_rows(ids).is_empty() {
@@ -672,7 +673,7 @@ impl Editing {
     /// The newest `most` of this person's steps (project::Document::history), and the step
     /// the project is at.
     pub fn steps(&self, most: usize) -> Result<(u64, Vec<project::Step>)> {
-        let (_, d) = self.open.as_ref().ok_or_else(|| anyhow!("no project is open"))?;
+        let (_, d) = self.open.as_ref().ok_or_else(|| anyhow!(tx!("no project is open")))?;
         Ok((d.head(), d.history(most)?))
     }
 
@@ -698,7 +699,7 @@ impl Editing {
         let p = self.model()?;
         let mut keys = std::collections::BTreeSet::new();
         if sequence != 0 {
-            let s = p.sequences.get(&sequence).ok_or_else(|| anyhow!("{sequence} is not a sequence of the open project"))?;
+            let s = p.sequences.get(&sequence).ok_or_else(|| anyhow!(tx!("{sequence} is not a sequence of the open project")))?;
             for t in s.tracks.iter().filter(|t| t.kind == TrackKind::Video) {
                 for i in &t.items {
                     match &i.source {
@@ -712,7 +713,7 @@ impl Editing {
             }
         }
         if bin != 0 {
-            let b = p.objects.get(&bin).filter(|o| o.kind == timeline::media_use::BIN).ok_or_else(|| anyhow!("{bin} is not a bin of the open project"))?;
+            let b = p.objects.get(&bin).filter(|o| o.kind == timeline::media_use::BIN).ok_or_else(|| anyhow!(tx!("{bin} is not a bin of the open project")))?;
             for id in timeline::units::contents_of(b) {
                 keys.extend(p.media_of(id));
             }
@@ -727,7 +728,7 @@ impl Editing {
             d.ensure(&[sequence], false)?;
         }
         let p = self.model()?;
-        let s = p.sequences.get(&sequence).ok_or_else(|| anyhow!("{sequence} is not a sequence of the open project"))?;
+        let s = p.sequences.get(&sequence).ok_or_else(|| anyhow!(tx!("{sequence} is not a sequence of the open project")))?;
         let mut out = Vec::new();
         for t in s.tracks.iter().filter(|t| t.kind == TrackKind::Video) {
             for i in &t.items {
@@ -749,7 +750,7 @@ impl Editing {
     /// Seconds of a sequence between `from` and `to` (both 0: its length).
     pub fn span_seconds(&mut self, sequence: u64, from: i64, to: i64) -> Result<f64> {
         let p = self.model()?;
-        let s = p.sequences.get(&sequence).ok_or_else(|| anyhow!("{sequence} is not a sequence of the open project"))?;
+        let s = p.sequences.get(&sequence).ok_or_else(|| anyhow!(tx!("{sequence} is not a sequence of the open project")))?;
         let len = if from == 0 && to == 0 { s.tracks.iter().flat_map(|t| t.items.iter().map(|i| i.start + i.dur)).max().unwrap_or(0) } else { to - from };
         Ok(len.max(0) as f64 / timeline::time::FLICKS_PER_SECOND as f64)
     }
@@ -790,14 +791,14 @@ impl Editing {
 
     /// An object's marks (SetMarks): in and out, flicks in its own time.
     pub fn marks(&self, target: u64) -> Result<(Option<i64>, Option<i64>)> {
-        let (_, d) = self.open.as_ref().ok_or_else(|| anyhow!("no project is open"))?;
+        let (_, d) = self.open.as_ref().ok_or_else(|| anyhow!(tx!("no project is open")))?;
         let v = d.view(Some(target));
         let get = |k: &str| v.get(&target).and_then(|m| m.get(k)).and_then(|v| v.as_i64());
         Ok((get(MARK_IN), get(MARK_OUT)))
     }
 
     pub fn view(&self, target: u64) -> Result<v1::View> {
-        let (_, d) = self.open.as_ref().ok_or_else(|| anyhow!("no project is open"))?;
+        let (_, d) = self.open.as_ref().ok_or_else(|| anyhow!(tx!("no project is open")))?;
         let v = d.view((target != 0).then_some(target));
         Ok(v1::View { json: serde_json::to_string(&v)? })
     }
@@ -836,19 +837,19 @@ impl Editing {
 
     /// Where a clip's source tracks would go in a sequence (the GetPatch query).
     pub fn patch(&self, q: v1::GetPatch) -> Result<v1::PatchPlan> {
-        let (_, d) = self.open.as_ref().ok_or_else(|| anyhow!("no project is open"))?;
+        let (_, d) = self.open.as_ref().ok_or_else(|| anyhow!(tx!("no project is open")))?;
         let given: std::collections::BTreeMap<String, u64> =
-            if q.patch_json.trim().is_empty() { Default::default() } else { serde_json::from_str(&q.patch_json).context("patch_json must be {\"A1\": track id}")? };
+            if q.patch_json.trim().is_empty() { Default::default() } else { serde_json::from_str(&q.patch_json).context(tx!("patch_json must be {{\"A1\": track id}}"))? };
         let unpatched = match q.unpatched.as_str() {
             "" => None,
-            u => Some(serde_json::from_value::<timeline::Unpatched>(serde_json::Value::String(u.into())).map_err(|_| anyhow!("unpatched must be leave_out, add, ask or refuse"))?),
+            u => Some(serde_json::from_value::<timeline::Unpatched>(serde_json::Value::String(u.into())).map_err(|_| anyhow!(tx!("unpatched must be leave_out, add, ask or refuse")))?),
         };
         let plan = d.project().plan_patch(q.sequence, &q.tracks, &given, unpatched)?;
         Ok(v1::PatchPlan { json: serde_json::to_string(&plan)? })
     }
 
     pub fn file(&self, id: u64) -> Result<v1::File> {
-        let (_, d) = self.open.as_ref().ok_or_else(|| anyhow!("no project is open"))?;
+        let (_, d) = self.open.as_ref().ok_or_else(|| anyhow!(tx!("no project is open")))?;
         let (name, data) = d.file(id)?;
         Ok(v1::File { name, data })
     }
@@ -1062,7 +1063,7 @@ impl Editing {
         }
         match kind {
             K::EditSource(e) => {
-                let edit: SourceEdit = serde_json::from_str(&e.edit_json).context("edit_json must be a SourceEdit")?;
+                let edit: SourceEdit = serde_json::from_str(&e.edit_json).context(tx!("edit_json must be a SourceEdit"))?;
                 let default = match edit.kind {
                     timeline::EditKind::Insert => "insert from source",
                     timeline::EditKind::Overwrite => "overwrite from source",
@@ -1097,24 +1098,24 @@ impl Editing {
                             v1::TrimSide::Out => timeline::Side::Out,
                             v1::TrimSide::In => timeline::Side::In,
                             v1::TrimSide::Both => timeline::Side::Both,
-                            v1::TrimSide::Unspecified => bail!("a trim point needs a side"),
+                            v1::TrimSide::Unspecified => bail!(tx!("a trim point needs a side")),
                         };
                         Ok((p.track, p.at, side))
                     })
                     .collect::<Result<Vec<_>>>()?;
-                ensure!(!points.is_empty(), "a trim needs at least one edit point");
+                ensure!(!points.is_empty(), tx!("a trim needs at least one edit point"));
                 let asymmetric = match (t.asymmetric, points[0].2) {
                     (false, _) => None,
-                    (true, timeline::Side::Both) => bail!("an asymmetric trim is told for its first point, which must be the end before a cut or the start after it, not a roll"),
+                    (true, timeline::Side::Both) => bail!(tx!("an asymmetric trim is told for its first point, which must be the end before a cut or the start after it, not a roll")),
                     (true, side) => Some(side),
                 };
                 let intent = sync::Intent::Trim { points, by: t.by, overwrite: t.overwrite, asymmetric };
                 return self.rule_edit_upto(&label(&t.label, "trim"), intent, t.rules, Some(check), t.as_far_as_it_goes);
             }
             K::SetSpeed(s) => {
-                ensure!(!s.items.is_empty(), "a speed change needs at least one item");
-                ensure!(s.den != 0, "a speed's denominator can't be 0");
-                let mut speed = timeline::Speed::rate(s.num, s.den).ok_or_else(|| anyhow!("a speed of {}/{} is out of range", s.num, s.den))?;
+                ensure!(!s.items.is_empty(), tx!("a speed change needs at least one item"));
+                ensure!(s.den != 0, tx!("a speed's denominator can't be 0"));
+                let mut speed = timeline::Speed::rate(s.num, s.den).ok_or_else(|| anyhow!(tx!("a speed of {num}/{den} is out of range", num = s.num, den = s.den)))?;
                 let doc = self.doc()?;
                 let (frames, sound) = {
                     let p = doc.working();
@@ -1147,11 +1148,11 @@ impl Editing {
                 return Ok((0, String::new()));
             }
             K::SlipContent(s) => {
-                ensure!(!s.items.is_empty(), "a slip needs at least one item");
+                ensure!(!s.items.is_empty(), tx!("a slip needs at least one item"));
                 return self.rule_edit_upto(&label(&s.label, "slip"), sync::Intent::SlipContent { items: s.items, by: s.by }, s.rules, Some(check), s.as_far_as_it_goes);
             }
             K::Slide(s) => {
-                ensure!(!s.items.is_empty(), "a slide needs at least one item");
+                ensure!(!s.items.is_empty(), tx!("a slide needs at least one item"));
                 return self.rule_edit_upto(&label(&s.label, "slide"), sync::Intent::Slide { items: s.items, by: s.by }, s.rules, Some(check), s.as_far_as_it_goes);
             }
             K::Move(m) => {
@@ -1168,12 +1169,12 @@ impl Editing {
                         items.extend(track.items[track.first_from(m.from).saturating_sub(1)..].iter().filter(|i| i.end() > m.from).map(|i| i.id));
                     }
                 }
-                ensure!(!items.is_empty(), "nothing to move");
+                ensure!(!items.is_empty(), tx!("nothing to move"));
                 let intent = sync::Intent::Move { items, by: m.by, to_tracks: m.to_tracks.into_iter().collect(), mode, copy: m.copy };
                 return self.rule_edit(&label(&m.label, "move"), intent, m.rules, None);
             }
             K::TakeChanges(t) => {
-                ensure!(!t.into.is_empty() && !t.from.is_empty(), "TakeChanges needs a sequence on each side");
+                ensure!(!t.into.is_empty() && !t.from.is_empty(), tx!("TakeChanges needs a sequence on each side"));
                 let r = t.rules.unwrap_or_default();
                 let setting = self.rules;
                 let doc = self.doc()?;
@@ -1191,9 +1192,9 @@ impl Editing {
         use command::Kind as K;
         Ok((match kind {
             K::OpenProject(o) => {
-                ensure!(!o.path.is_empty(), "OpenProject needs a path");
+                ensure!(!o.path.is_empty(), tx!("OpenProject needs a path"));
                 if let Some((_, d)) = &self.open {
-                    ensure!(!d.in_transaction() && !d.in_preview(), "the open project has a transaction or preview open");
+                    ensure!(!d.in_transaction() && !d.in_preview(), tx!("the open project has a transaction or preview open"));
                 }
                 // A project made by opening it: named as every system allows.
                 if !Path::new(&o.path).exists() {
@@ -1213,7 +1214,7 @@ impl Editing {
             }
             K::CloseProject(_) => {
                 if let Some((_, d)) = &self.open {
-                    ensure!(!d.in_transaction() && !d.in_preview(), "commit or abort the open transaction or preview first");
+                    ensure!(!d.in_transaction() && !d.in_preview(), tx!("commit or abort the open transaction or preview first"));
                 }
                 self.close_for_good();
                 0
@@ -1223,13 +1224,13 @@ impl Editing {
                 self.doc()?.edit(&format!("new sequence {}", s.name), |p| p.add_sequence_as(&s.name, (s.rate_num, s.rate_den), &f))?
             }
             K::NewVersion(v) => {
-                ensure!(!v.name.trim().is_empty(), "NewVersion needs a name");
+                ensure!(!v.name.trim().is_empty(), tx!("NewVersion needs a name"));
                 let d = self.doc()?;
                 let then = if v.as_of.is_empty() { v.at } else { d.version_step(&v.as_of)? };
                 if then > 0 {
                     // As it was then: its parent is the sequence at that step.
                     let past = d.project_at(then)?;
-                    ensure!(past.sequence(v.sequence).is_ok(), "the sequence was not there at step {then}");
+                    ensure!(past.sequence(v.sequence).is_ok(), tx!("the sequence was not there at step {then}"));
                     d.edit(&format!("new version {}", v.name.trim()), |p| p.new_version_from(&past, v.sequence, v.name.trim(), then + 1))?
                 } else {
                     let at = d.head() + 1;  // the step this makes: the base a merge goes back to
@@ -1246,7 +1247,7 @@ impl Editing {
                     v1::TrackKind::Video => TrackKind::Video,
                     v1::TrackKind::Audio => TrackKind::Audio,
                     v1::TrackKind::Caption => TrackKind::Caption,
-                    v1::TrackKind::Unspecified => bail!("AddTrack needs a kind"),
+                    v1::TrackKind::Unspecified => bail!(tx!("AddTrack needs a kind")),
                 };
                 let label = if t.name.trim().is_empty() { "new track".to_string() } else { format!("new track {}", t.name.trim()) };
                 if t.number == 0 && !t.close_gaps {
@@ -1265,7 +1266,7 @@ impl Editing {
                 self.doc()?.edit(&label(&a.label, &format!("add {}", a.kind)), |p| p.add_annotation(a.target, &a.kind, a.start, a.dur, props))?
             }
             K::AddObject(o) => {
-                ensure!(!o.kind.is_empty(), "AddObject needs a kind");
+                ensure!(!o.kind.is_empty(), tx!("AddObject needs a kind"));
                 let props = props(&crate::libraries::canonical_props(&o.props_json))?;
                 self.doc()?.edit(&label(&o.label, &format!("add {}", o.kind)), |p| p.add_object(&o.kind, props))?
             }
@@ -1279,7 +1280,7 @@ impl Editing {
                 0
             }
             K::SetView(v) => {
-                let value = if v.remove { None } else { Some(serde_json::from_str(&v.value_json).context("value_json must be JSON")?) };
+                let value = if v.remove { None } else { Some(serde_json::from_str(&v.value_json).context(tx!("value_json must be JSON"))?) };
                 self.doc()?.set_view(v.target, &v.key, value)?;
                 self.views.push(v1::ViewUpdate { target: v.target, key: v.key, value_json: if v.remove { String::new() } else { v.value_json }, removed: v.remove });
                 0
@@ -1309,7 +1310,7 @@ impl Editing {
                 // Lined up by the controller: each angle's mark is its clip's event time at
                 // its time 0, how in its props.
                 let mut props: timeline::Props =
-                    if m.props_json.trim().is_empty() { Default::default() } else { serde_json::from_str(&m.props_json).context("props_json must be a JSON object")? };
+                    if m.props_json.trim().is_empty() { Default::default() } else { serde_json::from_str(&m.props_json).context(tx!("props_json must be a JSON object"))? };
                 let method = match props.remove(crate::controller::LINED_UP_BY) {
                     Some(timeline::Value::Text(t)) => t,
                     _ => "marks".into(),
@@ -1380,8 +1381,8 @@ impl Editing {
                 0
             }
             K::SetAudioPolicy(a) => {
-                let v: serde_json::Value = serde_json::from_str(&a.policy_json).context("policy_json must be JSON")?;
-                let v: timeline::Value = serde_json::from_value(v).context("policy_json")?;
+                let v: serde_json::Value = serde_json::from_str(&a.policy_json).context(tx!("policy_json must be JSON"))?;
+                let v: timeline::Value = serde_json::from_value(v).context(tx!("policy_json"))?;
                 self.doc()?.edit(&label(&a.label, "set audio policy"), |p| p.set_audio_policy(a.group, v))?;
                 0
             }
@@ -1402,9 +1403,9 @@ impl Editing {
             }
             K::ApplyTake(x) => {
                 let o = self.model()?.object(x.take)?.clone();
-                ensure!(o.kind == crate::controller::live_glue::TAKE, "{} is not a take", x.take);
+                ensure!(o.kind == crate::controller::live_glue::TAKE, tx!("{take} is not a take", take = x.take));
                 let j = serde_json::to_value(&o.props)?;
-                let seq = if x.sequence != 0 { x.sequence } else { j["editbrain.take_of"].as_u64().context("a take names its sequence")? };
+                let seq = if x.sequence != 0 { x.sequence } else { j["editbrain.take_of"].as_u64().context(tx!("a take names its sequence"))? };
                 let events: Vec<(i64, String, String)> = j["editbrain.events"]
                     .as_array()
                     .into_iter()
@@ -1454,7 +1455,7 @@ impl Editing {
                 0
             }
             K::AddEdit(a) => {
-                ensure!(!a.tracks.is_empty(), "an add edit needs at least one track");
+                ensure!(!a.tracks.is_empty(), tx!("an add edit needs at least one track"));
                 // A Worker's tracks are never cut: left out, refused if they are all.
                 let mut a = a;
                 {
@@ -1471,7 +1472,7 @@ impl Editing {
                 0
             }
             K::JoinEdit(j) => {
-                ensure!(!j.tracks.is_empty(), "joining needs at least one track");
+                ensure!(!j.tracks.is_empty(), tx!("joining needs at least one track"));
                 self.doc()?.edit(&label(&j.label, "join edit"), |p| p.join_edit(&j.tracks, j.at))?;
                 0
             }
@@ -1480,12 +1481,12 @@ impl Editing {
                 0
             }
             K::ApplyChanges(a) => {
-                let changes: Vec<Change> = serde_json::from_str(&a.changes_json).context("changes_json must be a list of timeline changes")?;
+                let changes: Vec<Change> = serde_json::from_str(&a.changes_json).context(tx!("changes_json must be a list of timeline changes"))?;
                 self.doc()?.apply(&label(&a.label, "changes"), &changes)?;
                 0
             }
             K::SetProperty(s) => {
-                let mut json: serde_json::Value = if s.remove { serde_json::Value::Null } else { serde_json::from_str(&s.value_json).context("value_json must be JSON")? };
+                let mut json: serde_json::Value = if s.remove { serde_json::Value::Null } else { serde_json::from_str(&s.value_json).context(tx!("value_json must be JSON"))? };
                 if s.key == timeline::clip::TRACKS {
                     crate::libraries::canonical_tracks(&mut json);
                 }
@@ -1498,26 +1499,26 @@ impl Editing {
                     // scale (one number) and rotation (its montage).
                     let on_track = self.doc()?.project().track(s.target).is_ok();
                     if let Some(name) = keys.keys().find(|n| crate::buses::PLACE_KEYS.iter().any(|(k, _)| k == n)).filter(|_| !on_track) {
-                        bail!("{name} is a sound track's place in a surround mix: a clip has a pan alone");
+                        bail!(tx!("{name} is a sound track's place in a surround mix: a clip has a pan alone"));
                     }
                     if let Ok(t) = self.doc()?.project().track(s.target) {
                         if t.kind == timeline::TrackKind::Audio {
                             let place = |n: &str| crate::buses::PLACE_KEYS.iter().any(|(k, _)| *k == n);
                             if let Some(name) = keys.keys().find(|n| *n != "level" && *n != "pan" && !place(n)) {
-                                bail!("a sound track's keyframes are its level, its pan and its place in a surround mix (pan_depth, pan_center, lfe), not {name}");
+                                bail!(tx!("a sound track's keyframes are its level, its pan and its place in a surround mix (pan_depth, pan_center, lfe), not {name}"));
                             }
                         } else {
                             let allowed = crate::compositing::TRACK_PICTURE_KEYS;
                             if let Some(name) = keys.keys().find(|n| !allowed.contains(&n.as_str())) {
-                                bail!("a picture track's keyframes are its {}, not {name}", allowed.join(", "));
+                                bail!(tx!("a picture track's keyframes are its {join}, not {name}", join = allowed.join(", ")));
                             }
-                            ensure!(keys.get("scale").is_none_or(|c| c.keys.iter().all(|k| k.value.len() == 1)), "a picture track's scale is one number, the same both ways");
+                            ensure!(keys.get("scale").is_none_or(|c| c.keys.iter().all(|k| k.value.len() == 1)), tx!("a picture track's scale is one number, the same both ways"));
                         }
                     }
                     json = timeline::keys::to_value(&keys).map(|v| serde_json::to_value(v).unwrap_or_default()).unwrap_or(serde_json::Value::Null);
                 }
                 let gone = s.remove || (s.key == timeline::keys::KEYS && json.is_null());
-                let value: Option<Value> = if gone { None } else { Some(serde_json::from_value(json).context("value_json must be JSON")?) };
+                let value: Option<Value> = if gone { None } else { Some(serde_json::from_value(json).context(tx!("value_json must be JSON"))?) };
                 let change = Change::SetProp { target: s.target, key: s.key.clone(), value };
                 self.doc()?.apply(&format!("set {}", s.key), &[change])?;
                 0
@@ -1563,7 +1564,7 @@ impl Editing {
                 self.doc()?.go_to_step(g.step)?;
                 0
             }
-            _ => bail!("not an editing command"),
+            _ => bail!(tx!("not an editing command")),
         }, String::new()))
     }
 
@@ -1781,7 +1782,7 @@ impl Editing {
     }
 
     pub fn changes(&self, since: u64) -> Result<v1::Changes> {
-        let Some((_, d)) = &self.open else { bail!("no project is open") };
+        let Some((_, d)) = &self.open else { bail!(tx!("no project is open")) };
         Ok(match d.changes_since(since) {
             Some(ups) => v1::Changes { version: d.version(), reload: false, updates_json: serde_json::to_string(&ups)? },
             None => v1::Changes { version: d.version(), reload: true, updates_json: "[]".into() },
