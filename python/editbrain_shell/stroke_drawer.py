@@ -138,7 +138,7 @@ class StrokeDrawers:
             self.ctx.say(TX.tr("Choose a stroke in a paint drawer first"))
             return False
         (iid, sid), *more = sorted(self.paint_chosen)
-        self.ctx.engine.remove_stroke(iid, sid, label="Remove strokes", also=more)
+        self.ctx.engine.remove_stroke(iid, sid, label=TX.tr("Remove strokes"), also=more)
         self.paint_chosen = set()
         self.tell_inspector()
         return True
@@ -528,8 +528,8 @@ class StrokeDrawerCanvas:
                 if part in ("end", "body"):
                     fields["to"] = int(round(SP.source_at(it, nb)))
                 changes.append((iid, sid, fields))
-            label = {"start": "Stroke starts earlier" if dt < 0 else "Stroke starts later", "end": "Stroke lengthened" if dt > 0 else "Stroke shortened",
-                     "body": "Move strokes" if kind == "group" or len(moving) > 1 else "Move stroke"}[part]
+            label = {"start": TX.tr("Stroke starts earlier") if dt < 0 else TX.tr("Stroke starts later"), "end": TX.tr("Stroke lengthened") if dt > 0 else TX.tr("Stroke shortened"),
+                     "body": TX.tr("Move strokes") if kind == "group" or len(moving) > 1 else TX.tr("Move stroke")}[part]
             o.set_stroke_frames(changes, label)
         elif kind == "stroke" and not add and o.paint_chosen != {(it["id"], clicked)}:
             o.choose_strokes(it, [clicked])  # a click (no drag) on one of several chosen: that one alone

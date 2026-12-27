@@ -9,6 +9,7 @@
 // Drawn into windows on X11 and Windows; unused elsewhere.
 #![cfg_attr(not(any(unix, windows)), allow(dead_code, unused_imports))]
 
+use text::tx;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -24,8 +25,8 @@ use x11rb::xcb_ffi::XCBConnection;
 fn client_size(conn: &XCBConnection, window: u32) -> Result<(u32, u32)> {
     use x11rb::protocol::xproto::ConnectionExt;
     let g = conn.get_geometry(window)?.reply().map_err(|e| match e {
-        x11rb::errors::ReplyError::X11Error(x) => anyhow::anyhow!("it is gone ({:?})", x.error_kind),
-        e => anyhow::anyhow!("the display did not answer: {e}"),
+        x11rb::errors::ReplyError::X11Error(x) => anyhow::anyhow!(tx!("it is gone ({error_kind:?})", error_kind = x.error_kind)),
+        e => anyhow::anyhow!(tx!("the display did not answer: {e}")),
     })?;
     Ok((g.width as u32, g.height as u32))
 }
@@ -64,7 +65,7 @@ impl Kind {
     pub fn parse(s: &str) -> Result<Kind> {
         match Kind::ALL.into_iter().find(|k| k.name() == s) {
             Some(k) => Ok(k),
-            None => bail!("no scope {s:?}: {}", Kind::ALL.map(Kind::name).join(", ")),
+            None => bail!(tx!("no scope {s:?}: {scopes}", scopes = Kind::ALL.map(Kind::name).join(", "))),
         }
     }
 }
@@ -311,7 +312,7 @@ fn free_pane(conn: &XCBConnection, p: Pane) {
 fn open_pane(conn: &XCBConnection, window: u32, kind: Kind) -> Result<Pane> {
     use x11rb::connection::Connection;
     use x11rb::protocol::xproto::{ChangeWindowAttributesAux, ConnectionExt, CreateGCAux, EventMask};
-    let g = conn.get_geometry(window)?.reply().map_err(|e| anyhow::anyhow!("no window {window:#x} on the display: {e}"))?;
+    let g = conn.get_geometry(window)?.reply().map_err(|e| anyhow::anyhow!(tx!("no window {window:#x} on the display: {e}")))?;
     let gc = conn.generate_id()?;
     conn.create_gc(gc, window, &CreateGCAux::new().graphics_exposures(0))?.check()?;
     // Told when it is uncovered (drawn again: nothing may be coming while paused), when
@@ -788,7 +789,7 @@ pub fn run(rx: Receiver<ScopeMsg>, status: Arc<Mutex<ScopeStatus>>) -> Result<()
                             match panes.iter_mut().find(|p| p.window == window) {
                                 Some(p) => p.kind = kind,
                                 None => {
-                                    let size = platform::window::client_size(window as u64).map_err(|e| anyhow::anyhow!("no window {window:#x}: {e}"))?;
+                                    let size = platform::window::client_size(window as u64).map_err(|e| anyhow::anyhow!(tx!("no window {window:#x}: {e}")))?;
                                     panes.push(Pane { window, kind, size, shown: None });
                                 }
                             }
@@ -1062,7 +1063,7 @@ pub fn run(rx: Receiver<ScopeMsg>, status: Arc<Mutex<ScopeStatus>>) -> Result<()
 pub fn run(rx: Receiver<ScopeMsg>, status: Arc<Mutex<ScopeStatus>>) -> Result<()> {
     for m in rx {
         if let ScopeMsg::Windows { windows, reply } = m {
-            let r = if windows.is_empty() { Ok(()) } else { Err(anyhow::anyhow!("the scopes aren't drawn into windows on this system yet")) };
+            let r = if windows.is_empty() { Ok(()) } else { Err(anyhow::anyhow!(tx!("the scopes aren't drawn into windows on this system yet"))) };
             status.lock().unwrap().window_lost = r.as_ref().err().map(|e| e.to_string());
             let _ = reply.send(r);
         }

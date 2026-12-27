@@ -285,7 +285,7 @@ def _tidy(node):
 HIDDEN_FACES = set()  # faces in the code but not loaded (shells.HIDDEN): a layout kept for one is not used
 TRANSIENT_KINDS = ("found",)  # panels that last only while they are open: never kept in a layout
 RETIRED_KINDS = ("projects",)  # kinds there are no more (the Projects tool: the Projects and libraries window now), left out of a layout kept from before
-RENAMED = {("people", "People"): "Characters"}  # a kind's title in layouts kept from before it was renamed
+RENAMED = {("people", "People"): TX.tr_later("Characters")}  # a kind's title in layouts kept from before it was renamed
 
 
 def lasting(layout, alive=None):

@@ -658,7 +658,7 @@ class Transcript(registry.Panel):
             self.view.setFocus()
             if keep and text and text != self.word(n)["text"]:
                 r = self.rows[n]
-                W.fix(self.ctx.engine, [{"media": r["media"], "index": r["index"], "text": text}], "Correct a word")
+                W.fix(self.ctx.engine, [{"media": r["media"], "index": r["index"], "text": text}], TX.tr("Correct a word"))
             elif keep and not text:
                 self.ctx.say(TX.tr("Type what is said; Delete takes the word out"))
 
@@ -770,7 +770,7 @@ class Transcript(registry.Panel):
         One undo step."""
         self.need_fixing()
         rows = self.need_chosen()
-        self.fix(rows, {"removed": True}, f"Take {len(rows)} word{'s' if len(rows) != 1 else ''} out")
+        self.fix(rows, {"removed": True}, TX.trn("Take {n} word out", "Take {n} words out", len(rows)))
 
     @registry.panel_action("transcript.correct", "Type over the chosen word")
     def correct(self):
@@ -785,13 +785,13 @@ class Transcript(registry.Panel):
         over, not suspect. One undo step."""
         self.need_fixing()
         rows = self.need_chosen()
-        self.fix(rows, {"restore": True}, "Bring words back")
+        self.fix(rows, {"restore": True}, TX.tr("Bring words back"))
 
     @registry.panel_action("transcript.keep", "Keep the chosen words: they are speech")
     def keep(self):
         """Say the chosen suspect words are speech after all: no longer pointed out."""
         self.need_fixing()
-        self.fix(self.need_chosen(), {"keep": True}, "Keep words")
+        self.fix(self.need_chosen(), {"keep": True}, TX.tr("Keep words"))
 
     @registry.panel_action("transcript.find_suspects", "Find suspect words")
     def find_suspects(self):

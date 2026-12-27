@@ -3,6 +3,7 @@
 //! worked out against the open project and brought into it as one undo step. Nothing in
 //! the travel copy is written, so it can be read from a drive that is read-only.
 
+use text::tx;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -58,7 +59,7 @@ pub fn start(path: &Path) -> Result<()> {
             let now = bring_back::read_whole(&path)?;
             let was = bring_back::read_whole(&kept)?;
             if now.uid != was.uid {
-                return Err(anyhow!("{} is not the project {} was copied from", kept.display(), path.display()));
+                return Err(anyhow!(tx!("{copy} is not the project {path} was copied from", copy = kept.display(), path = path.display())));
             }
             let left = now.settings.get("copied").and_then(|c| c.get("parts")).and_then(|p| p.as_array()).map(|l| l.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect());
             let trip = now.settings.get("copied").and_then(|c| c.get("trip")).and_then(|t| t.as_u64()).unwrap_or(0);

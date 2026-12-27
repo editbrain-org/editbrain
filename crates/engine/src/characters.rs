@@ -18,6 +18,7 @@
 //! The files are in libraries, which may be on shared storage: everything that reads
 //! them runs on a thread of its own (characters_glue.rs), never the engine's.
 
+use text::tx;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -119,17 +120,17 @@ pub fn set_rule(people: &mut Value, share: Option<f64>, takes: Option<u32>) -> R
     let was = Rule::of(people);
     let mut now = was;
     if let Some(s) = share {
-        ensure!((0.0..=100.0).contains(&s), "the share is a percentage, 0 to 100");
+        ensure!((0.0..=100.0).contains(&s), tx!("the share is a percentage, 0 to 100"));
         now.share = s;
     }
     if let Some(t) = takes {
-        ensure!(t >= 1, "the takes are 1 or more");
+        ensure!(t >= 1, tx!("the takes are 1 or more"));
         now.takes = t as usize;
     }
     if now == was {
         return Ok(false);
     }
-    ensure!(people.is_object(), "the project has no people yet");
+    ensure!(people.is_object(), tx!("the project has no people yet"));
     people["rule"] = json!({"share": now.share, "takes": now.takes});
     Ok(true)
 }
@@ -532,7 +533,7 @@ impl Cast {
             let mut all: Vec<i64> = self.characters().collect();
             all.sort_by_key(|p| std::cmp::Reverse(self.seen[p]));
             let names: Vec<&str> = all.iter().map(|p| self.names[p].as_str()).collect();
-            anyhow!("no character called {w}: {}", if names.is_empty() { "none found yet (Find faces)".to_string() } else { names.join(", ") })
+            anyhow!(if names.is_empty() { tx!("no character called {w}: none found yet (Find faces)") } else { tx!("no character called {w}: {names}", names = names.join(", ")) })
         })
     }
 }
@@ -565,9 +566,9 @@ pub fn characters(people: &Value, everyone: bool) -> Vec<Value> {
 /// changed. An error for one who is not there.
 pub fn change(people: &mut Value, ids: &[i64], actor: Option<&str>, hidden: Option<bool>) -> Result<usize> {
     let line = Line::of(people);
-    let ps = people.get_mut("people").and_then(Value::as_array_mut).ok_or_else(|| anyhow!("the project has no people yet"))?;
+    let ps = people.get_mut("people").and_then(Value::as_array_mut).ok_or_else(|| anyhow!(tx!("the project has no people yet")))?;
     for id in ids {
-        ensure!(ps.iter().any(|p| p["id"].as_i64() == Some(*id)), "the project has no person {id}");
+        ensure!(ps.iter().any(|p| p["id"].as_i64() == Some(*id)), tx!("the project has no person {id}"));
     }
     let mut n = 0;
     for p in ps.iter_mut().filter(|p| p["id"].as_i64().is_some_and(|id| ids.contains(&id))) {
@@ -595,8 +596,8 @@ pub fn change(people: &mut Value, ids: &[i64], actor: Option<&str>, hidden: Opti
 /// said by hand: kept with the people, in place of an earlier say of the same kind for
 /// that stretch.
 pub fn fix(people: &mut Value, media: &str, t0: f64, t1: f64, shot: &str) -> Result<()> {
-    ensure!(is_size(shot) || is_count(shot), "no shot called {shot}: {}", SIZES.iter().map(|s| s.0).chain(COUNTS.iter().map(|s| s.0)).collect::<Vec<_>>().join(", "));
-    ensure!(t1 > t0, "a stretch ends after it starts");
+    ensure!(is_size(shot) || is_count(shot), tx!("no shot called {shot}: {shots}", shots = SIZES.iter().map(|s| s.0).chain(COUNTS.iter().map(|s| s.0)).collect::<Vec<_>>().join(", ")));
+    ensure!(t1 > t0, tx!("a stretch ends after it starts"));
     if !people.is_object() {
         *people = crate::faces::no_people();
     }
@@ -1309,7 +1310,7 @@ pub fn make_picture(project: &str, id: i64, medias: &[String]) -> Result<bool> {
     }
     found.sort_by(|a, b| b.0.total_cmp(&a.0));
     let out = picture_path(project, id);
-    std::fs::create_dir_all(out.parent().ok_or_else(|| anyhow!("no folder for pictures"))?)?;
+    std::fs::create_dir_all(out.parent().ok_or_else(|| anyhow!(tx!("no folder for pictures")))?)?;
     // (how well lit, its file)
     let mut made: Vec<(f64, PathBuf)> = Vec::new();
     for (n, (_, media, f)) in found.iter().take(PICTURE_TRIES).enumerate() {
@@ -1354,7 +1355,7 @@ pub fn picture(project: &str, id: i64, face: &Value) -> Option<(Vec<u8>, bool)> 
 /// Refused with the reason when a shot key is not one.
 pub fn check_shots(shots: &[String]) -> Result<()> {
     if let Some(bad) = shots.iter().find(|s| !is_size(s) && !is_count(s)) {
-        bail!("no shot called {bad}: {}", SIZES.iter().map(|s| s.0).chain(COUNTS.iter().map(|s| s.0)).collect::<Vec<_>>().join(", "));
+        bail!(tx!("no shot called {bad}: {shots}", shots = SIZES.iter().map(|s| s.0).chain(COUNTS.iter().map(|s| s.0)).collect::<Vec<_>>().join(", ")));
     }
     Ok(())
 }

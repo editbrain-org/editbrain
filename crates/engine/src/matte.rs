@@ -35,6 +35,7 @@
 //! An item without one keeps its one mask (compositing's "mask_*"), which plays as a stack
 //! of one source.
 
+use text::tx;
 use anyhow::{Result, bail, ensure};
 use media::effects::MatteMode;
 use media::matte::{Combine, MAX_POINTS, MAX_SOURCES, MatteSource, MatteStack, Shape, ShapePoint, SourceKind, shapes};
@@ -151,20 +152,20 @@ pub fn key(stack: &mut MatteStack, rest: &str, v: &[f64]) {
 fn pair(k: &str, v: &Json, lo: f32, hi: f32) -> Result<[f32; 2]> {
     match v.as_array().map(|a| a.iter().map(|x| x.as_f64()).collect::<Option<Vec<f64>>>()) {
         Some(Some(a)) if a.len() == 2 && a.iter().all(|x| (lo as f64..=hi as f64).contains(x)) => Ok([a[0] as f32, a[1] as f32]),
-        _ => bail!("{k} is [x, y], each {lo} to {hi}"),
+        _ => bail!(tx!("{k} is [x, y], each {lo} to {hi}")),
     }
 }
 
 fn number(k: &str, v: &Json, lo: f64, hi: f64) -> Result<f32> {
     match v.as_f64() {
         Some(x) if (lo..=hi).contains(&x) => Ok(x as f32),
-        _ => bail!("{k} is a number from {lo} to {hi}, not {v}"),
+        _ => bail!(tx!("{k} is a number from {lo} to {hi}, not {v}")),
     }
 }
 
 /// `base` with the fields `j` gives changed (a source's JSON, all or some of it).
 pub fn source_from(j: &Json, base: MatteSource) -> Result<MatteSource> {
-    let Some(m) = j.as_object() else { bail!("a matte source is a JSON object") };
+    let Some(m) = j.as_object() else { bail!(tx!("a matte source is a JSON object")) };
     let mut s = base;
     let mut track: Option<u64> = match s.kind {
         SourceKind::Track { track, .. } => Some(track),
@@ -185,19 +186,19 @@ pub fn source_from(j: &Json, base: MatteSource) -> Result<MatteSource> {
             "rotation" => s.rotation = number(k, v, -3600.0, 3600.0)?,
             "roundness" => s.roundness = number(k, v, 0.0, 10000.0)?,
             "points" => points = Some(shape_from(v)?),
-            "track" => track = Some(v.as_u64().ok_or_else(|| anyhow::anyhow!("track is a picture track's id"))?),
-            "mode" => mode = MatteMode::parse(v.as_str().unwrap_or_default()).ok_or_else(|| anyhow::anyhow!("no track matte mode {v}: {}", MatteMode::ALL.map(|m| m.name()).join(", ")))?,
-            "combine" => s.combine = Combine::parse(v.as_str().unwrap_or_default()).ok_or_else(|| anyhow::anyhow!("no combine {v}: {}", Combine::ALL.map(|c| c.name()).join(", ")))?,
-            "invert" => s.invert = v.as_bool().ok_or_else(|| anyhow::anyhow!("invert is true or false"))?,
+            "track" => track = Some(v.as_u64().ok_or_else(|| anyhow::anyhow!(tx!("track is a picture track's id")))?),
+            "mode" => mode = MatteMode::parse(v.as_str().unwrap_or_default()).ok_or_else(|| anyhow::anyhow!(tx!("no track matte mode {v}: {modes}", modes = MatteMode::ALL.map(|m| m.name()).join(", "))))?,
+            "combine" => s.combine = Combine::parse(v.as_str().unwrap_or_default()).ok_or_else(|| anyhow::anyhow!(tx!("no combine {v}: {choices}", choices = Combine::ALL.map(|c| c.name()).join(", "))))?,
+            "invert" => s.invert = v.as_bool().ok_or_else(|| anyhow::anyhow!(tx!("invert is true or false")))?,
             "feather" => s = s.with_feather(number(k, v, 0.0, 2000.0)?),
             "feather_inner" => s.inner = number(k, v, 0.0, 1000.0)?,
             "feather_outer" => s.outer = number(k, v, 0.0, 1000.0)?,
             "opacity" => s.opacity = number(k, v, 0.0, 1.0)?,
-            "follows" => s.follows = v.as_u64().ok_or_else(|| anyhow::anyhow!("follows is a point or plane track's id, or 0 for none"))?,
+            "follows" => s.follows = v.as_u64().ok_or_else(|| anyhow::anyhow!(tx!("follows is a point or plane track's id, or 0 for none")))?,
             "follow_frame" => s.follow_frame = number(k, v, -1.0, 1e9)?,
-            "keyer" => s.key.keyer = media::key::Keyer::parse(v.as_str().unwrap_or_default()).ok_or_else(|| anyhow::anyhow!("a keyer is chroma, luma or difference, not {v}"))?,
+            "keyer" => s.key.keyer = media::key::Keyer::parse(v.as_str().unwrap_or_default()).ok_or_else(|| anyhow::anyhow!(tx!("a keyer is chroma, luma or difference, not {v}")))?,
             "colour" | "color" => {
-                let a = v.as_array().filter(|a| a.len() == 3).ok_or_else(|| anyhow::anyhow!("a key's color is [r, g, b], each 0 to 1"))?;
+                let a = v.as_array().filter(|a| a.len() == 3).ok_or_else(|| anyhow::anyhow!(tx!("a key's color is [r, g, b], each 0 to 1")))?;
                 let mut c = [0.0f32; 3];
                 for (i, x) in a.iter().enumerate() {
                     c[i] = number("colour", x, 0.0, 1.0)?;
@@ -216,12 +217,12 @@ pub fn source_from(j: &Json, base: MatteSource) -> Result<MatteSource> {
                 s.key.luma_only = match v.as_str().unwrap_or_default() {
                     "colour" | "color" => false,
                     "brightness" | "luma" => true,
-                    _ => bail!("a difference key compares \"colour\" or \"brightness\", not {v}"),
+                    _ => bail!(tx!("a difference key compares \"colour\" or \"brightness\", not {v}")),
                 }
             }
             "despill" => {} // AddMatteSource's: whether a chroma key brings its despill
-            "plate_frame" => s.key.plate_frame = v.as_i64().filter(|f| *f >= -1).ok_or_else(|| anyhow::anyhow!("plate_frame is the clip file's frame of the clean plate (-1: none)"))?,
-            _ => bail!("a matte source has no {k:?}: id, kind, centre, size, rotation, roundness, points, track, mode, combine, invert, feather, feather_inner, feather_outer, opacity, follows, follow_frame; a key's keyer, colour, tolerance, softness, saturation, brightness, clip, grow, blur, gamma, compare, plate_frame"),
+            "plate_frame" => s.key.plate_frame = v.as_i64().filter(|f| *f >= -1).ok_or_else(|| anyhow::anyhow!(tx!("plate_frame is the clip file's frame of the clean plate (-1: none)")))?,
+            _ => bail!(tx!("a matte source has no {k:?}: id, kind, centre, size, rotation, roundness, points, track, mode, combine, invert, feather, feather_inner, feather_outer, opacity, follows, follow_frame; a key's keyer, colour, tolerance, softness, saturation, brightness, clip, grow, blur, gamma, compare, plate_frame")),
         }
     }
     let was_drawn = base.kind.is_drawn();
@@ -233,8 +234,8 @@ pub fn source_from(j: &Json, base: MatteSource) -> Result<MatteSource> {
             if let Some(p) = points {
                 s.shape = shapes::put(p);
             }
-            let Some(shape) = shapes::get(s.shape).filter(|_| s.shape != 0) else { bail!("a {kind} has its \"points\" (3 to {MAX_POINTS})") };
-            ensure!(shape.points.len() >= 3, "a {kind} has 3 points or more, not {}", shape.points.len());
+            let Some(shape) = shapes::get(s.shape).filter(|_| s.shape != 0) else { bail!(tx!("a {kind} has its \"points\" (3 to {MAX_POINTS})")) };
+            ensure!(shape.points.len() >= 3, tx!("a {kind} has 3 points or more, not {points}", points = shape.points.len()));
             // A shape drawn now, its size not given: its points as drawn.
             if !was_drawn && m.get("size").is_none() {
                 s.size = [1.0, 1.0];
@@ -242,18 +243,18 @@ pub fn source_from(j: &Json, base: MatteSource) -> Result<MatteSource> {
             if kind == "spline" { SourceKind::Spline } else { SourceKind::Polygon }
         }
         "track" => {
-            let Some(track) = track.filter(|t| *t != 0) else { bail!("a track source names its track (\"track\": a picture track's id)") };
+            let Some(track) = track.filter(|t| *t != 0) else { bail!(tx!("a track source names its track (\"track\": a picture track's id)")) };
             for f in ["feather", "feather_inner", "feather_outer"] {
-                ensure!(m.get(f).and_then(Json::as_f64).is_none_or(|f| f == 0.0), "a track source has no feather (its picture's edge is its own)");
+                ensure!(m.get(f).and_then(Json::as_f64).is_none_or(|f| f == 0.0), tx!("a track source has no feather (its picture's edge is its own)"));
             }
             s.inner = 0.0;
             s.outer = 0.0;
-            ensure!(s.follows == 0, "a track source follows its own track's picture, not a tracker's track");
+            ensure!(s.follows == 0, tx!("a track source follows its own track's picture, not a tracker's track"));
             SourceKind::Track { track, mode }
         }
         "key" => {
             for f in ["centre", "center", "size", "rotation", "roundness", "points", "track", "mode", "feather", "feather_inner", "feather_outer", "follows", "follow_frame"] {
-                ensure!(m.get(f).is_none(), "a key has no {f}: it is pulled from the picture (its own settings: keyer, colour, tolerance, softness, saturation, brightness, clip, grow, blur, gamma, compare, plate_frame)");
+                ensure!(m.get(f).is_none(), tx!("a key has no {f}: it is pulled from the picture (its own settings: keyer, colour, tolerance, softness, saturation, brightness, clip, grow, blur, gamma, compare, plate_frame)"));
             }
             s.inner = 0.0;
             s.outer = 0.0;
@@ -262,7 +263,7 @@ pub fn source_from(j: &Json, base: MatteSource) -> Result<MatteSource> {
         }
         "auto" | "media" => {
             for f in ["centre", "center", "size", "rotation", "roundness", "points", "track", "mode", "feather", "feather_inner", "feather_outer", "follows", "follow_frame"] {
-                ensure!(m.get(f).is_none(), "an {kind} source has no {f}: its matte is made, not drawn (combine, invert and opacity are its own)");
+                ensure!(m.get(f).is_none(), tx!("an {kind} source has no {f}: its matte is made, not drawn (combine, invert and opacity are its own)"));
             }
             s.inner = 0.0;
             s.outer = 0.0;
@@ -271,17 +272,17 @@ pub fn source_from(j: &Json, base: MatteSource) -> Result<MatteSource> {
         }
         "paint" => {
             for f in ["centre", "center", "size", "rotation", "roundness", "points", "track", "mode", "feather", "feather_inner", "feather_outer", "follows", "follow_frame"] {
-                ensure!(m.get(f).is_none(), "a paint source has no {f}: it is the item's matte strokes (combine, invert and opacity are its own)");
+                ensure!(m.get(f).is_none(), tx!("a paint source has no {f}: it is the item's matte strokes (combine, invert and opacity are its own)"));
             }
             s.inner = 0.0;
             s.outer = 0.0;
             s.follows = 0;
             SourceKind::Paint
         }
-        _ => bail!("no matte source kind {kind:?}: rectangle, ellipse, spline, polygon, track, auto, key or paint"),
+        _ => bail!(tx!("no matte source kind {kind:?}: rectangle, ellipse, spline, polygon, track, auto, key or paint")),
     };
     if has_points && !s.kind.is_drawn() {
-        bail!("only a spline or polygon has points");
+        bail!(tx!("only a spline or polygon has points"));
     }
     if !s.kind.is_layered() {
         s.shape = 0;
@@ -294,11 +295,11 @@ pub fn source_from(j: &Json, base: MatteSource) -> Result<MatteSource> {
 
 /// A drawn shape's points from their JSON.
 pub fn shape_from(v: &Json) -> Result<Shape> {
-    let Some(a) = v.as_array() else { bail!("points is a list of {{\"at\": [x, y], \"in\", \"out\", \"feather\", \"smooth\"}}") };
-    ensure!((3..=MAX_POINTS).contains(&a.len()), "a shape has 3 to {MAX_POINTS} points, not {}", a.len());
+    let Some(a) = v.as_array() else { bail!(tx!("points is a list of {{\"at\": [x, y], \"in\", \"out\", \"feather\", \"smooth\"}}")) };
+    ensure!((3..=MAX_POINTS).contains(&a.len()), tx!("a shape has 3 to {MAX_POINTS} points, not {points}", points = a.len()));
     let mut points = Vec::with_capacity(a.len());
     for (i, p) in a.iter().enumerate() {
-        let Some(o) = p.as_object() else { bail!("point {i} is {{\"at\": [x, y], ...}}") };
+        let Some(o) = p.as_object() else { bail!(tx!("point {i} is {{\"at\": [x, y], ...}}")) };
         let mut q = ShapePoint { smooth: true, ..ShapePoint::default() };
         let mut at = false;
         for (k, v) in o {
@@ -310,11 +311,11 @@ pub fn shape_from(v: &Json) -> Result<Shape> {
                 "in" => q.h_in = pair("in", v, -10.0, 10.0)?,
                 "out" => q.h_out = pair("out", v, -10.0, 10.0)?,
                 "feather" => q.feather = number("feather", v, -1000.0, 1000.0)?,
-                "smooth" => q.smooth = v.as_bool().ok_or_else(|| anyhow::anyhow!("smooth is true or false"))?,
-                _ => bail!("a point has no {k:?}: at, in, out, feather, smooth"),
+                "smooth" => q.smooth = v.as_bool().ok_or_else(|| anyhow::anyhow!(tx!("smooth is true or false")))?,
+                _ => bail!(tx!("a point has no {k:?}: at, in, out, feather, smooth")),
             }
         }
-        ensure!(at, "point {i} has its \"at\"");
+        ensure!(at, tx!("point {i} has its \"at\""));
         points.push(q);
     }
     Ok(Shape { points })
@@ -328,20 +329,20 @@ pub fn shape_json(shape: &Shape) -> Json {
 /// A stack from its JSON ({"sources": [...]}, or the list alone): checked.
 pub fn parse(j: &Json) -> Result<MatteStack> {
     let list = j.get("sources").unwrap_or(j);
-    let Some(a) = list.as_array() else { bail!("a matte stack is {{\"sources\": [...]}}") };
-    ensure!(a.len() <= MAX_SOURCES, "a matte stack has at most {MAX_SOURCES} sources, not {}", a.len());
+    let Some(a) = list.as_array() else { bail!(tx!("a matte stack is {{\"sources\": [...]}}")) };
+    ensure!(a.len() <= MAX_SOURCES, tx!("a matte stack has at most {MAX_SOURCES} sources, not {sources}", sources = a.len()));
     let mut out: Vec<MatteSource> = Vec::new();
     for (i, x) in a.iter().enumerate() {
         let id = match x.get("id") {
-            Some(v) => v.as_u64().filter(|i| *i >= 1 && *i <= u32::MAX as u64).ok_or_else(|| anyhow::anyhow!("a source's id is a whole number from 1"))? as u32,
+            Some(v) => v.as_u64().filter(|i| *i >= 1 && *i <= u32::MAX as u64).ok_or_else(|| anyhow::anyhow!(tx!("a source's id is a whole number from 1")))? as u32,
             None => (i + 1) as u32,
         };
-        ensure!(!out.iter().any(|s| s.id == id), "two sources have id {id}");
+        ensure!(!out.iter().any(|s| s.id == id), tx!("two sources have id {id}"));
         let mut s = source_from(x, MatteSource { id, ..MatteSource::default() })?;
         s.id = id;
         out.push(s);
     }
-    ensure!(out.iter().filter(|s| matches!(s.kind, SourceKind::Track { .. })).count() <= 1, "a matte stack has at most one track source");
+    ensure!(out.iter().filter(|s| matches!(s.kind, SourceKind::Track { .. })).count() <= 1, tx!("a matte stack has at most one track source"));
     Ok(MatteStack::from_slice(&out))
 }
 

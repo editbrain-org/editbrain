@@ -21,6 +21,7 @@
 //! "lock"), "model" (the pass's: "translation" | "similarity"), "smoothness" (1 to 120
 //! frames), "strength", "framing" ("crop" | "none"), "max_zoom" (1 to 2)}.
 
+use text::tx;
 use anyhow::{Result, anyhow, bail, ensure};
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -57,29 +58,29 @@ impl Settings {
     /// These with `v`'s fields set (each checked).
     pub fn merged(&self, v: &Value) -> Result<Settings> {
         let mut s = self.clone();
-        let m = v.as_object().ok_or_else(|| anyhow!("stabilize settings are a JSON object"))?;
+        let m = v.as_object().ok_or_else(|| anyhow!(tx!("stabilize settings are a JSON object")))?;
         for (k, x) in m {
             let num = |lo: f64, hi: f64| -> Result<f64> {
-                let n = x.as_f64().ok_or_else(|| anyhow!("{k} is a number"))?;
-                ensure!((lo..=hi).contains(&n), "{k} runs from {lo} to {hi}");
+                let n = x.as_f64().ok_or_else(|| anyhow!(tx!("{k} is a number")))?;
+                ensure!((lo..=hi).contains(&n), tx!("{k} runs from {lo} to {hi}"));
                 Ok(n)
             };
-            let word = || x.as_str().ok_or_else(|| anyhow!("{k} is a word"));
+            let word = || x.as_str().ok_or_else(|| anyhow!(tx!("{k} is a word")));
             match k.as_str() {
-                "on" => s.on = x.as_bool().ok_or_else(|| anyhow!("on is true or false"))?,
-                "track" => s.track = x.as_u64().ok_or_else(|| anyhow!("track is a track annotation's id"))?,
+                "on" => s.on = x.as_bool().ok_or_else(|| anyhow!(tx!("on is true or false")))?,
+                "track" => s.track = x.as_u64().ok_or_else(|| anyhow!(tx!("track is a track annotation's id")))?,
                 "mode" => {
                     s.lock = match word()? {
                         "smooth" => false,
                         "lock" => true,
-                        w => bail!("mode is smooth or lock, not {w:?}"),
+                        w => bail!(tx!("mode is smooth or lock, not {w:?}")),
                     }
                 }
                 "model" => {
                     s.similarity = match word()? {
                         "similarity" => true,
                         "translation" => false,
-                        w => bail!("model is translation or similarity, not {w:?}"),
+                        w => bail!(tx!("model is translation or similarity, not {w:?}")),
                     }
                 }
                 "smoothness" => s.smoothness = num(1.0, 120.0)?,
@@ -88,11 +89,11 @@ impl Settings {
                     s.crop = match word()? {
                         "crop" => true,
                         "none" => false,
-                        w => bail!("framing is crop or none, not {w:?}"),
+                        w => bail!(tx!("framing is crop or none, not {w:?}")),
                     }
                 }
                 "max_zoom" => s.max_zoom = num(1.0, 2.0)?,
-                _ => bail!("stabilize has no setting {k:?}: on, track, mode, model, smoothness, strength, framing, max_zoom"),
+                _ => bail!(tx!("stabilize has no setting {k:?}: on, track, mode, model, smoothness, strength, framing, max_zoom")),
             }
         }
         Ok(s)

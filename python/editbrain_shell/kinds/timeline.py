@@ -255,7 +255,7 @@ TRIM_PX = 8  # pixels either side of an edit point that take hold of one side, t
 ROLL_PX = 2  # pixels either side of the point itself that take hold of both: a roll
 BAND_MIN_H = 10  # a transition's band is at least this tall, at the foot of its lane
 BAND_EDGE_PX = 3  # pixels either side of a band's end that take hold of it, to change its length
-TRIMS = {"ripple": "Trim", "overwrite": "Overwrite trim"}
+TRIMS = {"ripple": TX.tr_later("Trim"), "overwrite": TX.tr_later("Overwrite trim")}
 LOOP_AROUND = 2 * FLICKS  # trimming from the keys loops this long either side of the point (Settings: the pre-roll and post-roll)
 TRIM_PREROLL = "timeline.trim_preroll"  # seconds
 TRIM_POSTROLL = "timeline.trim_postroll"
@@ -2391,7 +2391,7 @@ class Canvas(KD.DrawerCanvas, SD.StrokeDrawerCanvas, QtWidgets.QWidget):
         from fractions import Fraction
         r = Fraction(used, dur) * (-1 if (SP.rate(it) or (1, 1))[0] < 0 else 1)
         try:
-            o.ctx.engine.set_speed(ids, r.numerator, r.denominator, keep_content=True, ripple=True, label="Rate stretch")
+            o.ctx.engine.set_speed(ids, r.numerator, r.denominator, keep_content=True, ripple=True, label=TX.tr("Rate stretch"))
         except Exception as ex:  # noqa: BLE001  (refused: said)
             o.ctx.say(TX.tr("rate stretch: {problem}", problem=ex))
 
@@ -2632,7 +2632,7 @@ class Canvas(KD.DrawerCanvas, SD.StrokeDrawerCanvas, QtWidgets.QWidget):
                 if at is None:
                     o.seek_to(row["at"])
                 elif at != row["at"]:
-                    o.ctx.engine.set_marker(row["id"], at=at, label="Move marker")
+                    o.ctx.engine.set_marker(row["id"], at=at, label=TX.tr("Move marker"))
             except Exception as ex:  # noqa: BLE001
                 o.ctx.say(str(ex))
             self.update()
@@ -4051,7 +4051,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         if len(t["items"]) == 1:
             self.ctx.engine.remove_track(self.sequence, t["id"])
         else:
-            self.ctx.engine.lift([t["id"]], it["start"], it["start"] + it["dur"], label="Take the sub-master away")
+            self.ctx.engine.lift([t["id"]], it["start"], it["start"] + it["dur"], label=TX.tr("Take the sub-master away"))
 
     @registry.panel_action("timeline.render_in_out", "Render in to out")
     def render_in_out(self):
@@ -4730,7 +4730,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         if not tracks:
             return
         try:
-            self.ctx.engine.add_edit(tracks, round(at), label="Blade")
+            self.ctx.engine.add_edit(tracks, round(at), label=TX.tr("Blade"))
         except Exception as ex:  # noqa: BLE001  (refused: said)
             self.ctx.say(f"blade: {ex}")
 
@@ -4807,7 +4807,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         if d is None or by == 0:
             return
         if not d["open"]:
-            self.ctx.engine.begin("Level", preview=True)
+            self.ctx.engine.begin(TX.tr("Level"), preview=True)
             d["open"] = True
         d["by"] += by
         self.level_timer.start()
@@ -4862,7 +4862,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         if d is None or by == 0:
             return
         if not d["open"]:
-            self.ctx.engine.begin("Pan", preview=True)
+            self.ctx.engine.begin(TX.tr("Pan"), preview=True)
             d["open"] = True
         d["by"] += by
         self.pan_timer.start()
@@ -4895,7 +4895,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         """Its own pan taken away (with what it moves with; Alt: it alone): it plays where
         its role or its track puts it again, the center for a mono piece. One undo step."""
         self.pan_drag = None
-        V.set_levels(self.ctx.engine, [(i["id"], V.PAN, None) for i in self.level_items(track, it, alone) if V.PAN in (i.get("props") or {})], "Pan")
+        V.set_levels(self.ctx.engine, [(i["id"], V.PAN, None) for i in self.level_items(track, it, alone) if V.PAN in (i.get("props") or {})], TX.tr("Pan"))
         self.load()
 
     def frame_flicks(self):
@@ -5775,7 +5775,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
             sets = [(t["id"], LOCKED, None if all_on else True) for t in self.tracks if all_on or not locked(t)]
             try:
                 if sets:
-                    self.ctx.engine.set_properties(sets, "Unlock every track" if all_on else "Lock every track")
+                    self.ctx.engine.set_properties(sets, TX.tr("Unlock every track") if all_on else TX.tr("Lock every track"))
             except Exception as ex:  # noqa: BLE001
                 self.ctx.say(f"timeline: {ex}")
         elif column in ("mute", "solo") and self.sequence:
@@ -6337,7 +6337,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
                 return
         e = self.ctx.engine
         try:
-            e.remove_track(self.sequence, [t["id"] for t in doomed], close_gaps=close_gaps(e), label=f"Delete {names}")
+            e.remove_track(self.sequence, [t["id"] for t in doomed], close_gaps=close_gaps(e), label=TX.tr("Delete {names}", names=names))
             self.ctx.say(TX.tr("Deleted {names}", names=names))
         except Exception as ex:  # noqa: BLE001
             self.ctx.say(f"timeline: {ex}")
@@ -6362,7 +6362,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
             return
         lock = not all(locked(t) for t in tracks)
         try:
-            self.ctx.engine.set_properties([(t["id"], LOCKED, True if lock else None) for t in tracks], "Lock tracks" if lock else "Unlock tracks")
+            self.ctx.engine.set_properties([(t["id"], LOCKED, True if lock else None) for t in tracks], TX.tr("Lock tracks") if lock else TX.tr("Unlock tracks"))
         except Exception as ex:  # noqa: BLE001
             self.ctx.say(f"timeline: {ex}")
 
@@ -6609,7 +6609,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
                   if label(self.tracks, t) in (view.get("heights") or {}) and (t.get("props") or {}).get(COLOR) != colours.get(label(self.tracks, t))]
         if change:
             try:
-                e.set_properties([(t["id"], COLOR, c) for t, c in change], f"Timeline view {name}")
+                e.set_properties([(t["id"], COLOR, c) for t, c in change], TX.tr("Timeline view {name}", name=name))
             except Exception as ex:  # noqa: BLE001
                 self.ctx.say(f"timeline: {ex}")
         show = view.get("show") or {}
@@ -6722,7 +6722,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
             self.ctx.say(f"timeline: {ex}")
             return
         kind = next((t["kind"] for t in self.tracks if t["id"] == track), "Video")  # not text
-        self.drag = self.new_drag("move", x0, "Duplicate" if duplicate else "Move", items=sorted(ids), track=track, lo=lo, hi=hi,
+        self.drag = self.new_drag("move", x0, TX.tr("Duplicate") if duplicate else TX.tr("Move"), items=sorted(ids), track=track, lo=lo, hi=hi,
                                   grab=grab, drag_id=got["drag"], duplicate=duplicate, track_kind=kind, ghosts=set() if duplicate else set(ids),
                                   shift_press=shift,
                                   changed=lambda by: (min(lo, lo + by) - frame, max(hi, hi + by) + frame))
@@ -6745,7 +6745,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         except Exception as ex:  # noqa: BLE001
             self.ctx.tip(str(ex), self.canvas)
             return
-        self.drag = self.new_drag("drop", x0, "Drop", items=[], grab=self.canvas.flicks_at(x0), drag_id=got["drag"], clips=clips,
+        self.drag = self.new_drag("drop", x0, TX.tr("Drop"), items=[], grab=self.canvas.flicks_at(x0), drag_id=got["drag"], clips=clips,
                                   dur=got["dur"], track_kind="Video", ghosts=set(), changed=lambda by: (0, math.inf))  # not text
 
     def end_drop(self, mods):
@@ -6790,7 +6790,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
             # is between where it was and where it is.
             ripple = self.drag["made"] and self.drag["made"][1] == "ripple" and any(q[2] != "both" for q in points)
             return min(lo, lo + by) - frame, math.inf if ripple else max(hi, hi + by) + frame
-        self.drag = self.new_drag("trim", x0, "Trim", points=points, press=pt, edges=sorted(edges), changed=changed,
+        self.drag = self.new_drag("trim", x0, TX.tr("Trim"), points=points, press=pt, edges=sorted(edges), changed=changed,
                                   force="overwrite" if self.tool() == "overwrite_trim" else None,
                                   ref=pt[2] if asymmetric(points) else None)
 
@@ -6801,7 +6801,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         if not moving:
             return
         lo, hi = min(it["start"] for it in moving), max(it["start"] + it["dur"] for it in moving)
-        self.drag = self.new_drag("slip", x0, "Slip", items=sorted(ids), changed=lambda by: (lo, hi))
+        self.drag = self.new_drag("slip", x0, TX.tr("Slip"), items=sorted(ids), changed=lambda by: (lo, hi))
 
     def begin_slide(self, x0, items=None):
         """A drag sliding the chosen items (or `items`) begins: they move, the clips either
@@ -6817,7 +6817,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
             for it in t["items"]:
                 if it["id"] not in ids:
                     edges.update((it["start"], it["start"] + it["dur"]))
-        self.drag = self.new_drag("slide", x0, "Slide", items=sorted(ids), edges=sorted(edges), ends=[lo, hi],
+        self.drag = self.new_drag("slide", x0, TX.tr("Slide"), items=sorted(ids), edges=sorted(edges), ends=[lo, hi],
                                   changed=lambda by: (min(lo, lo + by) - frame - LOOP_AROUND, max(hi, hi + by) + frame + LOOP_AROUND))
 
     def drag_to(self, x, lane, mods, snap_held, y=None):
@@ -6918,15 +6918,15 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
                 d["open"] = True
             if d["kind"] == "trim":
                 self.show_trim_ahead(d, want)
-                d["result"] = e.trim(d["points"], want[0], label=TRIMS[want[1]], overwrite=want[1] == "overwrite", as_far_as_it_goes=True,
+                d["result"] = e.trim(d["points"], want[0], label=TX.tr(TRIMS[want[1]]), overwrite=want[1] == "overwrite", as_far_as_it_goes=True,
                                      **({"asymmetric": True} if d.get("ref") else {}), **d["rules"])
             elif d["kind"] == "slide":
-                d["result"] = e.slide(d["items"], want[0], label="Slide", as_far_as_it_goes=True, **d["rules"])
+                d["result"] = e.slide(d["items"], want[0], label=TX.tr("Slide"), as_far_as_it_goes=True, **d["rules"])
             elif d.get("seg"):  # in trim mode: dragged right, an earlier part shows (Avid's)
-                r = e.slip_content(d["items"], -want[0], label="Slip", as_far_as_it_goes=True, **d["rules"])
+                r = e.slip_content(d["items"], -want[0], label=TX.tr("Slip"), as_far_as_it_goes=True, **d["rules"])
                 d["result"] = {**r, "by": -r["by"] if r.get("by") is not None else want[0]}
             else:
-                d["result"] = e.slip_content(d["items"], want[0], label="Slip", as_far_as_it_goes=True, **d["rules"])
+                d["result"] = e.slip_content(d["items"], want[0], label=TX.tr("Slip"), as_far_as_it_goes=True, **d["rules"])
         except Exception as ex:  # noqa: BLE001  (refused: shown as it was)
             d["result"] = {"refused": str(ex)}
         d["made"] = want
@@ -7188,10 +7188,10 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
                 # earlier part of its source shows, as Avid's Slip Right) or slid.
                 kind, items = seg
                 if kind == "slip":
-                    r = e.slip_content(items, -by, label="Slip", as_far_as_it_goes=True, **MR.trim_rules(e))
+                    r = e.slip_content(items, -by, label=TX.tr("Slip"), as_far_as_it_goes=True, **MR.trim_rules(e))
                     moved = -r["by"] if r.get("by") is not None else by
                 else:
-                    r = e.slide(items, by, label="Slide", as_far_as_it_goes=True, **MR.trim_rules(e))
+                    r = e.slide(items, by, label=TX.tr("Slide"), as_far_as_it_goes=True, **MR.trim_rules(e))
                     moved = r.get("by", by)
                 self.segment_moved(kind, moved)
                 self.loop_round(self.watch[1])
@@ -7201,7 +7201,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
                 points = [first] + sorted(q for q in self.points if q != first)
                 ref = first[2] if asymmetric(points) else None
                 # A collapsed super track's cut is trimmed as one lane (Trim's lanes).
-                r = e.trim(points, by, label="Trim", as_far_as_it_goes=True, lanes=ref is None, **({"asymmetric": True} if ref else {}), **MR.trim_rules(e))
+                r = e.trim(points, by, label=TX.tr("Trim"), as_far_as_it_goes=True, lanes=ref is None, **({"asymmetric": True} if ref else {}), **MR.trim_rules(e))
                 moved = r.get("by", by)
                 now = {q: (q[0], moved_point(q, moved, "ripple", ref), q[2]) for q in points}
                 self.points = set(now.values())
@@ -7211,9 +7211,9 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
                 TV.follow(self)
                 self.loop_round(self.watch[1] if self.watch in self.points else min(q[1] for q in self.points))
             elif self.selected and self.item_trim == "slip":
-                r = e.slip_content(sorted(self.selected), by, label="Slip", as_far_as_it_goes=True, **MR.trim_rules(e))
+                r = e.slip_content(sorted(self.selected), by, label=TX.tr("Slip"), as_far_as_it_goes=True, **MR.trim_rules(e))
             elif self.selected:
-                r = e.slide(sorted(self.selected), by, label="Slide", as_far_as_it_goes=True, **MR.trim_rules(e))
+                r = e.slide(sorted(self.selected), by, label=TX.tr("Slide"), as_far_as_it_goes=True, **MR.trim_rules(e))
             else:
                 self.ctx.say(TX.tr("Choose an edit point to trim, or items to slide"))
                 return
@@ -7790,7 +7790,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         pieces = {i["id"] for i in self.with_linked(track, it)}
         tracks = [t["id"] for t in self.tracks if any(i["id"] in pieces for i in t["items"])]
         try:
-            self.ctx.engine.add_edit(tracks, at, label="Add edit")
+            self.ctx.engine.add_edit(tracks, at, label=TX.tr("Add edit"))
         except Exception as ex:  # noqa: BLE001  (refused: said)
             self.ctx.say(TX.tr("add edit: {problem}", problem=ex))
 
@@ -7814,7 +7814,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
             return
         joins = self.through_points()
         if joins and self.chosen_transition is None:
-            self.ctx.engine.join_edit(points=sorted(joins), label="Join edit")
+            self.ctx.engine.join_edit(points=sorted(joins), label=TX.tr("Join edit"))
             self.points = set()
             return
         if self.chosen_transition is None:
@@ -7824,7 +7824,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         r = next((r for r in self.transitions.get(track, []) if r["item"] == item and r.get("edge", "") == edge), None)
         if r is None:
             return
-        self.ctx.engine.set_transition([track], self.cut_flicks(r), remove=True, label="Remove transition")
+        self.ctx.engine.set_transition([track], self.cut_flicks(r), remove=True, label=TX.tr("Remove transition"))
         self.chosen_transition = None
 
     @registry.panel_action("timeline.delete_chosen", "Delete what is chosen (clips are lifted)")
@@ -7873,9 +7873,9 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
             return
         e = self.ctx.engine
         if close:
-            e.cut(items=items, label="Extract")
+            e.cut(items=items, label=TX.tr("Extract"))
         else:
-            e.lift(items=items, label="Lift")
+            e.lift(items=items, label=TX.tr("Lift"))
         self.select([])
 
     @registry.panel_action("timeline.off_on", "Turn the chosen clips off, or on again")
@@ -7885,11 +7885,10 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
         if not items:
             self.ctx.say(TX.tr("Choose the clips to turn off"))
             return
-        n = f"{len(items)} piece{'s' if len(items) != 1 else ''}"
         if all(it.get("props", {}).get(OFF) is True for it in items):
-            self.set_off([], items, f"Turn on {n}")
+            self.set_off([], items, TX.trn("Turn on {n} piece", "Turn on {n} pieces", len(items)))
         else:
-            self.set_off(items, [], f"Turn off {n}")
+            self.set_off(items, [], TX.trn("Turn off {n} piece", "Turn off {n} pieces", len(items)))
 
     @registry.panel_action("timeline.only_this", "Only this one: the chosen clip on, what overlaps it on the other selected tracks off")
     def only_this(self):
@@ -7912,7 +7911,7 @@ class Timeline(KD.KeyDrawers, SD.StrokeDrawers, registry.Panel):
                 if any(kind_of[it["id"]] == t["kind"] and track_of[it["id"]] != t["id"] and o["start"] < it["start"] + it["dur"] and it["start"] < o["start"] + o["dur"]
                        for it in items):
                     off.append(o)
-        self.set_off(off, items, "Only this one")
+        self.set_off(off, items, TX.tr("Only this one"))
 
     @registry.panel_action("timeline.let_go", "Drop the edit being dragged, or let go of what is chosen")
     def let_go(self):

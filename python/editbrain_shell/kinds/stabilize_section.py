@@ -68,13 +68,13 @@ class StabilizeSection(QtWidgets.QWidget):
         al = QtWidgets.QVBoxLayout(self.after)
         al.setContentsMargins(0, 0, 0, 0)
         al.setSpacing(int(t.size("space_1")))
-        self.on = CT.Toggle(self.ctx, TX.tr("On"), on_change=lambda v: self.set(label="Stabilize on" if v else "Stabilize off", on=v))
+        self.on = CT.Toggle(self.ctx, TX.tr("On"), on_change=lambda v: self.set(label=TX.tr("Stabilize on") if v else TX.tr("Stabilize off"), on=v))
         self.on.setToolTip(TX.tr("Off shows the shot as it was: before and after"))
         al.addLayout(row(TX.tr("Stabilize"), self.on))
-        self.mode = CT.Segmented(self.ctx, [("smooth", TX.tr("Smooth")), ("lock", TX.tr("Lock"))], "smooth", on_change=lambda k: self.set(label="Lock the shot" if k == "lock" else "Smooth the shot", mode=k))
+        self.mode = CT.Segmented(self.ctx, [("smooth", TX.tr("Smooth")), ("lock", TX.tr("Lock"))], "smooth", on_change=lambda k: self.set(label=TX.tr("Lock the shot") if k == "lock" else TX.tr("Smooth the shot"), mode=k))
         self.mode.setToolTip(TX.tr("Smooth keeps the camera's own move and takes out the shake; Lock holds the shot still, as on a tripod"))
         al.addLayout(row(TX.tr("Mode"), self.mode))
-        self.smooth = CT.ParamRow(self.ctx, TX.tr("Smoothness"), 1, 120, 30, unit="fr", decimals=0, on_change=lambda v, f: f and self.set(label="Smoothness", smoothness=float(v)))
+        self.smooth = CT.ParamRow(self.ctx, TX.tr("Smoothness"), 1, 120, 30, unit="fr", decimals=0, on_change=lambda v, f: f and self.set(label=TX.tr("Smoothness"), smoothness=float(v)))
         self.smooth.setToolTip(TX.tr("How many frames the camera's path is smoothed over: more is steadier and needs more zoom"))
         al.addWidget(self.smooth)
         self.keys = KeyControls(owner, STRENGTH)
@@ -85,14 +85,14 @@ class StabilizeSection(QtWidgets.QWidget):
         flab = CT.dim(QtWidgets.QLabel(TX.tr("Framing")))
         flab.setMinimumWidth(96)
         fr.addWidget(flab)
-        self.framing = CT.Segmented(self.ctx, [("crop", TX.tr("Crop")), ("none", TX.tr("None"))], "crop", on_change=lambda k: self.set(label="Framing", framing=k))
+        self.framing = CT.Segmented(self.ctx, [("crop", TX.tr("Crop")), ("none", TX.tr("None"))], "crop", on_change=lambda k: self.set(label=TX.tr("Framing"), framing=k))
         self.framing.setToolTip(TX.tr("Crop zooms in just enough to hide the edges the correction leaves; None shows them"))
         fr.addWidget(self.framing)
         self.zoom_note = CT.dim(QtWidgets.QLabel())
         fr.addWidget(self.zoom_note)
         fr.addStretch(1)
         al.addLayout(fr)
-        self.most = CT.ParamRow(self.ctx, TX.tr("Most zoom"), 100, 200, 110, unit="%", decimals=0, on_change=lambda v, f: f and self.set(label="Most zoom", max_zoom=v / 100))
+        self.most = CT.ParamRow(self.ctx, TX.tr("Most zoom"), 100, 200, 110, unit="%", decimals=0, on_change=lambda v, f: f and self.set(label=TX.tr("Most zoom"), max_zoom=v / 100))
         self.most.setToolTip(TX.tr("The most Crop may zoom in; past it, some edges show"))
         al.addWidget(self.most)
         mr = QtWidgets.QHBoxLayout()
@@ -233,12 +233,12 @@ class StabilizeSection(QtWidgets.QWidget):
             _, it, at = k
             if K.of(it.get("props")).get(STRENGTH) and K.covers(it, at):
                 try:
-                    self.ctx.engine.set_key(it["id"], STRENGTH, at, value=v, sequence_time=True, label="Strength")
+                    self.ctx.engine.set_key(it["id"], STRENGTH, at, value=v, sequence_time=True, label=TX.tr("Strength"))
                 except Exception as ex:  # noqa: BLE001  (refused: said)
                     self.ctx.say(f"stabilize: {ex}")
                 self.refresh()
                 return
-        self.set(label="Strength", strength=v)
+        self.set(label=TX.tr("Strength"), strength=v)
 
     def analyse(self):
         try:

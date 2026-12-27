@@ -37,9 +37,9 @@ def _read(read):
     return run
 
 
-action("clip.alpha_straight", "Straight alpha")(_read("straight"))
-action("clip.alpha_premultiplied", "Premultiplied alpha")(_read("premultiplied"))
-action("clip.alpha_ignore", "Ignore alpha")(_read("ignore"))
+action("clip.alpha_straight", "Straight alpha")(_read("straight"))  # not text: a command's title, in the catalog as it is declared
+action("clip.alpha_premultiplied", "Premultiplied alpha")(_read("premultiplied"))  # not text: as above
+action("clip.alpha_ignore", "Ignore alpha")(_read("ignore"))  # not text: as above
 
 
 @action("clip.alpha_invert", "Invert alpha")

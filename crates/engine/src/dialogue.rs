@@ -7,6 +7,7 @@
 //! Times: a line's words are in seconds of its file's sound (as the transcript has them);
 //! its "base" is where that file's time 0 falls in the sequence, in flicks.
 
+use text::tx;
 use std::collections::HashMap;
 
 use anyhow::{Result, anyhow, bail, ensure};
@@ -240,17 +241,17 @@ fn flicks(seconds: f64) -> i64 {
 /// "range": [a, b] seconds of the file the line takes in, on the sequence's frames,
 /// "base", "start" (flicks), "frame", "text", "speaker"}.
 pub fn line_at(rows: &[Value], rate: (i64, i64), find: &dyn Fn(&str) -> Option<std::sync::Arc<Transcript>>, at: i64) -> Result<Value> {
-    ensure!(!rows.is_empty(), "nothing in this sequence has been transcribed");
+    ensure!(!rows.is_empty(), tx!("nothing in this sequence has been transcribed"));
     let far = |r: &Value| {
         let (s, e) = (r["start"].as_i64().unwrap_or(0), r["end"].as_i64().unwrap_or(0));
         if s <= at && at <= e { 0 } else { (s - at).abs().min((e - at).abs()) }
     };
     let row = rows.iter().min_by_key(|r| far(r)).expect("rows");
     let media = row["media"].as_str().unwrap_or_default();
-    let tr = find(media).ok_or_else(|| anyhow!("its transcript can't be read"))?;
+    let tr = find(media).ok_or_else(|| anyhow!(tx!("its transcript can't be read")))?;
     let ws = &tr.words;
     let index = row["index"].as_u64().unwrap_or(0) as usize;
-    let tw = ws.get(index).ok_or_else(|| anyhow!("its transcript can't be read"))?;
+    let tw = ws.get(index).ok_or_else(|| anyhow!(tx!("its transcript can't be read")))?;
     let base = row["start"].as_i64().unwrap_or(0) - flicks(tw.start);
     let sent = word_at(&tr, tw.start).1.unwrap_or((index, index));
     // Only words in this item: a line runs on past a cut into another take of the scene.
@@ -260,7 +261,7 @@ pub fn line_at(rows: &[Value], rate: (i64, i64), find: &dyn Fn(&str) -> Option<s
         .filter_map(|r| r["index"].as_u64().map(|i| i as usize))
         .collect();
     let mine = |i: &usize| here.contains(i) && ws.get(*i).is_some_and(|w| w.said);
-    let first = (sent.0..=sent.1).find(mine).ok_or_else(|| anyhow!("no word of the line is said here"))?;
+    let first = (sent.0..=sent.1).find(mine).ok_or_else(|| anyhow!(tx!("no word of the line is said here")))?;
     let last = (sent.0..=sent.1).rev().find(mine).unwrap_or(first);
     let word = |w: &crate::edit_list::Word| json!({"text": w.text, "start": w.start, "end": w.end});
     let words: Vec<&crate::edit_list::Word> = ws[first..=last].iter().filter(|w| w.said).collect();
@@ -338,7 +339,7 @@ pub fn plan(old: &[&str], new_text: &str) -> Option<Value> {
 /// line, 5 to 15 seconds of them, grown outwards a word at a time.
 pub fn voice_stretch(line: &Value) -> Result<(f64, f64)> {
     let time = |w: &Value, k: &str| w[k].as_f64().unwrap_or(0.0);
-    let own = line["words"].as_array().filter(|w| !w.is_empty()).ok_or_else(|| anyhow!("the line has no words"))?;
+    let own = line["words"].as_array().filter(|w| !w.is_empty()).ok_or_else(|| anyhow!(tx!("the line has no words")))?;
     let (mut lo, mut hi) = (time(&own[0], "start"), time(&own[own.len() - 1], "end"));
     let middle = (lo + hi) / 2.0;
     let mut near: Vec<&Value> = line["all_words"].as_array().into_iter().flatten().collect();
@@ -353,7 +354,7 @@ pub fn voice_stretch(line: &Value) -> Result<(f64, f64)> {
         }
     }
     if hi - lo < 3.0 {
-        bail!("the take has only {:.1} s of speech round the line: a voice needs 3 at least (choose one in Voices)", hi - lo);
+        bail!(tx!("the take has only {secs:.1} s of speech round the line: a voice needs 3 at least (choose one in Voices)", secs = hi - lo));
     }
     Ok(((lo - 0.1).max(0.0), hi + 0.1))
 }

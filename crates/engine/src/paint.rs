@@ -23,6 +23,7 @@
 //! followed, as a set of media::paint::sets the compositor paints (the same strokes on the
 //! same frame, the same set: kept once). A stroke being painted (the session) is played too.
 
+use text::tx;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -115,8 +116,8 @@ impl Rec {
     /// Settings changed by `f` (JSON; only those given), checked.
     pub fn set(&mut self, f: &serde_json::Map<String, Json>) -> Result<()> {
         let num = |k: &str, v: &Json, lo: f64, hi: f64| -> Result<f32> {
-            let x = v.as_f64().ok_or_else(|| anyhow!("{k} is a number"))?;
-            ensure!((lo..=hi).contains(&x), "{k} is {lo} to {hi}, not {x}");
+            let x = v.as_f64().ok_or_else(|| anyhow!(tx!("{k} is a number")))?;
+            ensure!((lo..=hi).contains(&x), tx!("{k} is {lo} to {hi}, not {x}"));
             Ok(x as f32)
         };
         for (k, v) in f {
@@ -124,7 +125,7 @@ impl Rec {
                 "id" | "point_count" | "whole_item" => {}
                 "tool" => {
                     let t = v.as_str().unwrap_or_default();
-                    ensure!(Tool::parse(t).is_some(), "a stroke's tool is colour, clone, blur, smear, heal, matte or erase, not {t:?}");
+                    ensure!(Tool::parse(t).is_some(), tx!("a stroke's tool is colour, clone, blur, smear, heal, matte or erase, not {t:?}"));
                     self.tool = t.into();
                 }
                 "size" => self.size = num(k, v, 0.5, 2000.0)?,
@@ -133,31 +134,31 @@ impl Rec {
                 "spacing" => self.spacing = num(k, v, 0.01, 2.0)?,
                 "pressure" => {
                     let p = v.as_str().unwrap_or_default();
-                    ensure!(Pressure::parse(p).is_some(), "pressure changes size, opacity, both or neither, not {p:?}");
+                    ensure!(Pressure::parse(p).is_some(), tx!("pressure changes size, opacity, both or neither, not {p:?}"));
                     self.pressure = p.into();
                 }
                 "points" => {
-                    let pts: Vec<[f32; 3]> = serde_json::from_value(v.clone()).map_err(|e| anyhow!("points are [[x, y, pressure], ...]: {e}"))?;
-                    ensure!(!pts.is_empty() && pts.len() <= 100_000, "a stroke has 1 to 100000 points");
+                    let pts: Vec<[f32; 3]> = serde_json::from_value(v.clone()).map_err(|e| anyhow!(tx!("points are [[x, y, pressure], ...]: {e}")))?;
+                    ensure!(!pts.is_empty() && pts.len() <= 100_000, tx!("a stroke has 1 to 100000 points"));
                     self.points = pts;
                 }
                 "colour" | "color" => {
-                    let c: [f32; 3] = serde_json::from_value(v.clone()).map_err(|_| anyhow!("colour is [r, g, b], 0 to 1"))?;
-                    ensure!(c.iter().all(|x| (0.0..=1.0).contains(x)), "colour is [r, g, b], 0 to 1");
+                    let c: [f32; 3] = serde_json::from_value(v.clone()).map_err(|_| anyhow!(tx!("colour is [r, g, b], 0 to 1")))?;
+                    ensure!(c.iter().all(|x| (0.0..=1.0).contains(x)), tx!("colour is [r, g, b], 0 to 1"));
                     self.colour = c;
                 }
-                "offset" => self.offset = serde_json::from_value(v.clone()).map_err(|_| anyhow!("offset is [dx, dy], shares of the picture"))?,
-                "subtract" => self.subtract = v.as_bool().ok_or_else(|| anyhow!("subtract is true or false"))?,
-                "from" => self.from = if v.is_null() { i64::MIN } else { v.as_i64().ok_or_else(|| anyhow!("from is the clip time it starts, flicks (null: the item's start)"))? },
-                "to" => self.to = if v.is_null() { i64::MAX } else { v.as_i64().ok_or_else(|| anyhow!("to is the clip time it ends, flicks (null: the item's end)"))? },
-                "follows" => self.follows = v.as_u64().ok_or_else(|| anyhow!("follows is a point or plane track's id, or 0"))?,
-                "follow_frame" => self.follow_frame = v.as_f64().ok_or_else(|| anyhow!("follow_frame is a file frame"))?,
-                "hidden" => self.hidden = v.as_bool().ok_or_else(|| anyhow!("hidden is true or false"))?,
-                "group" => self.group = v.as_u64().ok_or_else(|| anyhow!("group is a stroke group's id, or 0 for none"))? as u32,
-                _ => anyhow::bail!("a stroke has no {k:?}: tool, size, hardness, opacity, spacing, pressure, points, colour, offset, subtract, from, to, follows, follow_frame, hidden, group"),
+                "offset" => self.offset = serde_json::from_value(v.clone()).map_err(|_| anyhow!(tx!("offset is [dx, dy], shares of the picture")))?,
+                "subtract" => self.subtract = v.as_bool().ok_or_else(|| anyhow!(tx!("subtract is true or false")))?,
+                "from" => self.from = if v.is_null() { i64::MIN } else { v.as_i64().ok_or_else(|| anyhow!(tx!("from is the clip time it starts, flicks (null: the item's start)")))? },
+                "to" => self.to = if v.is_null() { i64::MAX } else { v.as_i64().ok_or_else(|| anyhow!(tx!("to is the clip time it ends, flicks (null: the item's end)")))? },
+                "follows" => self.follows = v.as_u64().ok_or_else(|| anyhow!(tx!("follows is a point or plane track's id, or 0")))?,
+                "follow_frame" => self.follow_frame = v.as_f64().ok_or_else(|| anyhow!(tx!("follow_frame is a file frame")))?,
+                "hidden" => self.hidden = v.as_bool().ok_or_else(|| anyhow!(tx!("hidden is true or false")))?,
+                "group" => self.group = v.as_u64().ok_or_else(|| anyhow!(tx!("group is a stroke group's id, or 0 for none")))? as u32,
+                _ => anyhow::bail!(tx!("a stroke has no {k:?}: tool, size, hardness, opacity, spacing, pressure, points, colour, offset, subtract, from, to, follows, follow_frame, hidden, group")),
             }
         }
-        ensure!(self.from < self.to, "a stroke's from is before its to");
+        ensure!(self.from < self.to, tx!("a stroke's from is before its to"));
         Ok(())
     }
 }
@@ -206,11 +207,11 @@ impl Group {
         for (k, v) in f {
             match k.as_str() {
                 "id" | "strokes" => {}
-                "name" => self.name = v.as_str().ok_or_else(|| anyhow!("a group's name is text"))?.trim().to_string(),
-                "follows" => self.follows = v.as_u64().ok_or_else(|| anyhow!("follows is a point or plane track's id, or 0"))?,
-                "follow_frame" => self.follow_frame = v.as_f64().ok_or_else(|| anyhow!("follow_frame is a file frame"))?,
-                "hidden" => self.hidden = v.as_bool().ok_or_else(|| anyhow!("hidden is true or false"))?,
-                _ => anyhow::bail!("a stroke group has no {k:?}: name, follows, follow_frame, hidden"),
+                "name" => self.name = v.as_str().ok_or_else(|| anyhow!(tx!("a group's name is text")))?.trim().to_string(),
+                "follows" => self.follows = v.as_u64().ok_or_else(|| anyhow!(tx!("follows is a point or plane track's id, or 0")))?,
+                "follow_frame" => self.follow_frame = v.as_f64().ok_or_else(|| anyhow!(tx!("follow_frame is a file frame")))?,
+                "hidden" => self.hidden = v.as_bool().ok_or_else(|| anyhow!(tx!("hidden is true or false")))?,
+                _ => anyhow::bail!(tx!("a stroke group has no {k:?}: name, follows, follow_frame, hidden")),
             }
         }
         Ok(())
@@ -274,12 +275,12 @@ pub fn dir() -> Option<PathBuf> {
 
 /// The strokes and groups in file `name` (read once: the files never change).
 pub fn read(name: &str) -> Result<Arc<Paint>> {
-    let path = dir().ok_or_else(|| anyhow!("no project folder for its strokes"))?.join(name);
+    let path = dir().ok_or_else(|| anyhow!(tx!("no project folder for its strokes")))?.join(name);
     if let Some(r) = FILES.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(HashMap::new).get(&path) {
         return Ok(r.clone());
     }
-    let bytes = std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
-    let recs: Paint = rmp_serde::from_slice(&bytes).with_context(|| format!("reading {}", path.display()))?;
+    let bytes = std::fs::read(&path).with_context(|| tx!("reading {path}", path = path.display()))?;
+    let recs: Paint = rmp_serde::from_slice(&bytes).with_context(|| tx!("reading {path}", path = path.display()))?;
     let recs = Arc::new(recs);
     let mut g = FILES.lock().unwrap_or_else(|e| e.into_inner());
     let m = g.get_or_insert_with(HashMap::new);
@@ -292,14 +293,14 @@ pub fn read(name: &str) -> Result<Arc<Paint>> {
 
 /// `recs` kept for item `item` as a new file; its name.
 pub fn write(item: u64, recs: &Paint) -> Result<String> {
-    let d = dir().ok_or_else(|| anyhow!("strokes are kept beside the project: save the project first"))?;
-    std::fs::create_dir_all(&d).with_context(|| format!("making {}", d.display()))?;
+    let d = dir().ok_or_else(|| anyhow!(tx!("strokes are kept beside the project: save the project first")))?;
+    std::fs::create_dir_all(&d).with_context(|| tx!("making {folder}", folder = d.display()))?;
     let bytes = rmp_serde::to_vec_named(recs)?;
     let name = format!("{item}-{}.strokes", blake3::hash(&bytes).to_hex().get(..16).unwrap_or_default());
     let path = d.join(&name);
     if !path.exists() {
         let part = path.with_extension("part");
-        std::fs::write(&part, &bytes).with_context(|| format!("writing {}", part.display()))?;
+        std::fs::write(&part, &bytes).with_context(|| tx!("writing {part}", part = part.display()))?;
         std::fs::rename(&part, &path)?;
     }
     FILES.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(HashMap::new).insert(path, Arc::new(recs.clone()));

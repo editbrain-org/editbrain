@@ -82,8 +82,8 @@ def fraction(percent):
     return f.numerator, f.denominator
 
 
-def set_speed(ctx, items, num, den, label="Speed", **kw):
-    ctx.engine.set_speed([it["id"] for it in items], num, den, label=label, **kw)
+def set_speed(ctx, items, num, den, label=None, **kw):
+    ctx.engine.set_speed([it["id"] for it in items], num, den, label=label or TX.tr("Speed"), **kw)
 
 
 def length_text(flicks, frame):
@@ -231,7 +231,7 @@ class SpeedBox(QtWidgets.QDialog):
         self.note.setVisible(bool(notes))
 
     def normal(self):
-        set_speed(self.ctx, self.items, 1, 1, label="Remove speed effect")
+        set_speed(self.ctx, self.items, 1, 1, label=TX.tr("Remove speed effect"))
         self.accept()
 
     def apply(self):
@@ -288,7 +288,7 @@ def every_frame(ctx):
     if pic is None:
         raise RuntimeError(TX.tr("its clip runs at the sequence's rate (or slower): every frame is played already"))
     num, den = every_frame_rate(ctx, pic)
-    set_speed(ctx, items, num, den, label="Play every frame")
+    set_speed(ctx, items, num, den, label=TX.tr("Play every frame"))
 
 
 @action("speed.add_key", "Add a speed keyframe")
@@ -313,14 +313,14 @@ def backwards(ctx):
     r = SP.rate(items[0]) or (1, 1)
     if r[0] == 0:
         raise RuntimeError(TX.tr("a freeze holds one frame: it has no way round"))
-    set_speed(ctx, items, -r[0], r[1], label="Backwards" if r[0] > 0 else "Forwards")
+    set_speed(ctx, items, -r[0], r[1], label=TX.tr("Backwards") if r[0] > 0 else TX.tr("Forwards"))
 
 
 @action("speed.normal", "Remove speed effect")
 def normal(ctx):
     """Take the speed change off the chosen pieces: they play at their own speed again,
     from the frame they start on."""
-    set_speed(ctx, need(ctx), 1, 1, label="Remove speed effect")
+    set_speed(ctx, need(ctx), 1, 1, label=TX.tr("Remove speed effect"))
 
 
 @action("speed.frames", "Frames at a speed")
@@ -330,7 +330,7 @@ def frames(ctx, frames="nearest"):
     following the motion; rendered) or "flow_large" (the same, for large motion)."""
     items = need(ctx)
     r = SP.rate(items[0]) or (1, 1)
-    set_speed(ctx, items, r[0], r[1], frames=frames, label="Frames at a speed")
+    set_speed(ctx, items, r[0], r[1], frames=frames, label=TX.tr("Frames at a speed"))
 
 
 @action("speed.sound", "Sound at a speed")
@@ -340,7 +340,7 @@ def sound(ctx, sound="left_out"):
     stretched)."""
     items = need(ctx)
     r = SP.rate(items[0]) or (1, 1)
-    set_speed(ctx, items, r[0], r[1], sound=sound, label="Sound at a speed")
+    set_speed(ctx, items, r[0], r[1], sound=sound, label=TX.tr("Sound at a speed"))
 
 
 class FreezeBox(QtWidgets.QDialog):

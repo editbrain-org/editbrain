@@ -797,7 +797,7 @@ class Titler(registry.Panel):
         if self.doc is None:
             return
         lid = T.unique_id(self.doc, "text")
-        self.doc.setdefault("layers", []).append(T.text_layer("Text", lid, y=-0.2))
+        self.doc.setdefault("layers", []).append(T.text_layer(TX.tr("Text"), lid, y=-0.2))
         self.layer_id = lid
         self.changed()
 
@@ -806,7 +806,7 @@ class Titler(registry.Panel):
         if self.doc is None:
             return
         lid = T.unique_id(self.doc, "roll")
-        lines = [("DIRECTED BY", 0.035), ("A. Director", 0.05), ("", 0.03), ("WRITTEN BY", 0.035), ("A. Writer", 0.05)]
+        lines = [(TX.tr("DIRECTED BY"), 0.035), ("A. Director", 0.05), ("", 0.03), (TX.tr("WRITTEN BY"), 0.035), ("A. Writer", 0.05)]
         kids, y = [], 0.0
         for k, (text, size) in enumerate(lines):
             if text:
@@ -888,14 +888,14 @@ class Titler(registry.Panel):
             self.ctx.tip(TX.tr("Choose a Titler title first"), self.roll_button)
             return None
         try:
-            name = self.ctx.engine.objects(ids=[self.clip])[0]["props"].get("editbrain.name") or "Title"
+            name = self.ctx.engine.objects(ids=[self.clip])[0]["props"].get("editbrain.name") or TX.tr("Title")
         except Exception:  # noqa: BLE001
-            name = "Title"
+            name = TX.tr("Title")
         if not path and not wait:
             import os
             # Where the engine would put it, to start the asking from.
             folder = self.ctx.status().output_folder or os.path.expanduser("~")
-            name = self.ctx.engine.check_file_name(f"{name} roll")["made"] or "Title roll"
+            name = self.ctx.engine.check_file_name(TX.tr("{name} roll", name=name))["made"] or TX.tr("Title roll")
             path = choosers.file(self.ctx, TX.tr("Render roll to"), os.path.join(folder, name + ".mov"), TX.tr("QuickTime movie (*.mov)"), save=True, over=self.root)
             if not path:
                 return None
@@ -1083,7 +1083,7 @@ class Titler(registry.Panel):
     def save_preset(self):
         if self.doc is None:
             return None
-        name, ok = QtWidgets.QInputDialog.getText(self.root, TX.tr("Save as preset"), TX.tr("Name the preset:"), text=(self.doc.get("preset") or {}).get("title") or "My title")
+        name, ok = QtWidgets.QInputDialog.getText(self.root, TX.tr("Save as preset"), TX.tr("Name the preset:"), text=(self.doc.get("preset") or {}).get("title") or TX.tr("My title"))
         if not ok or not name.strip():
             return None
         kept = self.ctx.engine.save_title_preset(name.strip(), doc=self.doc)

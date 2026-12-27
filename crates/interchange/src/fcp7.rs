@@ -10,6 +10,7 @@
 //! written whole once and named by id after. Audio levels and pan are the Audio Levels
 //! and Audio Pan filters; sequence markers are <marker>s.
 
+use text::tx;
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
@@ -269,14 +270,14 @@ struct Pending {
 
 /// FCP 7 XML as a timeline: its first sequence.
 pub fn read(xml: &str) -> Result<(Timeline, Report)> {
-    let doc = roxmltree::Document::parse_with_options(xml, roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() }).context("not XML")?;
+    let doc = roxmltree::Document::parse_with_options(xml, roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() }).context(tx!("not XML"))?;
     let root = doc.root_element();
     if !root.has_tag_name("xmeml") {
-        bail!("not a Final Cut Pro XML file (no xmeml)");
+        bail!(tx!("not a Final Cut Pro XML file (no xmeml)"));
     }
     let mut report = Report::default();
     let seqs: Vec<_> = root.descendants().filter(|n| n.has_tag_name("sequence") && n.parent().is_some_and(|p| !p.has_tag_name("clipitem"))).collect();
-    let seq = *seqs.first().ok_or_else(|| anyhow!("this XML holds no sequence"))?;
+    let seq = *seqs.first().ok_or_else(|| anyhow!(tx!("this XML holds no sequence")))?;
     if seqs.len() > 1 {
         report.add(format!("The file holds {} sequences: the first brought in", seqs.len()), "");
     }
@@ -319,7 +320,7 @@ pub fn read(xml: &str) -> Result<(Timeline, Report)> {
             metadata: json!({}),
         });
     }
-    let media = child(seq, "media").ok_or_else(|| anyhow!("the sequence has no media"))?;
+    let media = child(seq, "media").ok_or_else(|| anyhow!(tx!("the sequence has no media")))?;
     for (kind, tag) in [(Kind::Video, "video"), (Kind::Audio, "audio")] {
         let Some(m) = child(media, tag) else { continue };
         for (n, t) in m.children().filter(|c| c.has_tag_name("track")).enumerate() {

@@ -15,6 +15,7 @@
 //! it but read from the transcripts each time (`speakers_of`), so renaming a speaker
 //! shows at once.
 
+use text::tx;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -135,7 +136,7 @@ impl Of {
         } else if let Some(s) = v.get("sequence").and_then(|s| s.as_u64()) {
             Ok(Of::Sequence(s))
         } else {
-            Err(anyhow!("a source is {{\"clip\": id}} or {{\"sequence\": id}}"))
+            Err(anyhow!(tx!("a source is {{\"clip\": id}} or {{\"sequence\": id}}")))
         }
     }
 
@@ -451,7 +452,7 @@ pub struct Entry {
 
 impl Entry {
     pub fn frame(&self) -> Result<i64> {
-        timeline::time::frame_flicks(self.rate[0], self.rate[1]).ok_or_else(|| anyhow!("{}/{} is not a supported frame rate", self.rate[0], self.rate[1]))
+        timeline::time::frame_flicks(self.rate[0], self.rate[1]).ok_or_else(|| anyhow!(tx!("{num}/{den} is not a supported frame rate", num = self.rate[0], den = self.rate[1])))
     }
 
     pub fn of(&self) -> Result<Of> {

@@ -37,7 +37,7 @@ def ready(designer=False):
     """(True, "") when the worker (or the designer) is set up, else (False, why)."""
     where = folder(designer)
     if not os.path.exists(runtime.venv_python(os.path.join(where, "venv"))):
-        return False, f"{'Design a voice' if designer else 'dialogue synthesis'} isn't set up: no venv in {where}"
+        return False, f"{'Design a voice' if designer else 'dialogue synthesis'} isn't set up: no venv in {where}"  # not text: for the checks
     return True, ""
 
 
@@ -84,7 +84,7 @@ class Speech:
             line = self.proc.stdout.readline()
             if not line:
                 self.proc = None
-                raise SpeechError("the speech worker stopped")
+                raise SpeechError("the speech worker stopped")  # not text: for the checks
             line = line.rstrip("\n")
             if line.startswith("result "):
                 return json.loads(line[7:])

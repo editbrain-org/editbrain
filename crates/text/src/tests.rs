@@ -113,6 +113,13 @@ fn an_error_keeps_its_english_and_is_shown_in_the_language() {
         assert_eq!(e3.to_string(), "while saving");
         assert_eq!(anyhow::anyhow!(tx!("no clip {clip}")).to_string(), "no clip 4");
     });
+    // What a helper said, in both, under what the engine says of it.
+    let e4 = Err::<(), _>(anyhow::anyhow!(both("it wouldn't start", "⟦it wouldn't start⟧"))).context(tx!("no clip {clip}")).unwrap_err();
+    in_test_language(|| {
+        assert_eq!(format!("{e4:#}"), "no clip 4: it wouldn't start");
+        assert_eq!(shown(&e4), "⟦no clip 4⟧: ⟦it wouldn't start⟧");
+    });
+    assert_eq!(both("only English", "").to_string(), "only English");
     // What an error is made of is still found under what was said over it.
     assert!(e2.downcast_ref::<std::io::Error>().is_some());
 }

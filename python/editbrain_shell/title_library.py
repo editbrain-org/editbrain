@@ -302,10 +302,10 @@ class Library(QtWidgets.QWidget):
         name = self.hovered[0]
         doc = self.doc(name)
         try:
-            e.begin("Preview a title preset", preview=True)
+            e.begin(TX.tr("Preview a title preset"), preview=True)
             self.previewing = name
             self.panel.previewing = True
-            e.add_title(doc["preset"]["title"], {"text": ""}, props={T.PROP: doc}, label="Preview a title preset", cut_in=True)
+            e.add_title(doc["preset"]["title"], {"text": ""}, props={T.PROP: doc}, label=TX.tr("Preview a title preset"), cut_in=True)
         except Exception as ex:  # noqa: BLE001
             self.stop_preview()
             self.ctx.say(f"titler: {ex}")

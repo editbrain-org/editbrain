@@ -38,7 +38,7 @@ from editbrain import text as TX
 
 FORMAT, VERSION = "editbrain interface", 1  # not text
 EXT = ".ebinterface"
-DEFAULT_NAME = "editbrain default"
+DEFAULT_NAME = "editbrain default"  # not text: the name a script and a settings file give it
 DEFAULT_ENV = "EDITBRAIN_DEFAULT_INTERFACE"  # set: the shell runs the default interface
 PREFIX = "default_interface."  # where the default interface keeps its settings
 FILE_KINDS = ("panels", "themes", "icons")
@@ -215,7 +215,7 @@ def load(engine, path, panels=True):
     carried preference set to the package's or taken away. Gives the backup's path."""
     info = read(path) if path else {"name": DEFAULT_NAME, "prefs": {}, "files": {}}
     stamp = time.strftime("%Y-%m-%d %H.%M.%S")
-    backup = save(engine, f"Before {info.get('name', 'a package')} {stamp}", folder=backups_dir())
+    backup = save(engine, TX.tr("Before {name} {stamp}", name=info.get("name", TX.tr("a package")), stamp=stamp), folder=backups_dir())
     aside = os.path.join(backups_dir(), f"files {stamp}")
     for kind, names in own_files().items():
         for f in names:
@@ -248,7 +248,7 @@ def adopt_default(view):
     tmp = os.path.join(backups_dir(), "adopting" + EXT)
     os.makedirs(backups_dir(), exist_ok=True)
     with zipfile.ZipFile(tmp, "w") as z:
-        z.writestr("interface.json", json.dumps({"format": FORMAT, "version": VERSION, "name": "the default interface as it was",
+        z.writestr("interface.json", json.dumps({"format": FORMAT, "version": VERSION, "name": TX.tr("the default interface as it was"),
                                                  "machine": socket.gethostname(), "prefs": prefs, "files": {}}))
     try:
         return load(engine, tmp)

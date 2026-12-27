@@ -21,7 +21,7 @@ def project_and_bin(e, path, name):
     for b in e.objects(kinds=["editbrain.bin"]):
         if b["props"].get("editbrain.name") == name:
             return b["id"]
-    return e.add_object("editbrain.bin", {"editbrain.name": name, "editbrain.contents": []}, label=f"New bin {name}")
+    return e.add_object("editbrain.bin", {"editbrain.name": name, "editbrain.contents": []}, label=f"New bin {name}")  # not text: an example for whoever writes a script
 # end
 
 

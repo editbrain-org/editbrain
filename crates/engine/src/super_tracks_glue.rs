@@ -6,6 +6,7 @@
 //! with `lanes` set takes a stretch out of every track of a lane where a cut only some
 //! of them have is in the way. Everything is read from the project in memory.
 
+use text::{tx, tx_later};
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Result, anyhow, bail, ensure};
@@ -48,10 +49,10 @@ impl Read {
     /// track's whose selector is on.
     fn named(&self, group: u64, track: u64) -> Result<&Group> {
         if group != 0 {
-            return self.groups.iter().find(|g| g.id == group).ok_or_else(|| anyhow!("the sequence has no super track {group}"));
+            return self.groups.iter().find(|g| g.id == group).ok_or_else(|| anyhow!(tx!("the sequence has no super track {group}")));
         }
         let track = if track != 0 { Some(track) } else { self.order.iter().copied().find(|t| !self.off.contains(t) && st::group_of(&self.groups, *t).is_some()) };
-        track.and_then(|t| st::group_of(&self.groups, t)).ok_or_else(|| anyhow!("That track is in no super track"))
+        track.and_then(|t| st::group_of(&self.groups, t)).ok_or_else(|| anyhow!(tx!("That track is in no super track")))
     }
 }
 
@@ -61,7 +62,7 @@ fn ids(v: Option<Value>) -> BTreeSet<u64> {
 
 impl Controller {
     fn read_supers(&mut self, sequence: u64) -> Result<Read> {
-        ensure!(sequence != 0, "name the sequence");
+        ensure!(sequence != 0, tx!("name the sequence"));
         self.editing.ensure_named(&sequence.to_string(), false)?;
         let collapsed = ids(self.editing.view_value(sequence, st::COLLAPSED));
         let off = ids(self.editing.view_value(sequence, TRACKS_OFF));
@@ -152,7 +153,7 @@ impl Controller {
         let r = self.read_supers(seq)?;
         if m.by_kind {
             let want = st::by_kind(&r.kinds);
-            ensure!(!want.is_empty(), "no two tracks of a kind to group");
+            ensure!(!want.is_empty(), tx!("no two tracks of a kind to group"));
             let mut groups = r.groups.clone();
             let mut made = Vec::new();
             for (name, tracks) in &want {
@@ -160,13 +161,13 @@ impl Controller {
                 groups = g;
                 made.push(json!({"id": id, "name": name, "tracks": tracks}));
             }
-            let label = "Group the tracks";
+            let label = &text::tr(tx_later!("Group the tracks"));
             self.one_step(label, |c| c.keep_supers(seq, &groups))?;
             return Ok((0, json!({"made": made, "label": label}).to_string()));
         }
         let tracks: Vec<u64> = if m.tracks.is_empty() { r.order.iter().copied().filter(|t| !r.off.contains(t)).collect() } else { m.tracks.clone() };
         let tracks: Vec<u64> = tracks.into_iter().filter(|t| r.order.contains(t)).collect();
-        ensure!(tracks.len() >= 2, "A super track is two or more tracks: turn on the selectors of those to keep together");
+        ensure!(tracks.len() >= 2, tx!("A super track is two or more tracks: turn on the selectors of those to keep together"));
         let (groups, new) = st::made(&r.groups, &tracks, &m.name)?;
         let n = groups.last().map_or(0, |g| g.tracks.len());
         self.keep_supers(seq, &groups)?;
@@ -220,7 +221,7 @@ impl Controller {
     pub(super) fn set_track_selector(&mut self, s: &v1::SetTrackSelector) -> Result<(u64, String)> {
         let seq = if s.sequence != 0 { s.sequence } else { self.editing.model()?.track_sequence(s.track)? };
         let r = self.read_supers(seq)?;
-        ensure!(r.order.contains(&s.track), "the sequence has no track {}", s.track);
+        ensure!(r.order.contains(&s.track), tx!("the sequence has no track {track}", track = s.track));
         let off = r.fold.toggled(&r.off, s.track, s.on);
         if off != r.off {
             self.set_ids(seq, TRACKS_OFF, &off)?;
@@ -232,14 +233,14 @@ impl Controller {
     pub(super) fn set_track_color(&mut self, s: &v1::SetTrackColor) -> Result<(u64, String)> {
         let seq = if s.sequence != 0 { s.sequence } else { self.editing.model()?.track_sequence(s.track)? };
         let r = self.read_supers(seq)?;
-        ensure!(r.order.contains(&s.track), "the sequence has no track {}", s.track);
+        ensure!(r.order.contains(&s.track), tx!("the sequence has no track {track}", track = s.track));
         let tracks = r.fold.members(s.track);
         let sets = tracks
             .iter()
             .map(|t| v1::PropertySet { target: *t, key: "editbrain.color".into(), value_json: json!(s.color).to_string(), remove: s.color.is_empty(), path: Vec::new() })
             .collect();
-        let label = if tracks.len() > 1 { "Color the super track" } else { "Color the track" };
-        self.set_properties(&v1::SetProperties { sets, label: label.into() })?;
+        let label = text::tr(if tracks.len() > 1 { tx_later!("Color the super track") } else { tx_later!("Color the track") });
+        self.set_properties(&v1::SetProperties { sets, label })?;
         Ok((0, json!({"tracks": tracks}).to_string()))
     }
 
@@ -274,9 +275,9 @@ impl Controller {
         }
         let (from, to) = if side == Side::Out { (at + t.by, at) } else { (at, at + t.by) };
         if from < 0 || to <= from {
-            bail!("trimmed to before the start of the sequence");
+            bail!(tx!("trimmed to before the start of the sequence"));
         }
-        let label = if t.label.is_empty() { "trim".to_string() } else { t.label.clone() };
+        let label = crate::editing::step_name(&t.label, tx_later!("trim"));
         Ok(Some(v1::Cut { track: 0, tracks, from, to, label, rules: t.rules.clone(), sound_from: None, sound_to: None, items: Vec::new() }))
     }
 }

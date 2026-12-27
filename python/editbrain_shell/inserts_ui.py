@@ -17,7 +17,7 @@ from editbrain_shell.actions import action
 CATEGORY_TITLES = {"filter": TX.tr_later("EQ and filters"), "dynamics": TX.tr_later("Dynamics"), "restoration": TX.tr_later("Restoration"), "time": TX.tr_later("Delay and reverb"),
                    "reverb": TX.tr_later("Reverb"), "modulation": TX.tr_later("Modulation"), "pitch": TX.tr_later("Pitch"), "channel": TX.tr_later("Channels"), "special": TX.tr_later("Special")}
 # The panel each kind opens in; the rest open in the generic settings panel.
-PANELS = {"parametric_eq": ("eq", "EQ"), "parametric_eq_full": ("eq", "EQ"), "simple_eq": ("eq", "EQ"), "denoise": ("noise_reduction", "Noise Reduction")}
+PANELS = {"parametric_eq": ("eq", "EQ"), "parametric_eq_full": ("eq", "EQ"), "simple_eq": ("eq", "EQ"), "denoise": ("noise_reduction", TX.tr_later("Noise Reduction"))}
 _KINDS = []
 
 
@@ -51,7 +51,7 @@ def add_insert(ctx, target=0, bus="", kind=""):
     its level and fades), a sound track's (before its fader), or a bus's. Opens its settings."""
     if not target or not kind:
         return
-    fx = ctx.engine.add_insert(target, kind, bus=bus, label=f"Add {kind_title(ctx.engine, kind)}")
+    fx = ctx.engine.add_insert(target, kind, bus=bus, label=TX.tr("Add {what}", what=kind_title(ctx.engine, kind)))
     edit_insert(ctx, target=target, bus=bus, insert=fx)
 
 
@@ -67,7 +67,7 @@ def apply_chain_preset(ctx, target=0, bus="", name=""):
 def insert_on(ctx, target=0, bus="", insert="", on=True):
     """Turn an insert on, or bypass it (the sound goes past it as it is)."""
     if target and insert:
-        ctx.engine.set_insert(target, insert, on=bool(on), bus=bus, label="Insert on" if on else "Bypass insert")
+        ctx.engine.set_insert(target, insert, on=bool(on), bus=bus, label=TX.tr("Insert on") if on else TX.tr("Bypass insert"))
 
 
 @action("audio.remove_insert", "Remove insert")
@@ -96,7 +96,7 @@ def edit_insert(ctx, target=0, bus="", insert=""):
     row = next((i for i in ctx.engine.inserts(target, bus=bus)["inserts"] if i["id"] == insert), None)
     if row is None:
         return
-    kind, title = PANELS.get(row["kind"], ("insert", "Insert settings"))
+    kind, title = PANELS.get(row["kind"], ("insert", TX.tr_later("Insert settings")))
     sh = shell_of(ctx)
     args = {"target": target, "bus": bus, "insert": insert}
     h = sh.open_panel({"id": kind, "kind": kind, "title": title, "args": args}, next_to="mixer" if "mixer" in sh.widgets else None)
@@ -213,13 +213,13 @@ def window_eq(ctx):
 @action("window.noise_reduction", "Noise Reduction")
 def window_noise(ctx):
     """Show the Noise Reduction panel: the settings of the noise reducer Edit last opened it on."""
-    _window(ctx, "noise_reduction", "Noise Reduction")
+    _window(ctx, "noise_reduction", TX.tr_later("Noise Reduction"))
 
 
 @action("window.insert", "Insert settings")
 def window_insert(ctx):
     """Show the Insert settings panel: the settings of the insert Edit last opened it on."""
-    _window(ctx, "insert", "Insert settings")
+    _window(ctx, "insert", TX.tr_later("Insert settings"))
 
 
 def kind_title(engine, kind):

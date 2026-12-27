@@ -6,6 +6,7 @@
 //! sound (SyncPairs, MakeMulticam, AddMulticam's line_up; sync_pairs.rs) run the same
 //! solve, writing nothing of it, and make their clips from what it found.
 
+use text::{tx, tx_later};
 use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
 
 use anyhow::{Context, Result, anyhow};
@@ -58,10 +59,10 @@ impl Controller {
     pub(super) fn start_solve_for(&mut self, x: &v1::SolveSync, after: After, id: u64, client: u64, reply: Option<Sender<v1::ServerMessage>>) -> bool {
         let started = (|| -> Result<Receiver<_>> {
             if self.solving.is_some() {
-                return Err(anyhow!("a sync by sound is already running: wait for it"));
+                return Err(anyhow!(tx!("a sync by sound is already running: wait for it")));
             }
             let p = self.editing.model()?.clone();
-            let options: Value = if x.options_json.trim().is_empty() { serde_json::json!({}) } else { serde_json::from_str(&x.options_json).context("options_json must be JSON")? };
+            let options: Value = if x.options_json.trim().is_empty() { serde_json::json!({}) } else { serde_json::from_str(&x.options_json).context(tx!("options_json must be JSON"))? };
             let clips = x.clips.clone();
             let (tx, rx) = channel();
             // By timecode nothing is matched: where each clip's timecode puts it is the sync report's to say.
@@ -84,7 +85,7 @@ impl Controller {
         })();
         match started {
             Ok(rx) => {
-                let label = if x.label.is_empty() { "solve sync".to_string() } else { x.label.clone() };
+                let label = crate::editing::step_name(&x.label, tx_later!("solve sync"));
                 self.solving = Some(Solving { rx, id, client, label, reply, after });
                 true
             }
@@ -101,7 +102,7 @@ impl Controller {
         let got = match s.rx.try_recv() {
             Ok(r) => r,
             Err(TryRecvError::Empty) => return,
-            Err(TryRecvError::Disconnected) => Err(anyhow!("the solve stopped without an answer")),
+            Err(TryRecvError::Disconnected) => Err(anyhow!(tx!("the solve stopped without an answer"))),
         };
         let s = self.solving.take().expect("just seen");
         let name = s.after.name();
@@ -118,7 +119,7 @@ impl Controller {
             After::Multicam(m, chosen) => self.multicam_lined_up(m, chosen, &reply),
             After::Group(g) => {
                 if !changes.is_empty() {
-                    let label = if g.label.is_empty() { "Sync by waveform and group".to_string() } else { g.label.clone() };
+                    let label = crate::editing::step_name(&g.label, tx_later!("Sync by waveform and group"));
                     self.command_kind(0, 0, K::ApplyChanges(v1::ApplyChanges { label, changes_json: serde_json::to_string(&changes)? }))?;
                 }
                 Ok((reply["groups"][0].as_u64().unwrap_or(0), reply.to_string()))

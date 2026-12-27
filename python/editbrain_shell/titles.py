@@ -130,11 +130,11 @@ class Editing:
 
     # Changing it.
 
-    def change(self, changes, label="Title"):
+    def change(self, changes, label=None):
         """Change the title: in the open typing run or drag, else as one undo step."""
         if self.typing and "text" not in changes:
             self.end_typing()
-        self.e.set_title(self.target, changes, label=label)
+        self.e.set_title(self.target, changes, label=label or TX.tr("Title"))
         self.refresh()
 
     def begin(self, label):
@@ -184,7 +184,7 @@ class Editing:
     def start_typing(self, cursor=None, select_all=False):
         if self.typing:
             return
-        self.begin("Type title")
+        self.begin(TX.tr("Type title"))
         self.typing = True
         self.before = self.text
         n = len(self.text)
@@ -206,7 +206,7 @@ class Editing:
         self.cursor = cursor
         self.sel = cursor if sel is None else sel
         if text != self.text:
-            self.e.set_title(self.target, {"text": text}, label="Type title")
+            self.e.set_title(self.target, {"text": text}, label=TX.tr("Type title"))
         self.refresh()
 
     def replace(self, s):
@@ -368,10 +368,10 @@ class Editing:
                 return True
             if not d["moved"]:
                 d["moved"] = True
-                self.begin({"inside": "Move title", "scale": "Scale title", "rotate": "Rotate title", "anchor": "Move title anchor"}[d["kind"]])
+                self.begin({"inside": TX.tr("Move title"), "scale": TX.tr("Scale title"), "rotate": TX.tr("Rotate title"), "anchor": TX.tr("Move title anchor")}[d["kind"]])
             changes = self.dragged(d, p, shift)
             if changes:
-                self.e.set_title(self.target, changes, label="Title")
+                self.e.set_title(self.target, changes, label=TX.tr("Title"))
                 self.refresh()
             return True
         if t == Ty.MouseButtonRelease and self.drag is not None:

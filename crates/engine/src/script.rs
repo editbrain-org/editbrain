@@ -21,6 +21,7 @@
 //! pdftoppm or the Qt worker makes. All of it runs on the thread that asked (never the
 //! engine's own: the file may be on shared storage).
 
+use text::tx;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -398,9 +399,9 @@ fn fdx_text(p: roxmltree::Node<'_, '_>) -> String {
 /// A Final Draft file (.fdx, its XML): each paragraph by its type, scene numbers and the
 /// pages Final Draft gives scenes.
 pub fn read_fdx(data: &str) -> Result<Script> {
-    let doc = roxmltree::Document::parse(data.trim_start_matches('\u{feff}')).map_err(|e| anyhow!("this isn't a Final Draft file Final Draft wrote ({e})"))?;
+    let doc = roxmltree::Document::parse(data.trim_start_matches('\u{feff}')).map_err(|e| anyhow!(tx!("this isn't a Final Draft file Final Draft wrote ({e})")))?;
     let root = doc.root_element();
-    let content = root.children().find(|c| c.has_tag_name("Content")).ok_or_else(|| anyhow!("this Final Draft file has no script in it"))?;
+    let content = root.children().find(|c| c.has_tag_name("Content")).ok_or_else(|| anyhow!(tx!("this Final Draft file has no script in it")))?;
     let title = root
         .children()
         .find(|c| c.has_tag_name("TitlePage"))
@@ -765,7 +766,7 @@ pub fn read_text(text: &str) -> Result<Script> {
         Script { kind: "text", ..read_fountain(&text) }
     };
     if got.scenes.is_empty() {
-        bail!("no script was found in that text");
+        bail!(tx!("no script was found in that text"));
     }
     Ok(got)
 }
@@ -787,7 +788,7 @@ impl PdfTool {
             "" => PdfTool::Best,
             "poppler" => PdfTool::Poppler,
             "qt" => PdfTool::Qt,
-            other => bail!("pdf_tool is \"poppler\" or \"qt\", not \"{other}\""),
+            other => bail!(tx!("pdf_tool is \"poppler\" or \"qt\", not \"{other}\"")),
         })
     }
 }
@@ -806,10 +807,10 @@ fn qt_worker() -> Result<Vec<String>> {
         return Ok(given.split_whitespace().map(String::from).collect());
     }
     let exe = std::env::current_exe()?;
-    let home = exe.ancestors().find(|a| a.join("python/pdf_words.py").exists()).ok_or_else(|| anyhow!("python/pdf_words.py not found beside the engine"))?;
+    let home = exe.ancestors().find(|a| a.join("python/pdf_words.py").exists()).ok_or_else(|| anyhow!(tx!("python/pdf_words.py not found beside the engine")))?;
     let python = platform::paths::own_python(home);
     if !python.exists() {
-        bail!("{} is missing (the Python that reads PDFs where poppler's pdftotext is not installed)", python.display());
+        bail!(tx!("{python} is missing (the Python that reads PDFs where poppler's pdftotext is not installed)", python = python.display()));
     }
     Ok(vec![python.display().to_string(), home.join("python/pdf_words.py").display().to_string()])
 }
@@ -859,18 +860,18 @@ fn words_poppler(path: &Path) -> Option<Result<Vec<Vec<Placed>>>> {
 }
 
 fn cannot_open() -> anyhow::Error {
-    anyhow!("this PDF couldn't be opened (it may be damaged, or locked with a password)")
+    anyhow!(tx!("this PDF couldn't be opened (it may be damaged, or locked with a password)"))
 }
 
 /// Each page's words by the Qt worker.
 fn words_qt(path: &Path) -> Result<Vec<Vec<Placed>>> {
     let cmd = qt_worker()?;
-    let out = Command::new(&cmd[0]).args(&cmd[1..]).arg("words").arg(path).env("QT_QPA_PLATFORM", "offscreen").output().map_err(|e| anyhow!("the PDF reader ({}) did not start: {e}", cmd[0]))?;
-    let v: Value = serde_json::from_slice(&out.stdout).map_err(|_| anyhow!("the PDF reader gave no answer: {}", String::from_utf8_lossy(&out.stderr).trim()))?;
+    let out = Command::new(&cmd[0]).args(&cmd[1..]).arg("words").arg(path).env("QT_QPA_PLATFORM", "offscreen").output().map_err(|e| anyhow!(tx!("the PDF reader ({cmd}) did not start: {e}", cmd = cmd[0])))?;
+    let v: Value = serde_json::from_slice(&out.stdout).map_err(|_| anyhow!(tx!("the PDF reader gave no answer: {stderr}", stderr = String::from_utf8_lossy(&out.stderr).trim())))?;
     if v.get("error").is_some() {
         return Err(cannot_open());
     }
-    let pages = v["pages"].as_array().ok_or_else(|| anyhow!("the PDF reader's answer has no pages"))?;
+    let pages = v["pages"].as_array().ok_or_else(|| anyhow!(tx!("the PDF reader's answer has no pages")))?;
     Ok(pages
         .iter()
         .map(|p| {
@@ -932,7 +933,7 @@ pub fn read_pdf(path: &Path, ocr: bool, tool: PdfTool) -> Result<Script> {
         // worker reads it then, and the file is the one at fault only if neither can.
         (Some(Err(_)), PdfTool::Best) => words_qt(path).map_err(|_| cannot_open())?,
         (Some(pages), _) => pages?,
-        (None, PdfTool::Poppler) => bail!("poppler's pdftotext is not installed"),
+        (None, PdfTool::Poppler) => bail!(tx!("poppler's pdftotext is not installed")),
         (None, _) => words_qt(path)?,
     };
     let mut scanned = 0;
@@ -949,9 +950,9 @@ pub fn read_pdf(path: &Path, ocr: bool, tool: PdfTool) -> Result<Script> {
     let pages = number_pages(kept.iter().map(|n| page_of(rows_of(&all[*n], margin), *n)).collect());
     if pages.is_empty() {
         if scanned > 0 && ocr && which("tesseract").is_none() {
-            bail!("this PDF is scanned pages with no text in them: to read them, install tesseract (the OCR program), then bring it in again");
+            bail!(tx!("this PDF is scanned pages with no text in them: to read them, install tesseract (the OCR program), then bring it in again"));
         }
-        bail!("no text was found in this PDF{}", if scanned > 0 { ": its pages are pictures (scanned)" } else { "" });
+        bail!(if scanned > 0 { tx!("no text was found in this PDF: its pages are pictures (scanned)") } else { tx!("no text was found in this PDF") });
     }
     let pdf_pages: BTreeMap<String, usize> = pages.iter().zip(&kept).map(|((label, _), n)| (label.clone(), *n)).collect();
     let title = pages.iter().find(|(label, rows)| label == "title" && !rows.is_empty()).map(|(_, rows)| rows[0].text.clone()).filter(|t| !t.is_empty()).unwrap_or_else(|| stem(path));
@@ -962,7 +963,7 @@ pub fn read_pdf(path: &Path, ocr: bool, tool: PdfTool) -> Result<Script> {
 /// bytes, to be kept in the project.
 pub fn read_file(path: &Path, ocr: bool, tool: PdfTool) -> Result<(Script, Vec<u8>)> {
     let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-    let data = std::fs::read(path).map_err(|e| anyhow!("couldn't read it: {}", plain_error(&e)))?;
+    let data = std::fs::read(path).map_err(|e| anyhow!(tx!("couldn't read it: {why}", why = plain_error(&e))))?;
     if ext == "pdf" {
         return Ok((read_pdf(path, ocr, tool)?, data));
     }
@@ -978,7 +979,7 @@ pub fn read_file(path: &Path, ocr: bool, tool: PdfTool) -> Result<(Script, Vec<u
         read_text(&text)?
     };
     if got.scenes.is_empty() {
-        bail!("no scenes were found in it");
+        bail!(tx!("no scenes were found in it"));
     }
     if got.title.is_empty() {
         got.title = stem(path);

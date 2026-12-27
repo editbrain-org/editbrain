@@ -2,7 +2,7 @@
 //! commands that change it. Timeline content crosses the API as the timeline crate's
 //! own JSON, so new kinds of object or property need no API change.
 
-use text::tx;
+use text::{tx, tx_later};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
@@ -151,8 +151,19 @@ fn format_change(f: Option<&v1::SequenceFormat>) -> Result<timeline::format::For
     })
 }
 
+/// An undo step's name: the one the command gave, else `default` (a `tx_later!` text)
+/// in the engine's language. A step is named as it is made and keeps that name.
+pub(crate) fn step_name(l: &str, default: &str) -> String {
+    if l.is_empty() { text::tr(default) } else { l.into() }
+}
+
 fn label(l: &str, default: &str) -> String {
-    if l.is_empty() { default.into() } else { l.into() }
+    step_name(l, default)
+}
+
+/// As `label`, for a default with values in it.
+fn label_or(l: &str, default: text::Text) -> String {
+    if l.is_empty() { default.shown() } else { l.into() }
 }
 
 impl Editing {
@@ -332,10 +343,10 @@ impl Editing {
             }
         }
         let label = match (h.ids.len(), h.on) {
-            (1, true) => "Hide a bin from others".to_string(),
-            (1, false) => "Show a bin to others".to_string(),
-            (n, true) => format!("Hide {n} bins from others"),
-            (n, false) => format!("Show {n} bins to others"),
+            (1, true) => text::tr(tx_later!("Hide a bin from others")),
+            (1, false) => text::tr(tx_later!("Show a bin to others")),
+            (n, true) => tx!("Hide {n} bins from others").shown(),
+            (n, false) => tx!("Show {n} bins to others").shown(),
         };
         self.doc()?.apply(&label, &changes)?;
         Ok(())
@@ -463,7 +474,7 @@ impl Editing {
 
     /// A new track of `kind` on `sequence`, one undo step; its id.
     pub fn add_track_kind(&mut self, sequence: u64, kind: TrackKind, name: &str) -> Result<u64> {
-        Ok(self.doc()?.edit(&format!("new track {name}"), |p| p.add_track(sequence, kind, name))?)
+        Ok(self.doc()?.edit(&tx!("new track {name}").shown(), |p| p.add_track(sequence, kind, name))?)
     }
 
     /// Captions edited as one undo step (captions_glue): `removes` taken off, then `adds`
@@ -1075,19 +1086,19 @@ impl Editing {
             }
             K::Insert(e) => {
                 let what = place(e.what)?;
-                return self.rule_edit(&label(&e.label, "insert"), sync::Intent::Insert { track: e.track, at: e.at, what }, e.rules, None);
+                return self.rule_edit(&label(&e.label, tx_later!("insert")), sync::Intent::Insert { track: e.track, at: e.at, what }, e.rules, None);
             }
             K::Overwrite(e) => {
                 let what = place(e.what)?;
-                return self.rule_edit(&label(&e.label, "overwrite"), sync::Intent::Overwrite { track: e.track, at: e.at, what }, e.rules, None);
+                return self.rule_edit(&label(&e.label, tx_later!("overwrite")), sync::Intent::Overwrite { track: e.track, at: e.at, what }, e.rules, None);
             }
             K::Lift(e) => {
                 let intent = sync::Intent::Lift { tracks: tracks(e.track, e.tracks), from: e.from, to: e.to, sound: sound(e.sound_from, e.sound_to) };
-                return self.rule_edit(&label(&e.label, "lift"), intent, e.rules, None);
+                return self.rule_edit(&label(&e.label, tx_later!("lift")), intent, e.rules, None);
             }
             K::Cut(e) => {
                 let intent = sync::Intent::Cut { tracks: tracks(e.track, e.tracks), from: e.from, to: e.to, sound: sound(e.sound_from, e.sound_to) };
-                return self.rule_edit(&label(&e.label, "cut"), intent, e.rules, None);
+                return self.rule_edit(&label(&e.label, tx_later!("cut")), intent, e.rules, None);
             }
             K::Trim(t) => {
                 let points = t
@@ -1110,7 +1121,7 @@ impl Editing {
                     (true, side) => Some(side),
                 };
                 let intent = sync::Intent::Trim { points, by: t.by, overwrite: t.overwrite, asymmetric };
-                return self.rule_edit_upto(&label(&t.label, "trim"), intent, t.rules, Some(check), t.as_far_as_it_goes);
+                return self.rule_edit_upto(&label(&t.label, tx_later!("trim")), intent, t.rules, Some(check), t.as_far_as_it_goes);
             }
             K::SetSpeed(s) => {
                 ensure!(!s.items.is_empty(), tx!("a speed change needs at least one item"));
@@ -1136,7 +1147,7 @@ impl Editing {
                 let given = !s.frames.is_empty() || !s.sound.is_empty();
                 let speed = (!speed.is_normal() || (given && (frames != Default::default() || sound != Default::default()))).then_some(speed);
                 let items = s.items.clone();
-                doc.edit(&label(&s.label, "speed"), |p| {
+                doc.edit(&label(&s.label, tx_later!("speed")), |p| {
                     let applied = p.set_speed(&items, speed, keep, frame)?;
                     if let Err(why) = check(p, &applied, Held::Moved) {
                         p.apply_changes(&applied.undo).expect("undo of an edit just made applies");
@@ -1149,11 +1160,11 @@ impl Editing {
             }
             K::SlipContent(s) => {
                 ensure!(!s.items.is_empty(), tx!("a slip needs at least one item"));
-                return self.rule_edit_upto(&label(&s.label, "slip"), sync::Intent::SlipContent { items: s.items, by: s.by }, s.rules, Some(check), s.as_far_as_it_goes);
+                return self.rule_edit_upto(&label(&s.label, tx_later!("slip")), sync::Intent::SlipContent { items: s.items, by: s.by }, s.rules, Some(check), s.as_far_as_it_goes);
             }
             K::Slide(s) => {
                 ensure!(!s.items.is_empty(), tx!("a slide needs at least one item"));
-                return self.rule_edit_upto(&label(&s.label, "slide"), sync::Intent::Slide { items: s.items, by: s.by }, s.rules, Some(check), s.as_far_as_it_goes);
+                return self.rule_edit_upto(&label(&s.label, tx_later!("slide")), sync::Intent::Slide { items: s.items, by: s.by }, s.rules, Some(check), s.as_far_as_it_goes);
             }
             K::Move(m) => {
                 let mode = match v1::MoveMode::try_from(m.mode).unwrap_or(v1::MoveMode::Safe) {
@@ -1171,7 +1182,7 @@ impl Editing {
                 }
                 ensure!(!items.is_empty(), tx!("nothing to move"));
                 let intent = sync::Intent::Move { items, by: m.by, to_tracks: m.to_tracks.into_iter().collect(), mode, copy: m.copy };
-                return self.rule_edit(&label(&m.label, "move"), intent, m.rules, None);
+                return self.rule_edit(&label(&m.label, tx_later!("move")), intent, m.rules, None);
             }
             K::TakeChanges(t) => {
                 ensure!(!t.into.is_empty() && !t.from.is_empty(), tx!("TakeChanges needs a sequence on each side"));
@@ -1181,7 +1192,7 @@ impl Editing {
                 let rules = !r.literal && sync::rules_on(doc.working(), t.into[0], setting);
                 let on_conflict = if r.on_conflict.is_empty() { None } else { Some(sync::Conflict::parse(&r.on_conflict)?) };
                 let opts = sync::Options { rules, on_conflict, trim_hides_markers: r.trim_hides_markers };
-                let out = doc.edit(&label(&t.label, "take changes"), |p| sync::merge::take(p, &t.into, &t.from, &t.changes, &opts)).map_err(refused)?;
+                let out = doc.edit(&label(&t.label, tx_later!("take changes")), |p| sync::merge::take(p, &t.into, &t.from, &t.changes, &opts)).map_err(refused)?;
                 return Ok((0, serde_json::json!({"warnings": out.warnings}).to_string()));
             }
             kind => self.plain(kind),
@@ -1221,7 +1232,7 @@ impl Editing {
             }
             K::AddSequence(s) => {
                 let f = format_change(s.format.as_ref())?;
-                self.doc()?.edit(&format!("new sequence {}", s.name), |p| p.add_sequence_as(&s.name, (s.rate_num, s.rate_den), &f))?
+                self.doc()?.edit(&tx!("new sequence {name}", name = s.name).shown(), |p| p.add_sequence_as(&s.name, (s.rate_num, s.rate_den), &f))?
             }
             K::NewVersion(v) => {
                 ensure!(!v.name.trim().is_empty(), tx!("NewVersion needs a name"));
@@ -1231,15 +1242,15 @@ impl Editing {
                     // As it was then: its parent is the sequence at that step.
                     let past = d.project_at(then)?;
                     ensure!(past.sequence(v.sequence).is_ok(), tx!("the sequence was not there at step {then}"));
-                    d.edit(&format!("new version {}", v.name.trim()), |p| p.new_version_from(&past, v.sequence, v.name.trim(), then + 1))?
+                    d.edit(&tx!("new version {name}", name = v.name.trim()).shown(), |p| p.new_version_from(&past, v.sequence, v.name.trim(), then + 1))?
                 } else {
                     let at = d.head() + 1;  // the step this makes: the base a merge goes back to
-                    d.edit(&format!("new version {}", v.name.trim()), |p| p.new_version(v.sequence, v.name.trim(), at))?
+                    d.edit(&tx!("new version {name}", name = v.name.trim()).shown(), |p| p.new_version(v.sequence, v.name.trim(), at))?
                 }
             }
             K::SetSequenceFormat(s) => {
                 let f = format_change(s.format.as_ref())?;
-                self.doc()?.edit("sequence format", |p| p.set_format(s.sequence, &f))?;
+                self.doc()?.edit(&text::tr(tx_later!("sequence format")), |p| p.set_format(s.sequence, &f))?;
                 0
             }
             K::AddTrack(t) => {
@@ -1249,7 +1260,7 @@ impl Editing {
                     v1::TrackKind::Caption => TrackKind::Caption,
                     v1::TrackKind::Unspecified => bail!(tx!("AddTrack needs a kind")),
                 };
-                let label = if t.name.trim().is_empty() { "new track".to_string() } else { format!("new track {}", t.name.trim()) };
+                let label = if t.name.trim().is_empty() { text::tr(tx_later!("new track")) } else { tx!("new track {name}", name = t.name.trim()).shown() };
                 if t.number == 0 && !t.close_gaps {
                     self.doc()?.edit(&label, |p| p.add_track(t.sequence, kind, &t.name))?
                 } else {
@@ -1258,25 +1269,25 @@ impl Editing {
             }
             K::RemoveTrack(t) => {
                 let name = self.doc()?.working().track(t.track).map(|x| x.name.clone()).unwrap_or_default();
-                self.doc()?.edit(&format!("remove track {name}"), |p| p.remove_track(t.sequence, t.track, t.close_gaps).map(|a| (0u64, a)))?
+                self.doc()?.edit(&tx!("remove track {name}").shown(), |p| p.remove_track(t.sequence, t.track, t.close_gaps).map(|a| (0u64, a)))?
             }
-            K::RenameTrack(t) => self.doc()?.edit(&format!("rename track {}", t.name.trim()), |p| p.rename_track(t.sequence, t.track, &t.name).map(|a| (0u64, a)))?,
+            K::RenameTrack(t) => self.doc()?.edit(&tx!("rename track {name}", name = t.name.trim()).shown(), |p| p.rename_track(t.sequence, t.track, &t.name).map(|a| (0u64, a)))?,
             K::AddAnnotation(a) => {
                 let props = props(&a.props_json)?;
-                self.doc()?.edit(&label(&a.label, &format!("add {}", a.kind)), |p| p.add_annotation(a.target, &a.kind, a.start, a.dur, props))?
+                self.doc()?.edit(&label_or(&a.label, tx!("add {kind}", kind = a.kind)), |p| p.add_annotation(a.target, &a.kind, a.start, a.dur, props))?
             }
             K::AddObject(o) => {
                 ensure!(!o.kind.is_empty(), tx!("AddObject needs a kind"));
                 let props = props(&crate::libraries::canonical_props(&o.props_json))?;
-                self.doc()?.edit(&label(&o.label, &format!("add {}", o.kind)), |p| p.add_object(&o.kind, props))?
+                self.doc()?.edit(&label_or(&o.label, tx!("add {kind}", kind = o.kind)), |p| p.add_object(&o.kind, props))?
             }
             K::RemoveObject(r) => {
-                self.doc()?.edit(&label(&r.label, "remove object"), |p| p.remove_object(r.id))?;
+                self.doc()?.edit(&label(&r.label, tx_later!("remove object")), |p| p.remove_object(r.id))?;
                 0
             }
             K::RemoveSequence(r) => {
                 let name = self.doc()?.working().sequence(r.sequence).map(|s| s.name.clone()).unwrap_or_default();
-                self.doc()?.edit(&label(&r.label, &format!("delete {name}")), |p| p.remove_sequence(r.sequence))?;
+                self.doc()?.edit(&label_or(&r.label, tx!("delete {name}")), |p| p.remove_sequence(r.sequence))?;
                 0
             }
             K::SetView(v) => {
@@ -1303,7 +1314,7 @@ impl Editing {
             }
             K::PutFile(f) => self.doc()?.put_file(&f.name, f.data)?,
             K::RemoveAnnotation(r) => {
-                self.doc()?.edit(&label(&r.label, "remove annotation"), |p| p.remove_annotation(r.id))?;
+                self.doc()?.edit(&label(&r.label, tx_later!("remove annotation")), |p| p.remove_annotation(r.id))?;
                 0
             }
             K::AddMulticam(m) => {
@@ -1317,12 +1328,12 @@ impl Editing {
                 };
                 props.insert(crate::controller::LINED_UP_BY.into(), timeline::Value::Text(method.clone()));
                 let angles: Vec<(u64, String, i64)> = m.angles.iter().map(|a| (a.clip, a.name.clone(), a.mark)).collect();
-                let lbl = if m.label.is_empty() { format!("new multicam {}", m.name) } else { m.label.clone() };
+                let lbl = if m.label.is_empty() { tx!("new multicam {name}", name = m.name).shown() } else { m.label.clone() };
                 let rates: Vec<f64> = m.angles.iter().map(|a| a.rate).collect();
                 self.doc()?.edit(&lbl, |p| p.add_multicam_rated(&m.name, &angles, &rates, &method, props))?
             }
             K::SetClipAudio(a) => {
-                self.doc()?.edit(&label(&a.label, "sound tracks that play"), |p| p.set_clip_audio(&a.targets, &a.play))?;
+                self.doc()?.edit(&label(&a.label, tx_later!("sound tracks that play")), |p| p.set_clip_audio(&a.targets, &a.play))?;
                 0
             }
             K::MakeSyncedClip(m) => {
@@ -1336,7 +1347,7 @@ impl Editing {
                 } else {
                     m.name.clone()
                 };
-                self.doc()?.edit(&label(&m.label, &format!("Sync {name}")), |p| p.make_synced_clip(m.picture, m.sound, m.offset, &name, m.event_at))?
+                self.doc()?.edit(&label_or(&m.label, tx!("Sync {name}")), |p| p.make_synced_clip(m.picture, m.sound, m.offset, &name, m.event_at))?
             }
             K::AddDevice(d) => {
                 let mut id = timeline::Props::new();
@@ -1345,18 +1356,18 @@ impl Editing {
                         id.insert(k.into(), timeline::Value::Text(v.clone()));
                     }
                 }
-                self.doc()?.edit(&label(&d.label, &format!("new device {}", d.name)), |p| p.add_device(&d.name, &d.kind, id))?
+                self.doc()?.edit(&label_or(&d.label, tx!("new device {name}", name = d.name)), |p| p.add_device(&d.name, &d.kind, id))?
             }
             K::SetDevice(d) => {
-                self.doc()?.edit(&label(&d.label, "set device"), |p| p.set_device(&d.clips, d.device))?;
+                self.doc()?.edit(&label(&d.label, tx_later!("set device")), |p| p.set_device(&d.clips, d.device))?;
                 0
             }
             K::SetSyncRole(r) => {
-                self.doc()?.edit(&label(&r.label, "set sync role"), |p| p.set_sync_role(&r.targets, &r.role))?;
+                self.doc()?.edit(&label(&r.label, tx_later!("set sync role")), |p| p.set_sync_role(&r.targets, &r.role))?;
                 0
             }
             K::SlipSource(s) => {
-                self.doc()?.edit(&label(&s.label, "slip source"), |p| p.slip_source(s.clip, s.delta, s.lock))?;
+                self.doc()?.edit(&label(&s.label, tx_later!("slip source")), |p| p.slip_source(s.clip, s.delta, s.lock))?;
                 0
             }
             K::LockSource(l) => {
@@ -1364,41 +1375,41 @@ impl Editing {
                 0
             }
             K::AddAngle(a) => {
-                self.doc()?.edit(&label(&a.label, "add angle"), |p| p.add_angle(a.group, a.device, &a.name))?;
+                self.doc()?.edit(&label(&a.label, tx_later!("add angle")), |p| p.add_angle(a.group, a.device, &a.name))?;
                 0
             }
             K::RemoveAngle(a) => {
-                self.doc()?.edit(&label(&a.label, &format!("remove angle {}", a.angle)), |p| p.remove_angle(a.group, &a.angle))?;
+                self.doc()?.edit(&label_or(&a.label, tx!("remove angle {angle}", angle = a.angle)), |p| p.remove_angle(a.group, &a.angle))?;
                 0
             }
             K::SetEventRange(r) => {
-                self.doc()?.edit(&label(&r.label, "set event range"), |p| p.set_event_range(r.group, r.start, r.end))?;
+                self.doc()?.edit(&label(&r.label, tx_later!("set event range")), |p| p.set_event_range(r.group, r.start, r.end))?;
                 0
             }
-            K::SplitGroup(g) => self.doc()?.edit(&label(&g.label, "split group"), |p| p.split_group(g.group, g.at))?,
+            K::SplitGroup(g) => self.doc()?.edit(&label(&g.label, tx_later!("split group")), |p| p.split_group(g.group, g.at))?,
             K::SetAngleOrder(o) => {
-                self.doc()?.edit(&label(&o.label, "set angle order"), |p| p.set_angle_order(o.group, &o.angles))?;
+                self.doc()?.edit(&label(&o.label, tx_later!("set angle order")), |p| p.set_angle_order(o.group, &o.angles))?;
                 0
             }
             K::SetAudioPolicy(a) => {
                 let v: serde_json::Value = serde_json::from_str(&a.policy_json).context(tx!("policy_json must be JSON"))?;
                 let v: timeline::Value = serde_json::from_value(v).context(tx!("policy_json"))?;
-                self.doc()?.edit(&label(&a.label, "set audio policy"), |p| p.set_audio_policy(a.group, v))?;
+                self.doc()?.edit(&label(&a.label, tx_later!("set audio policy")), |p| p.set_audio_policy(a.group, v))?;
                 0
             }
             K::CutAndSwitch(c) => {
                 let scope = if c.scope.is_empty() { "video" } else { c.scope.as_str() };
-                self.doc()?.edit(&label(&c.label, &format!("cut and switch to {}", c.angle)), |p| p.cut_and_switch(c.sequence, c.at, &c.angle, scope))?;
+                self.doc()?.edit(&label_or(&c.label, tx!("cut and switch to {angle}", angle = c.angle)), |p| p.cut_and_switch(c.sequence, c.at, &c.angle, scope))?;
                 0
             }
             K::SwitchRange(r) => {
                 let scope = if r.scope.is_empty() { "video" } else { r.scope.as_str() };
-                self.doc()?.edit(&label(&r.label, &format!("switch range to {}", r.angle)), |p| p.switch_range(r.sequence, r.from, Some(r.to), &r.angle, scope))?;
+                self.doc()?.edit(&label_or(&r.label, tx!("switch range to {angle}", angle = r.angle)), |p| p.switch_range(r.sequence, r.from, Some(r.to), &r.angle, scope))?;
                 0
             }
             K::CutMulticam(c) => {
                 let scope = if c.scope.is_empty() { "video" } else { c.scope.as_str() };
-                self.doc()?.edit(&label(&c.label, "cut multicam"), |p| p.cut_multicam(c.sequence, c.at, scope))?;
+                self.doc()?.edit(&label(&c.label, tx_later!("cut multicam")), |p| p.cut_multicam(c.sequence, c.at, scope))?;
                 0
             }
             K::ApplyTake(x) => {
@@ -1416,7 +1427,7 @@ impl Editing {
                 let t_from = j["editbrain.from"].as_i64().unwrap_or(0);
                 let t_stop = j["editbrain.stop"].as_i64().unwrap_or(i64::MAX / 2);
                 let runs = crate::controller::live_glue::take_runs(&events, x.from.unwrap_or(t_from).max(t_from), x.to.unwrap_or(t_stop).min(t_stop));
-                let lbl = label(&x.label, &format!("apply {}", j["editbrain.name"].as_str().unwrap_or("take")));
+                let lbl = label_or(&x.label, tx!("apply {unwrap_or}", unwrap_or = j["editbrain.name"].as_str().unwrap_or("take")));
                 self.doc()?.edit(&lbl, |p| {
                     let mut changes = Vec::new();
                     let mut undo: Vec<timeline::Change> = Vec::new();
@@ -1431,23 +1442,23 @@ impl Editing {
                 })?;
                 0
             }
-            K::SwitchAngle(s) => self.doc()?.edit(&label(&s.label, &format!("switch to angle {}", s.angle)), |p| p.switch_angle(s.item, &s.angle, s.at))?,
+            K::SwitchAngle(s) => self.doc()?.edit(&label_or(&s.label, tx!("switch to angle {angle}", angle = s.angle)), |p| p.switch_angle(s.item, &s.angle, s.at))?,
             K::Slip(s) => {
-                self.doc()?.edit(&label(&s.label, "slip"), |p| p.slip(s.item, s.samples))?;
+                self.doc()?.edit(&label(&s.label, tx_later!("slip")), |p| p.slip(s.item, s.samples))?;
                 0
             }
-            K::AddMarker(m) => self.doc()?.edit(&label(&m.label, "add marker"), |p| p.add_marker(m.target, m.at, &m.colour, &m.name, &m.note))?,
+            K::AddMarker(m) => self.doc()?.edit(&label(&m.label, tx_later!("add marker")), |p| p.add_marker(m.target, m.at, &m.colour, &m.name, &m.note))?,
             K::SetMarker(m) => {
-                self.doc()?.edit(&label(&m.label, "change marker"), |p| {
+                self.doc()?.edit(&label(&m.label, tx_later!("change marker")), |p| {
                     p.set_marker(m.id, m.colour.as_deref(), m.name.as_deref(), m.note.as_deref(), m.at).map(|a| (0u64, a))
                 })?;
                 0
             }
             K::SetRelativeSync(r) => {
                 if r.break_in != 0 {
-                    self.doc()?.edit(&label(&r.label, "break relative sync"), |p| p.break_relative_sync(r.break_in).map(|a| (0u64, a)))?;
+                    self.doc()?.edit(&label(&r.label, tx_later!("break relative sync")), |p| p.break_relative_sync(r.break_in).map(|a| (0u64, a)))?;
                 } else {
-                    self.doc()?.edit(&label(&r.label, "relative sync"), |p| {
+                    self.doc()?.edit(&label(&r.label, tx_later!("relative sync")), |p| {
                         p.set_relative_sync(r.boss_item, r.boss_at, r.worker_track, r.worker_at, &r.with_tracks).map(|a| (0u64, a))
                     })
                     .map_err(refused)?;
@@ -1468,21 +1479,21 @@ impl Editing {
                         return Err(Refused(why).into());
                     }
                 }
-                self.doc()?.edit(&label(&a.label, "add edit"), |p| p.add_edit(&a.tracks, a.at))?;
+                self.doc()?.edit(&label(&a.label, tx_later!("add edit")), |p| p.add_edit(&a.tracks, a.at))?;
                 0
             }
             K::JoinEdit(j) => {
                 ensure!(!j.tracks.is_empty(), tx!("joining needs at least one track"));
-                self.doc()?.edit(&label(&j.label, "join edit"), |p| p.join_edit(&j.tracks, j.at))?;
+                self.doc()?.edit(&label(&j.label, tx_later!("join edit")), |p| p.join_edit(&j.tracks, j.at))?;
                 0
             }
             K::InsertFiller(f) => {
-                self.doc()?.edit(&label(&f.label, "insert filler"), |p| p.insert_filler(f.track, f.at, f.dur))?;
+                self.doc()?.edit(&label(&f.label, tx_later!("insert filler")), |p| p.insert_filler(f.track, f.at, f.dur))?;
                 0
             }
             K::ApplyChanges(a) => {
                 let changes: Vec<Change> = serde_json::from_str(&a.changes_json).context(tx!("changes_json must be a list of timeline changes"))?;
-                self.doc()?.apply(&label(&a.label, "changes"), &changes)?;
+                self.doc()?.apply(&label(&a.label, tx_later!("changes")), &changes)?;
                 0
             }
             K::SetProperty(s) => {
@@ -1510,7 +1521,7 @@ impl Editing {
                         } else {
                             let allowed = crate::compositing::TRACK_PICTURE_KEYS;
                             if let Some(name) = keys.keys().find(|n| !allowed.contains(&n.as_str())) {
-                                bail!(tx!("a picture track's keyframes are its {join}, not {name}", join = allowed.join(", ")));
+                                bail!(tx!("a picture track's keyframes are its {settings}, not {name}", settings = allowed.join(", ")));
                             }
                             ensure!(keys.get("scale").is_none_or(|c| c.keys.iter().all(|k| k.value.len() == 1)), tx!("a picture track's scale is one number, the same both ways"));
                         }
@@ -1520,16 +1531,16 @@ impl Editing {
                 let gone = s.remove || (s.key == timeline::keys::KEYS && json.is_null());
                 let value: Option<Value> = if gone { None } else { Some(serde_json::from_value(json).context(tx!("value_json must be JSON"))?) };
                 let change = Change::SetProp { target: s.target, key: s.key.clone(), value };
-                self.doc()?.apply(&format!("set {}", s.key), &[change])?;
+                self.doc()?.apply(&tx!("set {key}", key = s.key).shown(), &[change])?;
                 0
             }
             K::Begin(b) if b.preview => {
-                self.doc()?.begin_preview(&label(&b.label, "trim"))?;
+                self.doc()?.begin_preview(&label(&b.label, tx_later!("trim")))?;
                 self.owner = self.client;
                 0
             }
             K::Begin(b) => {
-                self.doc()?.begin(&label(&b.label, "edits"))?;
+                self.doc()?.begin(&label(&b.label, tx_later!("edits")))?;
                 0
             }
             K::Commit(_) => {

@@ -12,6 +12,7 @@ import math
 
 from PySide6 import QtCore
 
+from editbrain import text as TX
 from .titles import ANCHOR, HANDLE, ROTATE, dist, dot, inside, sub
 
 # Which crop an edge sets: the edges run top (corner 0 to 1), right, bottom, left, and
@@ -94,7 +95,7 @@ class Showing:
 
     CURSORS = {"anchor": QtCore.Qt.CursorShape.CrossCursor, "inside": QtCore.Qt.CursorShape.SizeAllCursor, "crop": QtCore.Qt.CursorShape.SplitHCursor,
                "scale": QtCore.Qt.CursorShape.SizeFDiagCursor, "rotate": QtCore.Qt.CursorShape.PointingHandCursor}
-    LABELS = {"inside": "Move picture", "scale": "Scale picture", "rotate": "Rotate picture", "crop": "Crop picture", "anchor": "Move anchor"}
+    LABELS = {"inside": TX.tr_later("Move picture"), "scale": TX.tr_later("Scale picture"), "rotate": TX.tr_later("Rotate picture"), "crop": TX.tr_later("Crop picture"), "anchor": TX.tr_later("Move anchor")}
 
     def mouse(self, w, ev):
         """A mouse event on the picture widget: True if it was the Transform's."""
@@ -128,8 +129,8 @@ class Showing:
                 return True
             if not d["moved"]:
                 d["moved"] = True
-                self.begin(self.LABELS[d["kind"]])
-            self.e.set_compositing(self.item, dragged(d, p, bool(mods & M.ShiftModifier)), label=self.LABELS[d["kind"]])
+                self.begin(TX.tr(self.LABELS[d["kind"]]))
+            self.e.set_compositing(self.item, dragged(d, p, bool(mods & M.ShiftModifier)), label=TX.tr(self.LABELS[d["kind"]]))
             return True
         if t == Ty.MouseButtonRelease and self.drag is not None:
             d, self.drag = self.drag, None

@@ -11,6 +11,7 @@
 //! preview of the next or previous angle with coverage under a piece, kept with Commit
 //! and dropped with Abort.
 
+use text::tx;
 use anyhow::{Context, Result, ensure};
 use api::v1;
 use serde_json::{Value, json};
@@ -67,14 +68,14 @@ impl Controller {
     }
 
     pub(super) fn begin_live_pass(&mut self, x: &v1::BeginLivePass) -> Result<Value> {
-        ensure!(self.live.is_none(), "a live pass is under way: end it first");
+        ensure!(self.live.is_none(), tx!("a live pass is under way: end it first"));
         self.editing.model()?.sequence(x.sequence)?;
         let scope = if x.scope.is_empty() { "video".to_string() } else { x.scope.clone() };
         let latency = self.preferences.get(LATENCY).get(LATENCY).and_then(|v| v.trim().parse::<f64>().ok()).unwrap_or(0.0).round() as i64;
         let n = self.editing.model()?.objects.values().filter(|o| o.kind == TAKE && matches!(o.props.get("editbrain.take_of"), Some(timeline::Value::Int(s)) if *s as u64 == x.sequence)).count();
-        let label = if x.label.is_empty() { format!("Take {}", n + 1) } else { x.label.clone() };
+        let label = if x.label.is_empty() { tx!("Take {n}", n = n + 1).shown() } else { x.label.clone() };
         let punch = x.punch_out.filter(|&o| x.punch_in.is_some_and(|i| o > i)).map(|o| (x.punch_in.unwrap(), o));
-        self.command_kind(0, 0, v1::command::Kind::Begin(v1::BeginTransaction { label: format!("live pass: {label}"), preview: false }))?;
+        self.command_kind(0, 0, v1::command::Kind::Begin(v1::BeginTransaction { label: tx!("live pass: {label}").shown(), preview: false }))?;
         let from = x.from.or_else(|| self.playhead_in(x.sequence)).unwrap_or(0);
         self.live = Some(LivePass { sequence: x.sequence, scope, from, punch, events: Vec::new(), latency, label: label.clone() });
         Ok(json!({"take": label, "from": from, "punch": punch.map(|(a, b)| [a, b]), "latency_frames": latency}))
@@ -95,13 +96,13 @@ impl Controller {
 
     fn record_switch_in_pass(&mut self, x: &v1::RecordSwitch) -> Result<Value> {
         let (seq, scope0, latency, punch) = {
-            let l = self.live.as_ref().context("no live pass under way: BeginLivePass first")?;
+            let l = self.live.as_ref().context(tx!("no live pass under way: BeginLivePass first"))?;
             (l.sequence, l.scope.clone(), l.latency, l.punch)
         };
         let frame = self.frame_of(seq)?;
         let pressed = match x.time {
             Some(t) => t,
-            None => self.playhead_in(seq).context("the record monitor isn't playing the pass's sequence: give the time")?,
+            None => self.playhead_in(seq).context(tx!("the record monitor isn't playing the pass's sequence: give the time"))?,
         };
         // Moved back by the latency, onto the sequence's frame grid.
         let at = ((pressed - latency * frame).max(0) / frame) * frame;
@@ -112,7 +113,7 @@ impl Controller {
         let limit = punch.map(|p| p.1).unwrap_or_else(|| self.editing.model().map(|p| sequence_end(p, seq)).unwrap_or(at + frame));
         let applied = if inside && limit > at {
             let k = v1::command::Kind::SwitchRange(v1::SwitchRange { sequence: seq, from: at, to: limit, angle: x.angle.clone(), scope: scope.clone(), label: String::new() });
-            self.command_kind(0, 0, k).map_err(|e| e.context(format!("switching to {} at frame {}", x.angle, at / frame)))?;
+            self.command_kind(0, 0, k).map_err(|e| e.context(tx!("switching to {angle} at frame {frame}", angle = x.angle, frame = at / frame)))?;
             true
         } else {
             false
@@ -122,7 +123,7 @@ impl Controller {
     }
 
     pub(super) fn end_live_pass(&mut self, x: &v1::EndLivePass) -> Result<(u64, Value)> {
-        let l = self.live.take().context("no live pass under way")?;
+        let l = self.live.take().context(tx!("no live pass under way"))?;
         // Where it stopped: as said, else the playhead, else the end; within a punch-in.
         let stop = x.at.or_else(|| self.playhead_in(l.sequence)).unwrap_or_else(|| self.editing.model().map(|p| sequence_end(p, l.sequence)).unwrap_or(0));
         let (from, stop) = match l.punch {
@@ -140,7 +141,7 @@ impl Controller {
             "editbrain.name": l.label, "editbrain.take_of": l.sequence, "editbrain.scope": l.scope, "editbrain.from": from, "editbrain.stop": stop,
             "editbrain.punch": l.punch.map(|(a, b)| json!([a, b])), "editbrain.events": events,
         });
-        self.command_kind(0, 0, v1::command::Kind::Begin(v1::BeginTransaction { label: format!("live pass: {}", l.label), preview: false }))?;
+        self.command_kind(0, 0, v1::command::Kind::Begin(v1::BeginTransaction { label: tx!("live pass: {label}", label = l.label).shown(), preview: false }))?;
         let r = (|| -> Result<u64> {
             for (a, b, angle, scope) in &runs {
                 self.command_kind(0, 0, v1::command::Kind::SwitchRange(v1::SwitchRange { sequence: l.sequence, from: *a, to: *b, angle: angle.clone(), scope: scope.clone(), label: String::new() }))?;
@@ -216,8 +217,8 @@ impl Controller {
         let p = self.editing.model()?.clone();
         let (_, item) = p.item(x.item)?;
         let item = item.clone();
-        let timeline::Source::Clip { clip: mc, track } = &item.source else { anyhow::bail!("item {} plays no multicam", x.item) };
-        ensure!(p.is_multicam(*mc), "item {} plays no multicam", x.item);
+        let timeline::Source::Clip { clip: mc, track } = &item.source else { anyhow::bail!(tx!("item {item} plays no multicam", item = x.item)) };
+        ensure!(p.is_multicam(*mc), tx!("item {item} plays no multicam", item = x.item));
         let angles = p.angles(*mc)?;
         let now = match item.props.get(timeline::multicam::ANGLE) {
             Some(timeline::Value::Text(t)) => t.clone(),
@@ -252,8 +253,8 @@ impl Controller {
             }
             skipped.push(a.name.clone());
         }
-        let to = pick.context("no other angle has anything under this piece")?;
-        self.command_kind(0, 0, v1::command::Kind::Begin(v1::BeginTransaction { label: format!("switch to angle {to}"), preview: true }))?;
+        let to = pick.context(tx!("no other angle has anything under this piece"))?;
+        self.command_kind(0, 0, v1::command::Kind::Begin(v1::BeginTransaction { label: tx!("switch to angle {to}").shown(), preview: true }))?;
         if let Err(e) = self.command_kind(0, 0, v1::command::Kind::SwitchAngle(v1::SwitchAngle { item: x.item, angle: to.clone(), at: None, label: String::new() })) {
             let _ = self.command_kind(0, 0, v1::command::Kind::Abort(v1::AbortTransaction::default()));
             return Err(e);

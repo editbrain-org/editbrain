@@ -401,7 +401,7 @@ def extend_here(ctx):
     ids = chosen_strokes(ctx.shell)
     if not ids:
         raise RuntimeError(TX.tr("Choose a stroke in the Inspector's Paint section first"))
-    ctx.engine.set_stroke(item, ids[0], label="Extend the strokes to here", also=[(item, sid, {"extend_to": "playhead"}) for sid in ids[1:]], extend_to="playhead")
+    ctx.engine.set_stroke(item, ids[0], label=TX.tr("Extend the strokes to here"), also=[(item, sid, {"extend_to": "playhead"}) for sid in ids[1:]], extend_to="playhead")
     inspector_follow(ctx.shell)
 
 

@@ -4,6 +4,7 @@
 //! preference turns it on. The engine knows only its protocol (lgproto); without it, or
 //! with it off, long-GOP files are copied before they are cut, as with no helper at all.
 
+use text::tx;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -52,7 +53,7 @@ pub fn helper(on: bool) -> Result<Arc<Helper>> {
     let mut running = RUNNING.lock().unwrap();
     if !on {
         *running = None;
-        bail!("the long-GOP helper is turned off (Settings, the preference {ON})");
+        bail!(tx!("the long-GOP helper is turned off (Settings, the preference {ON})"));
     }
     if let Some(h) = running.as_ref().filter(|h| h.alive()) {
         return Ok(h.clone());
@@ -70,7 +71,7 @@ pub fn helper(on: bool) -> Result<Arc<Helper>> {
             let why = if p.exists() { format!("{e:#}") } else { format!("{} is not there", p.display()) };
             *WHY.lock().unwrap() = why.clone();
             *running = None;
-            bail!("the long-GOP helper can't start: {why}")
+            bail!(tx!("the long-GOP helper can't start: {why}"))
         }
     }
 }

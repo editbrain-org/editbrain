@@ -6,6 +6,7 @@
 //!
 //! A child module of the controller, so it reaches its insides.
 
+use text::{tx, tx_later};
 use anyhow::{Result, anyhow, ensure};
 use api::v1;
 use serde_json::{Value, json};
@@ -33,7 +34,7 @@ impl Controller {
             let (_, defs) = buses::of(&seq.props);
             return Ok(Owner::Bus(target, buses::find(&defs, bus)?));
         }
-        ensure!(bus.is_empty(), "a bus's chain is named with its sequence as the target");
+        ensure!(bus.is_empty(), tx!("a bus's chain is named with its sequence as the target"));
         inserts::check_target(p, target)?;
         Ok(Owner::Props(target))
     }
@@ -98,11 +99,11 @@ impl Controller {
             // In another's place: that one taken off, its keyframes with it.
             let at = inserts::place(&list, &x.replace)?;
             let (list, id) = inserts::add(&inserts::remove(&list, &x.replace)?, &x.kind, at as i64, &x.params_json)?;
-            self.put_inserts(&owner, &list, inserts::keys_without(&props, &x.replace), if x.label.is_empty() { "replace insert" } else { &x.label })?;
+            self.put_inserts(&owner, &list, inserts::keys_without(&props, &x.replace), &crate::editing::step_name(&x.label, tx_later!("replace insert")))?;
             return Ok((0, json!({ "id": id }).to_string()));
         }
         let (list, id) = inserts::add(&list, &x.kind, x.position, &x.params_json)?;
-        self.put_inserts(&owner, &list, None, if x.label.is_empty() { "add insert" } else { &x.label })?;
+        self.put_inserts(&owner, &list, None, &crate::editing::step_name(&x.label, tx_later!("add insert")))?;
         Ok((0, json!({ "id": id }).to_string()))
     }
 
@@ -110,7 +111,7 @@ impl Controller {
         let owner = self.owner(x.target, &x.bus)?;
         let (list, props) = self.inserts_of(&owner)?;
         let list = inserts::remove(&list, &x.insert)?;
-        self.put_inserts(&owner, &list, inserts::keys_without(&props, &x.insert), if x.label.is_empty() { "remove insert" } else { &x.label })?;
+        self.put_inserts(&owner, &list, inserts::keys_without(&props, &x.insert), &crate::editing::step_name(&x.label, tx_later!("remove insert")))?;
         Ok((0, String::new()))
     }
 
@@ -118,7 +119,7 @@ impl Controller {
         let owner = self.owner(x.target, &x.bus)?;
         let (list, _) = self.inserts_of(&owner)?;
         let list = inserts::moved(&list, &x.insert, x.position)?;
-        self.put_inserts(&owner, &list, None, if x.label.is_empty() { "move insert" } else { &x.label })?;
+        self.put_inserts(&owner, &list, None, &crate::editing::step_name(&x.label, tx_later!("move insert")))?;
         Ok((0, String::new()))
     }
 
@@ -126,7 +127,7 @@ impl Controller {
         let owner = self.owner(x.target, &x.bus)?;
         let (list, _) = self.inserts_of(&owner)?;
         let list = inserts::set(&list, &x.insert, x.set_on.then_some(x.on), &x.params_json, x.replace)?;
-        self.put_inserts(&owner, &list, None, if x.label.is_empty() { "insert settings" } else { &x.label })?;
+        self.put_inserts(&owner, &list, None, &crate::editing::step_name(&x.label, tx_later!("insert settings")))?;
         Ok((0, String::new()))
     }
 
@@ -147,7 +148,7 @@ impl Controller {
     /// GetLatency: each sound track's inserts' latency and the most of its items', and
     /// each bus's. All of it is made up by reading ahead, so playback holds nothing back.
     pub(super) fn get_latency(&self, sequence: u64) -> Result<Value> {
-        ensure!(sequence != 0, "GetLatency needs a sequence");
+        ensure!(sequence != 0, tx!("GetLatency needs a sequence"));
         let p = self.editing.playing()?;
         let seq = p.sequence(sequence)?;
         let tracks: Vec<Value> = seq
@@ -165,7 +166,7 @@ impl Controller {
     /// Where an owner's snapshots are kept: (the object, the property, the key in it); a
     /// bus's by its id, so they stay with it whatever else is taken away.
     fn snapshot_place(owner: &Owner, bus: &str, slot: &str) -> Result<(u64, &'static str, String)> {
-        ensure!(matches!(slot, "a" | "b"), "a snapshot's slot is \"a\" or \"b\"");
+        ensure!(matches!(slot, "a" | "b"), tx!("a snapshot's slot is \"a\" or \"b\""));
         Ok(match owner {
             Owner::Props(t) => (*t, SNAPSHOTS, slot.to_string()),
             Owner::Bus(seq, _) => (*seq, BUS_SNAPSHOTS, format!("{}/{slot}", if bus.is_empty() { buses::MASTER_ID } else { bus })),
@@ -181,7 +182,7 @@ impl Controller {
             _ => Default::default(),
         };
         m.insert(slot, inserts::to_value(&list).unwrap_or(timeline::Value::List(Vec::new())));
-        let label = if x.label.is_empty() { format!("store {}", x.slot.to_uppercase()) } else { x.label.clone() };
+        let label = if x.label.is_empty() { tx!("store {to_uppercase}", to_uppercase = x.slot.to_uppercase()).shown() } else { x.label.clone() };
         self.apply(vec![timeline::Change::SetProp { target: obj, key: key.into(), value: Some(timeline::Value::Map(m)) }], &label)?;
         Ok((0, String::new()))
     }
@@ -193,9 +194,9 @@ impl Controller {
             Some(timeline::Value::Map(m)) => m.get(&slot).cloned(),
             _ => None,
         };
-        let kept = kept.ok_or_else(|| anyhow!("nothing kept as {}: StoreChainSnapshot first", x.slot.to_uppercase()))?;
+        let kept = kept.ok_or_else(|| anyhow!(tx!("nothing kept as {slot}: StoreChainSnapshot first", slot = x.slot.to_uppercase())))?;
         let list = inserts::list_of(Some(&kept));
-        let label = if x.label.is_empty() { format!("recall {}", x.slot.to_uppercase()) } else { x.label.clone() };
+        let label = if x.label.is_empty() { tx!("recall {to_uppercase}", to_uppercase = x.slot.to_uppercase()).shown() } else { x.label.clone() };
         self.put_inserts(&owner, &list, None, &label)?;
         Ok((0, String::new()))
     }
@@ -203,21 +204,21 @@ impl Controller {
     pub(super) fn learn_noise(&mut self, x: &v1::LearnNoise) -> Result<(u64, String)> {
         let owner = self.owner(x.target, "")?;
         let (list, _) = self.inserts_of(&owner)?;
-        let i = list.iter().position(|i| i.id == x.insert).ok_or_else(|| anyhow!("no insert {:?} here", x.insert))?;
-        ensure!(list[i].kind == "denoise", "insert {} is {}: noise is learned by a denoise insert", x.insert, list[i].kind);
-        ensure!(x.to > x.from, "LearnNoise needs a stretch: to after from");
+        let i = list.iter().position(|i| i.id == x.insert).ok_or_else(|| anyhow!(tx!("no insert {insert:?} here", insert = x.insert)))?;
+        ensure!(list[i].kind == "denoise", tx!("insert {insert} is {kind}: noise is learned by a denoise insert", insert = x.insert, kind = list[i].kind));
+        ensure!(x.to > x.from, tx!("LearnNoise needs a stretch: to after from"));
         let fps = timeline::time::FLICKS_PER_SAMPLE;
         let (a, b) = (x.from.div_euclid(fps), x.to.div_euclid(fps));
-        ensure!(b - a >= 4096, "a stretch of room tone a tenth of a second or more is needed to learn from");
+        ensure!(b - a >= 4096, tx!("a stretch of room tone a tenth of a second or more is needed to learn from"));
         let p = self.editing.playing()?.clone();
-        let input = crate::playback::insert_input(&p, x.target, a, (b - a) as usize, &mut self.media).ok_or_else(|| anyhow!("{} has no sound to learn from", x.target))?;
+        let input = crate::playback::insert_input(&p, x.target, a, (b - a) as usize, &mut self.media).ok_or_else(|| anyhow!(tx!("{target} has no sound to learn from", target = x.target)))?;
         let mut d = audio_dsp::effects::DeNoise::new(media::time::SAMPLE_RATE as f32, 1);
         d.learn(&input);
-        ensure!(!d.profile().is_empty(), "too short to learn from");
+        ensure!(!d.profile().is_empty(), tx!("too short to learn from"));
         let mut list = list;
         list[i].state = Some(inserts::hex(&audio_dsp::AudioEffect::state(&d)));
         list[i].params.insert("mode".into(), 1.0);
-        self.put_inserts(&owner, &list, None, if x.label.is_empty() { "learn noise" } else { &x.label })?;
+        self.put_inserts(&owner, &list, None, &crate::editing::step_name(&x.label, tx_later!("learn noise")))?;
         Ok((0, json!({ "bins": d.profile().len(), "seconds": (b - a) as f64 / media::time::SAMPLE_RATE as f64 }).to_string()))
     }
 
@@ -235,8 +236,8 @@ impl Controller {
     fn plugin_insert(&self, target: u64, bus: &str, insert: &str) -> Result<(InsertDef, String)> {
         let owner = self.owner(target, bus)?;
         let (list, _) = self.inserts_of(&owner)?;
-        let i = list.into_iter().find(|i| i.id == insert).ok_or_else(|| anyhow!("no insert {insert:?} here"))?;
-        ensure!(plugins::is_plugin(&i.kind), "insert {insert} is {}: a built-in effect, not a plugin", i.kind);
+        let i = list.into_iter().find(|i| i.id == insert).ok_or_else(|| anyhow!(tx!("no insert {insert:?} here")))?;
+        ensure!(plugins::is_plugin(&i.kind), tx!("insert {insert} is {kind}: a built-in effect, not a plugin", kind = i.kind));
         let slot = format!("{}/{insert}", Self::owner_key(&owner, bus));
         Ok((i, slot))
     }
@@ -274,19 +275,19 @@ impl Controller {
 
     pub(super) fn set_insert_state(&mut self, x: &v1::SetInsertState) -> Result<(u64, String)> {
         self.plugin_insert(x.target, &x.bus, &x.insert)?;
-        ensure!(x.hex.is_empty() || inserts::unhex(&x.hex).is_some(), "a plugin's state is hex");
+        ensure!(x.hex.is_empty() || inserts::unhex(&x.hex).is_some(), tx!("a plugin's state is hex"));
         let owner = self.owner(x.target, &x.bus)?;
         let (mut list, _) = self.inserts_of(&owner)?;
         let i = list.iter_mut().find(|i| i.id == x.insert).expect("found above");
         i.state = (!x.hex.is_empty()).then(|| x.hex.to_lowercase());
-        self.put_inserts(&owner, &list, None, if x.label.is_empty() { "plugin state" } else { &x.label })?;
+        self.put_inserts(&owner, &list, None, &crate::editing::step_name(&x.label, tx_later!("plugin state")))?;
         Ok((0, String::new()))
     }
 
     pub(super) fn open_plugin_editor(&mut self, x: &v1::OpenPluginEditor) -> Result<(u64, String)> {
         let (i, slot) = self.plugin_insert(x.target, &x.bus, &x.insert)?;
-        let info = plugins::catalogue::info(&i.kind).ok_or_else(|| anyhow!("{} isn't on this machine", inserts::kind_name(&i.kind)))?;
-        ensure!(info.gui, "{} has no window of its own: Edit shows its settings", info.name);
+        let info = plugins::catalogue::info(&i.kind).ok_or_else(|| anyhow!(tx!("{kind} isn't on this machine", kind = inserts::kind_name(&i.kind))))?;
+        ensure!(info.gui, tx!("{name} has no window of its own: Edit shows its settings", name = info.name));
         let params: Vec<(String, f32)> = i.params.iter().map(|(k, v)| (k.clone(), *v as f32)).collect();
         let state = i.state.as_deref().and_then(inserts::unhex);
         let title = if x.title.is_empty() { info.name.clone() } else { x.title.clone() };
@@ -313,8 +314,8 @@ impl Controller {
         let r = (|| -> Result<()> {
             let owner = self.owner(target, &bus)?;
             let (mut list, _) = self.inserts_of(&owner)?;
-            let i = list.iter_mut().find(|i| i.id == insert).ok_or_else(|| anyhow!("its insert is gone"))?;
-            ensure!(i.kind == kind, "its insert is another effect now");
+            let i = list.iter_mut().find(|i| i.id == insert).ok_or_else(|| anyhow!(tx!("its insert is gone")))?;
+            ensure!(i.kind == kind, tx!("its insert is another effect now"));
             for (k, v) in &params {
                 i.params.insert(k.clone(), *v as f64);
             }
@@ -366,8 +367,8 @@ impl Controller {
     pub(super) fn get_eq_response(&self, q: &v1::GetEqResponse) -> Result<Value> {
         let owner = self.owner(q.target, &q.bus)?;
         let (list, _) = self.inserts_of(&owner)?;
-        let i = list.iter().find(|i| i.id == q.insert).ok_or_else(|| anyhow!("no insert {:?} here", q.insert))?;
-        let pts = inserts::response(i, if q.points == 0 { 256 } else { q.points as usize }).ok_or_else(|| anyhow!("{} has no response curve (an EQ or filter has)", i.kind))?;
+        let i = list.iter().find(|i| i.id == q.insert).ok_or_else(|| anyhow!(tx!("no insert {insert:?} here", insert = q.insert)))?;
+        let pts = inserts::response(i, if q.points == 0 { 256 } else { q.points as usize }).ok_or_else(|| anyhow!(tx!("{kind} has no response curve (an EQ or filter has)", kind = i.kind)))?;
         Ok(json!({ "insert": i.id, "points": pts.iter().map(|(f, d)| json!([f, d])).collect::<Vec<_>>() }))
     }
 
@@ -391,14 +392,14 @@ impl Controller {
     }
 
     pub(super) fn get_buses(&self, sequence: u64) -> Result<Value> {
-        ensure!(sequence != 0, "GetBuses needs a sequence");
+        ensure!(sequence != 0, tx!("GetBuses needs a sequence"));
         Ok(buses::to_json(self.editing.playing()?.sequence(sequence)?))
     }
 
     pub(super) fn add_bus(&mut self, x: &v1::AddBus) -> Result<(u64, String)> {
         let (master, defs) = buses::of(&self.editing.playing()?.sequence(x.sequence)?.props);
         let (defs, id) = buses::add(&defs, &x.name, &x.layout)?;
-        self.apply(Self::bus_changes(x.sequence, &master, &defs), if x.label.is_empty() { "add bus" } else { &x.label })?;
+        self.apply(Self::bus_changes(x.sequence, &master, &defs), &crate::editing::step_name(&x.label, tx_later!("add bus")))?;
         Ok((0, json!({ "id": id }).to_string()))
     }
 
@@ -406,14 +407,14 @@ impl Controller {
         let p = self.editing.playing()?;
         let seq = p.sequence(x.sequence)?;
         let (master, mut defs) = buses::of(&seq.props);
-        let i = buses::find(&defs, &x.bus)?.ok_or_else(|| anyhow!("the master can't be taken away"))?;
+        let i = buses::find(&defs, &x.bus)?.ok_or_else(|| anyhow!(tx!("the master can't be taken away")))?;
         let id = defs.remove(i).id;
         let mut changes = Self::bus_changes(x.sequence, &master, &defs);
         // Its tracks back to the master.
         for t in seq.tracks.iter().filter(|t| matches!(t.props.get(buses::ROUTE), Some(timeline::Value::Text(b)) if *b == id)) {
             changes.push(timeline::Change::SetProp { target: t.id, key: buses::ROUTE.into(), value: None });
         }
-        self.apply(changes, if x.label.is_empty() { "remove bus" } else { &x.label })?;
+        self.apply(changes, &crate::editing::step_name(&x.label, tx_later!("remove bus")))?;
         Ok((0, String::new()))
     }
 
@@ -424,41 +425,41 @@ impl Controller {
             Some(i) => buses::change(&mut defs[i], false, &c)?,
             None => buses::change(&mut master, true, &c)?,
         }
-        self.apply(Self::bus_changes(x.sequence, &master, &defs), if x.label.is_empty() { "bus" } else { &x.label })?;
+        self.apply(Self::bus_changes(x.sequence, &master, &defs), &crate::editing::step_name(&x.label, tx_later!("bus")))?;
         Ok((0, String::new()))
     }
 
     pub(super) fn set_route(&mut self, x: &v1::SetRoute) -> Result<(u64, String)> {
         let p = self.editing.playing()?;
-        let t = p.track(x.track).map_err(|_| anyhow!("{} is not a track", x.track))?;
-        ensure!(t.kind == timeline::TrackKind::Audio, "track {} is a picture track: sound tracks feed buses", x.track);
+        let t = p.track(x.track).map_err(|_| anyhow!(tx!("{track} is not a track", track = x.track)))?;
+        ensure!(t.kind == timeline::TrackKind::Audio, tx!("track {track} is a picture track: sound tracks feed buses", track = x.track));
         let seq = p.sequence(p.track_sequence(x.track)?)?;
         let (_, defs) = buses::of(&seq.props);
         let value = buses::find(&defs, &x.bus)?.map(|i| timeline::Value::Text(defs[i].id.clone()));
-        self.apply(vec![timeline::Change::SetProp { target: x.track, key: buses::ROUTE.into(), value }], if x.label.is_empty() { "route" } else { &x.label })?;
+        self.apply(vec![timeline::Change::SetProp { target: x.track, key: buses::ROUTE.into(), value }], &crate::editing::step_name(&x.label, tx_later!("route")))?;
         Ok((0, String::new()))
     }
 
     pub(super) fn set_fader(&mut self, x: &v1::SetFader) -> Result<(u64, String)> {
-        ensure!(x.gain.is_finite() && (0.0..=16.0).contains(&x.gain), "a fader's gain runs from 0 to 16 (+24 dB)");
-        let label = if x.label.is_empty() { "fader" } else { &x.label };
+        ensure!(x.gain.is_finite() && (0.0..=16.0).contains(&x.gain), tx!("a fader's gain runs from 0 to 16 (+24 dB)"));
+        let label = &crate::editing::step_name(&x.label, tx_later!("fader"));
         if self.editing.playing()?.sequence(x.target).is_ok() {
             let set = v1::SetBus { sequence: x.target, bus: x.bus.clone(), set_gain: true, gain: x.gain, label: label.to_string(), ..Default::default() };
             return self.set_bus(&set);
         }
-        let t = self.editing.playing()?.track(x.target).map_err(|_| anyhow!("{} is not a sound track or a sequence", x.target))?;
-        ensure!(t.kind == timeline::TrackKind::Audio, "track {} is a picture track", x.target);
+        let t = self.editing.playing()?.track(x.target).map_err(|_| anyhow!(tx!("{target} is not a sound track or a sequence", target = x.target)))?;
+        ensure!(t.kind == timeline::TrackKind::Audio, tx!("track {target} is a picture track", target = x.target));
         let value = (x.gain != 1.0).then_some(timeline::Value::Float(x.gain));
         self.apply(vec![timeline::Change::SetProp { target: x.target, key: "editbrain.gain".into(), value }], label)?;
         Ok((0, String::new()))
     }
 
     pub(super) fn set_panner(&mut self, x: &v1::SetPanner) -> Result<(u64, String)> {
-        ensure!(x.pan.is_finite() && (-1.0..=1.0).contains(&x.pan), "a pan runs from -1 (left) to 1 (right)");
-        let t = self.editing.playing()?.track(x.track).map_err(|_| anyhow!("{} is not a track", x.track))?;
-        ensure!(t.kind == timeline::TrackKind::Audio, "track {} is a picture track", x.track);
+        ensure!(x.pan.is_finite() && (-1.0..=1.0).contains(&x.pan), tx!("a pan runs from -1 (left) to 1 (right)"));
+        let t = self.editing.playing()?.track(x.track).map_err(|_| anyhow!(tx!("{track} is not a track", track = x.track)))?;
+        ensure!(t.kind == timeline::TrackKind::Audio, tx!("track {track} is a picture track", track = x.track));
         let value = (x.pan != 0.0).then_some(timeline::Value::Float(x.pan));
-        self.apply(vec![timeline::Change::SetProp { target: x.track, key: "editbrain.pan".into(), value }], if x.label.is_empty() { "pan" } else { &x.label })?;
+        self.apply(vec![timeline::Change::SetProp { target: x.track, key: "editbrain.pan".into(), value }], &crate::editing::step_name(&x.label, tx_later!("pan")))?;
         Ok((0, String::new()))
     }
 }

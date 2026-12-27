@@ -67,7 +67,7 @@ def add(ctx, plugin=None):
         return None
     fx = ctx.engine.ofx(item)["effects"]
     effects = [{"plugin": e["plugin"], "values": e.get("set") or {}, "off": bool(e.get("off"))} for e in fx] + [{"plugin": plugin}]
-    r = ctx.engine.set_ofx(item, effects, label="Add an OpenFX effect")
+    r = ctx.engine.set_ofx(item, effects, label=TX.tr("Add an OpenFX effect"))
     _follow(ctx)
     return r
 
@@ -86,7 +86,7 @@ def remove(ctx, effect=0):
         del effects[n - 1]
     else:
         effects = []
-    r = ctx.engine.set_ofx(item, effects, label="Remove OpenFX effects" if not n else "Remove an OpenFX effect")
+    r = ctx.engine.set_ofx(item, effects, label=TX.tr("Remove OpenFX effects") if not n else TX.tr("Remove an OpenFX effect"))
     _follow(ctx)
     return r
 

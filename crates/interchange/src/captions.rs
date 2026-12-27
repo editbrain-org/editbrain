@@ -4,6 +4,7 @@
 //!
 //! Times are flicks (705 600 000 a second) on the sequence's timeline, as everywhere.
 
+use text::tx;
 use anyhow::{Result, anyhow, bail};
 
 use crate::Rate;
@@ -441,15 +442,15 @@ fn srt_time(t: i64, sep: char) -> String {
 fn parse_clock(s: &str) -> Result<i64> {
     // "HH:MM:SS,mmm", "HH:MM:SS.mmm", "MM:SS.mmm", "H:MM:SS.mmm"
     let s = s.trim();
-    let (hms, frac) = s.split_once([',', '.']).ok_or_else(|| anyhow!("{s:?} is not a time"))?;
-    let parts: Vec<i64> = hms.split(':').map(|p| p.trim().parse::<i64>().map_err(|_| anyhow!("{s:?} is not a time"))).collect::<Result<_>>()?;
+    let (hms, frac) = s.split_once([',', '.']).ok_or_else(|| anyhow!(tx!("{s:?} is not a time")))?;
+    let parts: Vec<i64> = hms.split(':').map(|p| p.trim().parse::<i64>().map_err(|_| anyhow!(tx!("{s:?} is not a time")))).collect::<Result<_>>()?;
     let secs = match parts.as_slice() {
         [h, m, sec] => (h * 60 + m) * 60 + sec,
         [m, sec] => m * 60 + sec,
-        _ => bail!("{s:?} is not a time"),
+        _ => bail!(tx!("{s:?} is not a time")),
     };
     let digits = frac.trim();
-    let ms: i64 = format!("{digits:0<3}")[..3].parse().map_err(|_| anyhow!("{s:?} is not a time"))?;
+    let ms: i64 = format!("{digits:0<3}")[..3].parse().map_err(|_| anyhow!(tx!("{s:?} is not a time")))?;
     Ok(secs * FLICKS + ms * FLICKS / 1000)
 }
 
@@ -494,7 +495,7 @@ pub fn read_srt(text: &str) -> Result<Vec<Cue>> {
         if !first.contains("-->") {
             first = lines.next().unwrap_or("");
         }
-        let (a, b) = first.split_once("-->").ok_or_else(|| anyhow!("an SRT cue without its times: {first:?}"))?;
+        let (a, b) = first.split_once("-->").ok_or_else(|| anyhow!(tx!("an SRT cue without its times: {first:?}")))?;
         let b = b.split_whitespace().next().unwrap_or("");
         let body: Vec<&str> = lines.collect();
         let (t, italic) = strip_tags(&body.join("\n"));
@@ -527,7 +528,7 @@ pub fn write_vtt(cues: &[Cue], speakers: bool) -> String {
 pub fn read_vtt(text: &str) -> Result<Vec<Cue>> {
     let text = text.trim_start_matches('\u{feff}').replace("\r\n", "\n");
     if !text.starts_with("WEBVTT") {
-        bail!("not a WebVTT file (it starts WEBVTT)");
+        bail!(tx!("not a WebVTT file (it starts WEBVTT)"));
     }
     let mut cues = Vec::new();
     for block in text.split("\n\n").skip(1).map(str::trim).filter(|b| !b.is_empty()) {
@@ -580,7 +581,7 @@ pub fn read_sbv(text: &str) -> Result<Vec<Cue>> {
     for block in text.split("\n\n").map(str::trim).filter(|b| !b.is_empty()) {
         let mut lines = block.lines();
         let first = lines.next().unwrap_or("");
-        let (a, b) = first.split_once(',').ok_or_else(|| anyhow!("an SBV cue without its times: {first:?}"))?;
+        let (a, b) = first.split_once(',').ok_or_else(|| anyhow!(tx!("an SBV cue without its times: {first:?}")))?;
         cues.push(Cue::new(parse_clock(a)?, parse_clock(b)?, &lines.collect::<Vec<_>>().join("\n")));
     }
     Ok(cues)
@@ -743,7 +744,7 @@ pub fn read_scc(text: &str) -> Result<Vec<Cue>> {
     let text = text.trim_start_matches('\u{feff}').replace("\r\n", "\n");
     let mut lines = text.lines();
     if !lines.next().unwrap_or("").starts_with("Scenarist_SCC") {
-        bail!("not an SCC file (it starts Scenarist_SCC V1.0)");
+        bail!(tx!("not an SCC file (it starts Scenarist_SCC V1.0)"));
     }
     let frame = FLICKS * SCC_RATE.den / SCC_RATE.num;
     let at = |n: i64| (n as i128 * SCC_RATE.den as i128 * FLICKS as i128 / SCC_RATE.num as i128) as i64;
@@ -753,11 +754,11 @@ pub fn read_scc(text: &str) -> Result<Vec<Cue>> {
     let mut shown: Option<usize> = None;
     let mut last: Option<(u8, u8)> = None;
     for line in lines.map(str::trim).filter(|l| !l.is_empty()) {
-        let (tc, codes) = line.split_once(char::is_whitespace).ok_or_else(|| anyhow!("an SCC line without codes: {line:?}"))?;
+        let (tc, codes) = line.split_once(char::is_whitespace).ok_or_else(|| anyhow!(tx!("an SCC line without codes: {line:?}")))?;
         let (n, _) = timecode::parse(tc, SCC_RATE)?;
         let t0 = at(n);
         for (k, code) in codes.split_whitespace().enumerate() {
-            let v = u16::from_str_radix(code, 16).map_err(|_| anyhow!("{code:?} is not an SCC code"))?;
+            let v = u16::from_str_radix(code, 16).map_err(|_| anyhow!(tx!("{code:?} is not an SCC code")))?;
             let (a, b) = ((v >> 8) as u8 & 0x7f, (v & 0xff) as u8 & 0x7f);
             let t = t0 + k as i64 * frame;
             if (0x10..=0x1f).contains(&a) {
@@ -859,8 +860,8 @@ pub fn read(format: &str, text: &str) -> Result<Vec<Cue>> {
         "vtt" => read_vtt(text),
         "sbv" => read_sbv(text),
         "scc" => read_scc(text),
-        "ttml" => bail!("TTML is written, not read: bring in SRT, WebVTT, SBV or SCC"),
-        _ => bail!("no caption format {format:?}: srt, vtt, sbv, scc"),
+        "ttml" => bail!(tx!("TTML is written, not read: bring in SRT, WebVTT, SBV or SCC")),
+        _ => bail!(tx!("no caption format {format:?}: srt, vtt, sbv, scc")),
     }
 }
 

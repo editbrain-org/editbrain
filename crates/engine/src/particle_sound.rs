@@ -8,6 +8,7 @@
 //! to 16 kHz spaced evenly in pitch. Each is scaled by its own loud end (its 97th
 //! percentile), so a quiet track moves as much as a loud one.
 
+use text::tx;
 use anyhow::{Result, bail, ensure};
 
 /// The bands after the first five values of a row.
@@ -18,7 +19,7 @@ const WIN: usize = 2048;
 /// (mono samples, -1 to 1; the rate) of a PCM WAV file's bytes (16, 24 or 32 bit), its
 /// channels averaged.
 pub fn read_wav(bytes: &[u8]) -> Result<(Vec<f64>, u32)> {
-    ensure!(bytes.len() >= 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WAVE", "not a WAV file");
+    ensure!(bytes.len() >= 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WAVE", tx!("not a WAV file"));
     let (mut at, mut format, mut data) = (12, None, None);
     while at + 8 <= bytes.len() {
         let size = u32::from_le_bytes(bytes[at + 4..at + 8].try_into().expect("four bytes")) as usize;
@@ -35,14 +36,14 @@ pub fn read_wav(bytes: &[u8]) -> Result<(Vec<f64>, u32)> {
         }
         at = (at + 8).saturating_add(size + size % 2);
     }
-    let (Some((tag, channels, rate, bits)), Some(data)) = (format, data) else { bail!("a WAV file with no sound in it") };
-    ensure!(tag == 1 && channels > 0 && rate > 0, "not a PCM WAV file");
+    let (Some((tag, channels, rate, bits)), Some(data)) = (format, data) else { bail!(tx!("a WAV file with no sound in it")) };
+    ensure!(tag == 1 && channels > 0 && rate > 0, tx!("not a PCM WAV file"));
     let width = bits / 8;
     let sample: fn(&[u8]) -> f64 = match width {
         2 => |b| i16::from_le_bytes([b[0], b[1]]) as f64 / 32768.0,
         3 => |b| (i32::from_le_bytes([0, b[0], b[1], b[2]]) >> 8) as f64 / 8_388_608.0,
         4 => |b| i32::from_le_bytes([b[0], b[1], b[2], b[3]]) as f64 / 2_147_483_648.0,
-        _ => bail!("{bits}-bit WAV not read"),
+        _ => bail!(tx!("{bits}-bit WAV not read")),
     };
     let mono = data.chunks_exact(width * channels).map(|f| f.chunks_exact(width).map(sample).sum::<f64>() / channels as f64).collect();
     Ok((mono, rate))

@@ -6,6 +6,7 @@
 //! particle clip's frames to the shot's file frames; a burst goes on the frame shown; a
 //! performed take replaces each control's keys over the frames it covered.
 
+use text::tx;
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use api::v1;
 use serde_json::{Map, Value, json};
@@ -20,7 +21,7 @@ const RANGED: [&str; 3] = ["life", "speed", "size"];
 const BURST: i64 = 120;
 
 fn number(v: &Value, what: &str) -> Result<f64> {
-    v.as_f64().ok_or_else(|| anyhow!("{what} is a number"))
+    v.as_f64().ok_or_else(|| anyhow!(tx!("{what} is a number")))
 }
 
 fn object<'a>(doc: &'a mut Value, key: &str) -> &'a mut Map<String, Value> {
@@ -35,8 +36,8 @@ fn object<'a>(doc: &'a mut Value, key: &str) -> &'a mut Map<String, Value> {
 fn merge_take(doc: &mut Value, take: &Map<String, Value>) -> Result<()> {
     for (name, moves) in take {
         let mut new: Vec<(i64, f64)> = Vec::new();
-        for (frame, v) in moves.as_object().ok_or_else(|| anyhow!("a take's moves are {{frame: value}} for each control"))? {
-            new.push((frame.parse().with_context(|| format!("a take's frame is a whole number, not {frame:?}"))?, number(v, "a take's value")?));
+        for (frame, v) in moves.as_object().ok_or_else(|| anyhow!(tx!("a take's moves are {{frame: value}} for each control")))? {
+            new.push((frame.parse().with_context(|| tx!("a take's frame is a whole number, not {frame:?}"))?, number(v, "a take's value")?));
         }
         let (Some(lo), Some(hi)) = (new.iter().map(|m| m.0).min(), new.iter().map(|m| m.0).max()) else { continue };
         let keys = object(doc, "keys");
@@ -58,12 +59,12 @@ fn set_lane(doc: &mut Value, name: &str, drawn: &Value) -> Result<()> {
         Value::Object(m) => {
             let mut ks: Vec<(i64, f64)> = Vec::new();
             for (frame, v) in m {
-                ks.push((frame.parse().with_context(|| format!("a lane's frame is a whole number, not {frame:?}"))?, number(v, "a lane's value")?));
+                ks.push((frame.parse().with_context(|| tx!("a lane's frame is a whole number, not {frame:?}"))?, number(v, "a lane's value")?));
             }
             ks.sort_by_key(|k| k.0);
             keys.insert(name.into(), ks.into_iter().map(|(t, v)| json!({"t": t, "v": v})).collect());
         }
-        _ => bail!("a lane is {{frame: value}}, or null to clear it"),
+        _ => bail!(tx!("a lane is {{frame: value}}, or null to clear it")),
     }
     Ok(())
 }
@@ -82,7 +83,7 @@ fn apply(doc: &mut Value, changes: &Map<String, Value>) -> Result<()> {
     for (what, v) in changes {
         match what.as_str() {
             "from" => {
-                let kind = v.as_str().ok_or_else(|| anyhow!("from is where the particles come from, by name"))?;
+                let kind = v.as_str().ok_or_else(|| anyhow!(tx!("from is where the particles come from, by name")))?;
                 object(doc, "emitter").insert("kind".into(), kind.into());
             }
             "where" => {
@@ -120,7 +121,7 @@ fn apply(doc: &mut Value, changes: &Map<String, Value>) -> Result<()> {
                 }
             },
             "sim" => {
-                let set = v.as_object().ok_or_else(|| anyhow!("sim is {{\"floor\", \"bounce\", \"repel\", \"attract\"}}"))?;
+                let set = v.as_object().ok_or_else(|| anyhow!(tx!("sim is {{\"floor\", \"bounce\", \"repel\", \"attract\"}}")))?;
                 let sim = object(doc, "sim");
                 match set.get("floor") {
                     Some(Value::Null) => {
@@ -158,7 +159,7 @@ fn apply(doc: &mut Value, changes: &Map<String, Value>) -> Result<()> {
                 }
             }
             "react" => {
-                let set = v.as_object().ok_or_else(|| anyhow!("react is {{name: value}}"))?;
+                let set = v.as_object().ok_or_else(|| anyhow!(tx!("react is {{name: value}}")))?;
                 let react = object(doc, "react");
                 for (k, v) in set {
                     react.insert(k.clone(), v.clone());
@@ -166,14 +167,14 @@ fn apply(doc: &mut Value, changes: &Map<String, Value>) -> Result<()> {
             }
             "colour" | "shape" | "blend" => doc[what] = v.clone(),
             "next_seed" => doc["seed"] = (doc["seed"].as_i64().unwrap_or(1) + 1).into(),
-            "take" => merge_take(doc, v.as_object().ok_or_else(|| anyhow!("take is {{control: {{frame: value}}}}"))?)?,
+            "take" => merge_take(doc, v.as_object().ok_or_else(|| anyhow!(tx!("take is {{control: {{frame: value}}}}")))?)?,
             "lane" => {
-                for (name, drawn) in v.as_object().ok_or_else(|| anyhow!("lane is {{control: {{frame: value}} or null}}"))? {
+                for (name, drawn) in v.as_object().ok_or_else(|| anyhow!(tx!("lane is {{control: {{frame: value}} or null}}")))? {
                     set_lane(doc, name, drawn)?;
                 }
             }
             "track" | "burst" => {}
-            other => bail!("no particle setting {other:?}"),
+            other => bail!(tx!("no particle setting {other:?}")),
         }
     }
     Ok(())
@@ -263,11 +264,11 @@ impl Controller {
 
     /// ChangeParticles.
     pub(super) fn change_particles(&mut self, x: &v1::ChangeParticles) -> Result<(u64, String)> {
-        let changes: Map<String, Value> = serde_json::from_str(&x.changes_json).context("changes_json must be a JSON object")?;
+        let changes: Map<String, Value> = serde_json::from_str(&x.changes_json).context(tx!("changes_json must be a JSON object"))?;
         let in_cut = changes.contains_key("burst") || changes.get("from").and_then(Value::as_str) == Some("track") || changes.contains_key("track");
         let (clip, mut doc, here) = if in_cut || x.clip == 0 {
             let (f, shot) = self.particles_and_shot(x.item)?;
-            ensure!(x.clip == 0 || x.clip == f.clip, "clip {} is not the particle clip there", x.clip);
+            ensure!(x.clip == 0 || x.clip == f.clip, tx!("clip {clip} is not the particle clip there", clip = x.clip));
             (f.clip, f.doc.clone(), Some((f, shot)))
         } else {
             (x.clip, self.particles_doc(x.clip)?, None)
@@ -296,7 +297,7 @@ impl Controller {
                     }
                     _ => None,
                 };
-                let Some(map) = map else { bail!("track a point in the shot under the particle clip first") };
+                let Some(map) = map else { bail!(tx!("track a point in the shot under the particle clip first")) };
                 let em = object(&mut doc, "emitter");
                 em.insert("kind".into(), "track".into());
                 em.insert("track".into(), track.into());

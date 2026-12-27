@@ -41,11 +41,14 @@ import argparse
 import inspect
 import json
 import math
+import os
 import random
 import sys
 import time
 import traceback
 import types
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "editbrain_api"))
+from editbrain import text as TX  # noqa: E402  (the standard library only)
 
 TEXT_PROPS = ("opacity", "position", "scale", "rotation", "tracking", "fill")
 TIME_LIMIT = 20.0           # seconds a title's scripts may take before they are stopped
@@ -95,7 +98,7 @@ def _compile(code, where, name, seed):
         raise ScriptError(where, f"{type(ex).__name__}: {ex}", _line_of(ex.__traceback__)) from None
     fn = space.get(name)
     if not callable(fn):
-        raise ScriptError(where, f"it needs a function {name}(…)")
+        raise ScriptError(where, TX.tr("it needs a function {name}(…)", name=name))
     return fn, space
 
 
@@ -111,7 +114,7 @@ def _number_pair(v, where, prop):
         return [float(v), float(v)] if prop == "scale" else None
     if isinstance(v, (list, tuple)) and len(v) >= 2 and all(isinstance(x, (int, float)) for x in v[:2]):
         return [float(v[0]), float(v[1])]
-    raise ScriptError(where, f"{prop} must be [x, y]" + (" or one number" if prop == "scale" else "") + f", not {v!r}")
+    raise ScriptError(where, TX.tr("{prop} must be [x, y] or one number, not {value}", prop=prop, value=repr(v)) if prop == "scale" else TX.tr("{prop} must be [x, y], not {value}", prop=prop, value=repr(v)))
 
 
 def _text_value(prop, v, where):
@@ -122,10 +125,10 @@ def _text_value(prop, v, where):
     if prop == "fill":
         if isinstance(v, str) or (isinstance(v, (list, tuple)) and len(v) in (3, 4)):
             return v if isinstance(v, str) else [float(x) for x in v]
-        raise ScriptError(where, f"fill must be \"#rrggbb\" or [r, g, b(, a)], not {v!r}")
+        raise ScriptError(where, TX.tr("fill must be \"#rrggbb\" or [r, g, b(, a)], not {value}", value=repr(v)))
     if isinstance(v, (int, float)):
         return round(float(v), 6)
-    raise ScriptError(where, f"{prop} must be a number, not {v!r}")
+    raise ScriptError(where, TX.tr("{prop} must be a number, not {value}", prop=prop, value=repr(v)))
 
 
 def bake_text(s, length, fps, deadline):
@@ -147,15 +150,15 @@ def bake_text(s, length, fps, deadline):
             if r is None:
                 continue
             if not isinstance(r, dict):
-                raise ScriptError(where, f"animate must return a dict or None, not {type(r).__name__}")
+                raise ScriptError(where, TX.tr("animate must return a dict or None, not {kind}", kind=type(r).__name__))
             for p, v in r.items():
                 if p not in rows:
-                    raise ScriptError(where, f"no property {p!r} (it can set {', '.join(TEXT_PROPS)})")
+                    raise ScriptError(where, TX.tr("no property {prop} (it can set {props})", prop=repr(p), props=", ".join(TEXT_PROPS)))
                 rows[p][k] = _text_value(p, v, where)
         for p in TEXT_PROPS:
             values[p].append(rows[p])
         if time.monotonic() > deadline:
-            raise ScriptError(where, f"took over {TIME_LIMIT:.0f} seconds; stopped at frame {t}")
+            raise ScriptError(where, TX.tr("took over {secs} seconds; stopped at frame {frame}", secs=f"{TIME_LIMIT:.0f}", frame=t))
     # Only the properties it set at all.
     values = {p: v for p, v in values.items() if any(x is not None for row in v for x in row)}
     return {"unit": kind, "from": 0, "values": values}
@@ -163,7 +166,7 @@ def bake_text(s, length, fps, deadline):
 
 def bake_title(s, length, fps, deadline):
     """Run the title's script over `length` frames: its `baked` block."""
-    where = "title script"
+    where = TX.tr("title script")
     doc = s.get("doc") or {}
     seed = s.get("seed")
     fn, space = _compile(s["code"], where, "frame", 7 if seed is None else seed)
@@ -190,19 +193,19 @@ def bake_title(s, length, fps, deadline):
         if r is None:
             continue
         if not isinstance(r, dict):
-            raise ScriptError(where, f"frame must return a dict of layer id -> {{path: value}}, not {type(r).__name__}")
+            raise ScriptError(where, TX.tr("frame must return a dict of layer id -> {{path: value}}, not {kind}", kind=type(r).__name__))
         for lid, props in r.items():
             if lid not in by_id:
-                raise ScriptError(where, f"no layer {lid!r} (layers: {', '.join(ids)})")
+                raise ScriptError(where, TX.tr("no layer {layer} (layers: {layers})", layer=repr(lid), layers=", ".join(ids)))
             if not isinstance(props, dict):
-                raise ScriptError(where, f"layer {lid}: a dict of property path -> value, not {props!r}")
+                raise ScriptError(where, TX.tr("layer {layer}: a dict of property path -> value, not {value}", layer=lid, value=repr(props)))
             for path, v in props.items():
                 if not isinstance(v, (int, float, str, list, tuple, bool)) and v is not None:
-                    raise ScriptError(where, f"layer {lid} {path}: a number, text or list, not {type(v).__name__}")
+                    raise ScriptError(where, TX.tr("layer {layer} {path}: a number, text or list, not {kind}", layer=lid, path=path, kind=type(v).__name__))
                 col = out.setdefault(lid, {}).setdefault(path, [None] * length)
                 col[t] = list(v) if isinstance(v, tuple) else (round(v, 6) if isinstance(v, float) else v)
         if time.monotonic() > deadline:
-            raise ScriptError(where, f"took over {TIME_LIMIT:.0f} seconds; stopped at frame {t}")
+            raise ScriptError(where, TX.tr("took over {secs} seconds; stopped at frame {frame}", secs=f"{TIME_LIMIT:.0f}", frame=t))
     return {"from": 0, "layers": out}
 
 
@@ -219,6 +222,7 @@ def run(job):
 
 
 def main():
+    TX.set_language(os.environ.get("EDITBRAIN_LANGUAGE"))  # the engine's, which started this (docs/text.md)
     ap = argparse.ArgumentParser()
     ap.add_argument("--serve", action="store_true", help="jobs as lines of JSON on stdin")
     ap.add_argument("--idle", type=float, default=1.0, help="taken as the other workers take it; nothing is held between jobs")
@@ -233,7 +237,7 @@ def main():
         try:
             j = json.loads(line)
             if j.get("op") != "run":
-                raise ValueError(f"no op {j.get('op')!r}")
+                raise ValueError(f"no op {j.get('op')!r}")  # not text: a fault in what was asked
             print("result " + json.dumps(run(j)), file=answers, flush=True)
         except Exception as e:  # noqa: BLE001  (said to the engine)
             print(f"failed {type(e).__name__}: {e}".replace("\n", " "), file=answers, flush=True)

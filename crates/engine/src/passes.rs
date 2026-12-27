@@ -18,6 +18,7 @@
 //! the engine's life: a new run starts from the nearest one before its first frame
 //! (after it, going back).
 
+use text::tx;
 use std::collections::{BTreeMap, HashMap};
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
@@ -149,7 +150,7 @@ fn worker(kind: &str) -> Result<Vec<String>> {
         let python = platform::paths::venv_python(&home.join("venv"));
         ensure!(python.exists(), "{unset}");
         let exe = std::env::current_exe()?;
-        let path = exe.ancestors().map(|a| a.join("python").join(script)).find(|p| p.exists()).ok_or_else(|| anyhow!("python/{script} not found beside the engine"))?;
+        let path = exe.ancestors().map(|a| a.join("python").join(script)).find(|p| p.exists()).ok_or_else(|| anyhow!(tx!("python/{script} not found beside the engine")))?;
         return Ok(vec![python.display().to_string(), path.display().to_string()]);
     }
     if let Ok(w) = std::env::var("EDITBRAIN_PASS_WORKER")
@@ -162,9 +163,9 @@ fn worker(kind: &str) -> Result<Vec<String>> {
         data.join("editbrain/faces")
     });
     let python = platform::paths::venv_python(&home.join("venv"));
-    ensure!(python.exists(), "tracking needs its tools set up once: run scripts/faces_setup.sh (OpenCV, about 250 MB)");
+    ensure!(python.exists(), tx!("tracking needs its tools set up once: run scripts/faces_setup.sh (OpenCV, about 250 MB)"));
     let exe = std::env::current_exe()?;
-    let script = exe.ancestors().map(|a| a.join("python/pass_worker.py")).find(|p| p.exists()).ok_or_else(|| anyhow!("python/pass_worker.py not found beside the engine"))?;
+    let script = exe.ancestors().map(|a| a.join("python/pass_worker.py")).find(|p| p.exists()).ok_or_else(|| anyhow!(tx!("python/pass_worker.py not found beside the engine")))?;
     Ok(vec![python.display().to_string(), script.display().to_string()])
 }
 
@@ -177,25 +178,25 @@ impl super::Controller {
     /// StartPass: a pass begun on its track (made if new); its id.
     pub(crate) fn start_pass(&mut self, x: &v1::StartPass) -> Result<(u64, String)> {
         use api::v1::command::Kind as K;
-        ensure!(KINDS.contains(&x.kind.as_str()), "a pass is point, learned, plane, stabilize, solve, segment or constant, not {:?}", x.kind);
+        ensure!(KINDS.contains(&x.kind.as_str()), tx!("a pass is point, learned, plane, stabilize, solve, segment or constant, not {kind:?}", kind = x.kind));
         if x.kind == "segment" {
             return self.start_segment_pass(x);
         }
         let found = self.pass_found(x)?;
         let x = &found;
-        ensure!(x.clip != 0, "StartPass needs the clip");
-        ensure!(x.from_frame >= 0 && x.to_frame >= 0, "frames start at 0");
-        let params: Value = if x.params_json.trim().is_empty() { json!({}) } else { serde_json::from_str(&x.params_json).context("params_json must be JSON")? };
+        ensure!(x.clip != 0, tx!("StartPass needs the clip"));
+        ensure!(x.from_frame >= 0 && x.to_frame >= 0, tx!("frames start at 0"));
+        let params: Value = if x.params_json.trim().is_empty() { json!({}) } else { serde_json::from_str(&x.params_json).context(tx!("params_json must be JSON"))? };
         let akind = match x.kind.as_str() {
             "plane" | "stabilize" => tracks::PLANE,
             "solve" => tracks::CAMERA,
             _ => tracks::POINT,
         };
         let p = self.editing.model()?;
-        ensure!(p.object(x.clip).is_ok(), "no clip {}", x.clip);
+        ensure!(p.object(x.clip).is_ok(), tx!("no clip {clip}", clip = x.clip));
         let track = if x.track != 0 {
-            let a = p.annotations.get(&x.track).ok_or_else(|| anyhow!("no track {}", x.track))?;
-            ensure!(a.kind == akind && a.target == x.clip, "track {} isn't a {} of clip {}", x.track, akind, x.clip);
+            let a = p.annotations.get(&x.track).ok_or_else(|| anyhow!(tx!("no track {track}", track = x.track)))?;
+            ensure!(a.kind == akind && a.target == x.clip, tx!("track {track} isn't a {akind} of clip {clip}", track = x.track, clip = x.clip));
             x.track
         } else {
             let n = p.annotations.values().filter(|a| a.target == x.clip && a.kind == akind).count() + 1;
@@ -207,10 +208,10 @@ impl super::Controller {
             };
             let name = if x.name.trim().is_empty() { format!("{word} {n}") } else { x.name.trim().to_string() };
             let props = json!({tracks::NAME: name, tracks::SAMPLES: []});
-            let label = format!("add the track {name}");
+            let label = tx!("add the track {name}").shown();
             self.command(v1::Command { kind: Some(K::AddAnnotation(v1::AddAnnotation { target: x.clip, kind: akind.into(), start: 0, dur: 0, props_json: props.to_string(), label, replaces: 0 })), ..Default::default() })?.0
         };
-        ensure!(self.passes.writing(track).is_none(), "a pass is writing that track already: stop it first");
+        ensure!(self.passes.writing(track).is_none(), tx!("a pass is writing that track already: stop it first"));
         // A point put right by hand: its sample set, and the pass goes on from there.
         let mut params = params;
         if !x.correct_json.trim().is_empty() {
@@ -242,11 +243,12 @@ impl super::Controller {
         let cmd = worker(kind)?;
         let h = platform::process::Helper { die_with_parent: true, ..Default::default() };
         let mut c = Command::new(&cmd[0]);
+        c.env(text::LANGUAGE_ENV, text::language());  // it says its stages and what goes wrong in the engine's language
         c.args(&cmd[1..]);
         platform::process::helper(&mut c, h);
         c.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::inherit());
-        let mut child = platform::process::spawn(&mut c, h).with_context(|| format!("starting the pass worker ({})", cmd.join(" ")))?;
-        writeln!(child.stdin.take().expect("a piped stdin"), "{hello}").context("telling the pass worker its work")?;
+        let mut child = platform::process::spawn(&mut c, h).with_context(|| tx!("starting the pass worker ({command})", command = cmd.join(" ")))?;
+        writeln!(child.stdin.take().expect("a piped stdin"), "{hello}").context(tx!("telling the pass worker its work"))?;
         let out = child.stdout.take().expect("a piped stdout");
         let (tx, rx) = channel();
         std::thread::Builder::new().name("pass reader".into()).spawn(move || {
@@ -283,9 +285,9 @@ impl super::Controller {
 
     /// StopPass: the pass stopped, what it found so far written into its track.
     pub(crate) fn stop_pass(&mut self, id: u64) -> Result<(u64, String)> {
-        let j = self.passes.jobs.iter_mut().find(|j| j.id == id).ok_or_else(|| anyhow!("no pass {id}"))?;
+        let j = self.passes.jobs.iter_mut().find(|j| j.id == id).ok_or_else(|| anyhow!(tx!("no pass {id}")))?;
         if !j.running() {
-            bail!("pass {id} is {} already", j.state);
+            bail!(tx!("pass {id} is {state} already", state = j.state));
         }
         j.signal(Signal::Continue);
         // Asked to end first, so a worker can clear up what it worked in (the solve's
@@ -306,15 +308,15 @@ impl super::Controller {
     /// A track annotation's samples as kept.
     pub(crate) fn track_samples(&self, track: u64) -> Result<tracks::Samples> {
         let p = self.editing.model()?;
-        let a = p.annotations.get(&track).ok_or_else(|| anyhow!("no track {track}"))?;
+        let a = p.annotations.get(&track).ok_or_else(|| anyhow!(tx!("no track {track}")))?;
         Ok(a.props.get(tracks::SAMPLES).and_then(|v| serde_json::to_value(v).ok()).map(|v| tracks::parse(&v)).unwrap_or_default())
     }
 
     /// Track: a track's samples, with what a pass writing it has found so far.
     pub(crate) fn track_query(&self, q: &v1::TrackQuery) -> Result<v1::Track> {
         let p = self.editing.model()?;
-        let a = p.annotations.get(&q.track).ok_or_else(|| anyhow!("no track {}", q.track))?;
-        ensure!(a.kind == tracks::POINT || a.kind == tracks::PLANE || a.kind == tracks::CAMERA, "{} isn't a track", q.track);
+        let a = p.annotations.get(&q.track).ok_or_else(|| anyhow!(tx!("no track {track}", track = q.track)))?;
+        ensure!(a.kind == tracks::POINT || a.kind == tracks::PLANE || a.kind == tracks::CAMERA, tx!("{track} isn't a track", track = q.track));
         let mut samples = self.track_samples(q.track)?;
         let mut pass = 0;
         if let Some(j) = self.passes.writing(q.track) {
@@ -420,7 +422,7 @@ impl super::Controller {
             {"SetProp": {"target": track, "key": tracks::SAMPLES, "value": merged}},
             {"SetProp": {"target": track, "key": tracks::RECIPE, "value": recipe}},
         ]);
-        self.command(v1::Command { kind: Some(K::ApplyChanges(v1::ApplyChanges { label: format!("track {name}"), changes_json: changes.to_string() })), ..Default::default() })?;
+        self.command(v1::Command { kind: Some(K::ApplyChanges(v1::ApplyChanges { label: tx!("track {name}").shown(), changes_json: changes.to_string() })), ..Default::default() })?;
         Ok(())
     }
 }

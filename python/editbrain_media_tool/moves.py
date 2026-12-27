@@ -271,7 +271,7 @@ class KeepDialog(Plan):
         if self.new_library():
             projects = [self.projects.item(i).data(QtCore.Qt.ItemDataRole.UserRole) for i in range(self.projects.count())
                         if self.projects.item(i).checkState() == QtCore.Qt.CheckState.Checked]
-            target = e.make_library(self.name.text().strip() or "Kept", self.drive.currentData(), projects=projects)["library"]
+            target = e.make_library(self.name.text().strip() or TX.tr("Kept"), self.drive.currentData(), projects=projects)["library"]
         else:
             target = self.into.currentData()
         if self.how.value() == "whole":

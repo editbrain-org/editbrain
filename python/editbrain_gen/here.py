@@ -7,6 +7,7 @@ editing meanwhile are the engine's (crates/engine/src/generate_glue.rs)."""
 import os
 import urllib.request
 
+from editbrain import text as TX
 from editbrain_gen import local as L
 from editbrain_gen import spec as SP
 from editbrain_gen import workflows as W
@@ -44,15 +45,15 @@ def make(workflow, folder, file_name, floor=None, size=None, rate=None, on_stage
     "kind"}."""
     say = on_stage or (lambda _what: None)
     if workflow not in W.WORKFLOWS:
-        raise RuntimeError(f"no workflow {workflow}")
+        raise RuntimeError(TX.tr("no workflow {workflow}", workflow=workflow))
     fits = allowed(floor)
     if workflow not in fits["workflows"]:
-        raise RuntimeError(fits["why"] or f"this machine doesn't make {workflow} itself")
+        raise RuntimeError(fits["why"] or TX.tr("this machine doesn't make {workflow} itself", workflow=workflow))
     install = install_of()
     if not install and not STAND_IN:
-        raise RuntimeError("no ComfyUI on this machine: set it up first (AI ▸ Set up ComfyUI)")
+        raise RuntimeError(TX.tr("no ComfyUI on this machine: set it up first (AI ▸ Set up ComfyUI)"))
     w = W.WORKFLOWS[workflow]
-    say("starting ComfyUI")
+    say(TX.tr("starting ComfyUI"))
     try:
         comfy = Comfy(STAND_IN) if STAND_IN else L.start(install)
         if stop and stop():
@@ -67,10 +68,10 @@ def make(workflow, folder, file_name, floor=None, size=None, rate=None, on_stage
                     given[k] = v
         prompt, used = W.fill(workflow, **given)
         pid = comfy.queue(prompt)
-        history = comfy.wait(pid, lambda st, _secs: say("making" if st != "done" else "bringing it in"), stop=stop)
+        history = comfy.wait(pid, lambda st, _secs: say(TX.tr("making") if st != "done" else TX.tr("bringing it in")), stop=stop)
         outs = [o for o in comfy.outputs(history) if o["node"] == w["output"]] or comfy.outputs(history)
         if not outs:
-            raise RuntimeError("ComfyUI ran it but saved nothing")
+            raise RuntimeError(TX.tr("ComfyUI ran it but saved nothing"))
         path = comfy.fetch(outs[0], folder, file_name + (os.path.splitext(outs[0]["filename"])[1] or ".mp4"))
         L.tidy_comfy(install, comfy.outputs(history), [given["image"]] if image else [])
         return {"path": path, "used": {**used, **({"image": image} if image else {})}, "prompt_id": pid, "api_workflow": prompt, "server": comfy.url,

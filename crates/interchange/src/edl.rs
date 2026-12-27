@@ -10,6 +10,7 @@
 //! written with its cut moved earlier by its first half, the same frames playing; reels
 //! are 8 characters; there are no levels, keyframes or effects.
 
+use text::tx;
 use anyhow::{Result, anyhow, bail};
 use serde_json::json;
 
@@ -298,7 +299,7 @@ pub fn read(text: &str, rate: Rate) -> Result<(Timeline, Report)> {
         };
         let mut tc = [0i64; 4];
         for (k, s) in tcs.iter().enumerate() {
-            let (n, d) = timecode::parse_in(s, rate, fcm_drop).map_err(|e| anyhow!("event {}: {e}", f[0]))?;
+            let (n, d) = timecode::parse_in(s, rate, fcm_drop).map_err(|e| anyhow!(tx!("event {event}: {e}", event = f[0])))?;
             drop |= d;
             tc[k] = n;
         }
@@ -317,7 +318,7 @@ pub fn read(text: &str, rate: Rate) -> Result<(Timeline, Report)> {
         });
     }
     if events.is_empty() {
-        bail!("no events in this list");
+        bail!(tx!("no events in this list"));
     }
     for (reel, s) in speeds {
         if let Some(e) = events.iter_mut().rev().find(|e| e.reel == reel) {

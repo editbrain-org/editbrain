@@ -12,6 +12,7 @@
 //! each level's blocks as (least, greatest) i16 pairs. A pair holds the 24-bit samples'
 //! top 16 bits, rounded outward, so it always contains every sample of its block.
 
+use text::tx;
 use std::fs::File;
 use std::io::{BufWriter, Write};
 use platform::fs::ReadAt;
@@ -75,7 +76,7 @@ fn header_len(tracks: usize) -> usize {
 /// there already (made by the caller while its library is: catalog::folder_in). Returns how
 /// many tracks it had (none: nothing is written).
 pub fn make(media: &Path, out: &Path) -> Result<usize> {
-    let tracks = mov::audio_indexes(media).with_context(|| format!("audio index of {}", media.display()))?;
+    let tracks = mov::audio_indexes(media).with_context(|| tx!("audio index of {media}", media = media.display()))?;
     if tracks.is_empty() {
         return Ok(0);
     }
@@ -114,7 +115,7 @@ fn track_peaks(file: &File, t: &AudioIndex, bytes: &mut Vec<u8>) -> Result<Vec<V
         let want = READ.min(t.samples - s);
         let mut got = 0u64;
         while got < want {
-            let (offset, left) = t.locate(s + got).context("sample past the track's end")?;
+            let (offset, left) = t.locate(s + got).context("sample past the track's end")?;  // not text
             let k = left.min(want - got);
             bytes.resize((k * t.bytes_per_sample as u64) as usize, 0);
             file.read_exact_at(bytes, offset)?;
@@ -152,7 +153,7 @@ fn pair(lo: i32, hi: i32) -> (i16, i16) {
 /// file with no sound. Returns too whether they were made. Made only while its library is
 /// there: one away is said so, and nothing is made where it was.
 pub fn ensure(library: &Path, id: i64, media: &Path) -> Result<(Option<Peaks>, bool)> {
-    let tracks = mov::audio_indexes(media).with_context(|| format!("audio index of {}", media.display()))?;
+    let tracks = mov::audio_indexes(media).with_context(|| tx!("audio index of {media}", media = media.display()))?;
     if tracks.is_empty() {
         return Ok((None, false));
     }
@@ -185,13 +186,13 @@ impl Peaks {
         let map = unsafe { Mmap::map(&file)? };
         let u64_at = |i: usize| u64::from_le_bytes(map[i..i + 8].try_into().expect("8 bytes"));
         if map.len() < header_len(0) || &map[..8] != MAGIC {
-            bail!("{} is not a peaks file", path.display());
+            bail!("{path} is not a peaks file", path = path.display());  // not text
         }
         if u64_at(8) != identity.size || &map[16..80] != identity.hash.as_bytes() {
             return Ok(None);
         }
         let n = u32::from_le_bytes(map[80..84].try_into().expect("4 bytes")) as usize;
-        ensure!(map.len() >= header_len(n), "{} is cut short", path.display());
+        ensure!(map.len() >= header_len(n), "{path} is cut short", path = path.display());  // not text
         let mut at = header_len(n);
         let mut tracks = Vec::with_capacity(n);
         for t in 0..n {
@@ -203,7 +204,7 @@ impl Peaks {
             }
             tracks.push((samples, starts));
         }
-        ensure!(map.len() == at, "{} is {} bytes, not {at}", path.display(), map.len());
+        ensure!(map.len() == at, "{path} is {map} bytes, not {at}", path = path.display(), map = map.len());  // not text
         Ok(Some(Peaks { map, tracks }))
     }
 

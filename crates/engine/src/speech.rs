@@ -7,6 +7,7 @@
 //! answers "stage <what>" and "progress <0 to 1>" lines, then "result <JSON>" or "failed
 //! <why>". Their own chatter goes to speech.log in the cache folder.
 
+use text::tx;
 use std::ffi::OsString;
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
@@ -69,7 +70,7 @@ fn beside_engine(script: &str) -> Result<PathBuf> {
     exe.ancestors()
         .map(|a| a.join("python").join(script))
         .find(|p| p.exists())
-        .ok_or_else(|| anyhow!("python/{script} not found beside the engine"))
+        .ok_or_else(|| anyhow!(tx!("python/{script} not found beside the engine")))
 }
 
 /// How a worker is run: [python, script, "--serve"...]. An error says what to set up.
@@ -79,10 +80,10 @@ pub fn command(which: Which, set: Option<&str>) -> Result<Vec<OsString>> {
             let at = folder(which, set);
             let python = platform::paths::venv_python(&at.join("venv"));
             if which == Which::Design {
-                ensure!(python.exists(), "Design a voice isn't set up: no venv in {} (scripts/voicedesign_setup.sh makes it)", at.display());
+                ensure!(python.exists(), tx!("Design a voice isn't set up: no venv in {folder} (scripts/voicedesign_setup.sh makes it)", folder = at.display()));
                 (python, beside_engine("voice_design.py")?, "2")
             } else {
-                ensure!(python.exists(), "dialogue synthesis isn't set up: no venv in {} (scripts/speech_setup.sh makes it)", at.display());
+                ensure!(python.exists(), tx!("dialogue synthesis isn't set up: no venv in {folder} (scripts/speech_setup.sh makes it)", folder = at.display()));
                 (python, beside_engine("speech.py")?, "10")
             }
         }
@@ -93,9 +94,9 @@ pub fn command(which: Which, set: Option<&str>) -> Result<Vec<OsString>> {
                 _ => "gen_worker.py",
             };
             let script = beside_engine(name)?;
-            let home = script.parent().and_then(|p| p.parent()).ok_or_else(|| anyhow!("python/{name} has no folder"))?;
+            let home = script.parent().and_then(|p| p.parent()).ok_or_else(|| anyhow!(tx!("python/{name} has no folder")))?;
             let python = platform::paths::own_python(home);
-            ensure!(python.exists(), "{} is missing (the Python that asks the services and runs title scripts)", python.display());
+            ensure!(python.exists(), tx!("{python} is missing (the Python that asks the services and runs title scripts)", python = python.display()));
             (python, script, "1")
         }
     };
@@ -103,12 +104,18 @@ pub fn command(which: Which, set: Option<&str>) -> Result<Vec<OsString>> {
 }
 
 /// The built-in voices (python/voices/voices.json): {"accents": {key: label}, "voices":
-/// [{"id", "group", "label", "accents": {accent: file}, "made"}]}, each file a full path.
+/// [{"id", "group", "group_title", "label", "title", "accents": {accent: file}, "made"}]}, each file a full path.
 pub fn stock() -> Result<Value> {
     let list = beside_engine("voices/voices.json")?;
     let dir = list.parent().expect("in a folder").to_path_buf();
-    let mut doc: Value = serde_json::from_str(&std::fs::read_to_string(&list).with_context(|| format!("reading {}", list.display()))?)?;
+    let mut doc: Value = serde_json::from_str(&std::fs::read_to_string(&list).with_context(|| tx!("reading {list}", list = list.display()))?)?;
     for v in doc["voices"].as_array_mut().into_iter().flatten() {
+        // Its name and its group in the engine's language, beside the ones it is known by.
+        for (key, shown) in [("label", "title"), ("group", "group_title")] {
+            if let Some(name) = v[key].as_str().map(text::tr) {
+                v[shown] = name.into();
+            }
+        }
         for (_, file) in v["accents"].as_object_mut().into_iter().flatten() {
             if let Some(rel) = file.as_str() {
                 *file = dir.join(rel).display().to_string().into();
@@ -122,14 +129,14 @@ pub fn stock() -> Result<Value> {
 /// first), and its label.
 pub fn stock_voice(id: &str, accent: &str) -> Result<(String, String)> {
     let doc = stock()?;
-    let v = doc["voices"].as_array().into_iter().flatten().find(|v| v["id"] == id).ok_or_else(|| anyhow!("no built-in voice {id:?}"))?;
-    let a = v["accents"].as_object().ok_or_else(|| anyhow!("the built-in voice {id:?} has no file"))?;
+    let v = doc["voices"].as_array().into_iter().flatten().find(|v| v["id"] == id).ok_or_else(|| anyhow!(tx!("no built-in voice {id:?}")))?;
+    let a = v["accents"].as_object().ok_or_else(|| anyhow!(tx!("the built-in voice {id:?} has no file")))?;
     let file = a
         .get(accent)
         .or_else(|| a.get("own"))
         .or_else(|| a.values().next())
         .and_then(Value::as_str)
-        .ok_or_else(|| anyhow!("the built-in voice {id:?} has no file"))?;
+        .ok_or_else(|| anyhow!(tx!("the built-in voice {id:?} has no file")))?;
     Ok((file.to_string(), v["label"].as_str().unwrap_or(id).to_string()))
 }
 
@@ -157,10 +164,11 @@ impl Worker {
         // Ended with the engine, however it ends; let go of before that as it always was.
         let h = platform::process::Helper { die_with_parent: true, ..Default::default() };
         let mut cmd = Command::new(&command[0]);
+        cmd.env(text::LANGUAGE_ENV, text::language());  // it says its stages and what goes wrong in the engine's language
         cmd.args(&command[1..]);
         platform::process::helper(&mut cmd, h);
         cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(err);
-        let mut child = platform::process::spawn(&mut cmd, h).with_context(|| format!("starting {}", PathBuf::from(&command[0]).display()))?;
+        let mut child = platform::process::spawn(&mut cmd, h).with_context(|| tx!("starting {command}", command = PathBuf::from(&command[0]).display()))?;
         let (tx, lines) = std::sync::mpsc::channel();
         let stdout = child.stdout.take().expect("piped");
         std::thread::spawn(move || {
@@ -205,7 +213,7 @@ impl Worker {
     }
 
     fn call_how(&mut self, job: &Value, said: &mut dyn FnMut(Said), stop: &AtomicBool, ask: bool) -> Result<Value> {
-        let gone = || anyhow!("the worker stopped: see {}", log().display());
+        let gone = || anyhow!(tx!("the worker stopped: see {log}", log = log().display()));
         writeln!(self.stdin, "{job}").and_then(|_| self.stdin.flush()).map_err(|_| gone())?;
         let mut asked = false;
         loop {
@@ -224,7 +232,7 @@ impl Worker {
                 Err(RecvTimeoutError::Disconnected) => return Err(gone()),
             };
             if let Some(json) = line.strip_prefix("result ") {
-                return serde_json::from_str(json).context("the speech worker's answer");
+                return serde_json::from_str(json).context(tx!("the speech worker's answer"));
             }
             if let Some(why) = line.strip_prefix("failed ") {
                 bail!("{why}");

@@ -302,12 +302,12 @@ class KeyDrawers:
         to = {(m["target"], m["setting"], m["from"]): m["to"] for m in got["moved"]}
         return {(m["target"], m["setting"], to[(m["target"], m["setting"], at)], p) for m in moves for at in m["at"] for p in m["parts"] if (m["target"], m["setting"], at) in to}
 
-    def nudge_keys(self, dt=0, dv=0.0, label="Move keyframes"):
+    def nudge_keys(self, dt=0, dv=0.0, label=None):
         if not self.key_chosen:
             self.ctx.tip(TX.tr("No keyframes are chosen: click one in a keyframe drawer (Alt+K opens them)"), self.canvas)
             return
         moves = self.key_moves(dv)
-        got = self.key_edit(lambda e: e.move_keys(moves, dt, label))
+        got = self.key_edit(lambda e: e.move_keys(moves, dt, label or TX.tr("Move keyframes")))
         if got is not None:
             self.key_chosen = self.chosen_after(moves, got)
             self.canvas.update()
@@ -316,12 +316,12 @@ class KeyDrawers:
     def keys_up(self, steps=1):
         """The chosen keyframes' values up `steps` steps (a step: 1% of opacity, 1 dB of
         level, a pixel of position...)."""
-        self.nudge_keys(dv=self.value_step() * steps, label="Keyframes up")
+        self.nudge_keys(dv=self.value_step() * steps, label=TX.tr("Keyframes up"))
 
     @registry.panel_action("timeline.keys_down", "Lower the chosen keyframes' values a step")
     def keys_down(self, steps=1):
         """The chosen keyframes' values down `steps` steps."""
-        self.nudge_keys(dv=-self.value_step() * steps, label="Keyframes down")
+        self.nudge_keys(dv=-self.value_step() * steps, label=TX.tr("Keyframes down"))
 
     def value_step(self):
         names = {n for _, n, _, _ in self.key_chosen}
@@ -330,12 +330,12 @@ class KeyDrawers:
     @registry.panel_action("timeline.keys_earlier", "Move the chosen keyframes a frame earlier")
     def keys_earlier(self, frames=1):
         """The chosen keyframes `frames` frames earlier."""
-        self.nudge_keys(dt=-self.frame_flicks() * frames, label="Keyframes earlier")
+        self.nudge_keys(dt=-self.frame_flicks() * frames, label=TX.tr("Keyframes earlier"))
 
     @registry.panel_action("timeline.keys_later", "Move the chosen keyframes a frame later")
     def keys_later(self, frames=1):
         """The chosen keyframes `frames` frames later."""
-        self.nudge_keys(dt=self.frame_flicks() * frames, label="Keyframes later")
+        self.nudge_keys(dt=self.frame_flicks() * frames, label=TX.tr("Keyframes later"))
 
     @registry.panel_action("timeline.reduce_keys", "Reduce keyframes")
     def reduce_keys(self, strength="", track=None):
@@ -407,7 +407,7 @@ class KeyDrawers:
         (iid, name), also = next(iter(asked)), list(asked)[1:]
         chosen, shown = set(), {}
         try:
-            got = self.ctx.engine.set_key(iid, name, at, sequence_time=True, label="Add keyframes" if also else "Add keyframe", also=also)
+            got = self.ctx.engine.set_key(iid, name, at, sequence_time=True, label=TX.tr("Add keyframes") if also else TX.tr("Add keyframe"), also=also)
         except Exception as ex:  # noqa: BLE001
             self.ctx.say(f"keyframes: {ex}")
             return
@@ -421,7 +421,7 @@ class KeyDrawers:
     def add_key_at(self, track, it, name, t):
         """Ctrl+click on a line: a key on `it`'s `name` at timeline time `t` (a frame), at
         the line's value there."""
-        got = self.key_edit(lambda e: e.set_key(it["id"], name, t, sequence_time=True, label="Add keyframe"))
+        got = self.key_edit(lambda e: e.set_key(it["id"], name, t, sequence_time=True, label=TX.tr("Add keyframe")))
         if got is not None:
             self.key_chosen = {(it["id"], name, got["at"], p) for p in range(len(K.info(name)[1]))}
             self.canvas.update()
@@ -446,7 +446,7 @@ class KeyDrawers:
         items = self.items_by_id()
         self.key_base = {iid: self.keys_of(items[iid][1]) for iid in self.chosen_by_item()}
         try:
-            self.ctx.engine.begin("Move keyframes", preview=True)
+            self.ctx.engine.begin(TX.tr("Move keyframes"), preview=True)
             self.key_open = True
         except Exception as ex:  # noqa: BLE001
             self.ctx.say(f"keyframes: {ex}")
@@ -460,7 +460,7 @@ class KeyDrawers:
         except Exception:  # noqa: BLE001
             pass
         moves = self.key_moves(dv)
-        got = self.key_edit(lambda e: e.move_keys(moves, dt, "Move keyframes"))
+        got = self.key_edit(lambda e: e.move_keys(moves, dt, TX.tr("Move keyframes")))
         if got is not None:
             self.key_ghost = (self.keys_given(got), self.chosen_after(moves, got))
 
@@ -483,7 +483,7 @@ class KeyDrawers:
 
     def begin_handle_drag(self):
         try:
-            self.ctx.engine.begin("Bezier handle", preview=True)
+            self.ctx.engine.begin(TX.tr("Bezier handle"), preview=True)
             self.key_open = True
         except Exception as ex:  # noqa: BLE001
             self.ctx.say(f"keyframes: {ex}")
@@ -497,7 +497,7 @@ class KeyDrawers:
             return None
         try:
             self.ctx.engine.abort(reopen=True)
-            return self.keys_given(self.ctx.engine.set_key_handle(it["id"], name, at, part, side, slope, both=both, label="Bezier handle"))
+            return self.keys_given(self.ctx.engine.set_key_handle(it["id"], name, at, part, side, slope, both=both, label=TX.tr("Bezier handle")))
         except Exception:  # noqa: BLE001  (the key is gone: the drag does nothing)
             return None
 

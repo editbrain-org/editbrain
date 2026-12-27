@@ -25,6 +25,8 @@ import os
 import shutil
 import subprocess
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "editbrain_api"))
+from editbrain import text as TX  # noqa: E402  (the standard library only)
 
 
 def say(**kw):
@@ -105,7 +107,7 @@ def one_at_a_time(fn, calls):
             try:
                 done.append(f.result())
             except Exception as e:  # noqa: BLE001  (BrokenProcessPool: its process died)
-                done.append((False, f"its process died ({type(e).__name__})"))
+                done.append((False, TX.tr("its process died ({why})", why=type(e).__name__)))
         return done
     finally:
         for pool in pools:
@@ -123,6 +125,7 @@ def told(job):
 
 
 def main():
+    TX.set_language(os.environ.get("EDITBRAIN_LANGUAGE"))  # the engine's, which started this (docs/text.md)
     job = json.loads(sys.stdin.readline())
     p = job.get("params") or {}
     out = p.get("out") or os.path.join(os.path.dirname(job["path"]), "solve")
@@ -162,7 +165,7 @@ def solve(job, p, out, work):
                         "-q:v", "2", os.path.join(images, "f%06d.jpg")], capture_output=True, text=True)
     made = sorted(os.listdir(images))
     if r.returncode != 0 or len(made) != len(frames):
-        say(error=f"couldn't read the frames ({len(made)} of {len(frames)}): {r.stderr.strip()[-200:]}")
+        say(error=TX.tr("couldn't read the frames ({made} of {frames}): {why}", made=len(made), frames=len(frames), why=r.stderr.strip()[-200:]))
         return
     # Named by the file's frame, so what COLMAP says is about that frame.
     names = {}
@@ -185,15 +188,15 @@ def solve(job, p, out, work):
             m = cv2.imread(src, cv2.IMREAD_GRAYSCALE) if src else None
             if m is None:  # none for this frame, or one that can't be read: the frame solved unmasked
                 if src:
-                    say(note=f"the mask for frame {f} couldn't be read: that frame is solved without it")
+                    say(note=TX.tr("the mask for frame {frame} couldn't be read: that frame is solved without it", frame=f))
                 continue
             h, w = cv2.imread(os.path.join(images, name)).shape[:2]
             cv2.imwrite(os.path.join(mdir, name + ".png"), 255 - cv2.resize(m, (w, h)))
         reader.mask_path = mdir
     db = os.path.join(work, "database.db")
-    say(note="finding features", total=len(frames))
+    say(note=TX.tr("finding features"), total=len(frames))
     pycolmap.extract_features(db, images, camera_mode=pycolmap.CameraMode.SINGLE, reader_options=reader)
-    say(note="matching them frame to frame")
+    say(note=TX.tr("matching them frame to frame"))
     pair = pycolmap.SequentialPairingOptions()
     pair.overlap = 10
     pycolmap.match_sequential(db, pairing_options=pair)
@@ -209,18 +212,18 @@ def solve(job, p, out, work):
     finally:
         d.close()
     if not cams:
-        say(error="couldn't solve the camera: no features were found in its frames")
+        say(error=TX.tr("couldn't solve the camera: no features were found in its frames"))
         return
     width = max(cams[0].width, 1)
     # Each in a process of its own: two global mappers on threads of one process spoiled
     # each other (a wide lens solved nothing at all).
-    say(note="solving (global mapper, from three starting lenses at once)")
+    say(note=TX.tr("solving (global mapper, from three starting lenses at once)"))
     starts = [(os.path.join(work, f"start{n}.db"), images, os.path.join(work, f"sparse{n}"), factor * width) for n, factor in enumerate((0.7, 1.2, 2.0))]
     done = one_at_a_time(map_from, [(db, *st) for st in starts])
     tries = []
     for n, (ok, why) in enumerate(done):
         if not ok:
-            say(note=f"the global mapper failed from lens {n + 1} ({why})")
+            say(note=TX.tr("the global mapper failed from lens {lens} ({why})", lens=n + 1, why=why))
             continue
         sparse = starts[n][2]
         subs = sorted(d for d in os.listdir(sparse) if os.path.isdir(os.path.join(sparse, d)))
@@ -229,7 +232,7 @@ def solve(job, p, out, work):
             r = max(recs, key=lambda r: r.num_reg_images())
             tries.append((r.num_reg_images(), -r.compute_mean_reprojection_error(), n, r))
     if not tries:
-        say(note="the global mapper solved nothing: solving frame by frame instead")
+        say(note=TX.tr("the global mapper solved nothing: solving frame by frame instead"))
         sparse = os.path.join(work, "sparse")
         os.makedirs(sparse, exist_ok=True)
         recs = pycolmap.incremental_mapping(db, images, sparse)
@@ -237,7 +240,7 @@ def solve(job, p, out, work):
             r = max(recs.values(), key=lambda r: r.num_reg_images())
             tries.append((r.num_reg_images(), -r.compute_mean_reprojection_error(), 3, r))
     if not tries:
-        say(error="couldn't solve the camera: too little texture, or the camera only turned (no parallax)")
+        say(error=TX.tr("couldn't solve the camera: too little texture, or the camera only turned (no parallax)"))
         return
     rec = max(tries, key=lambda t: t[:2])[3]
     err = rec.compute_mean_reprojection_error()

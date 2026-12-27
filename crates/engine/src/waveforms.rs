@@ -3,6 +3,7 @@
 //! another library, a failed run). One file at a time on a thread of its own, held while
 //! the picture moves, so playback never waits on it.
 
+use text::tx;
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -75,8 +76,8 @@ pub fn status() -> (usize, usize, bool, Option<String>) {
 /// its library is there: a job for a library moved away while it waited fails, said as
 /// the library being away, and is asked again once it is back (its peaks still missing).
 fn ready(out: &Path) -> anyhow::Result<()> {
-    let dir = out.parent().ok_or_else(|| anyhow::anyhow!("{}: no folder", out.display()))?;
-    let library = dir.parent().ok_or_else(|| anyhow::anyhow!("{}: no library", out.display()))?;
+    let dir = out.parent().ok_or_else(|| anyhow::anyhow!(tx!("{file}: no folder", file = out.display())))?;
+    let library = dir.parent().ok_or_else(|| anyhow::anyhow!(tx!("{file}: no library", file = out.display())))?;
     ingest::catalog::folder_in(library, dir)
 }
 

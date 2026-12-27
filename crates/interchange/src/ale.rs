@@ -7,6 +7,7 @@
 //! Data (a row a clip, tab between). Name, Tape, Start, End, Duration and Tracks are the
 //! columns every reader knows; any others are carried as they are.
 
+use text::tx;
 use std::collections::BTreeMap;
 
 use anyhow::{Result, bail, ensure};
@@ -117,14 +118,14 @@ pub fn read(text: &str) -> Result<Ale> {
                 row.truncate(ale.columns.len());
                 ale.rows.push(row);
             }
-            "" if !line.trim().is_empty() => bail!("not an ALE: it starts with {:?}, not Heading", line.chars().take(40).collect::<String>()),
+            "" if !line.trim().is_empty() => bail!(tx!("not an ALE: it starts with {start:?}, not Heading", start = line.chars().take(40).collect::<String>())),
             _ => {}
         }
     }
-    ensure!(part == "Data", "not an ALE: no Data part");
-    ensure!(!ale.columns.is_empty(), "not an ALE: no columns");
+    ensure!(part == "Data", tx!("not an ALE: no Data part"));
+    ensure!(!ale.columns.is_empty(), tx!("not an ALE: no columns"));
     if let Some(d) = ale.heading.iter().find(|(k, _)| k.eq_ignore_ascii_case("FIELD_DELIM")) {
-        ensure!(d.1.eq_ignore_ascii_case("TABS"), "an ALE delimited by {:?}: only TABS is read", d.1);
+        ensure!(d.1.eq_ignore_ascii_case("TABS"), tx!("an ALE delimited by {delimiter:?}: only TABS is read", delimiter = d.1));
     }
     Ok(ale)
 }

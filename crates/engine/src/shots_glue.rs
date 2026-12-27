@@ -20,6 +20,7 @@
 //!
 //! A child module of the controller, so it reaches its insides.
 
+use text::tx;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -165,7 +166,7 @@ fn write_matte(gpu: std::sync::Arc<compositor::Gpu>, pic: &crate::output::Pictur
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::piped())
         .spawn()
-        .context("starting ffmpeg")?;
+        .context(tx!("starting ffmpeg"))?;
     let mut stdin = child.stdin.take().expect("stdin");
     let mut gray = vec![0u8; px * 2];
     let drawn = crate::output_picture::stills(gpu, pic, &frames, || Ok(()), |_, planes| {
@@ -174,13 +175,13 @@ fn write_matte(gpu: std::sync::Arc<compositor::Gpu>, pic: &crate::output::Pictur
             let v = u16::from_le_bytes([planes[i * 2], planes[i * 2 + 1]]).min(1023) as u32;
             gray[i * 2..i * 2 + 2].copy_from_slice(&(((v * 65535 * 2 + 1023) / (1023 * 2)) as u16).to_le_bytes());
         }
-        stdin.write_all(&gray).context("writing a matte frame")
+        stdin.write_all(&gray).context(tx!("writing a matte frame"))
     });
     drop(stdin);
     let out = child.wait_with_output()?;
     drawn?;
-    ensure!(out.status.success(), "ffmpeg: {}", String::from_utf8_lossy(&out.stderr).trim());
-    ensure!(frame_file(pattern, FIRST + frames.len() as i64 - 1).exists(), "{} frames were asked for and not all were written", frames.len());
+    ensure!(out.status.success(), tx!("ffmpeg: {stderr}", stderr = String::from_utf8_lossy(&out.stderr).trim()));
+    ensure!(frame_file(pattern, FIRST + frames.len() as i64 - 1).exists(), tx!("{frames} frames were asked for and not all were written", frames = frames.len()));
     Ok(())
 }
 
@@ -233,7 +234,7 @@ fn matrix_name(code: u64) -> &'static str {
 /// of 16-bit half floats, numbered from FIRST, holding the picture's own coded R'G'B'
 /// (the file's values, unpacked: no transfer undone, no primaries changed).
 fn cut_frames(media: &Path, from: i64, n: i64, rate: (i64, i64), pix_fmt: &str, matrix: u64, pattern: &Path) -> Result<()> {
-    let dir = pattern.parent().context("the plate's folder")?;
+    let dir = pattern.parent().context(tx!("the plate's folder"))?;
     let part = dir.join("part");
     let _ = std::fs::remove_dir_all(&part);
     std::fs::create_dir_all(&part)?;
@@ -243,13 +244,13 @@ fn cut_frames(media: &Path, from: i64, n: i64, rate: (i64, i64), pix_fmt: &str, 
         .args(["-v", "error", "-nostdin", "-y", "-ss", &seek_time(from, rate), "-i"])
         .arg(media)
         .args(["-frames:v", &n.to_string(), "-map", "0:v:0", "-an", "-vf", &chain, "-compression", "zip1", "-format", "half", "-start_number", &FIRST.to_string()])
-        .arg(part.join(pattern.file_name().context("the plate's name")?))
+        .arg(part.join(pattern.file_name().context(tx!("the plate's name"))?))
         .output()
-        .context("starting ffmpeg")?;
+        .context(tx!("starting ffmpeg"))?;
     let done = (|| -> Result<()> {
-        ensure!(out.status.success(), "ffmpeg: {}", String::from_utf8_lossy(&out.stderr).trim());
+        ensure!(out.status.success(), tx!("ffmpeg: {stderr}", stderr = String::from_utf8_lossy(&out.stderr).trim()));
         let made = std::fs::read_dir(&part)?.flatten().count() as i64;
-        ensure!(made == n, "{made} frames written, not {n}");
+        ensure!(made == n, tx!("{made} frames written, not {n}"));
         for old in frames_in(dir) {
             let _ = std::fs::remove_file(old);
         }
@@ -352,10 +353,10 @@ fn read_frames(pattern: &Path, start: i64, rate: (i64, i64), color: (u64, u64, u
         .args(["-color_primaries", &tag(color.0), "-color_trc", &tag(color.1), "-colorspace", &tag(color.2), "-color_range", "tv", "-f", "mov"])
         .arg(&part)
         .output()
-        .context("starting ffmpeg")?;
+        .context(tx!("starting ffmpeg"))?;
     if !out.status.success() {
         let _ = std::fs::remove_file(&part);
-        bail!("ffmpeg: {}", String::from_utf8_lossy(&out.stderr).trim());
+        bail!(tx!("ffmpeg: {stderr}", stderr = String::from_utf8_lossy(&out.stderr).trim()));
     }
     std::fs::rename(&part, movie)?;
     Ok(())
@@ -512,21 +513,21 @@ fn cut_plate(media: &Path, from: i64, n: i64, rate: (i64, i64), timecode: &str, 
         .args(["-frames:v", &n.to_string(), "-map", "0:v:0", "-c", "copy", "-an", "-timecode", timecode, "-f", "mov"])
         .arg(&part)
         .output()
-        .context("starting ffmpeg")?;
-    ensure!(out.status.success(), "ffmpeg: {}", String::from_utf8_lossy(&out.stderr).trim());
+        .context(tx!("starting ffmpeg"))?;
+    ensure!(out.status.success(), tx!("ffmpeg: {stderr}", stderr = String::from_utf8_lossy(&out.stderr).trim()));
     // Proved, not trusted: as many frames, the first and the last the original's own bytes.
     let check = (|| -> Result<()> {
         use platform::fs::ReadAt;
         let (a, b) = (ingest::mov::video_index(media)?, ingest::mov::video_index(&part)?);
-        ensure!(b.offsets.len() as i64 == n, "{} frames copied, not {n}", b.offsets.len());
+        ensure!(b.offsets.len() as i64 == n, tx!("{offsets} frames copied, not {n}", offsets = b.offsets.len()));
         let (fa, fb) = (std::fs::File::open(media)?, std::fs::File::open(&part)?);
         for k in [0, n - 1] {
             let (i, j) = ((from + k) as usize, k as usize);
-            ensure!(a.sizes[i] == b.sizes[j], "frame {k} is not the original's");
+            ensure!(a.sizes[i] == b.sizes[j], tx!("frame {k} is not the original's"));
             let (mut x, mut y) = (vec![0u8; a.sizes[i] as usize], vec![0u8; b.sizes[j] as usize]);
             fa.read_exact_at(&mut x, a.offsets[i])?;
             fb.read_exact_at(&mut y, b.offsets[j])?;
-            ensure!(x == y, "frame {k} is not the original's");
+            ensure!(x == y, tx!("frame {k} is not the original's"));
         }
         Ok(())
     })();
@@ -781,9 +782,9 @@ impl Controller {
     /// `old` playing `clip` instead, the same pictures at the same places: `shift` is
     /// how many frames later `clip`'s file starts than the file `old` plays.
     fn shot_item(&mut self, p: &timeline::Project, old: &Item, clip: u64, track: &str, shift: i64) -> Result<Item> {
-        let (at, _) = self.shot_frames(p, old).ok_or_else(|| anyhow!("the item plays no media"))?;
+        let (at, _) = self.shot_frames(p, old).ok_or_else(|| anyhow!(tx!("the item plays no media")))?;
         let mut new = Item { source: Source::Clip { clip, track: track.into() }, source_in: 0, ..old.clone() };
-        let (zero, rate) = self.shot_frames(p, &new).ok_or_else(|| anyhow!("clip {clip} has no picture to play"))?;
+        let (zero, rate) = self.shot_frames(p, &new).ok_or_else(|| anyhow!(tx!("clip {clip} has no picture to play")))?;
         let frame = timeline::time::FLICKS_PER_SECOND * rate.1 / rate.0;
         new.source_in = (at - shift - zero) * frame;
         Ok(new)
@@ -805,7 +806,7 @@ impl Controller {
     /// look's mattes and mask and nothing else (no Transform, no effects, no speed
     /// change), shown as its matte. Frame for frame the plate's.
     fn matte_picture(&mut self, p: &timeline::Project, clip: u64, track: &str, look: &Value, from: i64, n: i64, rate: (i64, i64)) -> Result<crate::output::Picture> {
-        let frame = timeline::time::frame_flicks(rate.0, rate.1).ok_or_else(|| anyhow!("rate {}/{} is not a whole number of flicks", rate.0, rate.1))?;
+        let frame = timeline::time::frame_flicks(rate.0, rate.1).ok_or_else(|| anyhow!(tx!("rate {num}/{den} is not a whole number of flicks", num = rate.0, den = rate.1)))?;
         let mut alone = Item { id: 0, start: 0, dur: 0, source: Source::Clip { clip, track: track.into() }, source_in: 0, slip: 0, props: Default::default() };
         let mut only = look.clone();
         if let Some(l) = only["props"][crate::matte::MATTE]["sources"].as_array_mut() {
@@ -862,23 +863,23 @@ impl Controller {
     }
 
     pub(super) fn send_shot(&mut self, x: &v1::SendShot) -> Result<(u64, String)> {
-        ensure!(matches!(x.target.as_str(), "" | "nuke" | "fusion"), "target is \"nuke\", \"fusion\" or empty (the plate and its sidecar alone), not {:?}", x.target);
+        ensure!(matches!(x.target.as_str(), "" | "nuke" | "fusion"), tx!("target is \"nuke\", \"fusion\" or empty (the plate and its sidecar alone), not {target:?}", target = x.target));
         // Fusion reads and writes no movies of its own (still-picture formats only), so a
         // shot for it always goes as an image sequence, whatever the preference says.
         let fusion = x.target == "fusion";
         let exr = match x.plate.as_str() {
             "" => fusion || self.preferences.get(PLATE).get(PLATE).is_some_and(|v| v.trim().trim_matches('"') == "exr"),
-            "movie" if fusion => bail!("a shot for Fusion goes as an OpenEXR sequence: Fusion reads no movies"),
+            "movie" if fusion => bail!(tx!("a shot for Fusion goes as an OpenEXR sequence: Fusion reads no movies")),
             "movie" => false,
             "exr" => true,
-            other => bail!("plate is \"movie\" or \"exr\" (an OpenEXR image sequence), not {other:?}"),
+            other => bail!(tx!("plate is \"movie\" or \"exr\" (an OpenEXR image sequence), not {other:?}")),
         };
         let p = self.editing.playing()?.clone();
         let (t, it) = p.item(x.item)?;
-        ensure!(t.kind == TrackKind::Video, "item {} is sound: a shot is a picture", x.item);
-        let Source::Clip { clip, track } = it.source.clone() else { bail!("item {} plays no clip", x.item) };
-        ensure!(!p.is_adjustment(clip), "an adjustment layer has no picture of its own to send");
-        let key = crate::playback::item_media_key(&p, it).ok_or_else(|| anyhow!("item {} plays no media file (a title or generated picture is made here, not sent)", x.item))?;
+        ensure!(t.kind == TrackKind::Video, tx!("item {item} is sound: a shot is a picture", item = x.item));
+        let Source::Clip { clip, track } = it.source.clone() else { bail!(tx!("item {item} plays no clip", item = x.item)) };
+        ensure!(!p.is_adjustment(clip), tx!("an adjustment layer has no picture of its own to send"));
+        let key = crate::playback::item_media_key(&p, it).ok_or_else(|| anyhow!(tx!("item {item} plays no media file (a title or generated picture is made here, not sent)", item = x.item)))?;
         // A shot already out is sent again from its original, whichever version plays.
         let was = shot_of(it);
         let (clip, track, back) = match &was {
@@ -894,20 +895,20 @@ impl Controller {
             Some((c, offset, _)) => (c, offset),
             None => (clip, 0),
         };
-        let key = if original.source == it.source { key } else { crate::playback::item_media_key(&p, &original).ok_or_else(|| anyhow!("the shot's original is gone"))? };
+        let key = if original.source == it.source { key } else { crate::playback::item_media_key(&p, &original).ok_or_else(|| anyhow!(tx!("the shot's original is gone")))? };
         let (lib, id) = crate::playback::locate_key(&key)?;
         let cat = ingest::catalog::Catalog::open(&lib)?;
         // Cut at once: a plate is its copy's frames, not yet made.
-        ensure!(cat.served(id).is_none(), "its copy is still being made (cut at once): send the shot once its ingest is done");
+        ensure!(cat.served(id).is_none(), tx!("its copy is still being made (cut at once): send the shot once its ingest is done"));
         let ix = cat.indexed(id)?;
         drop(cat);
-        ensure!(!ix.still, "a still has no frames to send: it is one picture");
+        ensure!(!ix.still, tx!("a still has no frames to send: it is one picture"));
         let total = ix.offsets.len() as i64;
         // The frames the item shows: its first and its last, whichever way it plays.
         // (Half a frame before its end: a time on a frame's edge counts as the next frame.)
         let last_t = original.source_at(original.end() - timeline::time::FLICKS_PER_SECOND * ix.rate.1 / ix.rate.0 / 2);
         let (a, b) = {
-            let mut f = |t| crate::playback::item_file_frame(&p, &original, t, &mut self.media).ok_or_else(|| anyhow!("the item plays no media"));
+            let mut f = |t| crate::playback::item_file_frame(&p, &original, t, &mut self.media).ok_or_else(|| anyhow!(tx!("the item plays no media")));
             let (x0, x1) = (f(original.source_in)?, f(last_t)?);
             (x0.min(x1).clamp(0, total - 1), x0.max(x1).clamp(0, total - 1) + 1)
         };
@@ -932,7 +933,7 @@ impl Controller {
             f => PathBuf::from(f),
         };
         let folder = root.join(safe(&name));
-        std::fs::create_dir_all(folder.join("plate")).with_context(|| format!("making {}", folder.display()))?;
+        std::fs::create_dir_all(folder.join("plate")).with_context(|| tx!("making {folder}", folder = folder.display()))?;
         std::fs::create_dir_all(folder.join("result"))?;
         let plate = if exr { plate_frames(&folder, &name) } else { plate_file(&folder, &name) };
         let versions = was.as_ref().and_then(|s| s["versions"].as_array().cloned()).unwrap_or_default();
@@ -1047,7 +1048,7 @@ impl Controller {
             "versions": versions, "playing": was.as_ref().map_or(0, |s| s["playing"].as_u64().unwrap_or(0)),
         });
         let sets = vec![Change::SetProp { target: x.item, key: SHOT.into(), value: Some(serde_json::from_value(shot.clone())?) }];
-        let apply = v1::ApplyChanges { label: format!("send shot {name}"), changes_json: serde_json::to_string(&sets)? };
+        let apply = v1::ApplyChanges { label: tx!("send shot {name}").shown(), changes_json: serde_json::to_string(&sets)? };
         self.command(v1::Command { id: 0, transaction: 0, kind: Some(v1::command::Kind::ApplyChanges(apply)) })?;
         Ok((0, self.shot_row(&self.editing.playing()?.clone(), x.item)?.to_string()))
     }
@@ -1055,7 +1056,7 @@ impl Controller {
     /// One item's shot, as GetShots lists it.
     fn shot_row(&mut self, p: &timeline::Project, item: u64) -> Result<Value> {
         let (t, it) = p.item(item)?;
-        let s = shot_of(it).ok_or_else(|| anyhow!("item {item} is not a shot sent out"))?;
+        let s = shot_of(it).ok_or_else(|| anyhow!(tx!("item {item} is not a shot sent out")))?;
         let folder = PathBuf::from(s["folder"].as_str().unwrap_or_default());
         let name = s["name"].as_str().unwrap_or_default();
         let exr = s["plate"] == "exr";
@@ -1108,9 +1109,9 @@ impl Controller {
     pub(super) fn take_shot(&mut self, x: &v1::TakeShot) -> Result<(u64, String)> {
         let p = self.editing.playing()?.clone();
         let row = self.shot_row(&p, x.item)?;
-        ensure!(row["state"] != "taking", "a result of this shot is already on its way in");
+        ensure!(row["state"] != "taking", tx!("a result of this shot is already on its way in"));
         let file = match x.path.trim() {
-            "" => PathBuf::from(row["result"].as_str().ok_or_else(|| anyhow!("no result yet in {}", Path::new(row["folder"].as_str().unwrap_or_default()).join("result").display()))?),
+            "" => PathBuf::from(row["result"].as_str().ok_or_else(|| anyhow!(tx!("no result yet in {folder}", folder = Path::new(row["folder"].as_str().unwrap_or_default()).join("result").display())))?),
             given => PathBuf::from(given),
         };
         if file.is_dir() {
@@ -1126,10 +1127,10 @@ impl Controller {
     fn take_frames(&mut self, p: &timeline::Project, x: &v1::TakeShot, row: &Value, dir: &Path) -> Result<(u64, String)> {
         let files = frames_in(dir);
         let want = row["frames"].as_i64().unwrap_or(0);
-        ensure!(!files.is_empty(), "{} has no OpenEXR files", dir.display());
-        ensure!(files.len() as i64 == want, "{} has {} frames; the plate has {want}: a result is the plate's length, handles and all", dir.display(), files.len());
-        let (pattern, start) = sequence_of(&files).ok_or_else(|| anyhow!("the files in {} are not one numbered sequence (name.0001.exr, name.0002.exr, and on)", dir.display()))?;
-        let s = shot_of(p.item(x.item)?.1).ok_or_else(|| anyhow!("item {} is not a shot sent out", x.item))?;
+        ensure!(!files.is_empty(), tx!("{folder} has no OpenEXR files", folder = dir.display()));
+        ensure!(files.len() as i64 == want, tx!("{folder} has {files} frames; the plate has {want}: a result is the plate's length, handles and all", folder = dir.display(), files = files.len()));
+        let (pattern, start) = sequence_of(&files).ok_or_else(|| anyhow!(tx!("the files in {folder} are not one numbered sequence (name.0001.exr, name.0002.exr, and on)", folder = dir.display())))?;
+        let s = shot_of(p.item(x.item)?.1).ok_or_else(|| anyhow!(tx!("item {item} is not a shot sent out", item = x.item)))?;
         let rate = (s["rate"][0].as_i64().unwrap_or(24), s["rate"][1].as_i64().unwrap_or(1));
         let color = (s["color"][0].as_u64().unwrap_or(1), s["color"][1].as_u64().unwrap_or(1), s["color"][2].as_u64().unwrap_or(1));
         // The bin is settled now, as for a movie: a refusal is said to who asked.
@@ -1181,12 +1182,12 @@ impl Controller {
     #[allow(clippy::too_many_arguments)]
     fn take_movie(&mut self, p: &timeline::Project, item: u64, bin: u64, row: &Value, file: &Path, of: &Path, made: Option<PathBuf>) -> Result<(u64, String)> {
         let (file, x_item, x_bin) = (file.to_path_buf(), item, bin);
-        ensure!(file.is_file(), "{} is not a file", file.display());
-        let probe = ingest::probe::probe(&file).with_context(|| format!("reading {}", file.display()))?;
-        let v = probe.video.as_ref().ok_or_else(|| anyhow!("{} has no picture", file.display()))?;
+        ensure!(file.is_file(), tx!("{file} is not a file", file = file.display()));
+        let probe = ingest::probe::probe(&file).with_context(|| tx!("reading {file}", file = file.display()))?;
+        let v = probe.video.as_ref().ok_or_else(|| anyhow!(tx!("{file} has no picture", file = file.display())))?;
         let want = row["frames"].as_i64().unwrap_or(0);
-        let got = ingest::probe::scan_timing(&file, v).with_context(|| format!("reading {}", file.display()))?.frames;
-        ensure!(got == want, "{} has {got} frames; the plate has {want}: a result is the plate's length, handles and all", file.display());
+        let got = ingest::probe::scan_timing(&file, v).with_context(|| tx!("reading {file}", file = file.display()))?.frames;
+        ensure!(got == want, tx!("{file} has {got} frames; the plate has {want}: a result is the plate's length, handles and all", file = file.display()));
         let version = row["versions"].as_array().map_or(0, Vec::len) + 1;
         // Named for its file; a result written again under a name a version has is named
         // for the version it is.
@@ -1220,8 +1221,8 @@ impl Controller {
         let (_, reply) = self.command(v1::Command { id: 0, transaction: 0, kind: Some(v1::command::Kind::Ingest(ingest)) })?;
         let jobs: Value = serde_json::from_str(&reply)?;
         let (library, job) = (jobs[0]["library"].as_str().unwrap_or_default().to_string(), jobs[0]["job"].as_i64().unwrap_or(0));
-        ensure!(!matches!(jobs[0]["state"].as_str(), Some("rejected" | "failed")), "{} cannot be brought in: {}", file.display(), jobs[0]["note"].as_str().unwrap_or_default());
-        let b = self.into_bins.iter_mut().find(|b| b.ingest.as_ref().is_some_and(|(l, j)| *l == library && *j == job)).ok_or_else(|| anyhow!("the result's ingest was not queued"))?;
+        ensure!(!matches!(jobs[0]["state"].as_str(), Some("rejected" | "failed")), tx!("{file} cannot be brought in: {note}", file = file.display(), note = jobs[0]["note"].as_str().unwrap_or_default()));
+        let b = self.into_bins.iter_mut().find(|b| b.ingest.as_ref().is_some_and(|(l, j)| *l == library && *j == job)).ok_or_else(|| anyhow!("the result's ingest was not queued"))?;  // not text
         b.shot = Some(ShotJob { item: x_item, name: name.clone(), file: of.display().to_string(), made, stamp: stamped });
         if let Some(id) = bin {
             b.bin_id = Some(id);
@@ -1235,7 +1236,7 @@ impl Controller {
     /// (the copy a render left beside its result), "as_sent" (the shot's script still as
     /// it was written here: no work in it), else "saved".
     fn keep_version_script(&mut self, name: &str, app: &str, path: &Path, rendered: bool, marks: &Value) -> Result<Value> {
-        ensure!(path.metadata()?.len() <= SCRIPT_MOST, "it is over {} MB", SCRIPT_MOST >> 20);
+        ensure!(path.metadata()?.len() <= SCRIPT_MOST, tx!("it is over {script_most} MB", script_most = SCRIPT_MOST >> 20));
         let data = std::fs::read(path)?;
         let state = if rendered {
             if app == "fusion" { "open" } else { "rendered" }
@@ -1285,11 +1286,11 @@ impl Controller {
     /// beside its result, else the script in the shot's folder as it stands, else `path`.
     pub(super) fn keep_shot_script(&mut self, x: &v1::KeepShotScript) -> Result<(u64, String)> {
         let got: Vec<Value> = serde_json::from_str(&self.editing.objects(&[], &[x.clip])?.json)?;
-        let o = got.first().ok_or_else(|| anyhow!("no clip {}", x.clip))?;
+        let o = got.first().ok_or_else(|| anyhow!(tx!("no clip {clip}", clip = x.clip)))?;
         let of = o["props"][SHOT_OF].clone();
-        ensure!(of.is_object(), "clip {} is not a shot's version", x.clip);
+        ensure!(of.is_object(), tx!("clip {clip} is not a shot's version", clip = x.clip));
         let was = o["props"][SCRIPT].clone();
-        let (item, shot, has) = self.shot_with(x.clip)?.ok_or_else(|| anyhow!("no shot in the project has clip {} as a version", x.clip))?;
+        let (item, shot, has) = self.shot_with(x.clip)?.ok_or_else(|| anyhow!(tx!("no shot in the project has clip {clip} as a version", clip = x.clip)))?;
         let version = shot["versions"].as_array().into_iter().flatten().find(|v| v["clip"].as_u64() == Some(x.clip)).cloned().unwrap_or_default();
         let result = version["file"].as_str().map(PathBuf::from);
         // The next version's script written out from the one kept before (Open the
@@ -1315,17 +1316,17 @@ impl Controller {
                     .and_then(|f| self.script_copied(f))
                     .map(|(a, f)| (a, f, true))
                     .or_else(|| script_now(&row).map(|(a, f)| (a, f, false)))
-                    .ok_or_else(|| anyhow!("there is no script in {}", row["folder"].as_str().unwrap_or_default()))?
+                    .ok_or_else(|| anyhow!(tx!("there is no script in {folder}", folder = row["folder"].as_str().unwrap_or_default())))?
             }
             given => {
                 let f = PathBuf::from(given);
-                ensure!(f.is_file(), "{} is not a file", f.display());
+                ensure!(f.is_file(), tx!("{file} is not a file", file = f.display()));
                 (if f.extension().is_some_and(|e| e == "comp") { "fusion" } else { "nuke" }, f, false)
             }
         };
         let name = version["name"].as_str().map(String::from).unwrap_or_else(|| o["props"]["editbrain.name"].as_str().unwrap_or("shot").to_string());
         let kept = self.keep_version_script(&name, app, &path, rendered, &shot["script_mark"])?;
-        ensure!(kept["state"] != "as_sent", "{} is still as it was sent, with no work in it: save the script in its app first", path.display());
+        ensure!(kept["state"] != "as_sent", tx!("{path} is still as it was sent, with no work in it: save the script in its app first", path = path.display()));
         let (step, _) = self.command(v1::Command {
             id: 0,
             transaction: 0,
@@ -1337,18 +1338,18 @@ impl Controller {
     /// WriteShotScript: a version's script out of the project, for its app to open.
     pub(super) fn write_shot_script(&mut self, x: &v1::WriteShotScript) -> Result<(u64, String)> {
         let got: Vec<Value> = serde_json::from_str(&self.editing.objects(&[], &[x.clip])?.json)?;
-        let o = got.first().ok_or_else(|| anyhow!("no clip {}", x.clip))?;
+        let o = got.first().ok_or_else(|| anyhow!(tx!("no clip {clip}", clip = x.clip)))?;
         let of = &o["props"][SHOT_OF];
-        ensure!(of.is_object(), "clip {} is not a shot's version", x.clip);
+        ensure!(of.is_object(), tx!("clip {clip} is not a shot's version", clip = x.clip));
         let s = &o["props"][SCRIPT];
-        let id = s["file"].as_u64().ok_or_else(|| anyhow!("this version was taken with no script in its shot's folder"))?;
+        let id = s["file"].as_u64().ok_or_else(|| anyhow!(tx!("this version was taken with no script in its shot's folder")))?;
         let file = self.editing.file(id)?;
         let ext = Path::new(&file.name).extension().and_then(|e| e.to_str()).unwrap_or("txt").to_string();
         let folder = match x.folder.trim() {
-            "" => PathBuf::from(of["folder"].as_str().ok_or_else(|| anyhow!("the version does not say its shot's folder"))?),
+            "" => PathBuf::from(of["folder"].as_str().ok_or_else(|| anyhow!(tx!("the version does not say its shot's folder")))?),
             given => PathBuf::from(given),
         };
-        std::fs::create_dir_all(&folder).with_context(|| format!("making {}", folder.display()))?;
+        std::fs::create_dir_all(&folder).with_context(|| tx!("making {folder}", folder = folder.display()))?;
         // Versioned up: the script is written out as the next version's, its result named
         // for that version, so what is rendered from it is a new result and the version
         // it came from stays as it is. The next version is one more than the shot has.
@@ -1363,7 +1364,7 @@ impl Controller {
                 Ok(text) => version_up(text, &stem, next).into_bytes(),
                 Err(_) => file.data.clone(),
             };
-            std::fs::write(&path, data).with_context(|| format!("writing {}", path.display()))?;
+            std::fs::write(&path, data).with_context(|| tx!("writing {path}", path = path.display()))?;
         }
         Ok((0, json!({"clip": x.clip, "path": path, "app": s["app"], "name": path.file_name().map(|n| n.to_string_lossy().into_owned()), "version": next, "begun": begun}).to_string()))
     }
@@ -1387,7 +1388,7 @@ impl Controller {
     /// clip is in. None: the bin named Shots, made if there is none.
     fn shot_bin(&mut self, p: &timeline::Project, item: u64, given: u64) -> Result<Option<u64>> {
         let (_, it) = p.item(item)?;
-        let s = shot_of(it).ok_or_else(|| anyhow!("item {item} is not a shot sent out"))?;
+        let s = shot_of(it).ok_or_else(|| anyhow!(tx!("item {item} is not a shot sent out")))?;
         for v in s["versions"].as_array().into_iter().flatten().rev() {
             let Some(clip) = v["clip"].as_u64() else { continue };
             let kept = v["bin"].as_u64().filter(|b| self.bin_contents(*b).is_some_and(|c| c.contains(&clip)));
@@ -1396,7 +1397,7 @@ impl Controller {
             }
         }
         if given != 0 {
-            ensure!(self.bin_contents(given).is_some(), "{given} is not a bin");
+            ensure!(self.bin_contents(given).is_some(), tx!("{given} is not a bin"));
             return Ok(Some(given));
         }
         Ok(s["original"]["clip"].as_u64().and_then(|c| self.bin_holding(c)))
@@ -1441,8 +1442,8 @@ impl Controller {
     /// the versions before it. Run inside the transaction that put it there.
     pub(super) fn place_shot(&mut self, job: &ShotJob, clip: u64, bin: u64) -> Result<()> {
         let p = self.editing.playing()?.clone();
-        let (t, it) = p.item(job.item).map_err(|_| anyhow!("the shot's item is gone from the cut"))?;
-        let mut s = shot_of(it).ok_or_else(|| anyhow!("the item is no longer a shot sent out"))?;
+        let (t, it) = p.item(job.item).map_err(|_| anyhow!(tx!("the shot's item is gone from the cut")))?;
+        let mut s = shot_of(it).ok_or_else(|| anyhow!(tx!("the item is no longer a shot sent out")))?;
         let mut versions = s["versions"].as_array().cloned().unwrap_or_default();
         let before: Vec<u64> = versions.iter().filter_map(|v| v["clip"].as_u64()).collect();
         versions.push(json!({"clip": clip, "name": job.name, "file": job.file, "bin": bin, "stamp": job.stamp}));
@@ -1467,11 +1468,11 @@ impl Controller {
         let (clip, track, to_shift) = match to {
             0 => (s["original"]["clip"].as_u64().unwrap_or(0), s["original"]["track"].as_str().unwrap_or("V1").to_string(), 0),
             n => {
-                let v = s["versions"].get(n as usize - 1).ok_or_else(|| anyhow!("the shot has {} versions: no version {n}", s["versions"].as_array().map_or(0, Vec::len)))?;
+                let v = s["versions"].get(n as usize - 1).ok_or_else(|| anyhow!(tx!("the shot has {versions} versions: no version {n}", versions = s["versions"].as_array().map_or(0, Vec::len))))?;
                 (v["clip"].as_u64().unwrap_or(0), "V1".to_string(), start)
             }
         };
-        ensure!(p.object(clip).is_ok(), "that version's clip is gone from the project");
+        ensure!(p.object(clip).is_ok(), tx!("that version's clip is gone from the project"));
         let mut new = if to == 0 { self.shot_original(p, it, s, clip, &track, to_shift - from_shift)? } else { self.shot_item(p, it, clip, &track, to_shift - from_shift)? };
         let mut s = s.clone();
         s["playing"] = json!(to);
@@ -1501,11 +1502,11 @@ impl Controller {
     pub(super) fn set_shot_version(&mut self, x: &v1::SetShotVersion) -> Result<(u64, String)> {
         let p = self.editing.playing()?.clone();
         let (t, it) = p.item(x.item)?;
-        let s = shot_of(it).ok_or_else(|| anyhow!("item {} is not a shot sent out", x.item))?;
+        let s = shot_of(it).ok_or_else(|| anyhow!(tx!("item {item} is not a shot sent out", item = x.item)))?;
         if s["playing"].as_u64().unwrap_or(0) != x.version as u64 {
             let new = self.shot_playing(&p, it, &s, x.version as u64)?;
             let changes = vec![Change::RemoveItem { track: t.id, item: it.clone() }, Change::AddItem { track: t.id, item: new }];
-            let label = if x.version == 0 { format!("shot {}: the original", s["name"].as_str().unwrap_or_default()) } else { format!("shot {}: version {}", s["name"].as_str().unwrap_or_default(), x.version) };
+            let label = if x.version == 0 { tx!("shot {name}: the original", name = s["name"].as_str().unwrap_or_default()).shown() } else { tx!("shot {name}: version {version}", name = s["name"].as_str().unwrap_or_default(), version = x.version).shown() };
             let apply = v1::ApplyChanges { label, changes_json: serde_json::to_string(&changes)? };
             self.command(v1::Command { id: 0, transaction: 0, kind: Some(v1::command::Kind::ApplyChanges(apply)) })?;
         }

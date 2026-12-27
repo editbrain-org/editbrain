@@ -51,6 +51,22 @@ def sources():
     return out
 
 
+def data():
+    """The texts kept in data the programs ship, which the engine gives in the language
+    where it lists them: [(file, text, note)]. The built-in voices' names and groups."""
+    import json
+    out = []
+    rel = "python/voices/voices.json"
+    try:
+        with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+            voices = json.load(f).get("voices") or []
+    except (OSError, ValueError):
+        voices = []
+    for v in voices:
+        out += [(rel, v[k], note) for k, note in (("label", "A built-in voice's name"), ("group", "A group of built-in voices")) if v.get(k)]
+    return out
+
+
 def name_of(call):
     f = call.func
     return f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
@@ -132,6 +148,8 @@ def entries():
         rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
         for c in R.read(path)[0]:
             add(rel, c["context"], c["id"], c["plural"], c["note"], values=c["call"] != "tx_later")
+    for rel, text, note in data():
+        add(rel, "", text, note=note, values=False)
     return out
 
 

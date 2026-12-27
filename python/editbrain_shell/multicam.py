@@ -1020,7 +1020,7 @@ def piece_angle(ctx, sequence=0, start=0, end=0, angle=""):
     timeline piece's right-click ▸ Angle sends its own span."""
     if not (sequence and angle and end > start):
         raise RuntimeError(TX.tr("right-click a multicam piece in the timeline ▸ Angle"))
-    ctx.engine.switch_range(sequence, start, end, angle, scope_of(ctx.shell), label=f"switch to {angle}")
+    ctx.engine.switch_range(sequence, start, end, angle, scope_of(ctx.shell), label=TX.tr("switch to {angle}", angle=angle))
     refresh(ctx.shell)
 
 

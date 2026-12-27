@@ -16,8 +16,8 @@ PROP = "editbrain.titler"
 PANEL = "titler"
 
 
-def text_layer(content="Title", lid="text1", y=0.0):
-    return {"type": "text", "id": lid, "content": content,
+def text_layer(content=None, lid="text1", y=0.0):
+    return {"type": "text", "id": lid, "content": TX.tr("Title") if content is None else content,
             "style": {"font_family": "Inter", "font_weight": 700, "size": 0.08},  # not text
             "transform": {"anchor": "center", "position": [0.0, y]}, "fill": "#ffffff",
             "shadow": {"offset": [0.003, -0.003], "blur": 0.006, "opacity": 0.5}}

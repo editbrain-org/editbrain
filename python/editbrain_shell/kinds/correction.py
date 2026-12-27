@@ -94,7 +94,7 @@ class Wheel(QtWidgets.QWidget):
         if e.button() != QtCore.Qt.MouseButton.LeftButton or not self.isEnabled():
             return
         self.start = (e.position(), self.chroma)
-        self.owner.begin(f"Color {self.name}")
+        self.owner.begin(TX.tr("Color {what}", what=self.name))
 
     def mouseMoveEvent(self, e):
         if self.start is None:
@@ -117,7 +117,7 @@ class Wheel(QtWidgets.QWidget):
             self.owner.finish()
 
     def mouseDoubleClickEvent(self, e):
-        self.owner.set_wheel(self.name, chroma=(0.0, 0.0), label=f"Reset {self.name} balance")
+        self.owner.set_wheel(self.name, chroma=(0.0, 0.0), label=TX.tr("Reset {what} balance", what=self.name))
 
 
 class Slider(CT.Slider):
@@ -131,9 +131,9 @@ class Slider(CT.Slider):
             if self.start is not None:
                 on_change(v, None)  # within the drag (its transaction is open)
             else:
-                on_change(v, f"Reset {label}" if final and v == default else f"Color {label}")
+                on_change(v, TX.tr("Reset {what}", what=label) if final and v == default else TX.tr("Color {what}", what=label))
         super().__init__(owner.ctx, lo, hi, default, default=default, on_change=changed,
-                         on_begin=lambda: owner.begin(f"Color {label}"), on_end=owner.finish, decimals=4)
+                         on_begin=lambda: owner.begin(TX.tr("Color {what}", what=label)), on_end=owner.finish, decimals=4)
         H.tag(self, tag)
 
 
@@ -272,8 +272,8 @@ class Colour(registry.Panel):
         for i, (name, title, (lo, hi), default, (tlo, thi), dec) in enumerate(C.SLIDERS):
             r, c = i % 3, i // 3 * 3
             grid.addWidget(QtWidgets.QLabel(TX.tr(title)), r, c)
-            s = Slider(self, name, lo, hi, default, lambda v, label, n=name: self.change({n: round(v, 4)}, label or f"Color {n}"))
-            n = spin(self.ctx, tlo, thi, dec, 0.01, on_change=lambda v, nm=name: self.change({nm: v}, f"Color {nm}"))
+            s = Slider(self, name, lo, hi, default, lambda v, label, n=name: self.change({n: round(v, 4)}, label or TX.tr("Color {what}", what=n)))
+            n = spin(self.ctx, tlo, thi, dec, 0.01, on_change=lambda v, nm=name: self.change({nm: v}, TX.tr("Color {what}", what=nm)))
             self.sliders[name] = (s, n)
             grid.addWidget(s, r, c + 1)
             grid.addWidget(n, r, c + 2)
@@ -402,7 +402,7 @@ class Colour(registry.Panel):
         if self.filling or self.info is None or not self.target() or self.side != "inside":
             return
         local(self.info["correction"])
-        self.pending = (fields, label or "Color")
+        self.pending = (fields, label or TX.tr("Color"))
         if self.open:
             self.send_timer.start()
         else:
@@ -541,14 +541,14 @@ class Colour(registry.Panel):
         c = c0 if chroma is None else chroma
         self.wheels[name].chroma = c
         self.masters[name].set_value(m)
-        self.change({name: C.join(name, m, c)}, label or f"Color {name}")
+        self.change({name: C.join(name, m, c)}, label or TX.tr("Color {what}", what=name))
 
     def typed(self, name, k, v):
         if self.filling or self.info is None:
             return
         rgb = list(self.values()[name])
         rgb[k] = v
-        self.change({name: rgb}, f"Color {name}")
+        self.change({name: rgb}, TX.tr("Color {what}", what=name))
 
     def chose_look(self, i):
         if self.filling:
@@ -558,7 +558,7 @@ class Colour(registry.Panel):
             self.ctx.run("colour.import_look" if data == C.IMPORT else "colour.look_purpose")
             self.refresh()
             return
-        self.change({"look": data}, "Color look")
+        self.change({"look": data}, TX.tr("Color look"))
 
     # The window.
 
@@ -598,7 +598,7 @@ class Colour(registry.Panel):
             return
         sid = self.window.itemData(i) or 0
         try:
-            self.ctx.engine.set_correction(self.place["item"], {"inside": sid}, label="Color window" if sid else "Color everywhere")
+            self.ctx.engine.set_correction(self.place["item"], {"inside": sid}, label=TX.tr("Color window") if sid else TX.tr("Color everywhere"))
         except Exception as ex:  # noqa: BLE001  (refused: said)
             self.ctx.say(f"color: {ex}")
         self.refresh()

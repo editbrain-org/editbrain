@@ -3,6 +3,7 @@
 //! and never reads what they mean. A thread of their own writes the file, so no
 //! command waits for the disk.
 
+use text::tx;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::mpsc::{Sender, channel};
@@ -51,14 +52,14 @@ impl Preferences {
 
     /// Set (or with `remove`, remove) a value; returns the JSON as kept.
     pub fn set(&mut self, key: &str, value_json: &str, remove: bool) -> Result<String> {
-        ensure!(!key.is_empty(), "a preference needs a key");
+        ensure!(!key.is_empty(), tx!("a preference needs a key"));
         if remove {
             self.values.remove(key);
             self.save();
             return Ok(String::new());
         }
-        ensure!(value_json.len() <= MAX_VALUE, "preference {key:?} is {} bytes; the most is {MAX_VALUE}", value_json.len());
-        let v: serde_json::Value = serde_json::from_str(value_json).with_context(|| format!("preference {key:?} is not JSON"))?;
+        ensure!(value_json.len() <= MAX_VALUE, tx!("preference {key:?} is {value_json} bytes; the most is {MAX_VALUE}", value_json = value_json.len()));
+        let v: serde_json::Value = serde_json::from_str(value_json).with_context(|| tx!("preference {key:?} is not JSON"))?;
         let json = v.to_string();
         self.values.insert(key.into(), json.clone());
         self.save();

@@ -992,7 +992,7 @@ def add_edit(ctx):
     tracks = [t["id"] for t in _selected_tracks(e, rec.sequence)]
     if not tracks:
         raise RuntimeError(TX.tr("select the tracks to add an edit to"))
-    e.add_edit(tracks, rec.frame * _frame_flicks(rec), label="Add edit")
+    e.add_edit(tracks, rec.frame * _frame_flicks(rec), label=TX.tr("Add edit"))
 
 
 @action("editbrain.join_edit", "Join the through edit at the playhead")
@@ -1004,7 +1004,7 @@ def join_edit(ctx):
         raise RuntimeError(TX.tr("load a sequence in the record monitor"))
     e = ctx.engine
     tracks = [t["id"] for t in _selected_tracks(e, rec.sequence)]
-    e.join_edit(tracks, rec.frame * _frame_flicks(rec), label="Join edit")
+    e.join_edit(tracks, rec.frame * _frame_flicks(rec), label=TX.tr("Join edit"))
 
 
 class TidySteps:
@@ -1725,7 +1725,7 @@ def show_plugin_panel(ctx, kind):
 def find_performances(ctx):
     """The Performances panel, finding every take that says the words between the record
     monitor's marks (in the setup, the scene or the whole project, as it was left)."""
-    reveal(ctx.shell, "performances", "performances", "Performances", {}, ("transcript", "editlist", "markers", "bins"))
+    reveal(ctx.shell, "performances", "performances", TX.tr_later("Performances"), {}, ("transcript", "editlist", "markers", "bins"))
     h = next((h for h in ctx.shell.widgets.values() if h.panel["kind"] == "performances" and h.instance is not None), None)
     if h is None:
         raise RuntimeError(TX.tr("the Performances panel didn't open"))

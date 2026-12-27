@@ -2348,10 +2348,10 @@ class Canvas(registry.Panel):
         try:
             if under is not None and under.entry["kind"] == "gap":
                 e.edit_source("overwrite", self.seq, en["clip"], tracks, en["source_in"], under.entry["dur"], under.entry["start"],
-                              patch=patch, label="Fill the gap")
+                              patch=patch, label=TX.tr("Fill the gap"))
             elif under is not None:
                 e.edit_source("overwrite", self.seq, en["clip"], tracks, en["source_in"], under.entry["dur"], under.entry["start"],
-                              patch=patch, label="Replace")
+                              patch=patch, label=TX.tr("Replace"))
             else:
                 slot = self.slot_at(card, point)
                 if slot is None:
@@ -2359,7 +2359,7 @@ class Canvas(registry.Panel):
                     self.keep_working()
                     return
                 at = self.cards[slot].entry["start"] if slot < len(self.cards) else self.cards[-1].entry["start"] + self.cards[-1].entry["dur"]
-                e.edit_source("insert", self.seq, en["clip"], tracks, en["source_in"], en["dur"], at, patch=patch, label="Insert")
+                e.edit_source("insert", self.seq, en["clip"], tracks, en["source_in"], en["dur"], at, patch=patch, label=TX.tr("Insert"))
         except Exception as ex:  # noqa: BLE001
             self.ctx.say(TX.tr("Flow: couldn't put it in: {problem}", problem=ex))
             self.keep_working()
@@ -2383,7 +2383,7 @@ class Canvas(registry.Panel):
         by = target - en["start"] - (en["dur"] if target > en["start"] else 0)
         self.keep_places()
         try:
-            self.ctx.engine.move([en["id"]] + en["linked"], by=by, mode="insert", label="Move in the cut")
+            self.ctx.engine.move([en["id"]] + en["linked"], by=by, mode="insert", label=TX.tr("Move in the cut"))
         except Exception as ex:  # noqa: BLE001
             self.ctx.say(TX.tr("Flow: couldn't move it in the cut: {problem}", problem=ex))
         self.read_timer.start()
@@ -2397,7 +2397,7 @@ class Canvas(registry.Panel):
         by = target - en["start"] - (en["dur"] if target > en["start"] else 0)
         self.keep_places()
         try:
-            self.ctx.engine.move([en["id"]] + en["linked"], by=by, mode="insert", label="Move in the cut")
+            self.ctx.engine.move([en["id"]] + en["linked"], by=by, mode="insert", label=TX.tr("Move in the cut"))
         except Exception as ex:  # noqa: BLE001
             self.ctx.say(TX.tr("Flow: couldn't move it in the cut: {problem}", problem=ex))
         self.read_timer.start()

@@ -14,6 +14,7 @@
 //! Kept in the engine's config folder (analytics.json), refined when playback drops
 //! frames where the measurements said it would not (renders_glue::note_drops).
 
+use text::tx;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -272,7 +273,7 @@ impl Progress {
 pub fn decode_fps(clip: &Arc<Clip>, workers: usize, secs: f64, stop: &AtomicBool) -> Result<f64> {
     let frames = clip.frames();
     if frames < 2 {
-        bail!("too few frames to measure");
+        bail!(tx!("too few frames to measure"));
     }
     let bytes = clip.descriptor.bytes() as usize;
     // Warm: each thread's decoder made, the first reads done.
@@ -310,14 +311,14 @@ pub fn decode_fps(clip: &Arc<Clip>, workers: usize, secs: f64, stop: &AtomicBool
         }
     });
     if stop.load(Ordering::Relaxed) {
-        bail!("stopped");
+        bail!(tx!("stopped"));
     }
     if let Some(e) = failed.lock().unwrap().take() {
         bail!("{e}");
     }
     let n = *counted.lock().unwrap();
     if n == 0 {
-        bail!("no frames decoded");
+        bail!(tx!("no frames decoded"));
     }
     Ok(n as f64 / secs)
 }
@@ -360,7 +361,7 @@ pub fn a_frame(clip: &Clip) -> Result<(media::frame::FrameDescriptor, Vec<u8>)> 
     let mut dec = cache::pool::Decoders::default();
     let mut packet = Vec::new();
     let mut data = vec![0u8; clip.descriptor.bytes() as usize];
-    let desc = dec.decode(clip, clip.frames() / 2, 1, &mut packet, &mut data).map_err(anyhow::Error::msg).context("a frame to measure the GPU with")?;
+    let desc = dec.decode(clip, clip.frames() / 2, 1, &mut packet, &mut data).map_err(anyhow::Error::msg).context(tx!("a frame to measure the GPU with"))?;
     Ok((desc, data))
 }
 
@@ -371,26 +372,26 @@ pub fn measure(kinds: Vec<Arc<Clip>>, workers: usize, gpu: Arc<Gpu>, canvas: (u3
     let n = kinds.len();
     for (i, c) in kinds.iter().enumerate() {
         if p.stop.load(Ordering::Relaxed) {
-            bail!("stopped");
+            bail!(tx!("stopped"));
         }
         p.say(format!("Decoding {} ({} of {n})", kind_label(c), i + 1));
         match decode_fps(c, workers, 3.0, &p.stop) {
             Ok(fps) => {
                 r.kinds.insert(kind_key(c), KindResult { label: kind_label(c), fps, file_bytes: c.file_bytes_per_frame(), frame_bytes: c.descriptor.bytes(), refined: 1.0 });
             }
-            Err(_) if p.stop.load(Ordering::Relaxed) => bail!("stopped"),
+            Err(_) if p.stop.load(Ordering::Relaxed) => bail!(tx!("stopped")),
             Err(e) => eprintln!("system analytics: {} not measured: {e:#}", kind_key(c)),
         }
     }
     if r.kinds.is_empty() {
-        bail!("none of the project's footage could be decoded to measure");
+        bail!(tx!("none of the project's footage could be decoded to measure"));
     }
     // The pictures cut as they are, at set sizes: what can come in, whatever is here now.
     let refs = reference_clips();
     let n = refs.len();
     for (i, (mut what, c)) in refs.into_iter().enumerate() {
         if p.stop.load(Ordering::Relaxed) {
-            bail!("stopped");
+            bail!(tx!("stopped"));
         }
         p.say(format!("Decoding {} at {}x{} ({} of {n})", what.what, what.width, what.height, i + 1));
         match decode_fps(&c, workers, 1.5, &p.stop) {
@@ -398,7 +399,7 @@ pub fn measure(kinds: Vec<Arc<Clip>>, workers: usize, gpu: Arc<Gpu>, canvas: (u3
                 what.fps = fps;
                 r.reference.push(what);
             }
-            Err(_) if p.stop.load(Ordering::Relaxed) => bail!("stopped"),
+            Err(_) if p.stop.load(Ordering::Relaxed) => bail!(tx!("stopped")),
             Err(e) => eprintln!("system analytics: {} at {}x{} not measured: {e:#}", what.what, what.width, what.height),
         }
     }
@@ -410,7 +411,7 @@ pub fn measure(kinds: Vec<Arc<Clip>>, workers: usize, gpu: Arc<Gpu>, canvas: (u3
         let plain16 = gpu_ms(gpu.clone(), canvas, desc, &frame, 16, false)?;
         let blur16 = gpu_ms(gpu.clone(), canvas, desc, &frame, 16, true)?;
         if p.stop.load(Ordering::Relaxed) {
-            bail!("stopped");
+            bail!(tx!("stopped"));
         }
         let layer_ms = ((plain16 - plain4) / 12.0).max(0.0);
         let effect_ms = ((blur16 - plain16) / 16.0).max(0.0);

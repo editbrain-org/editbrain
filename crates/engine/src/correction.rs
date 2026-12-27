@@ -11,6 +11,7 @@
 //! its own) where it doesn't, mixed by the source's value. The source named is the
 //! window only: it no longer cuts the picture.
 
+use text::tx;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -169,22 +170,22 @@ impl Correction {
     /// "look": null, "bypass": true, ...}), the rest kept. Refused: an unknown name, a
     /// value of the wrong shape or out of its range.
     pub fn merged(&self, json: &serde_json::Value) -> Result<Correction> {
-        let Some(m) = json.as_object() else { bail!("a correction is a JSON object of controls") };
+        let Some(m) = json.as_object() else { bail!(tx!("a correction is a JSON object of controls")) };
         let mut c = self.clone();
         for (k, v) in m {
             if let Some(&(name, lo, hi)) = RGB.iter().find(|r| r.0 == k) {
-                let Some(a) = v.as_array().filter(|a| a.len() == 3) else { bail!("{k} is [red, green, blue]") };
+                let Some(a) = v.as_array().filter(|a| a.len() == 3) else { bail!(tx!("{k} is [red, green, blue]")) };
                 for (i, x) in a.iter().enumerate() {
-                    let Some(x) = x.as_f64() else { bail!("{k} is [red, green, blue] numbers") };
+                    let Some(x) = x.as_f64() else { bail!(tx!("{k} is [red, green, blue] numbers")) };
                     if !(lo as f64..=hi as f64).contains(&x) {
-                        bail!("{k} runs from {lo} to {hi}, not {x}");
+                        bail!(tx!("{k} runs from {lo} to {hi}, not {x}"));
                     }
                     c.rgb(name)[i] = x as f32;
                 }
             } else if let Some(&(name, lo, hi)) = ONE.iter().find(|r| r.0 == k) {
-                let Some(x) = v.as_f64() else { bail!("{k} is a number") };
+                let Some(x) = v.as_f64() else { bail!(tx!("{k} is a number")) };
                 if !(lo as f64..=hi as f64).contains(&x) {
-                    bail!("{k} runs from {lo} to {hi}, not {x}");
+                    bail!(tx!("{k} runs from {lo} to {hi}, not {x}"));
                 }
                 *c.one(name) = x as f32;
             } else if k == "look" {
@@ -192,28 +193,28 @@ impl Correction {
                     serde_json::Value::Null => None,
                     serde_json::Value::String(s) if s.is_empty() => None,
                     serde_json::Value::String(s) if !s.contains('/') && !s.contains('\\') => Some(s.clone()),
-                    _ => bail!("look is a LUT file's name in the library's {} folder, or null", crate::colour::LUTS),
+                    _ => bail!(tx!("look is a LUT file's name in the library's {luts} folder, or null", luts = crate::colour::LUTS)),
                 };
             } else if k == "bypass" {
-                let Some(b) = v.as_bool() else { bail!("bypass is true or false") };
+                let Some(b) = v.as_bool() else { bail!(tx!("bypass is true or false")) };
                 c.bypass = b;
             } else if k == "inside" {
                 c.inside = match v {
                     serde_json::Value::Null => 0,
-                    _ => v.as_u64().filter(|i| *i <= u32::MAX as u64).ok_or_else(|| anyhow::anyhow!("inside is a matte source's id, or 0 for everywhere"))? as u32,
+                    _ => v.as_u64().filter(|i| *i <= u32::MAX as u64).ok_or_else(|| anyhow::anyhow!(tx!("inside is a matte source's id, or 0 for everywhere")))? as u32,
                 };
             } else if k == "outside" {
                 c.outside = match v {
                     serde_json::Value::Null => None,
                     serde_json::Value::Object(_) => Some(Box::new(part(c.outside.as_deref(), v, "outside")?)),
-                    _ => bail!("outside is the controls outside the window, or null"),
+                    _ => bail!(tx!("outside is the controls outside the window, or null")),
                 };
             } else if k == "curves" {
                 match v {
                     serde_json::Value::Null => c.curves = Curves::default(),
                     serde_json::Value::Object(o) => {
                         for (name, points) in o {
-                            let Some(curve) = c.curves.curve_mut(name) else { bail!("no curve {name:?}: {}", media::curves::ROWS.join(", ")) };
+                            let Some(curve) = c.curves.curve_mut(name) else { bail!(tx!("no curve {name:?}: {curves}", curves = media::curves::ROWS.join(", "))) };
                             *curve = match points {
                                 serde_json::Value::Null => Curve::default(),
                                 serde_json::Value::Array(a) => {
@@ -221,40 +222,40 @@ impl Correction {
                                     for q in a {
                                         let xy: Vec<f64> = q.as_array().map(|q| q.iter().filter_map(|n| n.as_f64()).collect()).unwrap_or_default();
                                         if xy.len() != 2 || q.as_array().is_none_or(|q| q.len() != 2) || xy.iter().any(|n| !(0.0..=1.0).contains(n)) {
-                                            bail!("curve {name}'s points are [x, y], each 0 to 1");
+                                            bail!(tx!("curve {name}'s points are [x, y], each 0 to 1"));
                                         }
                                         pts.push([xy[0] as f32, xy[1] as f32]);
                                     }
                                     if pts.len() > 32 {
-                                        bail!("curve {name} has {} points: 32 at most", pts.len());
+                                        bail!(tx!("curve {name} has {count} points: 32 at most", count = pts.len()));
                                     }
                                     Curve::new(&pts)
                                 }
-                                _ => bail!("curve {name} is a list of [x, y] points, or null for none"),
+                                _ => bail!(tx!("curve {name} is a list of [x, y] points, or null for none")),
                             };
                         }
                     }
-                    _ => bail!("curves is {{name: [[x, y], ...]}}, or null for none"),
+                    _ => bail!(tx!("curves is {{name: [[x, y], ...]}}, or null for none")),
                 }
             } else if k == "ranges" {
                 match v {
                     serde_json::Value::Null => c.ranges = Ranges::default(),
                     serde_json::Value::Object(o) => {
                         for (name, x) in o {
-                            let Some(x) = x.as_f64().filter(|x| (0.0..=1.0).contains(x)) else { bail!("ranges' {name} is a number 0 to 1") };
+                            let Some(x) = x.as_f64().filter(|x| (0.0..=1.0).contains(x)) else { bail!(tx!("ranges' {name} is a number 0 to 1")) };
                             match name.as_str() {
                                 "shadows" => c.ranges.shadows = x as f32,
                                 "shadows_soft" => c.ranges.shadows_soft = x as f32,
                                 "highlights" => c.ranges.highlights = x as f32,
                                 "highlights_soft" => c.ranges.highlights_soft = x as f32,
-                                _ => bail!("ranges has shadows, shadows_soft, highlights and highlights_soft, not {name:?}"),
+                                _ => bail!(tx!("ranges has shadows, shadows_soft, highlights and highlights_soft, not {name:?}")),
                             }
                         }
                         if c.ranges.highlights < c.ranges.shadows {
-                            bail!("the highlights begin ({}) below where the shadows end ({})", c.ranges.highlights, c.ranges.shadows);
+                            bail!(tx!("the highlights begin ({highlights}) below where the shadows end ({shadows})", highlights = c.ranges.highlights, shadows = c.ranges.shadows));
                         }
                     }
-                    _ => bail!("ranges is {{shadows, shadows_soft, highlights, highlights_soft}}, or null for the usual"),
+                    _ => bail!(tx!("ranges is {{shadows, shadows_soft, highlights, highlights_soft}}, or null for the usual")),
                 }
             } else if let Some(range) = ["shadows", "midtones", "highlights"].into_iter().find(|r| r == k) {
                 let now = match range {
@@ -265,21 +266,21 @@ impl Correction {
                 *now = match v {
                     serde_json::Value::Null => None,
                     serde_json::Value::Object(_) => Some(Box::new(part(now.as_deref(), v, range)?)).filter(|p: &Box<Correction>| !p.is_default()),
-                    _ => bail!("{range} is that range's controls, or null"),
+                    _ => bail!(tx!("{range} is that range's controls, or null")),
                 };
             } else if k == "secondaries" {
                 c.secondaries = match v {
                     serde_json::Value::Null => Vec::new(),
                     serde_json::Value::Array(a) => {
                         if a.len() > SECONDARIES {
-                            bail!("{} secondaries: a correction has {SECONDARIES} at most", a.len());
+                            bail!(tx!("{count} secondaries: a correction has {SECONDARIES} at most", count = a.len()));
                         }
                         a.iter().map(picked).collect::<Result<_>>()?
                     }
-                    _ => bail!("secondaries is a list of them, or null for none"),
+                    _ => bail!(tx!("secondaries is a list of them, or null for none")),
                 };
             } else {
-                bail!("no control {k:?}: {}, look, bypass, inside, outside, curves, ranges, shadows, midtones, highlights or secondaries", RGB.iter().map(|r| r.0).chain(ONE.iter().map(|r| r.0)).collect::<Vec<_>>().join(", "));
+                bail!(tx!("no control {k:?}: {controls}, look, bypass, inside, outside, curves, ranges, shadows, midtones, highlights or secondaries", controls = RGB.iter().map(|r| r.0).chain(ONE.iter().map(|r| r.0)).collect::<Vec<_>>().join(", ")));
             }
         }
         Ok(c)
@@ -401,7 +402,7 @@ impl Correction {
 fn part(now: Option<&Correction>, json: &serde_json::Value, what: &str) -> Result<Correction> {
     for bad in WHOLE_ONLY {
         if json.get(bad).is_some() {
-            bail!("{what} has no {bad}: its controls only");
+            bail!(tx!("{what} has no {bad}: its controls only"));
         }
     }
     now.cloned().unwrap_or_default().merged(json)
@@ -409,14 +410,14 @@ fn part(now: Option<&Correction>, json: &serde_json::Value, what: &str) -> Resul
 
 /// A secondary from its JSON: what it picks (hues in degrees) and its controls.
 fn picked(j: &serde_json::Value) -> Result<Picked> {
-    let Some(o) = j.as_object() else { bail!("a secondary is an object: what it picks and its controls") };
+    let Some(o) = j.as_object() else { bail!(tx!("a secondary is an object: what it picks and its controls")) };
     let mut q = Qualifier::default();
     let (mut controls, mut off) = (Correction::default(), false);
-    let number = |name: &str, v: &serde_json::Value, lo: f64, hi: f64| v.as_f64().filter(|x| (lo..=hi).contains(x)).map(|x| x as f32).ok_or_else(|| anyhow::anyhow!("a secondary's {name} runs from {lo} to {hi}"));
+    let number = |name: &str, v: &serde_json::Value, lo: f64, hi: f64| v.as_f64().filter(|x| (lo..=hi).contains(x)).map(|x| x as f32).ok_or_else(|| anyhow::anyhow!(tx!("a secondary's {name} runs from {lo} to {hi}")));
     let pair = |name: &str, v: &serde_json::Value| -> Result<[f32; 2]> {
         let a: Vec<f64> = v.as_array().map(|a| a.iter().filter_map(|x| x.as_f64()).collect()).unwrap_or_default();
         if a.len() != 2 || a.iter().any(|x| !(0.0..=1.0).contains(x)) || a[0] > a[1] {
-            bail!("a secondary's {name} is [from, to], each 0 to 1");
+            bail!(tx!("a secondary's {name} is [from, to], each 0 to 1"));
         }
         Ok([a[0] as f32, a[1] as f32])
     };
@@ -429,10 +430,10 @@ fn picked(j: &serde_json::Value) -> Result<Picked> {
             "saturation_soft" => q.saturation_soft = number(k, v, 0.0, 1.0)?,
             "luma" => q.luma = pair(k, v)?,
             "luma_soft" => q.luma_soft = number(k, v, 0.0, 1.0)?,
-            "invert" => q.invert = v.as_bool().ok_or_else(|| anyhow::anyhow!("a secondary's invert is true or false"))?,
-            "off" => off = v.as_bool().ok_or_else(|| anyhow::anyhow!("a secondary's off is true or false"))?,
+            "invert" => q.invert = v.as_bool().ok_or_else(|| anyhow::anyhow!(tx!("a secondary's invert is true or false")))?,
+            "off" => off = v.as_bool().ok_or_else(|| anyhow::anyhow!(tx!("a secondary's off is true or false")))?,
             "controls" => controls = part(None, v, "a secondary's controls")?,
-            _ => bail!("a secondary has hue, hue_width, hue_soft, saturation, saturation_soft, luma, luma_soft, invert, off and controls, not {k:?}"),
+            _ => bail!(tx!("a secondary has hue, hue_width, hue_soft, saturation, saturation_soft, luma, luma_soft, invert, off and controls, not {k:?}")),
         }
     }
     Ok(Picked { pick: q, controls: Box::new(controls), off })

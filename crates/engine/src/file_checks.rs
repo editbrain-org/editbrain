@@ -13,6 +13,7 @@
 //! this machine's drives, not the project's): `<cache>/editbrain/file-checks/<library>.json`,
 //! {"at" (seconds since 1970), "files", "folders", "missing": [media key]}.
 
+use text::tx;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -188,7 +189,7 @@ impl Controller {
             STOP.store(was, Ordering::Relaxed);
             return Ok((0, json!({"started": false, "stopping": was}).to_string()));
         }
-        ensure!(!c.libraries.is_empty(), "name the library to check (a part's id or folder; several for a library's parts)");
+        ensure!(!c.libraries.is_empty(), tx!("name the library to check (a part's id or folder; several for a library's parts)"));
         if st.going.is_some() {
             return Ok((0, json!({"started": false, "stopping": false}).to_string()));
         }

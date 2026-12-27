@@ -12,6 +12,7 @@
 //! A transition sits between two spine clips that both run under all of it, centered
 //! on their cut. Media is an asset in <resources>, named by id.
 
+use text::tx;
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 
@@ -38,17 +39,17 @@ pub fn time(t: Flicks) -> String {
 
 /// "1001/24000s", "3600s" or "10.5s" as flicks.
 pub fn parse_time(s: &str) -> Result<Flicks> {
-    let v = s.trim().strip_suffix('s').ok_or_else(|| anyhow!("{s:?} is not a time (\"1001/24000s\")"))?;
+    let v = s.trim().strip_suffix('s').ok_or_else(|| anyhow!(tx!("{s:?} is not a time (\"1001/24000s\")")))?;
     if let Some((n, d)) = v.split_once('/') {
-        let (n, d): (i128, i128) = (n.trim().parse().with_context(|| format!("the time {s:?}"))?, d.trim().parse().with_context(|| format!("the time {s:?}"))?);
+        let (n, d): (i128, i128) = (n.trim().parse().with_context(|| tx!("the time {s:?}"))?, d.trim().parse().with_context(|| tx!("the time {s:?}"))?);
         if d <= 0 {
-            bail!("{s:?} is not a time");
+            bail!(tx!("{s:?} is not a time"));
         }
         return Ok(((n * FLICKS as i128 + d / 2) / d) as Flicks);
     }
     match v.parse::<i64>() {
         Ok(n) => Ok(n * FLICKS),
-        Err(_) => Ok((v.parse::<f64>().with_context(|| format!("the time {s:?}"))? * FLICKS as f64).round() as Flicks),
+        Err(_) => Ok((v.parse::<f64>().with_context(|| tx!("the time {s:?}"))? * FLICKS as f64).round() as Flicks),
     }
 }
 
@@ -311,10 +312,10 @@ fn attr_time(n: roxmltree::Node, name: &str) -> Result<Option<Flicks>> {
 
 /// FCPXML as a timeline: its first sequence.
 pub fn read(xml: &str) -> Result<(Timeline, Report)> {
-    let doc = roxmltree::Document::parse_with_options(xml, roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() }).context("not XML")?;
+    let doc = roxmltree::Document::parse_with_options(xml, roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() }).context(tx!("not XML"))?;
     let root = doc.root_element();
     if !root.has_tag_name("fcpxml") {
-        bail!("not an FCPXML file (no fcpxml)");
+        bail!(tx!("not an FCPXML file (no fcpxml)"));
     }
     let mut report = Report::default();
     let mut formats: HashMap<String, (Option<Rate>, Option<(i64, i64)>)> = HashMap::new();
@@ -342,7 +343,7 @@ pub fn read(xml: &str) -> Result<(Timeline, Report)> {
         });
     }
     let seqs: Vec<_> = root.descendants().filter(|n| n.has_tag_name("sequence")).collect();
-    let seq = *seqs.first().ok_or_else(|| anyhow!("this FCPXML holds no sequence (a project's cut)"))?;
+    let seq = *seqs.first().ok_or_else(|| anyhow!(tx!("this FCPXML holds no sequence (a project's cut)")))?;
     if seqs.len() > 1 {
         report.add(format!("The file holds {} sequences: the first brought in", seqs.len()), "");
     }
@@ -357,7 +358,7 @@ pub fn read(xml: &str) -> Result<(Timeline, Report)> {
         markers: Vec::new(),
         metadata: json!({"edl": {"drop_frame": seq.attribute("tcFormat") == Some("DF")}, "editbrain": {"size": size.map(|(w, h)| json!([w, h]))}}),
     };
-    let spine = seq.children().find(|c| c.has_tag_name("spine")).ok_or_else(|| anyhow!("the sequence has no spine"))?;
+    let spine = seq.children().find(|c| c.has_tag_name("spine")).ok_or_else(|| anyhow!(tx!("the sequence has no spine")))?;
 
     let mut found: Vec<Read> = Vec::new();
     // (where it starts, its length, kind) of each spine transition, with the spine

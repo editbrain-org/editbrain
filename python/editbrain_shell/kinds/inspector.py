@@ -67,7 +67,7 @@ class Scrub(QtWidgets.QLabel):
     def mousePressEvent(self, e):
         if e.button() == QtCore.Qt.MouseButton.LeftButton and self.field.isEnabled():
             self.start = (e.position().x(), self.field.number())
-            self.field.owner.begin(f"Inspector {self.field.title}")
+            self.field.owner.begin(TX.tr("Inspector {setting}", setting=self.field.title))
 
     def mouseMoveEvent(self, e):
         if self.start is None:
@@ -85,7 +85,7 @@ class Scrub(QtWidgets.QLabel):
             self.field.owner.finish()
 
     def mouseDoubleClickEvent(self, e):
-        self.field.changed(self.field.default, f"Reset {self.field.title}")
+        self.field.changed(self.field.default, TX.tr("Reset {setting}", setting=self.field.title))
 
     def wheelEvent(self, e):
         wheeled(self.field, e)
@@ -135,7 +135,7 @@ class Number(QtWidgets.QLineEdit):
     def changed(self, v, label=None):
         v = min(self.hi, max(self.lo, v))
         self.show_value(v)
-        self.on_change(v, label or f"Inspector {self.title}")
+        self.on_change(v, label or TX.tr("Inspector {setting}", setting=self.title))
 
     def wheelEvent(self, e):
         wheeled(self, e)
@@ -186,7 +186,7 @@ class Slider(QtWidgets.QWidget):
             return
         v = self.field.number()
         self.start = (e.position().x(), self.field.default if v is None else min(self.hi, max(self.lo, v)))
-        self.owner.begin(f"Inspector {self.field.title}")
+        self.owner.begin(TX.tr("Inspector {setting}", setting=self.field.title))
 
     def mouseMoveEvent(self, e):
         if self.start is None:
@@ -205,7 +205,7 @@ class Slider(QtWidgets.QWidget):
             self.owner.finish()
 
     def mouseDoubleClickEvent(self, e):
-        self.field.changed(self.field.default, f"Reset {self.field.title}")
+        self.field.changed(self.field.default, TX.tr("Reset {setting}", setting=self.field.title))
 
     def wheelEvent(self, e):
         wheeled(self.field, e)
@@ -445,7 +445,7 @@ class Inspector(registry.Panel):
         panel's menu is ⋯ and the right-click outside every section."""
         m = M.Menu(self.ctx, "inspector", fold.title, help="panel/inspector", parent=self.ctx._host)
         if field is not None:
-            m.do(TX.tr("Reset {setting}", setting=field.title), lambda: field.changed(field.default, f"Reset {field.title}"),
+            m.do(TX.tr("Reset {setting}", setting=field.title), lambda: field.changed(field.default, TX.tr("Reset {setting}", setting=field.title)),
                  why=None if field.isEnabled() else TX.tr("Nothing chosen has this setting"))
             m.sep()
         checks = {"inspector.lock_scale": self.locked, "inspector.show_matte_track": self.matte_shown,
@@ -605,7 +605,7 @@ class Inspector(registry.Panel):
         elif key == "effects":
             for c in comps:
                 for e in c.get("effects") or []:
-                    note(I.EFFECT_KINDS.get(e["effect"], (e["effect"],))[0] + ("" if e.get("on", True) else " (off)"))
+                    note(TX.tr(I.EFFECT_KINDS[e["effect"]][0]) + ("" if e.get("on", True) else " (off)") if e["effect"] in I.EFFECT_KINDS else e["effect"] + ("" if e.get("on", True) else " (off)"))
         elif key == "matte":
             tl = C.timeline_panel(self.ctx._shell)
             pictures = [t for t in (tl.tracks if tl is not None else []) if t["kind"] == "Video"]
@@ -864,10 +864,10 @@ class Inspector(registry.Panel):
         grid.addWidget(QtWidgets.QLabel(TX.tr("From")), 0, 0)
         matte_row = QtWidgets.QHBoxLayout()
         # Filled with the sequence's picture tracks as it shows its items (show_matte).
-        self.matte_track = choice([(0, TX.tr_later("None"))], lambda v: self.change({"matte_track": v}, "Track matte" if v else "No track matte"), "panel/inspector")
+        self.matte_track = choice([(0, TX.tr_later("None"))], lambda v: self.change({"matte_track": v}, TX.tr("Track matte") if v else TX.tr("No track matte")), "panel/inspector")
         self.matte_track.setToolTip(TX.tr("A picture track whose picture, drawn alone, keeps this one where it says; that track is then not shown itself"))
         matte_row.addWidget(self.matte_track)
-        self.matte_mode = choice(I.MATTES, lambda v: self.change({"matte": v}, "Track matte read by"), "panel/inspector")
+        self.matte_mode = choice(I.MATTES, lambda v: self.change({"matte": v}, TX.tr("Track matte read by")), "panel/inspector")
         self.matte_mode.setToolTip(TX.tr("Read by its alpha (where it has a picture) or its brightness, or the opposite"))
         matte_row.addWidget(self.matte_mode)
         self.matte_show = H.tag(QtWidgets.QCheckBox(TX.tr("Show it too")), "panel/inspector")
@@ -887,7 +887,7 @@ class Inspector(registry.Panel):
         for part, title in (("border", TX.tr("Border")), ("shadow", TX.tr("Drop shadow"))):
             b = H.tag(QtWidgets.QCheckBox(title), "panel/inspector")
             b.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
-            b.clicked.connect(lambda on, k=part: self.change({k: on}, ("Border" if k == "border" else "Drop shadow") + (" on" if on else " off")))
+            b.clicked.connect(lambda on, k=part: self.change({k: on}, ((TX.tr("Border on") if on else TX.tr("Border off")) if k == "border" else (TX.tr("Drop shadow on") if on else TX.tr("Drop shadow off")))))
             self.switches[part] = b
             grid.addWidget(b, r, 0, 1, 2)
             sw = H.tag(QtWidgets.QToolButton(), "panel/inspector")
@@ -902,7 +902,7 @@ class Inspector(registry.Panel):
                 r = self.add_row(grid, r, "border_width", TX.tr("Width"), num(TX.tr("border width"), 0, 1000, 0.25, 4, 1, lambda v, l: self.change({"border_width": v}, l), "pixels"), 0, 50, "px")
                 r = self.add_row(grid, r, "border_opacity", TX.tr("Border opacity"), num(TX.tr("border opacity"), 0, 100, 0.5, 100, 1, lambda v, l: self.change({"border_opacity": round(v / 100, 4)}, l), TX.tr("percent")), 0, 100, "%")
                 grid.addWidget(QtWidgets.QLabel(TX.tr("Place")), r, 0)
-                self.places = choice(I.PLACES, lambda v: self.change({"border_place": v}, "Border place"), "panel/inspector")
+                self.places = choice(I.PLACES, lambda v: self.change({"border_place": v}, TX.tr("Border place")), "panel/inspector")
                 grid.addWidget(self.places, r, 1, 1, 4)
                 r += 1
             else:
@@ -917,11 +917,11 @@ class Inspector(registry.Panel):
         grid = self.new_grid(w)
         r = self.add_row(grid, 0, "opacity", TX.tr("Opacity"), self.num("opacity", 0, 100, 0.5, 100, 1, lambda v, l: self.change({"opacity": round(v / 100, 4)}, l), TX.tr("percent")), 0, 100, "%")
         grid.addWidget(QtWidgets.QLabel(TX.tr("Blend")), r, 0)
-        self.blend = choice(I.BLENDS, lambda v: self.change({"blend": v}, "Blend mode"), "panel/inspector")
+        self.blend = choice(I.BLENDS, lambda v: self.change({"blend": v}, TX.tr("Blend mode")), "panel/inspector")
         grid.addWidget(self.blend, r, 1, 1, 4)
         r += 1
         grid.addWidget(QtWidgets.QLabel(TX.tr("Alpha")), r, 0)
-        self.alpha = choice(I.ALPHAS, lambda v: self.change({"alpha": v}, "Alpha"), "panel/inspector")
+        self.alpha = choice(I.ALPHAS, lambda v: self.change({"alpha": v}, TX.tr("Alpha")), "panel/inspector")
         grid.addWidget(self.alpha, r, 1, 1, 4)
         return w
 
@@ -1152,7 +1152,7 @@ class Inspector(registry.Panel):
             pos[axis] = v / 100
             pos = [round(min(max(p, 0.0), 1.0), 4) for p in pos]
         try:
-            self.ctx.engine.set_caption(c["item"], label="Move cue", position=pos)
+            self.ctx.engine.set_caption(c["item"], label=TX.tr("Move cue"), position=pos)
         except Exception as ex:  # noqa: BLE001
             self.ctx.say(f"caption: {ex}")
         self.find_caption()
@@ -1425,13 +1425,14 @@ class Inspector(registry.Panel):
             return
         for n, kind in enumerate(shape):
             title, settings = I.EFFECT_KINDS[kind]
+            title = TX.tr(title)
             head = QtWidgets.QHBoxLayout()
             on = H.tag(QtWidgets.QCheckBox(f"{n + 1}. {title}"), "panel/inspector")
             f = on.font()
             f.setBold(True)
             on.setFont(f)
             on.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
-            on.clicked.connect(lambda checked, n=n, t=title: self.effect_set(n, {"on": checked}, f"{t} {'on' if checked else 'off'}"))
+            on.clicked.connect(lambda checked, n=n, t=title: self.effect_set(n, {"on": checked}, TX.tr("{effect} on", effect=t) if checked else TX.tr("{effect} off", effect=t)))
             self.fx_fields[(n, "on")] = on
             head.addWidget(on)
             head.addStretch(1)
@@ -1448,6 +1449,7 @@ class Inspector(registry.Panel):
             grid.addLayout(head, r, 0, 1, 5)
             r += 1
             for name, label, lo, hi, (slo, shi), times, unit, notch, dec in settings:
+                label = TX.tr(label)
                 field = Number(self, f"{title.lower()} {label.lower()}", lo * times, hi * times, (shi - slo) / 200, I.EFFECT_DEFAULTS[kind][name] * times, dec,
                                lambda v, l, n=n, name=name, times=times: self.effect_set(n, {name: round(v / times, 5)}, l), unit, notch)
                 self.fx_fields[(n, name)] = field
@@ -1461,7 +1463,7 @@ class Inspector(registry.Panel):
                 r += 1
             if kind == "blur":
                 grid.addWidget(QtWidgets.QLabel(TX.tr("Direction")), r, 0)
-                combo = choice(I.DIRECTIONS, lambda v, n=n: self.effect_set(n, {"direction": v}, "Blur direction"), "panel/inspector")
+                combo = choice(I.DIRECTIONS, lambda v, n=n: self.effect_set(n, {"direction": v}, TX.tr("Blur direction")), "panel/inspector")
                 self.fx_fields[(n, "direction")] = combo
                 grid.addWidget(combo, r, 1, 1, 4)
                 r += 1
@@ -1482,14 +1484,14 @@ class Inspector(registry.Panel):
             fx = list(self.infos[i]["compositing"]["effects"])
             fx[n], fx[to] = fx[to], fx[n]
             return {"effects": fx}
-        self.change({}, "Move effect earlier" if by < 0 else "Move effect later", each)
+        self.change({}, TX.tr("Move effect earlier") if by < 0 else TX.tr("Move effect later"), each)
 
     def effect_remove(self, n):
         def each(i):
             fx = list(self.infos[i]["compositing"]["effects"])
             del fx[n]
             return {"effects": fx}
-        self.change({}, "Remove effect", each)
+        self.change({}, TX.tr("Remove effect"), each)
 
     def watch_chosen(self):
         tl = C.timeline_panel(self.ctx._shell)
@@ -1632,10 +1634,10 @@ class Inspector(registry.Panel):
         e = self.ctx.engine
         try:
             if K.key_index(K.of(it.get("props")).get(name, []), src) is not None:
-                e.delete_keys([(it["id"], name, [src])], label=f"Remove {K.label(name)} keyframe")
+                e.delete_keys([(it["id"], name, [src])], label=TX.tr("Remove {setting} keyframe", setting=K.label(name)))
             else:
                 # At the value it has there.
-                e.set_key(it["id"], name, at, sequence_time=True, label=f"Add {K.label(name)} keyframe")
+                e.set_key(it["id"], name, at, sequence_time=True, label=TX.tr("Add {setting} keyframe", setting=K.label(name)))
         except Exception as ex:  # noqa: BLE001
             self.ctx.say(f"inspector: {ex}")
         self.follow_timer.start()
@@ -1711,7 +1713,7 @@ class Inspector(registry.Panel):
         differs gives them their width's."""
         self.show_locked(on)
         if on and not self.filling and self.values.get("scale") and self.values["scale"][0] != self.values["scale"][1]:
-            self.change({"scale": self.values["scale"][0]}, "Lock scale")
+            self.change({"scale": self.values["scale"][0]}, TX.tr("Lock scale"))
 
     def show_locked(self, on):
         """The chain link as it is: nothing of the items changes."""
@@ -1747,14 +1749,14 @@ class Inspector(registry.Panel):
             if not c.isValid():
                 return
             got = [round(c.redF(), 4), round(c.greenF(), 4), round(c.blueF(), 4)]
-        self.change({f"{part}_colour": got, part: True}, "Border color" if part == "border" else "Shadow color")
+        self.change({f"{part}_colour": got, part: True}, TX.tr("Border color") if part == "border" else TX.tr("Shadow color"))
 
     def wheel(self, field, delta):
         """A wheel's notches on a field: tried as they come, one undo step once they stop."""
         if not self.items():
             return
         if not self.open:
-            self.begin(f"Inspector {field.title}")
+            self.begin(TX.tr("Inspector {setting}", setting=field.title))
         v = field.number()
         field.changed(round((field.default if v is None else v) + delta, field.decimals))
         if self.open:

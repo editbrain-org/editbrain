@@ -32,6 +32,7 @@
 //! automatic mask plays nothing (a frozen one plays) and every command that would run the
 //! model is refused.
 
+use text::tx;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
@@ -110,8 +111,8 @@ impl Entry {
     pub fn set(&mut self, fields: &serde_json::Map<String, Json>) -> Result<()> {
         for (k, lo, hi) in SETTINGS {
             let Some(v) = fields.get(k) else { continue };
-            let x = v.as_f64().ok_or_else(|| anyhow!("{k} is a number"))?;
-            ensure!((lo..=hi).contains(&x), "{k} is {lo} to {hi}, not {x}");
+            let x = v.as_f64().ok_or_else(|| anyhow!(tx!("{k} is a number")))?;
+            ensure!((lo..=hi).contains(&x), tx!("{k} is {lo} to {hi}, not {x}"));
             match k {
                 "grow" => self.grow = x,
                 "soften" => self.soften = x,
@@ -156,7 +157,7 @@ pub fn to_value(e: &Entries) -> Option<timeline::Value> {
 /// The open project's AI level allows the model ("local" or "services").
 pub fn allowed() -> Result<()> {
     if crate::ai_policy::level_now() == "none" {
-        bail!("this production has no AI: automatic masks are off (Project ▸ AI in this production). Frozen ones still play");
+        bail!(tx!("this production has no AI: automatic masks are off (Project ▸ AI in this production). Frozen ones still play"));
     }
     Ok(())
 }
@@ -166,7 +167,7 @@ pub fn model(m: &str) -> Result<&'static str> {
     if m.is_empty() {
         return Ok(MODELS[0]);
     }
-    MODELS.iter().find(|x| **x == m).copied().ok_or_else(|| anyhow!("the model is small or base_plus, not {m:?}"))
+    MODELS.iter().find(|x| **x == m).copied().ok_or_else(|| anyhow!(tx!("the model is small or base_plus, not {m:?}")))
 }
 
 // ---------------------------------------------------------------------------------
@@ -417,10 +418,11 @@ impl Segmenting {
             let cmd = crate::controller::segment_worker()?;
             let h = platform::process::Helper { die_with_parent: true, ..Default::default() };
             let mut c = Command::new(&cmd[0]);
+            c.env(text::LANGUAGE_ENV, text::language());  // it says its stages and what goes wrong in the engine's language
             c.args(&cmd[1..]);
             platform::process::helper(&mut c, h);
             c.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::inherit());
-            let mut child = platform::process::spawn(&mut c, h).with_context(|| format!("starting the automatic mask worker ({})", cmd.join(" ")))?;
+            let mut child = platform::process::spawn(&mut c, h).with_context(|| tx!("starting the automatic mask worker ({command})", command = cmd.join(" ")))?;
             let mut stdin = child.stdin.take().expect("a piped stdin");
             writeln!(stdin, "{}", json!({"serve": true}))?;
             let out = child.stdout.take().expect("a piped stdout");
@@ -436,7 +438,7 @@ impl Segmenting {
         }
         let s = self.server.as_mut().expect("a server");
         let q = json!({"op": "at", "path": path, "frame": frame, "clicks": clicks, "out": out, "model": model, "memory_gb": memory_gb});
-        writeln!(s.stdin, "{q}").context("asking the automatic mask worker")?;
+        writeln!(s.stdin, "{q}").context(tx!("asking the automatic mask worker"))?;
         s.stdin.flush()?;
         s.last = Instant::now();
         Ok(())
@@ -486,7 +488,7 @@ impl Segmenting {
         while i < self.freezing.len() {
             match self.freezing[i].done.try_recv() {
                 Ok(r) => ended.push((self.freezing.remove(i), r)),
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => ended.push((self.freezing.remove(i), Err(anyhow!("freezing stopped")))),
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => ended.push((self.freezing.remove(i), Err(anyhow!(tx!("freezing stopped"))))),
                 Err(_) => i += 1,
             }
         }
@@ -497,9 +499,9 @@ impl Segmenting {
     /// `first`) made as playback makes them and written into `file` (FFV1 gray) on a
     /// thread of its own.
     pub fn freeze(&mut self, item: u64, source: u32, look: Lookup, first: i64, n: i64, file: PathBuf, rate: (i64, i64)) -> Result<()> {
-        ensure!(!self.freezing.iter().any(|f| f.item == item && f.source == source), "that matte is being frozen already");
+        ensure!(!self.freezing.iter().any(|f| f.item == item && f.source == source), tx!("that matte is being frozen already"));
         if let Some(d) = file.parent() {
-            std::fs::create_dir_all(d).with_context(|| format!("making {}", d.display()))?;
+            std::fs::create_dir_all(d).with_context(|| tx!("making {folder}", folder = d.display()))?;
         }
         let (tx, rx) = channel();
         let out = file.clone();
@@ -515,7 +517,7 @@ impl Segmenting {
 /// own takes the last one before it (or, at the start, the first after).
 fn write_frozen(look: &Lookup, first: i64, n: i64, file: &Path, rate: (i64, i64)) -> Result<(u32, u32)> {
     let pics: Vec<Option<Arc<Grey>>> = (first..first + n).map(|f| images::get(look.recipe_at(f))).collect();
-    let Some(sample) = pics.iter().flatten().next().cloned() else { bail!("no mattes to freeze") };
+    let Some(sample) = pics.iter().flatten().next().cloned() else { bail!(tx!("no mattes to freeze")) };
     let (w, h) = (sample.width, sample.height);
     let part = file.with_extension("part.mov");
     let args: Vec<String> = [
@@ -531,7 +533,7 @@ fn write_frozen(look: &Lookup, first: i64, n: i64, file: &Path, rate: (i64, i64)
     cmd.args(&args);
     platform::process::helper(&mut cmd, how);
     cmd.stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::piped());
-    let mut child = platform::process::spawn(&mut cmd, how).context("starting ffmpeg")?;
+    let mut child = platform::process::spawn(&mut cmd, how).context(tx!("starting ffmpeg"))?;
     // Whatever goes wrong, ffmpeg is waited for (not left as a zombie for the engine's
     // life) and what it had written is taken away.
     let wrote = (|| -> Result<()> {
@@ -544,16 +546,16 @@ fn write_frozen(look: &Lookup, first: i64, n: i64, file: &Path, rate: (i64, i64)
             {
                 last = p.clone();
             }
-            stdin.write_all(&last.data).context("writing to ffmpeg")?;
+            stdin.write_all(&last.data).context(tx!("writing to ffmpeg"))?;
         }
         Ok(())
     })();
     let done = (|| -> Result<()> {
         let out = child.wait_with_output()?;
         // What ffmpeg said is the reason, when it stopped reading.
-        ensure!(out.status.success(), "ffmpeg: {}", String::from_utf8_lossy(&out.stderr).trim());
+        ensure!(out.status.success(), tx!("ffmpeg: {stderr}", stderr = String::from_utf8_lossy(&out.stderr).trim()));
         wrote?;
-        std::fs::rename(&part, file).with_context(|| format!("keeping {}", file.display()))
+        std::fs::rename(&part, file).with_context(|| tx!("keeping {file}", file = file.display()))
     })();
     if done.is_err() {
         let _ = std::fs::remove_file(&part);

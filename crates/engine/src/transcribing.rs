@@ -20,6 +20,7 @@
 //! ingest is done. Fast-track on with no ingest to do ("I'm not editing") fetches more
 //! clips' sound at once.
 
+use text::tx;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
@@ -242,10 +243,11 @@ impl Server {
     fn start(python: &Path, script: &Path) -> Result<Server> {
         let h = platform::process::Helper { die_with_parent: true, ..Default::default() };
         let mut cmd = Command::new(python);
+        cmd.env(text::LANGUAGE_ENV, text::language());  // it says its stages and what goes wrong in the engine's language
         cmd.arg(script).arg("--serve");
         platform::process::helper(&mut cmd, h);
         cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
-        let mut child = platform::process::spawn(&mut cmd, h).with_context(|| format!("starting {}", python.display()))?;
+        let mut child = platform::process::spawn(&mut cmd, h).with_context(|| tx!("starting {python}", python = python.display()))?;
         let tail = Arc::new(Mutex::new(Vec::new()));
         let (t, stderr) = (tail.clone(), child.stderr.take().expect("piped"));
         std::thread::spawn(move || {
@@ -328,7 +330,7 @@ fn work(shared: &Shared) {
         eprintln!("transcribing: {} ({})", w.key, if w.speakers_only { "speakers only" } else { "words and speakers" });
         let t0 = Instant::now();
         let sound = sound_for(shared, &w);
-        let got = if shared.state.lock().unwrap().stopping.contains(&w.key) { Err(anyhow::anyhow!("canceled")) } else { run(shared, &w, sound.as_deref(), &mut server, t0) };
+        let got = if shared.state.lock().unwrap().stopping.contains(&w.key) { Err(anyhow::anyhow!(tx!("canceled"))) } else { run(shared, &w, sound.as_deref(), &mut server, t0) };
         if let Some(p) = &sound {
             let _ = std::fs::remove_file(p);
         }
@@ -384,7 +386,7 @@ fn run(shared: &Shared, w: &Work, sound: Option<&Path>, server: &mut Option<Serv
     {
         let mut st = shared.state.lock().unwrap();
         if st.stopping.contains(&w.key) {
-            bail!("canceled");
+            bail!(tx!("canceled"));
         }
         st.running = Some((w.key.clone(), sv.child.id()));
     }
@@ -558,8 +560,8 @@ fn clear_old_sound() {
 pub fn add_speakers(found: &Path, out: &Path) -> Result<(i64, i64)> {
     let f: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(found)?)?;
     let mut t: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out).with_context(|| format!("{}", out.display()))?)?;
-    let (Some(fw), Some(tw)) = (f["words"].as_array(), t["words"].as_array_mut()) else { bail!("a transcript without words") };
-    ensure!(fw.len() == tw.len(), "its transcript changed while its speakers were found: find them again");
+    let (Some(fw), Some(tw)) = (f["words"].as_array(), t["words"].as_array_mut()) else { bail!(tx!("a transcript without words")) };
+    ensure!(fw.len() == tw.len(), tx!("its transcript changed while its speakers were found: find them again"));
     for (a, b) in fw.iter().zip(tw.iter_mut()) {
         match (a.get("speaker"), b.as_object_mut()) {
             (Some(s), Some(o)) => {

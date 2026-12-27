@@ -190,7 +190,7 @@ def camera_luts_auto(ctx, clips=None, changes=None):
                 TX.tr("These clips are set to a camera LUT. Those whose file names a log curve are ticked: Automatic converts them from that curve, and in an ACES "
                       "project keeps the highlights the LUT clips. Those below name no curve, so Automatic would take them as Rec. 709: tick them, or a camera's row, "
                       "and give them a color space. The LUT files stay in the library."),
-                pick, clips, changes, "camera LUTs to automatic", TX.tr("No clip here is set to a camera LUT"))
+                pick, clips, changes, TX.tr("camera LUTs to automatic"), TX.tr("No clip here is set to a camera LUT"))
 
 
 @action("clip.no_named_colour", "Clips with no named color…")
@@ -206,4 +206,4 @@ def no_named_colour(ctx, clips=None, changes=None):
     return _run(ctx, TX.tr("Clips with no named color"),
                 TX.tr("These clips' files name no log or HDR curve, and nothing is set for them: they play as Rec. 709. If a camera recorded them in a log curve, "
                       "tick them, or the camera's row, and give them its color space."),
-                pick, clips, changes, "color space", TX.tr("Every clip here names its color, or has one set"))
+                pick, clips, changes, TX.tr("color space"), TX.tr("Every clip here names its color, or has one set"))

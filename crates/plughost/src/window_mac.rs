@@ -4,6 +4,7 @@
 //! their editors. The same calls as Linux's window.rs, none of them reachable: no Window is
 //! ever made.
 
+use text::tx;
 use std::os::fd::RawFd;
 
 use anyhow::{Result, bail};
@@ -27,7 +28,7 @@ pub struct Window {
 
 impl Window {
     pub fn new(_title: &str, _w: u32, _h: u32, _transient_for: u32, _resizable: bool) -> Result<Window> {
-        bail!("plugin editor windows are not built on macOS yet")
+        bail!(tx!("plugin editor windows are not built on macOS yet"))
     }
 
     pub fn fd(&self) -> RawFd {

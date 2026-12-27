@@ -13,6 +13,7 @@
 //! Starting a clip's job, it clears the part files a maker that died left in that clip's
 //! proxy folders (`ingest::proxy::clear_parts`): a day old and not one of its own chunk's.
 
+use text::tx;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
@@ -353,7 +354,7 @@ fn work(sh: &Shared) {
         }
         let step = (|| -> Result<Option<i64>> {
             if !catalogs.get(&job.library).is_some_and(Catalog::still_here) {
-                let c = Catalog::open_existing(Path::new(&job.library)).with_context(|| format!("library {}", job.library))?;
+                let c = Catalog::open_existing(Path::new(&job.library)).with_context(|| tx!("library {library}", library = job.library))?;
                 c.ensure_proxies()?;
                 catalogs.insert(job.library.clone(), c);
             }
@@ -440,7 +441,7 @@ pub fn measure_decode(clip: &Clip, workers: usize) -> Result<f64> {
     let n = clip.frames();
     // Frames spread over the clip; a proxy only where it is made.
     let made: Vec<i64> = (0..n).step_by((n as usize / 64).max(1)).filter(|&f| clip.has(f)).collect();
-    anyhow::ensure!(!made.is_empty(), "no frames to measure decoding with");
+    anyhow::ensure!(!made.is_empty(), tx!("no frames to measure decoding with"));
     let workers = workers.max(1);
     let together = std::sync::Barrier::new(workers);
     let (made, together) = (&made, &together);
@@ -473,7 +474,7 @@ pub fn measure_decode(clip: &Clip, workers: usize) -> Result<f64> {
                 })
             })
             .collect();
-        threads.into_iter().map(|t| t.join().unwrap_or_else(|_| Err(anyhow::anyhow!("a measuring thread stopped")))).collect()
+        threads.into_iter().map(|t| t.join().unwrap_or_else(|_| Err(anyhow::anyhow!("a measuring thread stopped")))).collect()  // not text
     });
     let (mut took, mut frames) = (Duration::ZERO, 0u32);
     for r in each {

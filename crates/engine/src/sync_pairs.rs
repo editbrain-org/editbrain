@@ -6,6 +6,7 @@
 //! done; pairs by timecode are looked at there too (the sync report says when each
 //! starts).
 
+use text::{tx, tx_later};
 use std::collections::BTreeMap;
 use std::sync::mpsc::Sender;
 
@@ -112,7 +113,7 @@ pub fn apply_report(p: &mut timeline::Project, report: &Value, devices: bool, ro
     if roles {
         let mut by_role: BTreeMap<String, Vec<u64>> = BTreeMap::new();
         for (clip, role) in report["roles"].as_object().into_iter().flatten() {
-            let clip = clip.parse().map_err(|_| anyhow!("the report's roles are by clip id, not {clip:?}"))?;
+            let clip = clip.parse().map_err(|_| anyhow!(tx!("the report's roles are by clip id, not {clip:?}")))?;
             by_role.entry(role.as_str().unwrap_or("").to_string()).or_default().push(clip);
         }
         for (role, mut clips) in by_role {
@@ -133,7 +134,7 @@ pub fn apply_report(p: &mut timeline::Project, report: &Value, devices: bool, ro
 /// devices and roles, the solve, the groups. Returns every change to make, in order,
 /// and the reply.
 pub fn sync_and_group(p: &timeline::Project, media: &mut crate::playback::MediaCache, x: &v1::SyncAndGroup) -> Result<(Vec<timeline::Change>, Value)> {
-    let report: Value = if x.report_json.trim().is_empty() { crate::sync_report::check(p, media, &x.clips)? } else { serde_json::from_str(&x.report_json).map_err(|e| anyhow!("report_json: {e}"))? };
+    let report: Value = if x.report_json.trim().is_empty() { crate::sync_report::check(p, media, &x.clips)? } else { serde_json::from_str(&x.report_json).map_err(|e| anyhow!(tx!("report_json: {e}")))? };
     let mut p = p.clone();
     let (mut changes, devices) = apply_report(&mut p, &report, true, true)?;
     let (placed, solved) = crate::sync_solve::solve(&p, media, &x.clips, &json!({}))?;
@@ -148,7 +149,7 @@ pub fn sync_and_group(p: &timeline::Project, media: &mut crate::playback::MediaC
 
 fn how_of(how: &str, among: &[&'static str]) -> Result<&'static str> {
     let how = if how.is_empty() { "sound" } else { how };
-    among.iter().copied().find(|h| *h == how).ok_or_else(|| anyhow!("how is {}, not {how:?}", among.iter().map(|h| format!("\"{h}\"")).collect::<Vec<_>>().join(", ")))
+    among.iter().copied().find(|h| *h == how).ok_or_else(|| anyhow!(tx!("how is {choices}, not {how:?}", choices = among.iter().map(|h| format!("\"{h}\"")).collect::<Vec<_>>().join(", "))))
 }
 
 const PAIR_WAYS: [&str; 3] = ["sound", "timecode", "marks"];
@@ -158,10 +159,10 @@ const MATCH_ONLY: &str = r#"{"all": true, "locks": false, "place": false}"#;
 
 fn multicam_title(how: &str) -> &'static str {
     match how {
-        "timecode" => "Multicam by timecode",
-        "in" => "Multicam by in marks",
-        "out" => "Multicam by out marks",
-        _ => "Multicam by waveform",
+        "timecode" => tx_later!("Multicam by timecode"),
+        "in" => tx_later!("Multicam by in marks"),
+        "out" => tx_later!("Multicam by out marks"),
+        _ => tx_later!("Multicam by waveform"),
     }
 }
 
@@ -223,11 +224,11 @@ impl Controller {
 
     /// ApplySyncReport.
     pub(super) fn apply_sync_report(&mut self, x: &v1::ApplySyncReport) -> Result<(u64, String)> {
-        let report: Value = serde_json::from_str(&x.report_json).map_err(|e| anyhow!("report_json: {e}"))?;
+        let report: Value = serde_json::from_str(&x.report_json).map_err(|e| anyhow!(tx!("report_json: {e}")))?;
         let mut p = self.editing.model()?.clone();
         let (changes, devices) = apply_report(&mut p, &report, !x.skip_devices, !x.skip_roles)?;
         if !changes.is_empty() {
-            let label = if x.label.is_empty() { "Apply the sync report".to_string() } else { x.label.clone() };
+            let label = crate::editing::step_name(&x.label, tx_later!("Apply the sync report"));
             self.sub(K::ApplyChanges(v1::ApplyChanges { label, changes_json: serde_json::to_string(&changes)? }))?;
         }
         Ok((0, json!({"devices": devices}).to_string()))
@@ -239,11 +240,11 @@ impl Controller {
         let clips = unique(&x.clips);
         let chosen = self.chosen(&clips)?;
         if how == "marks" && !x.check {
-            ensure!(chosen.len() == 2, "choose two clips: one with picture, one with sound, each with a mark in at the sync point");
+            ensure!(chosen.len() == 2, tx!("choose two clips: one with picture, one with sound, each with a mark in at the sync point"));
             let pictures: Vec<&Chosen> = chosen.iter().filter(|c| c.picture).collect();
             // Two cameras: which is the sound is not for guessing.
-            ensure!(pictures.len() < 2, "both clips have picture. Sync puts a clip of sound to a clip of picture; for two cameras, Clip ▸ Multicam ▸ By in marks");
-            let Some(picture) = pictures.first() else { bail!("neither clip has picture") };
+            ensure!(pictures.len() < 2, tx!("both clips have picture. Sync puts a clip of sound to a clip of picture; for two cameras, Clip ▸ Multicam ▸ By in marks"));
+            let Some(picture) = pictures.first() else { bail!(tx!("neither clip has picture")) };
             let sound = chosen.iter().find(|c| c.id != picture.id).expect("two clips");
             let (made, _) = self.sub(K::MakeSyncedClip(v1::MakeSyncedClip { picture: picture.id, sound: sound.id, by_marks: true, label: x.label.clone(), ..Default::default() }))?;
             return Ok((made, json!({"made": [made], "names": [self.name_of(made)], "left": []}).to_string()));
@@ -252,7 +253,7 @@ impl Controller {
             split(&chosen)?;
             return Ok((0, "{}".into()));
         }
-        bail!("not inside a transaction: it is answered once its thread has looked at the clips")
+        bail!(tx!("not inside a transaction: it is answered once its thread has looked at the clips"))
     }
 
     fn name_of(&self, id: u64) -> String {
@@ -285,7 +286,7 @@ impl Controller {
         let left: Vec<&str> = left.iter().map(|c| names[c]).collect();
         let none = if left.is_empty() { String::new() } else { format!("no sound found for {}{}", left.iter().take(4).copied().collect::<Vec<_>>().join(", "), if left.len() > 4 { " and more" } else { "" }) };
         ensure!(!found.is_empty(), "{}", if none.is_empty() { "no clip of sound runs with a clip of picture" } else { &none });
-        let title = if !x.label.is_empty() { x.label.clone() } else if by_timecode { "Sync by timecode".to_string() } else { "Sync by waveform".to_string() };
+        let title = crate::editing::step_name(&x.label, if by_timecode { tx_later!("Sync by timecode") } else { tx_later!("Sync by waveform") });
         let made = self.one_step(&title, |c| found.iter().map(|&(picture, sound, offset)| Ok(c.sub(K::MakeSyncedClip(v1::MakeSyncedClip { picture, sound, offset, ..Default::default() }))?.0)).collect::<Result<Vec<u64>>>())?;
         let made_names: Vec<String> = made.iter().map(|&m| self.name_of(m)).collect();
         Ok((made[0], json!({"made": made, "names": made_names, "left": left}).to_string()))
@@ -295,10 +296,10 @@ impl Controller {
     fn multicam_of(&mut self, x: &v1::MakeMulticam) -> Result<v1::AddMulticam> {
         let how = how_of(&x.how, &MULTICAM_WAYS)?;
         let clips = unique(&x.clips);
-        ensure!(clips.len() >= 2, "choose two or more clips in a bin (each becomes an angle)");
+        ensure!(clips.len() >= 2, tx!("choose two or more clips in a bin (each becomes an angle)"));
         let chosen = self.chosen(&clips)?;
         let pictures: Vec<&Chosen> = chosen.iter().filter(|c| c.picture).collect();
-        ensure!(!pictures.is_empty(), "none of the chosen clips has picture (Clip ▸ Sync puts sound to picture)");
+        ensure!(!pictures.is_empty(), tx!("none of the chosen clips has picture (Clip ▸ Sync puts sound to picture)"));
         let order: Vec<&Chosen> = pictures.iter().copied().chain(chosen.iter().filter(|c| !c.picture)).collect();
         let names = angle_names(&order.iter().map(|c| c.name.clone()).collect::<Vec<_>>());
         let name = if x.name.is_empty() { format!("{} (mc)", shared_name(&pictures.iter().map(|c| c.name.clone()).collect::<Vec<_>>())) } else { x.name.clone() };
@@ -312,7 +313,7 @@ impl Controller {
                 _ => v1::MulticamSync::Sound,
             } as i32,
             props_json: String::new(),
-            label: if x.label.is_empty() { multicam_title(how).to_string() } else { x.label.clone() },
+            label: crate::editing::step_name(&x.label, multicam_title(how)),
             line_up: how == "sound",
         })
     }
@@ -323,7 +324,7 @@ impl Controller {
         if x.check {
             return Ok((0, "{}".into()));
         }
-        ensure!(!m.line_up, "not inside a transaction: by sound it is answered once its thread has matched the clips");
+        ensure!(!m.line_up, tx!("not inside a transaction: by sound it is answered once its thread has matched the clips"));
         let said = json!({"name": m.name, "angles": m.angles.iter().map(|a| a.name.clone()).collect::<Vec<_>>()}).to_string();
         Ok((self.sub(K::AddMulticam(m))?.0, said))
     }
@@ -362,9 +363,7 @@ fn split(chosen: &[Chosen]) -> Result<(Vec<u64>, Vec<u64>)> {
     let sounds: Vec<u64> = chosen.iter().filter(|c| !c.picture).map(|c| c.id).collect();
     ensure!(
         !pictures.is_empty() && !sounds.is_empty(),
-        "choose clips with picture and the clips of sound alone recorded with them{}",
-        if pictures.len() > 1 && sounds.is_empty() { " (for a multicam of cameras: Clip ▸ Multicam)" } else { "" }
-    );
+        if pictures.len() > 1 && sounds.is_empty() { tx!("choose clips with picture and the clips of sound alone recorded with them (for a multicam of cameras: Clip ▸ Multicam)") } else { tx!("choose clips with picture and the clips of sound alone recorded with them") });
     Ok((pictures, sounds))
 }
 

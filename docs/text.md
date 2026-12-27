@@ -59,7 +59,17 @@ The engine reads the catalog of the preference `language` as it starts and whene
 
 An error is an `anyhow` error as before, made of texts. Written out as the code always has (`{e:#}`), it is English: that is what a log holds and what a script reads. `text::shown(&e)` writes the same error in the engine's language. A reply to a command or a query carries both: `error`, English whatever the language, and `error_shown`. The client library's `EngineError` has them as `.english` and `.shown`; `str()` of it is English in a script, and the shown text in a program that has set its language (`text.set_language`), which the interface and its helper programs do. What the Assistant's model is told of an error is the English (`text.english(e)`).
 
-A message no person can cause (a fault in the protocol, a state that should not be) is not translated: its line ends `// not text`.
+A message no person can cause (a fault in the protocol, a state that should not be) is not translated: its line ends `// not text`. The crates that are machinery throughout (the frame cache, the compositor, the decoders, the viewer and what joins two programs) are not read for text at all: what goes wrong in them is said in English, under what the engine says in the language about what it was doing.
+
+**Names.** A name the engine makes is made once, in its language, and kept:
+
+- An undo step is named as it is made. A command's `label` is used as given; without one the engine's own name for the step is `step_name(&given, tx_later!("slip"))`, or `tx!("new sequence {name}").shown()` where it has values. The interface names its steps the same way (`label=tr("Level 0 dB")`). A step keeps the name it was made with: after a change of language the history shows the old steps in the old one.
+- A name given to a new thing ("Untitled sequence", "Title 3") is in the language, and from then on is the person's own text.
+- A name that is also a key stays as it is, with a title beside it in the language: the particle looks (`name`, `title`), the output presets (`name`, `title`, `description`), the built-in voices (`label`, `title`, `group`, `group_title`). A command takes the name; a person is shown the title. The voices' names are in a data file, which `text_catalog.py` reads with the code.
+
+**Helper programs.** A program the engine starts is told the language in `EDITBRAIN_LANGUAGE`. The Python workers (transcribing, passes, speech) set it as they start and say their stages and what went wrong in it. The plug-in host answers what went wrong in both, as the engine does (`error`, `error_shown`), and the engine keeps both (`text::both`).
+
+What is kept as text about work done on a thread of its own (a job's note, why a frame has no picture) is in the engine's language, with no English beside it.
 
 ## The language
 
@@ -114,8 +124,10 @@ It takes a second, starts nothing, and says each fault with its file and line an
 
 ## Not built
 
-- Some text is not yet inside a marker (the count the check prints). Most of the engine's messages are not: a reply shows those in English. The names of undo steps, the names the engine gives new things, and the names it lists (output presets, voices, particle looks) are English.
-- The short name under a button is, in a language other than English, the command's title. A few sentences still take an English phrase as a value.
+- Some text is not yet inside a marker (the count the check prints), and some sentences still take an English phrase as a value.
+- A person or a speaker not yet named is "Person 4", "Speaker 2" in every language: the engine tells an unnamed one by those words.
+- A helper program keeps the language it was started with until the engine starts it again.
+- The short name under a button is, in a language other than English, the command's title.
 - Dates and times of day are written the English way.
 - The help's pages are in English only.
 - Text set right to left, and the fonts some languages need.

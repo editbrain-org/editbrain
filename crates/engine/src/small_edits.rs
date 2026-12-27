@@ -4,7 +4,7 @@
 //! despill (SetDespill), and many clips' input color from a LUT file (SetClipColour
 //! with lut_file).
 
-use text::tx;
+use text::{tx, tx_later};
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
@@ -43,14 +43,14 @@ fn picture_groups(compositing: &Value) -> Map<String, Value> {
 /// they are said; one that is no group is refused.
 fn groups_to_paste(asked: &[String], copy: &Map<String, Value>) -> Result<Vec<&'static str>> {
     if let Some(g) = asked.iter().find(|g| !GROUPS.contains(&g.as_str())) {
-        bail!(tx!("no settings {g:?}: {join}", join = GROUPS.join(", ")));
+        bail!(tx!("no settings {g:?}: {groups}", groups = GROUPS.join(", ")));
     }
     Ok(GROUPS.iter().copied().filter(|g| copy.contains_key(*g) && (asked.is_empty() || asked.iter().any(|a| a == g))).collect())
 }
 
 /// "2.39" or "4:3" as width over height.
 fn aspect_of(aspect: &str) -> Result<f64> {
-    ensure!(ASPECTS.contains(&aspect), tx!("a matte's aspect is one of {join}", join = ASPECTS.join(", ")));
+    ensure!(ASPECTS.contains(&aspect), tx!("a matte's aspect is one of {aspects}", aspects = ASPECTS.join(", ")));
     Ok(match aspect.split_once(':') {
         Some((w, h)) => w.parse::<f64>()? / h.parse::<f64>()?,
         None => aspect.parse()?,
@@ -59,7 +59,7 @@ fn aspect_of(aspect: &str) -> Result<f64> {
 
 /// The name a new title gets: "Title <n>", the first number no clip has.
 fn title_name(taken: &std::collections::BTreeSet<String>) -> String {
-    (1..).map(|n| format!("Title {n}")).find(|n| !taken.contains(n)).unwrap_or_default()
+    (1..).map(|n| tx!("Title {n}").shown()).find(|n| !taken.contains(n)).unwrap_or_default()
 }
 
 /// Eight boxes round a canvas's edges: its corners and the middle of each side.
@@ -142,7 +142,7 @@ impl Controller {
                 }
             }
         }
-        let label = "Paste settings";
+        let label = &text::tr(tx_later!("Paste settings"));
         let (changed, notes) = self.one_step(label, |c| {
             let mut changed = std::collections::BTreeSet::new();
             let mut notes: Vec<String> = Vec::new();
@@ -200,7 +200,7 @@ impl Controller {
             .collect();
         if x.aspect.is_empty() {
             ensure!(!have.is_empty(), tx!("the sequence has no delivery matte"));
-            let label = "Remove delivery matte";
+            let label = &text::tr(tx_later!("Remove delivery matte"));
             self.one_step(label, |c| {
                 for (track, _, start, dur) in &have {
                     c.sub(K::Lift(v1::Lift { track: *track, from: *start, to: start + dur, label: label.into(), ..Default::default() }))?;
@@ -212,21 +212,21 @@ impl Controller {
         let spec = json!({"matte": {"aspect": aspect_of(&x.aspect)?}});
         if !have.is_empty() {
             let targets: Vec<u64> = have.iter().map(|h| h.1).collect();
-            self.sub(K::SetTitle(v1::SetTitle { targets: targets.clone(), changes_json: spec.to_string(), label: format!("Delivery matte {}", x.aspect) }))?;
+            self.sub(K::SetTitle(v1::SetTitle { targets: targets.clone(), changes_json: spec.to_string(), label: tx!("Delivery matte {aspect}", aspect = x.aspect).shown() }))?;
             return Ok((0, json!({"sequence": seq, "item": targets[0], "clip": 0, "aspect": x.aspect, "made": false}).to_string()));
         }
         let end = tracks.iter().filter_map(|t| t["end"].as_i64()).max().unwrap_or(0);
         ensure!(end > 0, tx!("the sequence is empty: cut something in first"));
         let rate = self.editing.model()?.sequence(seq)?.rate;
         let (aspect, bin) = (x.aspect.clone(), x.bin);
-        let (clip, item) = self.one_step(&format!("Delivery matte {aspect}"), |c| {
+        let (clip, item) = self.one_step(&tx!("Delivery matte {aspect}").shown(), |c| {
             let (clip, _) = c.sub(K::AddTitle(v1::AddTitle { name: format!("Matte {aspect}"), title_json: spec.to_string(), length: end, rate_num: rate.0, rate_den: rate.1, ..Default::default() }))?;
             if bin != 0 {
                 c.put_in_bin(&v1::PutInBin { bin, ids: vec![clip], ..Default::default() })?;
             }
             let (track, _) = c.sub(K::AddTrack(v1::AddTrack { sequence: seq, kind: v1::TrackKind::Video as i32, name: String::new(), number: 0, close_gaps: false, ..Default::default() }))?;
             let edit = json!({"kind": "overwrite", "sequence": seq, "clip": clip, "tracks": ["V1"], "source_in": 0, "dur": end, "at": 0, "patch": {"V1": track}, "precision": null, "props": {}, "unpatched": null});
-            let (_, said) = c.sub(K::EditSource(v1::EditSource { edit_json: edit.to_string(), label: "Delivery matte".into(), rules: Some(v1::EditRules::default()) }))?;
+            let (_, said) = c.sub(K::EditSource(v1::EditSource { edit_json: edit.to_string(), label: text::tr(tx_later!("Delivery matte")), rules: Some(v1::EditRules::default()) }))?;
             let said: Value = serde_json::from_str(&said)?;
             Ok((clip, said["source"]["placed"][0]["item"].as_u64().unwrap_or(0)))
         })?;
@@ -247,7 +247,7 @@ impl Controller {
         let rec = self.monitor_of(v1::MonitorRole::Record);
         let bin = x.bin;
         if !x.cut_in || rec.sequence == 0 {
-            let (clip, _) = self.one_step("new title", |c| {
+            let (clip, _) = self.one_step(&text::tr(tx_later!("new title")), |c| {
                 let made = c.sub(K::AddTitle(v1::AddTitle { name: name.clone(), title_json: spec.to_string(), ..Default::default() }))?;
                 if bin != 0 {
                     c.put_in_bin(&v1::PutInBin { bin, ids: vec![made.0], ..Default::default() })?;
@@ -262,7 +262,7 @@ impl Controller {
         let at = rec.frame * frame;
         let dur = (5.0 * rate.0 as f64 / rate.1 as f64).round() as i64 * frame;
         let called = name.clone();
-        let (clip, item, track) = self.one_step(&format!("New title {name}"), |c| {
+        let (clip, item, track) = self.one_step(&tx!("New title {name}").shown(), |c| {
             let (clip, _) = c.sub(K::AddTitle(v1::AddTitle { name: called.clone(), title_json: spec.to_string(), length: dur, rate_num: rate.0, rate_den: rate.1, ..Default::default() }))?;
             if bin != 0 {
                 c.put_in_bin(&v1::PutInBin { bin, ids: vec![clip], ..Default::default() })?;
@@ -280,7 +280,7 @@ impl Controller {
                 }
             };
             let edit = json!({"kind": "overwrite", "sequence": seq, "clip": clip, "tracks": ["V1"], "source_in": 0, "dur": dur, "at": at, "patch": {"V1": track}, "precision": null, "props": {}, "unpatched": null});
-            let (_, said) = c.sub(K::EditSource(v1::EditSource { edit_json: edit.to_string(), label: "Title".into(), rules: Some(v1::EditRules::default()) }))?;
+            let (_, said) = c.sub(K::EditSource(v1::EditSource { edit_json: edit.to_string(), label: text::tr(tx_later!("Title")), rules: Some(v1::EditRules::default()) }))?;
             let said: Value = serde_json::from_str(&said)?;
             Ok((clip, said["source"]["placed"][0]["item"].as_u64().unwrap_or(0), track))
         })?;
@@ -311,12 +311,16 @@ impl Controller {
     /// AddKey.
     pub(super) fn add_key(&mut self, x: &v1::AddKey) -> Result<(u64, String)> {
         ensure!(matches!(x.keyer.as_str(), "chroma" | "luma" | "difference"), tx!("a key is \"chroma\", \"luma\" or \"difference\", not {keyer:?}", keyer = x.keyer));
-        let (source, _) = self.add_matte_source(&v1::AddMatteSource { item: x.item, source_json: json!({"kind": "key", "keyer": x.keyer}).to_string(), at: -1, label: format!("Add a {} key", x.keyer) })?;
+        let (source, _) = self.add_matte_source(&v1::AddMatteSource { item: x.item, source_json: json!({"kind": "key", "keyer": x.keyer}).to_string(), at: -1, label: text::tr(match x.keyer.as_str() {
+            "chroma" => tx_later!("Add a chroma key"),
+            "luma" => tx_later!("Add a luma key"),
+            _ => tx_later!("Add a difference key"),
+        }) })?;
         let mut said = json!({"source": source, "colour": null, "box": null, "note": ""});
         if x.keyer == "chroma" {
             let found = self.screen_box(x.item).and_then(|b| match b {
                 Some(b) => {
-                    let pick = v1::PickKeyColour { item: x.item, source: source as u32, monitor: 0, x0: b[0], y0: b[1], x1: b[2], y1: b[3], label: "Pick the screen's color".into() };
+                    let pick = v1::PickKeyColour { item: x.item, source: source as u32, monitor: 0, x0: b[0], y0: b[1], x1: b[2], y1: b[3], label: text::tr(tx_later!("Pick the screen's color")) };
                     let got: Value = serde_json::from_str(&self.pick_key_colour(&pick)?.1)?;
                     Ok(Some((got["colour"].clone(), b)))
                 }
@@ -373,8 +377,8 @@ impl Controller {
         }
         let label = match (x.label.is_empty(), x.on.is_none() && !fields.is_empty()) {
             (false, _) => x.label.clone(),
-            (true, true) => "Despill".into(),
-            (true, false) => if want { "Despill on" } else { "Despill off" }.into(),
+            (true, true) => text::tr(tx_later!("Despill")),
+            (true, false) => text::tr(if want { tx_later!("Despill on") } else { tx_later!("Despill off") }),
         };
         self.sub(K::SetCompositing(v1::SetCompositing { targets: vec![x.item], compositing_json: json!({"effects": fx}).to_string(), replace: false, label, ..Default::default() }))?;
         let now = self.compositing(x.item)?["compositing"]["effects"].as_array().and_then(|l| l.iter().find(|e| e["effect"] == "despill").cloned());
@@ -392,7 +396,7 @@ impl Controller {
             let said: Value = serde_json::from_str(&said)?;
             names.entry(said["name"].as_str().unwrap_or_default().to_string()).or_default().push(clip);
         }
-        let label = if c.label.is_empty() { "color".to_string() } else { c.label.clone() };
+        let label = crate::editing::step_name(&c.label, tx_later!("color"));
         self.one_step(&label, |s| {
             for (name, group) in &names {
                 s.set_clip_colour(&v1::SetClipColour { clips: group.clone(), input: format!("lut:{name}"), label: label.clone(), ..Default::default() })?;

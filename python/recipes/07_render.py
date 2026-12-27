@@ -19,7 +19,7 @@ def render(e, sequence, preset, path):
     """`sequence` rendered whole through `preset` to `path`: the file's path."""
     row = e.wait_render(e.render(sequence, preset, path=path))
     if row["state"] != "done":
-        raise RuntimeError(f"the render {row['state']}: {row['note']}")
+        raise RuntimeError(f"the render {row['state']}: {row['note']}")  # not text: an example for whoever writes a script
     return row["path"]
 # end
 

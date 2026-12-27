@@ -118,7 +118,7 @@ class PaintSection(QtWidgets.QWidget):
         fr.addWidget(flab)
         self.frames_note = QtWidgets.QLabel()
         fr.addWidget(self.frames_note, 1)
-        self.whole_b = CT.Button(self.ctx, TX.tr("Whole item"), kind="ghost", on_click=lambda: self.set_fields({"from": None, "to": None}, "Stroke on the whole item"), key=False)
+        self.whole_b = CT.Button(self.ctx, TX.tr("Whole item"), kind="ghost", on_click=lambda: self.set_fields({"from": None, "to": None}, TX.tr("Stroke on the whole item")), key=False)
         fr.addWidget(self.whole_b)
         self.extend_b = CT.Button(self.ctx, TX.tr("Extend to here"), command="paint.extend_here", key=False)
         self.extend_b.setToolTip(TX.tr("Make the stroke reach the frame the record monitor shows, either way"))
@@ -315,7 +315,7 @@ class PaintSection(QtWidgets.QWidget):
         if self.group and not self.chosen:
             self.run(self.ctx.engine.set_stroke_group, self.item, self.group, follows=track, label="Strokes follow" if track else "Strokes follow nothing")
         else:
-            self.set_fields({"follows": track}, "Stroke follows" if track else "Stroke follows nothing")
+            self.set_fields({"follows": track}, TX.tr("Stroke follows") if track else TX.tr("Stroke follows nothing"))
 
     def make_group(self):
         if self.chosen:
@@ -332,7 +332,7 @@ class PaintSection(QtWidgets.QWidget):
         ids = sorted(self.chosen)
         try:
             if ids:
-                self.ctx.engine.remove_stroke(self.item, ids[0], label="Remove strokes", also=[(self.item, sid) for sid in ids[1:]])
+                self.ctx.engine.remove_stroke(self.item, ids[0], label=TX.tr("Remove strokes"), also=[(self.item, sid) for sid in ids[1:]])
         except Exception as ex:  # noqa: BLE001
             self.ctx.say(f"paint: {ex}")
         self.chosen = set()

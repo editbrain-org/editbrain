@@ -42,7 +42,7 @@ def export(ctx, sequence=0, path="", format="", start_timecode="", drop_frame=Fa
         return ctx.engine.export_interchange(seq, path, format=format, start_timecode=start_timecode, drop_frame=drop_frame, tracks=tracks,
                                              sound=sound, handles=float(handles or 0), unagreed_voices=choice)
     got = ask()
-    go = dialogue_hooks.go_anyway(ctx, got, "Send it")  # synthetic speech in voices not agreed to: asked about first
+    go = dialogue_hooks.go_anyway(ctx, got, "Send it")  # not text: which button; synthetic speech in voices not agreed to: asked about first
     if go is False:
         return None
     if go:

@@ -400,7 +400,7 @@ class ColourDialog(QtWidgets.QDialog):
         e = self.ctx.engine
         try:
             if not self.open_:
-                e.begin("Color", preview=True)
+                e.begin(TX.tr("Color"), preview=True)
                 self.open_ = True
             e.set_title(self.target, {"fill": fill})
         except Exception as ex:  # noqa: BLE001

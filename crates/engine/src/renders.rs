@@ -14,6 +14,7 @@
 //! name again (the render plays again without rendering), and a ripple moves stretches
 //! without changing them (still rendered where they now are). Sound is never rendered.
 
+use text::tx;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -263,10 +264,10 @@ impl Cache {
 
     /// Where a new render named `hash` goes, its folder made.
     pub fn new_path(&self, hash: &str) -> Result<PathBuf> {
-        let dir = self.dirs.first().context("no render cache: the project has no library to keep renders in")?;
+        let dir = self.dirs.first().context(tx!("no render cache: the project has no library to keep renders in"))?;
         let p = path_in(dir, hash);
         if let Some(parent) = p.parent() {
-            std::fs::create_dir_all(parent).with_context(|| format!("making {}", parent.display()))?;
+            std::fs::create_dir_all(parent).with_context(|| tx!("making {parent}", parent = parent.display()))?;
         }
         Ok(p)
     }
@@ -288,7 +289,7 @@ impl Cache {
 
 /// Opens a render file as a clip: a Rec. 709 DNxHR picture of the canvas's size.
 pub fn open(path: &Path, id: i64, rate: media::time::Rate, (width, height): (u32, u32)) -> Result<Clip> {
-    let ix = ingest::mov::video_index(path).with_context(|| format!("render {}", path.display()))?;
+    let ix = ingest::mov::video_index(path).with_context(|| tx!("render {path}", path = path.display()))?;
     let indexed = ingest::catalog::Indexed {
         codec: decode::PictureCodec::Dnx, // a render's own files are DNx
         id,
@@ -505,9 +506,9 @@ pub fn apply_items(layers: &mut Vec<Layer>, specs: &mut Vec<LayerSpec>, canvas: 
 /// Opens an item render as a clip: its DNxHR picture (premultiplied) and its alpha
 /// element beside it.
 pub fn open_item(path: &Path, id: i64, rate: media::time::Rate, (width, height): (u32, u32)) -> Result<Clip> {
-    let ix = ingest::mov::video_index(path).with_context(|| format!("render {}", path.display()))?;
+    let ix = ingest::mov::video_index(path).with_context(|| tx!("render {path}", path = path.display()))?;
     let apath = path.with_extension("alpha.mov");
-    let ax = ingest::mov::video_index(&apath).with_context(|| format!("render {}", apath.display()))?;
+    let ax = ingest::mov::video_index(&apath).with_context(|| tx!("render {apath}", apath = apath.display()))?;
     let extradata = ingest::mov::video_extradata(&apath).unwrap_or_default();
     let indexed = ingest::catalog::Indexed {
         codec: decode::PictureCodec::Dnx, // a render's own files are DNx

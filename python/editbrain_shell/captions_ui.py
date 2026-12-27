@@ -200,7 +200,7 @@ def make(ctx, sequence=0, track=0, range="", language="", purpose="", standard="
         if a is not None and b is not None and b > a:
             frm, to = int(a), int(b)
     rules = {"standard": s["standard"], "speaker": s["speaker"], "break_at_cuts": bool(s["break_at_cuts"])}
-    r = e.make_captions(seq, track=int(s["track"] or 0), frm=frm, to=to, rules=rules, language=s["language"], purpose=s["purpose"], label="Make captions")
+    r = e.make_captions(seq, track=int(s["track"] or 0), frm=frm, to=to, rules=rules, language=s["language"], purpose=s["purpose"], label=TX.tr("Make captions"))
     keep_last(e, **{k: s[k] for k in ("range", "language", "purpose", "standard", "speaker", "break_at_cuts")})
     shell_of(ctx).say(TX.tr("{count} caption cues made to {standard}", count=r['cues'], standard=standard_name(r.get('standard'))) + ("; " + TX.tr("{count} to look at", count=len(r['report'])) if r["report"] else ""))
     show(ctx, track=r["track"])
@@ -235,7 +235,7 @@ def add(ctx, track=0, at=None, text=""):
         raise RuntimeError(TX.tr("there is a cue at the playhead already: Split it, or move off it"))
     dur = min(2 * FLICKS, (min(after) - at) if after else 2 * FLICKS)
     dur = max(f, dur // f * f)
-    item = e.add_caption(tid, at, dur, text or "…", label="Add cue")
+    item = e.add_caption(tid, at, dur, text or "…", label=TX.tr("Add cue"))
     p = panel(ctx)
     if p is not None:
         p.selected = item
@@ -253,7 +253,7 @@ def split(ctx, item=0, at=None):
     c = next((c for c in cues(e, tid) if c["item"] == int(item)), None) if item else cue_at(e, tid, at)
     if c is None:
         raise RuntimeError(TX.tr("no cue under the playhead to split"))
-    second = e.split_caption(c["item"], at, label="Split cue")
+    second = e.split_caption(c["item"], at, label=TX.tr("Split cue"))
     p = panel(ctx)
     if p is not None:
         p.selected = second
@@ -271,7 +271,7 @@ def join(ctx, item=0):
     k = next((i for i, c in enumerate(rows) if c["item"] == first), None)
     if k is None or k + 1 >= len(rows):
         raise RuntimeError(TX.tr("no cue after this one to join"))
-    joined = e.join_captions([first, rows[k + 1]["item"]], label="Join cues")
+    joined = e.join_captions([first, rows[k + 1]["item"]], label=TX.tr("Join cues"))
     p = panel(ctx)
     if p is not None:
         p.selected = joined
@@ -288,7 +288,7 @@ def _nudge(ctx, side, frames, item=0):
         raise RuntimeError(TX.tr("no such cue"))
     f = frame_of(ctx)
     at = c["start"] if side == "in" else c["end"]
-    e.trim([(tid, at, side)], frames * f, label="Nudge cue", overwrite=True)
+    e.trim([(tid, at, side)], frames * f, label=TX.tr("Nudge cue"), overwrite=True)
     p = panel(ctx)
     if p is not None:
         p.reload()
@@ -323,8 +323,8 @@ def set_cue(ctx, item=0, **fields):
     """Change a cue: its text, speaker, style, place [x, y] (None: its style's), sound
     description, italics. One undo step."""
     cid = selected_cue(ctx, item)
-    what = "text" if set(fields) == {"text"} else next(iter(fields), "cue")
-    ctx.engine.set_caption(cid, label=f"Change cue {what}", **fields)
+    what = "text" if set(fields) == {"text"} else next(iter(fields), "cue")  # not text: the field's name
+    ctx.engine.set_caption(cid, label=TX.tr("Change cue {what}", what=what), **fields)
     p = panel(ctx)
     if p is not None:
         p.reload()
@@ -354,7 +354,7 @@ def remove(ctx, item=0):
     c = next((c for c in cues(e, tid) if c["item"] == cid), None)
     if c is None:
         raise RuntimeError(TX.tr("no such cue"))
-    e.lift([tid], c["start"], c["end"], label="Remove cue")
+    e.lift([tid], c["start"], c["end"], label=TX.tr("Remove cue"))
     p = panel(ctx)
     if p is not None:
         p.selected = 0
@@ -420,7 +420,7 @@ def import_file(ctx, path="", sequence=0, track=0):
         path = choosers.file(ctx, TX.tr("Import captions"), None, TX.tr("Caption files (*.srt *.vtt *.sbv *.scc)"))
         if not path:
             return None
-    r = e.import_captions(seq, path, track=int(track or 0), label="Import captions")
+    r = e.import_captions(seq, path, track=int(track or 0), label=TX.tr("Import captions"))
     shell_of(ctx).say(TX.tr("{count} cues read from {file}", count=r['cues'], file=os.path.basename(path)))
     show(ctx, track=r["track"])
     say_report(ctx, TX.tr("Import"), r.get("report") or [])
@@ -537,12 +537,12 @@ def mouse(sh, w, ev):
         ny = min(max(fy - _drag["grab"][1], 0.0), 1.0)
         if not _drag["moved"]:
             _drag["moved"] = True
-            sh.engine.begin("Move cue", preview=True)
+            sh.engine.begin(TX.tr("Move cue"), preview=True)
             try:
                 sh.engine.set_monitor_guides("record", safe="90/80")
             except Exception:  # noqa: BLE001
                 pass
-        sh.engine.set_caption(_drag["item"], label="Move cue", position=[round(nx, 4), round(ny, 4)])
+        sh.engine.set_caption(_drag["item"], label=TX.tr("Move cue"), position=[round(nx, 4), round(ny, 4)])
         return True
     if t == Ty.MouseButtonRelease:
         d = dict(_drag)
@@ -893,7 +893,7 @@ class StylesBox(QtWidgets.QDialog):
         while any(s.get("id") == sid for s in self.styles):
             n += 1
             sid = f"style{n}"
-        self.e.set_caption_style({"id": sid, "name": f"Style {n}"})
+        self.e.set_caption_style({"id": sid, "name": TX.tr("Style {n}", n=n)})
         self.load(sid)
 
     def remove_style(self):

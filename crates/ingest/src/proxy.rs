@@ -15,6 +15,7 @@
 //! A parent with an alpha element gives each chunk one too (`<start>.alpha.mov` beside
 //! it): its alpha decoded exactly, area-averaged to the proxy's size and kept lossless.
 
+use text::tx;
 use std::fs::File;
 use std::io::Write;
 use platform::fs::ReadAt;
@@ -66,7 +67,7 @@ impl Size {
     }
 
     pub fn parse(s: &str) -> Result<Size> {
-        Size::ALL.into_iter().find(|z| z.name() == s).with_context(|| format!("proxy size {s:?} is not one of full, half, quarter, eighth"))
+        Size::ALL.into_iter().find(|z| z.name() == s).with_context(|| tx!("proxy size {s:?} is not one of full, half, quarter, eighth"))
     }
 
     /// The picture size of this proxy of a parent, rounded down to an even width (for
@@ -75,8 +76,11 @@ impl Size {
         let d = self.divisor();
         let (w, h) = (parent.0 / d / 2 * 2, parent.1 / d);
         if w < MIN_SIZE.0 || h < MIN_SIZE.1 {
-            let article = if self == Size::Eighth { "an" } else { "a" };
-            bail!("{article} {} proxy of {}x{} would be {w}x{h}, smaller than DNxHR's least, {}x{}", self.name(), parent.0, parent.1, MIN_SIZE.0, MIN_SIZE.1);
+            bail!(if self == Size::Eighth {
+                tx!("an {name} proxy of {width}x{height} would be {w}x{h}, smaller than DNxHR's least, {least_width}x{least_height}", name = self.name(), width = parent.0, height = parent.1, least_width = MIN_SIZE.0, least_height = MIN_SIZE.1)
+            } else {
+                tx!("a {name} proxy of {width}x{height} would be {w}x{h}, smaller than DNxHR's least, {least_width}x{least_height}", name = self.name(), width = parent.0, height = parent.1, least_width = MIN_SIZE.0, least_height = MIN_SIZE.1)
+            });
         }
         Ok((w, h))
     }
@@ -105,7 +109,7 @@ impl Profile {
     }
 
     pub fn parse(s: &str) -> Result<Profile> {
-        Profile::ALL.into_iter().find(|p| p.name() == s).with_context(|| format!("proxy profile {s:?} is not one of lb, sq, hq, hqx, 444"))
+        Profile::ALL.into_iter().find(|p| p.name() == s).with_context(|| tx!("proxy profile {s:?} is not one of lb, sq, hq, hqx, 444"))
     }
 
     fn ffmpeg(self) -> (&'static str, &'static str) {
@@ -168,7 +172,7 @@ pub fn index_hash(offsets: &[u64], sizes: &[u32]) -> String {
 
 /// The parent file's identity as it is on disk now, and its frame index.
 pub fn identity_on_disk(path: &Path) -> Result<(Identity, mov::VideoIndex)> {
-    let size = std::fs::metadata(path).with_context(|| format!("{} is offline", path.display()))?.len();
+    let size = std::fs::metadata(path).with_context(|| tx!("{path} is offline", path = path.display()))?.len();
     let ix = mov::video_index(path)?;
     Ok((Identity { size, index_hash: index_hash(&ix.offsets, &ix.sizes) }, ix))
 }
@@ -443,12 +447,12 @@ pub struct Made {
 /// missing, in one FFmpeg pass at the lowest CPU priority. None if nothing was missing.
 /// `gate` can pause or stop the FFmpeg while it runs.
 pub fn make_chunk(cat: &Catalog, library: &Path, media: i64, start: i64, specs: &[Spec], threads: usize, gate: Option<&Gate>) -> Result<Option<Made>> {
-    ensure!(start % CHUNK == 0, "chunks start on multiples of {CHUNK}");
+    ensure!(start % CHUNK == 0, "chunks start on multiples of {CHUNK}");  // not text
     // Cut at once, its file holds only its sound: its proxies are made from its copy.
-    ensure!(cat.served(media).is_none(), "media {media} is cut at once and its copy not made yet: its proxies wait for the copy");
+    ensure!(cat.served(media).is_none(), tx!("media {media} is cut at once and its copy not made yet: its proxies wait for the copy"));
     let ix = cat.indexed(media)?;
     let total = ix.offsets.len() as i64;
-    ensure!(start < total, "frame {start} is past the end of media {media} ({total} frames)");
+    ensure!(start < total, "frame {start} is past the end of media {media} ({total} frames)");  // not text
     let mut todo = Vec::new();
     for &s in specs {
         if !cat.has_chunk(media, s, start)? {
@@ -477,7 +481,7 @@ pub fn make_chunk(cat: &Catalog, library: &Path, media: i64, start: i64, specs: 
     let seconds = t0.elapsed().as_secs_f64();
     for (((spec, (w, h)), (part, path)), alpha) in todo.iter().zip(parts).zip(alphas) {
         let got = mov::video_index(&part)?;
-        ensure!(got.offsets.len() as i64 == n, "the {spec} proxy of media {media} at {start} has {} frames, not {n}", got.offsets.len());
+        ensure!(got.offsets.len() as i64 == n, "the {spec} proxy of media {media} at {start} has {offsets} frames, not {n}", offsets = got.offsets.len());  // not text
         let mut bytes = std::fs::metadata(&part)?.len();
         let alpha = match alpha {
             Some((apart, apath, grey)) => {
@@ -602,12 +606,12 @@ fn encode_alpha(library: &Path, ix: &Indexed, alpha: &AlphaIndex, media: i64, st
     let h = platform::process::Helper { low_priority: true, own_group: true, die_with_parent: true, fd3: None };
     platform::process::helper(&mut cmd, h);
     cmd.stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::piped());
-    let mut child = platform::process::spawn(&mut cmd, h).context("starting ffmpeg")?;
+    let mut child = platform::process::spawn(&mut cmd, h).context(tx!("starting ffmpeg"))?;
     if let Some(g) = gate {
         g.started(child.id() as i32);
     }
     let mut stdin = child.stdin.take().unwrap();
-    let file = File::open(&alpha.path).with_context(|| format!("its alpha element {} is missing", alpha.path.display()))?;
+    let file = File::open(&alpha.path).with_context(|| tx!("its alpha element {path} is missing", path = alpha.path.display()))?;
     let range = start as usize..(start + n) as usize;
     let (offsets, sizes) = (&alpha.offsets[range.clone()], &alpha.sizes[range]);
     let feed = std::thread::scope(|s| {
@@ -634,8 +638,11 @@ fn encode_alpha(library: &Path, ix: &Indexed, alpha: &AlphaIndex, media: i64, st
         }
         let err = String::from_utf8_lossy(&done.stderr);
         let tail: Vec<&str> = err.lines().rev().take(4).collect();
-        bail!("ffmpeg failed making the alpha of proxies of media {media} at {start} ({}): {}{}", done.status, tail.into_iter().rev().collect::<Vec<_>>().join(" | "),
-              feed.err().map(|e| format!(" (feeding it: {e})")).unwrap_or_default());
+        let said = tail.into_iter().rev().collect::<Vec<_>>().join(" | ");
+        bail!(match feed.err() {
+            Some(why) => tx!("ffmpeg failed making the alpha of proxies of media {media} at {start} ({status}): {said} (feeding it: {why})", status = done.status),
+            None => tx!("ffmpeg failed making the alpha of proxies of media {media} at {start} ({status}): {said}", status = done.status),
+        });
     }
     Ok(out)
 }
@@ -680,12 +687,12 @@ fn encode(library: &Path, ix: &Indexed, media: i64, start: i64, n: i64, todo: &[
     let h = platform::process::Helper { low_priority: true, own_group: true, die_with_parent: true, fd3: None };
     platform::process::helper(&mut cmd, h);
     cmd.stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::piped());
-    let mut child = platform::process::spawn(&mut cmd, h).context("starting ffmpeg")?;
+    let mut child = platform::process::spawn(&mut cmd, h).context(tx!("starting ffmpeg"))?;
     if let Some(g) = gate {
         g.started(child.id() as i32);
     }
     let mut stdin = child.stdin.take().unwrap();
-    let file = File::open(&ix.path).with_context(|| format!("{} is offline", ix.path.display()))?;
+    let file = File::open(&ix.path).with_context(|| tx!("{path} is offline", path = ix.path.display()))?;
     let (offsets, sizes) = (&ix.offsets[start as usize..(start + n) as usize], &ix.sizes[start as usize..(start + n) as usize]);
     let feed = std::thread::scope(|s| {
         let h = s.spawn(move || -> Result<()> {
@@ -713,8 +720,11 @@ fn encode(library: &Path, ix: &Indexed, media: i64, start: i64, n: i64, todo: &[
         }
         let err = String::from_utf8_lossy(&done.stderr);
         let tail: Vec<&str> = err.lines().rev().take(4).collect();
-        bail!("ffmpeg failed making proxies of media {media} at {start} ({}): {}{}", done.status, tail.into_iter().rev().collect::<Vec<_>>().join(" | "),
-              feed.err().map(|e| format!(" (feeding it: {e})")).unwrap_or_default());
+        let said = tail.into_iter().rev().collect::<Vec<_>>().join(" | ");
+        bail!(match feed.err() {
+            Some(why) => tx!("ffmpeg failed making proxies of media {media} at {start} ({status}): {said} (feeding it: {why})", status = done.status),
+            None => tx!("ffmpeg failed making proxies of media {media} at {start} ({status}): {said}", status = done.status),
+        });
     }
     Ok(out)
 }

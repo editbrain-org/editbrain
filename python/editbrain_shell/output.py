@@ -17,7 +17,7 @@ from .actions import action
 
 PANEL = "output"
 LAST = "shell.output"  # preference: the settings last rendered with
-BIN = "Renders"
+BIN = TX.tr_later("Renders")
 DEFAULTS = {"preset": "H.264", "size": "preset", "reframe": "crop", "offset": 0.0, "range": "auto", "tracks": "all", "captions": "none", "caption_track": ""}
 FLICKS = 705600000
 
@@ -179,10 +179,10 @@ def render(ctx, preset=None, size=None, reframe=None, offset=None, range=None, n
 
     def ask(choice=""):
         return e.render(seq, p["name"], pl["from"], pl["to"], path=pl["path"], size=pl["size"],
-                        reframe=s["reframe"] if pl["reshape"] else "", offset=float(s["offset"]) if pl["reshape"] else 0.0, bin=BIN,
+                        reframe=s["reframe"] if pl["reshape"] else "", offset=float(s["offset"]) if pl["reshape"] else 0.0, bin=TX.tr(BIN),
                         as_heard=s.get("tracks") == "as_heard", captions=caps, unagreed_voices=choice)
     job = ask()
-    go = dialogue_hooks.go_anyway(ctx, job, "Render")  # synthetic speech in voices not agreed to: asked about first
+    go = dialogue_hooks.go_anyway(ctx, job, "Render")  # not text: which button; synthetic speech in voices not agreed to: asked about first
     if go is False:
         return None
     if go:

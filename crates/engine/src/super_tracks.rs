@@ -12,6 +12,7 @@
 //! joined to the sample may be cut up to half a frame from its picture: cuts that near
 //! each other on a lane's tracks are one cut.
 
+use text::tx;
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Result, ensure};
@@ -77,7 +78,7 @@ pub fn read(kept: Option<&Value>, have: &[u64]) -> Vec<Group> {
 /// in, and one left with a single track is dissolved. The groups, and the new one's id.
 pub fn made(groups: &[Group], tracks: &[u64], name: &str) -> Result<(Vec<Group>, u64)> {
     let tracks = unique(tracks.iter().copied());
-    ensure!(tracks.len() >= 2, "a super track is two or more tracks");
+    ensure!(tracks.len() >= 2, tx!("a super track is two or more tracks"));
     let mut kept: Vec<Group> = Vec::new();
     for g in groups {
         let rest: Vec<u64> = g.tracks.iter().copied().filter(|t| !tracks.contains(t)).collect();

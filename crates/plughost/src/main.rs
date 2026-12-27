@@ -33,6 +33,7 @@ mod window;
 mod window;
 
 #[cfg(any(unix, windows))]
+use text::tx;
 use std::io::Write;
 #[cfg(unix)]
 use std::os::fd::FromRawFd;
@@ -75,7 +76,7 @@ pub trait Hosted {
     /// Its editor made and put in X11 window `parent`: its size, and whether it can be
     /// resized.
     fn gui_open(&mut self, _parent: u32) -> Result<(u32, u32, bool)> {
-        bail!("its window can't be opened here yet")
+        bail!(tx!("its window can't be opened here yet"))
     }
     fn gui_close(&mut self) {}
     /// The window was given a new size: the size the editor takes.
@@ -171,11 +172,11 @@ fn load(format: &str, path: &str, id: &str, chain: usize, sample_rate: f64, max_
             #[cfg(target_os = "linux")]
             "lv2" => Ok(Box::new(lv2::Instance::load(path, id, sample_rate, max_frames)?)),
             #[cfg(windows)]
-            "lv2" => bail!("LV2 plugins aren't hosted on Windows yet (CLAP and VST3 are)"),
+            "lv2" => bail!(tx!("LV2 plugins aren't hosted on Windows yet (CLAP and VST3 are)")),
             #[cfg(target_os = "macos")]
-            "lv2" => bail!("LV2 plugins aren't hosted on macOS yet (CLAP and VST3 are)"),
+            "lv2" => bail!(tx!("LV2 plugins aren't hosted on macOS yet (CLAP and VST3 are)")),
             "vst3" => Ok(Box::new(vst3::Instance::load(path, id, sample_rate, max_frames)?)),
-            f => bail!("{f} plugins aren't hosted yet"),
+            f => bail!(tx!("{f} plugins aren't hosted yet")),
         }
     };
     let first = one()?;
@@ -187,9 +188,9 @@ fn load(format: &str, path: &str, id: &str, chain: usize, sample_rate: f64, max_
     } else if i == 1 && o == 1 && chain > 1 {
         Way::PerChannel
     } else if i == 0 {
-        bail!("it takes no sound in: it isn't an effect")
+        bail!(tx!("it takes no sound in: it isn't an effect"))
     } else {
-        bail!("it takes {i} channel{} in and gives {o} out; this chain has {chain}", if i == 1 { "" } else { "s" })
+        bail!(text::txn!("it takes {n} channel in and gives {o} out; this chain has {chain}", "it takes {n} channels in and gives {o} out; this chain has {chain}", i))
     };
     let mut parts = vec![first];
     if way == Way::PerChannel {
@@ -259,7 +260,7 @@ fn serve() -> Result<()> {
         };
         let waits: Vec<i32> = std::iter::once(3).chain(fds.iter().copied()).collect();
         let timeout = gui.as_ref().map(|_| next.map_or(Duration::from_millis(16), |t| t.saturating_duration_since(Instant::now())).min(Duration::from_millis(16)));
-        let ready = platform::ipc::wait_readable(&waits, timeout).map_err(|e| anyhow::anyhow!("poll: {e}"))?;
+        let ready = platform::ipc::wait_readable(&waits, timeout).map_err(|e| anyhow::anyhow!("poll: {e}"))?;  // not text
         if ready[0] {
             let (tag, body) = match proto::read_frame(&mut s) {
                 Ok(f) => f,
@@ -326,11 +327,11 @@ fn answer(tag: u8, body: &[u8], s: &mut impl Write, fitted: &mut Option<Fitted>,
                     v
                 }
                 Ok(None) => return Ok(false),
-                Err(e) => json!({"ok": false, "error": format!("{e:#}")}),
+                Err(e) => json!({"ok": false, "error": format!("{e:#}"), "error_shown": text::shown(&e)}),
             };
             proto::write_frame(s, proto::JSON, reply.to_string().as_bytes())?;
         }
-        t => bail!("a frame tagged {:?}", t as char),
+        t => bail!("a frame tagged {what:?}", what = t as char),  // not text
     }
     Ok(true)
 }
@@ -436,7 +437,7 @@ fn handle(req: &Json, fitted: &mut Option<Fitted>, gui: &mut Option<Gui>) -> Res
         let f = load(&s("format"), &s("path"), &s("id"), req["channels"].as_u64().unwrap_or(2) as usize, req["sample_rate"].as_f64().unwrap_or(48000.0), req["max_frames"].as_u64().unwrap_or(4096) as usize)?;
         *fitted = Some(f);
     }
-    let Some(f) = fitted.as_mut() else { bail!("no plugin loaded") };
+    let Some(f) = fitted.as_mut() else { bail!("no plugin loaded") };  // not text
     Ok(Some(match op {
         "load" => json!({"latency": f.parts[0].latency(), "values": f.parts[0].values()}),
         "latency" => json!({"latency": f.parts[0].latency()}),
@@ -447,7 +448,7 @@ fn handle(req: &Json, fitted: &mut Option<Fitted>, gui: &mut Option<Gui>) -> Res
         }
         "state" => json!({"hex": proto::hex(&f.parts[0].state()?)}),
         "set_state" => {
-            let b = req["hex"].as_str().and_then(proto::unhex).ok_or_else(|| anyhow::anyhow!("set_state needs hex"))?;
+            let b = req["hex"].as_str().and_then(proto::unhex).ok_or_else(|| anyhow::anyhow!("set_state needs hex"))?;  // not text
             for p in f.parts.iter_mut() {
                 p.set_state(&b)?;
             }
@@ -476,7 +477,7 @@ fn handle(req: &Json, fitted: &mut Option<Fitted>, gui: &mut Option<Gui>) -> Res
             }
             json!({})
         }
-        o => bail!("no request {o:?}"),
+        o => bail!("no request {o:?}"),  // not text
     }))
 }
 
@@ -490,11 +491,11 @@ fn main() {
                 #[cfg(target_os = "linux")]
                 "lv2" => lv2::probe(&args[3]),
                 #[cfg(windows)]
-                "lv2" => Err(anyhow::anyhow!("LV2 plugins aren't hosted on Windows yet (CLAP and VST3 are)")),
+                "lv2" => Err(anyhow::anyhow!(tx!("LV2 plugins aren't hosted on Windows yet (CLAP and VST3 are)"))),
                 #[cfg(target_os = "macos")]
-                "lv2" => Err(anyhow::anyhow!("LV2 plugins aren't hosted on macOS yet (CLAP and VST3 are)")),
+                "lv2" => Err(anyhow::anyhow!(tx!("LV2 plugins aren't hosted on macOS yet (CLAP and VST3 are)"))),
                 "vst3" => vst3::probe(&args[3]),
-                f => Err(anyhow::anyhow!("{f} plugins aren't hosted yet")),
+                f => Err(anyhow::anyhow!(tx!("{f} plugins aren't hosted yet"))),
             };
             got.map(|ps| {
                 let mut out = std::io::stdout();
@@ -502,6 +503,11 @@ fn main() {
             })
         }
         Some("host") => {
+            // What goes wrong is answered in English and in the engine's language, which
+            // it gave as it started this (docs/text.md).
+            if let Some(why) = text::set_language_from_env() {
+                eprintln!("language: {why}");
+            }
             // A plugin that crashes is said by the engine; no core dump (and no desktop
             // notice of one) for it.
             platform::process::not_dumpable();

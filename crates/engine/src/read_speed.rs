@@ -3,6 +3,7 @@
 //! a render will spend reading. One file of the location is read, 64 MB from its middle
 //! with the system's cached copy dropped first, on a thread of its own.
 
+use text::tx;
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
@@ -83,9 +84,9 @@ impl ReadSpeeds {
 
 /// MB/s reading `path` from its middle, the system's cached copy of that part dropped.
 pub fn read_speed(path: &Path) -> Result<f64> {
-    let mut f = File::open(path).with_context(|| format!("opening {}", path.display()))?;
+    let mut f = File::open(path).with_context(|| tx!("opening {path}", path = path.display()))?;
     let size = f.metadata()?.len();
-    ensure!(size >= LEAST, "{} is too small to measure by", path.display());
+    ensure!(size >= LEAST, tx!("{path} is too small to measure by", path = path.display()));
     let len = SAMPLE.min(size);
     let at = (size - len) / 2 & !4095;
     platform::fs::advise(&f, at, len, platform::fs::Advice::DontNeed);
@@ -96,7 +97,7 @@ pub fn read_speed(path: &Path) -> Result<f64> {
     while left > 0 {
         let want = left.min(buf.len() as u64) as usize;
         let n = f.read(&mut buf[..want])?;
-        ensure!(n > 0, "{} ended early", path.display());
+        ensure!(n > 0, tx!("{path} ended early", path = path.display()));
         left -= n as u64;
     }
     let secs = t0.elapsed().as_secs_f64().max(1e-6);

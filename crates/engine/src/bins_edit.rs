@@ -2,6 +2,7 @@
 //! taken out (TakeOutOfBin) and deleted from the project (DeleteFromBin). A bin's list
 //! is its `editbrain.contents` property, ids in the order they are shown.
 
+use text::{tx, tx_later};
 use std::collections::BTreeSet;
 
 use anyhow::{Result, anyhow, ensure};
@@ -59,11 +60,11 @@ fn sorted_out(ids: &[u64], elsewhere: &BTreeSet<u64>) -> (Vec<u64>, Vec<u64>) {
 impl Controller {
     /// A bin's list, read from the bin itself.
     fn bin_list(&mut self, bin: u64) -> Result<Vec<u64>> {
-        ensure!(bin != 0, "name the bin");
+        ensure!(bin != 0, tx!("name the bin"));
         self.editing.ensure_named(&bin.to_string(), true)?;
         let got: Vec<Value> = serde_json::from_str(&self.editing.objects(&[], &[bin])?.json)?;
         let o = got.first().filter(|o| o["kind"] == BIN);
-        ensure!(o.is_some(), "{bin} is not a bin");
+        ensure!(o.is_some(), tx!("{bin} is not a bin"));
         Ok(o.map(|o| o["props"][CONTENTS].as_array().into_iter().flatten().filter_map(Value::as_u64).collect()).unwrap_or_default())
     }
 
@@ -87,7 +88,7 @@ impl Controller {
             let got: Vec<Value> = serde_json::from_str(&self.editing.objects(&[], &objects)?.json)?;
             let found: BTreeSet<u64> = got.iter().filter_map(|o| o["id"].as_u64()).collect();
             if let Some(missing) = objects.iter().find(|i| !found.contains(i)) {
-                anyhow::bail!("{missing} is not a clip or a sequence of the project");
+                anyhow::bail!(tx!("{missing} is not a clip or a sequence of the project"));
             }
         }
         Ok(ids.iter().copied().filter(|i| sequences.contains(i)).collect())
@@ -95,10 +96,10 @@ impl Controller {
 
     /// MakeSubclip.
     pub(super) fn make_subclip(&mut self, m: &v1::MakeSubclip) -> Result<(u64, String)> {
-        let clip = if m.clip != 0 { m.clip } else { self.source_clip().ok_or_else(|| anyhow!("Load a clip in the source monitor, or name one"))? };
+        let clip = if m.clip != 0 { m.clip } else { self.source_clip().ok_or_else(|| anyhow!(tx!("Load a clip in the source monitor, or name one")))? };
         let row = self.clip_row(clip)?;
         if let Some(why) = row.get("error").and_then(Value::as_str) {
-            anyhow::bail!("clip {clip}: {why}");
+            anyhow::bail!(tx!("clip {clip}: {why}"));
         }
         if m.bin != 0 {
             self.bin_must_be(m.bin)?;
@@ -106,18 +107,18 @@ impl Controller {
         // Counted over the whole project: every bin read first.
         self.editing.need_all_bins()?;
         let clips: Vec<Value> = serde_json::from_str(&self.editing.objects(&[timeline::clip::CLIP.into()], &[])?.json)?;
-        let me = clips.iter().find(|o| o["id"].as_u64() == Some(clip)).ok_or_else(|| anyhow!("{clip} is not a clip"))?;
+        let me = clips.iter().find(|o| o["id"].as_u64() == Some(clip)).ok_or_else(|| anyhow!(tx!("{clip} is not a clip")))?;
         // A subclip of a subclip plays the first clip.
         let (of, within) = match me["props"][timeline::clip::SUBCLIP_OF].as_u64() {
             Some(base) => (base, Some(me["props"][timeline::clip::RANGE][0].as_i64().unwrap_or(0))),
             None => (clip, None),
         };
-        let (start, length) = subclip_range(self.editing.marks(clip)?, row["length"].as_i64().unwrap_or(0), within).ok_or_else(|| anyhow!("The out is not after the in"))?;
-        let base = clips.iter().find(|o| o["id"].as_u64() == Some(of)).ok_or_else(|| anyhow!("the clip it plays ({of}) is gone"))?;
+        let (start, length) = subclip_range(self.editing.marks(clip)?, row["length"].as_i64().unwrap_or(0), within).ok_or_else(|| anyhow!(tx!("The out is not after the in")))?;
+        let base = clips.iter().find(|o| o["id"].as_u64() == Some(of)).ok_or_else(|| anyhow!(tx!("the clip it plays ({of}) is gone")))?;
         let called = base["props"]["editbrain.name"].as_str().map(str::to_string).unwrap_or_else(|| format!("{} {of}", base["kind"].as_str().and_then(|k| k.rsplit('.').next()).unwrap_or("clip")));
         let name = subclip_name(&called, clips.iter().filter(|o| o["props"][timeline::clip::SUBCLIP_OF].as_u64() == Some(of)).count());
         let bin = m.bin;
-        self.one_step(&format!("Subclip of {called}"), |c| {
+        self.one_step(&tx!("Subclip of {called}").shown(), |c| {
             let props = json!({"editbrain.name": name, timeline::clip::SUBCLIP_OF: of, timeline::clip::RANGE: [start, length]});
             let made = c.sub(K::AddObject(v1::AddObject { kind: timeline::clip::CLIP.into(), props_json: props.to_string(), label: String::new() }))?.0;
             if bin != 0 {
@@ -132,7 +133,7 @@ impl Controller {
         let contents = self.bin_list(p.bin)?;
         self.sequences_among(&p.ids)?;
         for m in &p.media {
-            ensure!(!m.key.is_empty(), "a file's media key is required");
+            ensure!(!m.key.is_empty(), tx!("a file's media key is required"));
         }
         if p.media.is_empty() {
             let (list, added) = placed(&contents, &p.ids, p.after);
@@ -143,7 +144,7 @@ impl Controller {
         }
         let n = p.media.len();
         let (bin, ids, after, media) = (p.bin, p.ids.clone(), p.after, p.media.clone());
-        self.one_step(&format!("Make {n} clip{}", if n == 1 { "" } else { "s" }), |c| {
+        self.one_step(&tx!("Make {n} clip{n2}", n2 = if n == 1 { "" } else { "s" }).shown(), |c| {
             let mut made = Vec::new();
             for m in &media {
                 made.push(c.sub(K::AddClip(v1::AddClip { name: m.name.clone(), media: vec![m.key.clone()], props_json: String::new(), label: String::new() }))?.0);
@@ -169,7 +170,7 @@ impl Controller {
     /// DeleteFromBin.
     pub(super) fn delete_from_bin(&mut self, d: &v1::DeleteFromBin) -> Result<(u64, String)> {
         let had = self.bin_list(d.bin)?;
-        ensure!(!d.ids.is_empty(), "name what to delete");
+        ensure!(!d.ids.is_empty(), tx!("name what to delete"));
         let sequences = self.sequences_among(&d.ids)?;
         let bins: Vec<u64> = serde_json::from_str::<Vec<Value>>(&self.editing.objects(&[BIN.to_string()], &[])?.json)?.iter().filter_map(|o| o["id"].as_u64()).filter(|b| *b != d.bin).collect();
         let mut elsewhere = BTreeSet::new();
@@ -183,7 +184,7 @@ impl Controller {
         if d.dry_run {
             return Ok((0, said.to_string()));
         }
-        let label = if go.is_empty() { "Take out of the bin".to_string() } else { format!("Delete {what}") };
+        let label = if go.is_empty() { text::tr(tx_later!("Take out of the bin")) } else { tx!("Delete {what}").shown() };
         let (bin, ids) = (d.bin, d.ids.clone());
         self.one_step(&label, |c| {
             for s in &seqs {

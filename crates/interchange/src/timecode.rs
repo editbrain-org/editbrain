@@ -2,6 +2,7 @@
 //! 29.97 and 59.94 when asked (two frame numbers, four at 59.94, skipped each minute but
 //! every tenth).
 
+use text::tx;
 use anyhow::{Result, anyhow, bail};
 
 use crate::Rate;
@@ -46,12 +47,12 @@ pub fn parse_in(tc: &str, rate: Rate, drop_frame: bool) -> Result<(i64, bool)> {
     let drop = drop_frame || tc.contains(';') || tc.contains('.');
     let parts: Vec<&str> = tc.split([':', ';', '.']).collect();
     if parts.len() != 4 {
-        bail!("{tc:?} is not a timecode (HH:MM:SS:FF)");
+        bail!(tx!("{tc:?} is not a timecode (HH:MM:SS:FF)"));
     }
-    let v: Vec<i64> = parts.iter().map(|p| p.parse::<i64>().map_err(|_| anyhow!("{tc:?} is not a timecode"))).collect::<Result<_>>()?;
+    let v: Vec<i64> = parts.iter().map(|p| p.parse::<i64>().map_err(|_| anyhow!(tx!("{tc:?} is not a timecode")))).collect::<Result<_>>()?;
     let f = fps(rate);
     if v[1] >= 60 || v[2] >= 60 || v[3] >= f {
-        bail!("{tc:?} is not a timecode at {} frames a second", f);
+        bail!(tx!("{tc:?} is not a timecode at {f} frames a second"));
     }
     let mut n = ((v[0] * 60 + v[1]) * 60 + v[2]) * f + v[3];
     if drop && can_drop(rate) {

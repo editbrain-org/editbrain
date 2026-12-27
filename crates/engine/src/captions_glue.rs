@@ -11,6 +11,7 @@
 //!
 //! A child module of the controller, so it reaches its insides.
 
+use text::{tx, tx_later};
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use api::v1;
 use interchange::captions::{self as cap, Cue, Rules};
@@ -35,7 +36,7 @@ pub fn default_style() -> Value {
 }
 
 fn label(l: &str, d: &str) -> String {
-    if l.is_empty() { d.to_string() } else { l.to_string() }
+    if l.is_empty() { text::tr(d) } else { l.to_string() }
 }
 
 /// A cue of an item, as interchange has it.
@@ -90,8 +91,8 @@ impl Controller {
     fn caption_track(&mut self, sequence: u64, track: u64, language: &str, purpose: &str) -> Result<u64> {
         let p = self.editing.playing()?;
         if track != 0 {
-            let t = p.track(track).map_err(|_| anyhow!("{track} is not a track"))?;
-            ensure!(t.kind == TrackKind::Caption, "track {track} is not a caption track");
+            let t = p.track(track).map_err(|_| anyhow!(tx!("{track} is not a track")))?;
+            ensure!(t.kind == TrackKind::Caption, tx!("track {track} is not a caption track"));
             return Ok(track);
         }
         let seq = p.sequence(sequence)?;
@@ -104,7 +105,7 @@ impl Controller {
             }
         }
         if !changes.is_empty() {
-            self.apply_caption_changes(changes, "caption track")?;
+            self.apply_caption_changes(changes, &text::tr(tx_later!("caption track")))?;
         }
         Ok(id)
     }
@@ -138,7 +139,7 @@ impl Controller {
             let end = snap(c.end).max(start + frame);
             // Never over what stays on the track.
             if replace.is_none() && t.items.iter().any(|it| it.start < end && it.end() > start) {
-                bail!("a cue at {} would overlap one already on the track", start);
+                bail!(tx!("a cue at {start} would overlap one already on the track"));
             }
             let mut props = timeline::Props::new();
             if let Some((x, y)) = c.position {
@@ -156,12 +157,12 @@ impl Controller {
 
     /// MakeCaptions: cues from the transcript's words over [from, to) by the rules.
     pub(super) fn make_captions(&mut self, x: &v1::MakeCaptions) -> Result<(u64, String)> {
-        ensure!(x.sequence != 0, "MakeCaptions needs a sequence");
-        let rules_json: Value = if x.rules_json.trim().is_empty() { json!({}) } else { serde_json::from_str(&x.rules_json).context("rules_json")? };
+        ensure!(x.sequence != 0, tx!("MakeCaptions needs a sequence"));
+        let rules_json: Value = if x.rules_json.trim().is_empty() { json!({}) } else { serde_json::from_str(&x.rules_json).context(tx!("rules_json"))? };
         // The broadcast standard's rules (the track's, or one named), then any given.
         let named = rules_json.get("standard").and_then(|v| v.as_str()).map(str::to_owned);
         if let Some(n) = &named {
-            ensure!(cap::standards().iter().any(|s| s.id == n.as_str()), "no caption standard {n:?}: {}", cap::standards().iter().map(|s| s.id).collect::<Vec<_>>().join(", "));
+            ensure!(cap::standards().iter().any(|s| s.id == n.as_str()), tx!("no caption standard {n:?}: {standards}", standards = cap::standards().iter().map(|s| s.id).collect::<Vec<_>>().join(", ")));
         }
         let std = match (&named, x.track) {
             (Some(n), _) => cap::standard(n),
@@ -208,7 +209,7 @@ impl Controller {
                 words.push(cap::Word { start: s, end: e, text: r["text"].as_str().unwrap_or("").trim().to_string(), speaker: r["speaker"].as_str().map(str::to_owned) });
             }
         }
-        ensure!(!words.is_empty(), "no transcribed words there: transcribe its clips first");
+        ensure!(!words.is_empty(), tx!("no transcribed words there: transcribe its clips first"));
         words.sort_by_key(|w| w.start);
         if break_at_cuts {
             let p = self.editing.playing()?;
@@ -226,12 +227,12 @@ impl Controller {
         report.extend(conformed);
         let track = self.caption_track(x.sequence, x.track, &x.language, &x.purpose)?;
         if x.track == 0 || named.is_some() {
-            self.apply_caption_changes(vec![Change::SetProp { target: track, key: STANDARD.into(), value: Some(timeline::Value::Text(std.id.into())) }], "caption standard")?;
+            self.apply_caption_changes(vec![Change::SetProp { target: track, key: STANDARD.into(), value: Some(timeline::Value::Text(std.id.into())) }], &text::tr(tx_later!("caption standard")))?;
         }
         let lo = cues.first().map_or(a, |c| c.start);
         let hi = cues.last().map_or(a, |c| c.end);
         let (removes, adds) = self.cue_changes(track, &cues, Some((lo, hi)))?;
-        self.editing.caption_edit(&label(&x.label, "make captions"), removes, adds)?;
+        self.editing.caption_edit(&label(&x.label, tx_later!("make captions")), removes, adds)?;
         Ok((track, json!({"track": track, "cues": cues.len(), "standard": std.id, "report": report}).to_string()))
     }
 
@@ -240,8 +241,8 @@ impl Controller {
     pub(super) fn conform_captions(&mut self, x: &v1::ConformCaptions) -> Result<(u64, String)> {
         let (cues, _) = self.cues_of(x.track)?;
         if !x.standard.is_empty() {
-            ensure!(cap::standards().iter().any(|s| s.id == x.standard), "no caption standard {:?}: {}", x.standard, cap::standards().iter().map(|s| s.id).collect::<Vec<_>>().join(", "));
-            self.apply_caption_changes(vec![Change::SetProp { target: x.track, key: STANDARD.into(), value: Some(timeline::Value::Text(x.standard.clone())) }], "caption standard")?;
+            ensure!(cap::standards().iter().any(|s| s.id == x.standard), tx!("no caption standard {standard:?}: {standards}", standard = x.standard, standards = cap::standards().iter().map(|s| s.id).collect::<Vec<_>>().join(", ")));
+            self.apply_caption_changes(vec![Change::SetProp { target: x.track, key: STANDARD.into(), value: Some(timeline::Value::Text(x.standard.clone())) }], &text::tr(tx_later!("caption standard")))?;
         }
         let std = self.standard_of(x.track);
         let (cuts, frame) = self.shot_changes(x.track)?;
@@ -262,30 +263,30 @@ impl Controller {
         }
         let changed = fixed.len() != old.len() || fixed.iter().zip(&old).any(|(a, b)| (a.start, a.end, &a.text) != (b.start, b.end, &b.text));
         if changed {
-            self.editing.caption_edit(&label(&x.label, &format!("conform to {}", std.name)), removes, adds)?;
+            self.editing.caption_edit(&if x.label.is_empty() { tx!("conform to {standard}", standard = std.name).shown() } else { x.label.clone() }, removes, adds)?;
         }
         Ok((0, json!({"standard": std.id, "cues": fixed.len(), "changed": changed, "report": report}).to_string()))
     }
 
     pub(super) fn add_caption(&mut self, x: &v1::AddCaption) -> Result<(u64, String)> {
-        ensure!(x.dur > 0, "a caption needs a length");
+        ensure!(x.dur > 0, tx!("a caption needs a length"));
         let c = Cue { speaker: (!x.speaker.is_empty()).then(|| x.speaker.clone()), sound: x.sound, ..Cue::new(x.start, x.start + x.dur, &x.text) };
         let (removes, adds) = self.cue_changes(x.track, &[c], None)?;
-        let id = self.editing.caption_edit(&label(&x.label, "add caption"), removes, adds)?.first().copied().unwrap_or(0);
+        let id = self.editing.caption_edit(&label(&x.label, tx_later!("add caption")), removes, adds)?.first().copied().unwrap_or(0);
         Ok((id, json!({"item": id}).to_string()))
     }
 
     /// The caption item `id` and its track.
     fn caption_item(&self, id: u64) -> Result<(u64, Item)> {
         let p = self.editing.playing()?;
-        let (t, it) = p.item(id).map_err(|_| anyhow!("{id} is not an item"))?;
-        ensure!(matches!(it.source, Source::Caption { .. }), "item {id} is not a caption");
+        let (t, it) = p.item(id).map_err(|_| anyhow!(tx!("{id} is not an item")))?;
+        ensure!(matches!(it.source, Source::Caption { .. }), tx!("item {id} is not a caption"));
         Ok((t.id, it.clone()))
     }
 
     pub(super) fn set_caption(&mut self, x: &v1::SetCaption) -> Result<(u64, String)> {
         let (track, it) = self.caption_item(x.item)?;
-        let v: Value = if x.fields_json.trim().is_empty() { json!({}) } else { serde_json::from_str(&x.fields_json).context("fields_json")? };
+        let v: Value = if x.fields_json.trim().is_empty() { json!({}) } else { serde_json::from_str(&x.fields_json).context(tx!("fields_json"))? };
         let Source::Caption { mut text, mut speaker, mut style, mut sound } = it.source.clone() else { unreachable!() };
         if let Some(t) = v.get("text").and_then(|t| t.as_str()) {
             text = t.to_string();
@@ -296,7 +297,7 @@ impl Controller {
         if let Some(s) = v.get("style") {
             style = s.as_str().filter(|s| !s.is_empty()).map(str::to_owned);
             if let Some(id) = &style {
-                ensure!(self.caption_styles().iter().any(|x| x["id"] == id.as_str()), "no caption style {id:?}");
+                ensure!(self.caption_styles().iter().any(|x| x["id"] == id.as_str()), tx!("no caption style {id:?}"));
             }
         }
         if let Some(s) = v.get("sound").and_then(|s| s.as_bool()) {
@@ -308,7 +309,7 @@ impl Controller {
             match pos.as_array() {
                 Some(a) if a.len() == 2 => {
                     let (px, py) = (a[0].as_f64().unwrap_or(0.5), a[1].as_f64().unwrap_or(0.9));
-                    ensure!((0.0..=1.0).contains(&px) && (0.0..=1.0).contains(&py), "a caption's position is [x, y], each 0 to 1");
+                    ensure!((0.0..=1.0).contains(&px) && (0.0..=1.0).contains(&py), tx!("a caption's position is [x, y], each 0 to 1"));
                     new.props.insert(POSITION.into(), timeline::Value::List(vec![timeline::Value::Float(px), timeline::Value::Float(py)]));
                 }
                 _ => {
@@ -323,7 +324,7 @@ impl Controller {
                 new.props.remove("editbrain.italic");
             }
         }
-        self.editing.caption_edit(&label(&x.label, "caption"), vec![(track, it)], vec![(track, new)])?;
+        self.editing.caption_edit(&label(&x.label, tx_later!("caption")), vec![(track, it)], vec![(track, new)])?;
         Ok((0, String::new()))
     }
 
@@ -334,7 +335,7 @@ impl Controller {
             p.sequence(p.track_sequence(track)?)?.frame()
         };
         let at = (x.at + frame / 2).div_euclid(frame) * frame;
-        ensure!(at > it.start && at < it.end(), "split a caption within it");
+        ensure!(at > it.start && at < it.end(), tx!("split a caption within it"));
         let Source::Caption { text, speaker, style, sound } = it.source.clone() else { unreachable!() };
         // The words shared by time: those before the split's share of the cue go first.
         let words: Vec<&str> = text.split_whitespace().collect();
@@ -342,17 +343,17 @@ impl Controller {
         let (a, b) = (words[..k.min(words.len())].join(" "), words[k.min(words.len())..].join(" "));
         let left = Item { dur: at - it.start, source: Source::Caption { text: cap::break_lines(&a.split(' ').collect::<Vec<_>>(), 42).join("\n"), speaker: speaker.clone(), style: style.clone(), sound }, ..it.clone() };
         let right = Item { id: 0, start: at, dur: it.end() - at, source: Source::Caption { text: cap::break_lines(&b.split(' ').collect::<Vec<_>>(), 42).join("\n"), speaker, style, sound }, ..it.clone() };
-        let ids = self.editing.caption_edit(&label(&x.label, "split caption"), vec![(track, it)], vec![(track, left), (track, right)])?;
+        let ids = self.editing.caption_edit(&label(&x.label, tx_later!("split caption")), vec![(track, it)], vec![(track, left), (track, right)])?;
         let rid = ids.get(1).copied().unwrap_or(0);
         Ok((rid, json!({"item": rid}).to_string()))
     }
 
     pub(super) fn join_captions(&mut self, x: &v1::JoinCaptions) -> Result<(u64, String)> {
-        ensure!(x.items.len() >= 2, "join two captions or more");
+        ensure!(x.items.len() >= 2, tx!("join two captions or more"));
         let mut got: Vec<(u64, Item)> = x.items.iter().map(|i| self.caption_item(*i)).collect::<Result<_>>()?;
         got.sort_by_key(|(_, it)| it.start);
         let track = got[0].0;
-        ensure!(got.iter().all(|(t, _)| *t == track), "join captions on one track");
+        ensure!(got.iter().all(|(t, _)| *t == track), tx!("join captions on one track"));
         let first = got[0].1.clone();
         let end = got.iter().map(|(_, it)| it.end()).max().unwrap_or(first.end());
         let text: Vec<String> = got.iter().filter_map(|(_, it)| cue_of(it).map(|c| c.text.replace('\n', " "))).collect();
@@ -361,13 +362,13 @@ impl Controller {
         let Source::Caption { speaker, style, sound, .. } = first.source.clone() else { unreachable!() };
         let removes: Vec<(u64, Item)> = got.iter().map(|(t, it)| (*t, it.clone())).collect();
         let joined_item = Item { dur: end - first.start, source: Source::Caption { text: joined, speaker, style, sound }, ..first.clone() };
-        self.editing.caption_edit(&label(&x.label, "join captions"), removes, vec![(track, joined_item)])?;
+        self.editing.caption_edit(&label(&x.label, tx_later!("join captions")), removes, vec![(track, joined_item)])?;
         Ok((first.id, json!({"item": first.id}).to_string()))
     }
 
     pub(super) fn set_caption_style(&mut self, x: &v1::SetCaptionStyle) -> Result<(u64, String)> {
-        let v: Value = serde_json::from_str(&x.style_json).context("style_json")?;
-        let id = v.get("id").and_then(|i| i.as_str()).filter(|i| !i.is_empty()).ok_or_else(|| anyhow!("a caption style needs an \"id\""))?.to_string();
+        let v: Value = serde_json::from_str(&x.style_json).context(tx!("style_json"))?;
+        let id = v.get("id").and_then(|i| i.as_str()).filter(|i| !i.is_empty()).ok_or_else(|| anyhow!(tx!("a caption style needs an \"id\"")))?.to_string();
         let mut own: Vec<Value> = match self.editing.setting(STYLES) {
             Some(Value::Array(a)) => a.clone(),
             _ => Vec::new(),
@@ -379,10 +380,10 @@ impl Controller {
             for (k, val) in v.as_object().into_iter().flatten() {
                 s[k] = val.clone();
             }
-            ensure!(s["size"].as_f64().is_some_and(|z| z > 0.0 && z < 0.5), "a style's size is a fraction of the frame's height, 0 to 0.5");
+            ensure!(s["size"].as_f64().is_some_and(|z| z > 0.0 && z < 0.5), tx!("a style's size is a fraction of the frame's height, 0 to 0.5"));
             own.push(s);
         } else {
-            ensure!(id != "default", "the default style can be changed, not taken away");
+            ensure!(id != "default", tx!("the default style can be changed, not taken away"));
         }
         self.editing.set_setting(STYLES, Some(Value::Array(own)))?;
         crate::caption_draw::set_styles(self.caption_styles());
@@ -391,34 +392,34 @@ impl Controller {
     }
 
     pub(super) fn import_captions(&mut self, x: &v1::ImportCaptions) -> Result<(u64, String)> {
-        ensure!(x.sequence != 0, "ImportCaptions needs a sequence");
-        let format = if x.format.is_empty() { cap::format_of(&x.path).ok_or_else(|| anyhow!("{}: say its format (srt, vtt, sbv, scc)", x.path))? } else { x.format.as_str() };
-        let text = std::fs::read_to_string(&x.path).with_context(|| format!("reading {}", x.path))?;
+        ensure!(x.sequence != 0, tx!("ImportCaptions needs a sequence"));
+        let format = if x.format.is_empty() { cap::format_of(&x.path).ok_or_else(|| anyhow!(tx!("{path}: say its format (srt, vtt, sbv, scc)", path = x.path)))? } else { x.format.as_str() };
+        let text = std::fs::read_to_string(&x.path).with_context(|| tx!("reading {path}", path = x.path))?;
         let mut cues = cap::read(format, &text)?;
         for c in cues.iter_mut() {
             c.start += x.offset;
             c.end += x.offset;
         }
         cues.retain(|c| c.end > 0);
-        ensure!(!cues.is_empty(), "{}: no cues in it", x.path);
+        ensure!(!cues.is_empty(), tx!("{path}: no cues in it", path = x.path));
         let track = self.caption_track(x.sequence, x.track, &x.language, &x.purpose)?;
         let (lo, hi) = (cues.first().map_or(0, |c| c.start), cues.last().map_or(0, |c| c.end));
         let (removes, adds) = self.cue_changes(track, &cues, Some((lo, hi)))?;
-        self.editing.caption_edit(&label(&x.label, "import captions"), removes, adds)?;
+        self.editing.caption_edit(&label(&x.label, tx_later!("import captions")), removes, adds)?;
         Ok((track, json!({"track": track, "cues": cues.len()}).to_string()))
     }
 
     /// A caption track's cues, in order.
     fn cues_of(&self, track: u64) -> Result<(Vec<(u64, Cue)>, timeline::Props)> {
         let p = self.editing.playing()?;
-        let t = p.track(track).map_err(|_| anyhow!("{track} is not a track"))?;
-        ensure!(t.kind == TrackKind::Caption, "track {track} is not a caption track");
+        let t = p.track(track).map_err(|_| anyhow!(tx!("{track} is not a track")))?;
+        ensure!(t.kind == TrackKind::Caption, tx!("track {track} is not a caption track"));
         Ok((t.items.iter().filter_map(|it| cue_of(it).map(|c| (it.id, c))).collect(), t.props.clone()))
     }
 
     pub(super) fn export_captions(&mut self, x: &v1::ExportCaptions) -> Result<(u64, String)> {
         let (cues, props) = self.cues_of(x.track)?;
-        let format = if x.format.is_empty() { cap::format_of(&x.path).ok_or_else(|| anyhow!("{}: say its format (srt, vtt, sbv, scc, ttml)", x.path))? } else { x.format.as_str() };
+        let format = if x.format.is_empty() { cap::format_of(&x.path).ok_or_else(|| anyhow!(tx!("{path}: say its format (srt, vtt, sbv, scc, ttml)", path = x.path)))? } else { x.format.as_str() };
         let mut cues: Vec<Cue> = cues.into_iter().map(|(_, c)| c).collect();
         for c in cues.iter_mut() {
             c.start += x.offset;
@@ -438,9 +439,9 @@ impl Controller {
             "sbv" => (cap::write_sbv(&cues, x.speakers), Vec::new()),
             "scc" => cap::write_scc(&cues, x.speakers),
             "ttml" => (cap::write_ttml(&cues, &lang, x.speakers), Vec::new()),
-            f => bail!("no caption format {f:?}: srt, vtt, sbv, scc, ttml"),
+            f => bail!(tx!("no caption format {f:?}: srt, vtt, sbv, scc, ttml")),
         };
-        std::fs::write(&x.path, text).with_context(|| format!("writing {}", x.path))?;
+        std::fs::write(&x.path, text).with_context(|| tx!("writing {path}", path = x.path))?;
         Ok((0, json!({"path": x.path, "cues": cues.len(), "report": report}).to_string()))
     }
 

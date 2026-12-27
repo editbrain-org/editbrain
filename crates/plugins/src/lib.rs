@@ -20,6 +20,7 @@ pub mod catalogue;
 mod link;
 pub mod proto;
 
+use text::tx;
 use std::collections::{HashMap, VecDeque};
 use std::io::Read;
 #[cfg(unix)]
@@ -140,7 +141,7 @@ impl Conn {
         loop {
             let (tag, body) = proto::read_frame(&mut self.stream)?;
             if tag != proto::JSON {
-                bail!("the plugin host answered a request with a {:?} frame", tag as char);
+                bail!("the plugin host answered a request with a {tag:?} frame", tag = tag as char);  // not text
             }
             let v: Json = serde_json::from_slice(&body)?;
             if v.get("event").is_some() {
@@ -150,7 +151,7 @@ impl Conn {
             if v["ok"] == true {
                 return Ok(v);
             }
-            bail!("{}", v["error"].as_str().unwrap_or("the plugin host refused"));
+            bail!(text::both(v["error"].as_str().unwrap_or("the plugin host refused"), v["error_shown"].as_str().unwrap_or("")));
         }
     }
 
@@ -284,9 +285,9 @@ fn live(slot: &str) -> Option<Arc<Instance>> {
 /// or started from the insert's settings and state when no chain plays it), over X11
 /// window `transient_for` (0: none).
 pub fn open_editor(slot: &str, kind: &str, params: &[(String, f32)], state: Option<&[u8]>, title: &str, transient_for: u64) -> Result<()> {
-    let info = catalogue::info(kind).ok_or_else(|| anyhow!("{} isn't on this machine", catalogue::name_of(kind)))?;
+    let info = catalogue::info(kind).ok_or_else(|| anyhow!(tx!("{kind} isn't on this machine", kind = catalogue::name_of(kind))))?;
     if stopped(slot).is_some() {
-        bail!("{} stopped: reload it first", info.name);
+        bail!(tx!("{name} stopped: reload it first", name = info.name));
     }
     let (inst, keep) = match live(slot) {
         Some(i) => (i, None),
@@ -301,7 +302,7 @@ pub fn open_editor(slot: &str, kind: &str, params: &[(String, f32)], state: Opti
             // Its settings put in (they go with a block).
             let (mut l, mut r) = ([0.0f32; 1], [0.0f32; 1]);
             fx.process(&mut [&mut l, &mut r]);
-            let inst = live(slot).ok_or_else(|| anyhow!("{} wouldn't start", info.name))?;
+            let inst = live(slot).ok_or_else(|| anyhow!(tx!("{name} wouldn't start", name = info.name)))?;
             (inst, Some(fx))
         }
     };
@@ -445,7 +446,7 @@ pub fn poll_editors() -> Vec<EditorEvent> {
 
 #[cfg(not(any(unix, windows)))]
 fn start(info: &Info, _: usize, _: f32, _: &str) -> Result<Arc<Instance>> {
-    bail!("{}: plugins aren't hosted on this system yet", info.name)
+    bail!(tx!("{name}: plugins aren't hosted on this system yet", name = info.name))
 }
 
 /// A plugin host started, and the engine's end of its connection.
@@ -454,12 +455,12 @@ fn spawn_host() -> Result<(Stream, Child)> {
     let (mine, theirs) = Stream::pair()?;
     let fd = theirs.as_raw_fd();
     let mut cmd = Command::new(host_program());
-    cmd.arg("host").current_dir(platform::process::plugin_folder());
+    cmd.arg("host").current_dir(platform::process::plugin_folder()).env(text::LANGUAGE_ENV, text::language());
     // Its end of the socket as fd 3; it goes when the engine does.
     let h = platform::process::Helper { die_with_parent: true, fd3: Some(fd), ..Default::default() };
     platform::process::helper(&mut cmd, h);
     cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::inherit());
-    let child = platform::process::spawn(&mut cmd, h).with_context(|| format!("starting the plugin host {}", host_program().display()))?;
+    let child = platform::process::spawn(&mut cmd, h).with_context(|| tx!("starting the plugin host {program}", program = host_program().display()))?;
     drop(theirs);
     Ok((mine, child))
 }
@@ -469,12 +470,12 @@ fn spawn_host() -> Result<(Stream, Child)> {
 #[cfg(windows)]
 fn spawn_host() -> Result<(Stream, Child)> {
     let mut cmd = Command::new(host_program());
-    cmd.arg("host").current_dir(platform::process::plugin_folder()).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::inherit());
+    cmd.arg("host").current_dir(platform::process::plugin_folder()).env(text::LANGUAGE_ENV, text::language()).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::inherit());
     // It goes when the engine does (a job object that ends its processes with the engine).
     let h = platform::process::Helper { die_with_parent: true, ..Default::default() };
     platform::process::helper(&mut cmd, h);
-    let mut child = platform::process::spawn(&mut cmd, h).with_context(|| format!("starting the plugin host {}", host_program().display()))?;
-    let (to, from) = (child.stdin.take().ok_or_else(|| anyhow!("no stdin to the plugin host"))?, child.stdout.take().ok_or_else(|| anyhow!("no stdout from the plugin host"))?);
+    let mut child = platform::process::spawn(&mut cmd, h).with_context(|| tx!("starting the plugin host {program}", program = host_program().display()))?;
+    let (to, from) = (child.stdin.take().ok_or_else(|| anyhow!("no stdin to the plugin host"))?, child.stdout.take().ok_or_else(|| anyhow!("no stdout from the plugin host"))?);  // not text
     Ok((link::Link::new(to, from)?, child))
 }
 
@@ -492,7 +493,7 @@ fn start(info: &Info, channels: usize, sample_rate: f32, slot: &str) -> Result<A
         Err(e) => {
             let _ = c.child.kill();
             let _ = c.child.wait();
-            return Err(e).with_context(|| format!("loading {}", info.name));
+            return Err(e).with_context(|| tx!("loading {name}", name = info.name));
         }
     };
     c.latency = got["latency"].as_u64().unwrap_or(0) as usize;
@@ -506,7 +507,7 @@ fn start(info: &Info, channels: usize, sample_rate: f32, slot: &str) -> Result<A
 /// chain already holds) or started. Refused for a plugin not in the catalog (not on
 /// this machine) or one that won't load.
 pub fn create(kind: &str, sample_rate: f32, channels: usize, slot: &str) -> Result<Box<dyn AudioEffect>> {
-    let info = catalogue::info(kind).ok_or_else(|| anyhow!("{} isn't on this machine", catalogue::name_of(kind)))?;
+    let info = catalogue::info(kind).ok_or_else(|| anyhow!(tx!("{kind} isn't on this machine", kind = catalogue::name_of(kind))))?;
     let spec = spec_of(&info);
     let key: Key = (slot.to_string(), kind.to_string(), channels);
     let found = LIVE.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(HashMap::new).get(&key).and_then(|w| w.upgrade());
@@ -633,10 +634,10 @@ impl AudioEffect for PluginEffect {
                         };
                         if tag == proto::JSON {
                             let v: Json = serde_json::from_slice(&body).unwrap_or(Json::Null);
-                            bail!("{}", v["error"].as_str().unwrap_or("the plugin host refused a block"));
+                            bail!(text::both(v["error"].as_str().unwrap_or("the plugin host refused a block"), v["error_shown"].as_str().unwrap_or("")));
                         }
                         if tag != proto::AUDIO || body.len() != m * part.len() * 4 {
-                            bail!("the plugin host gave back {} bytes for {m} frames", body.len());
+                            bail!("the plugin host gave back {body} bytes for {m} frames", body = body.len());  // not text
                         }
                         for (k, p) in part.iter_mut().enumerate() {
                             for (j, s) in p.iter_mut().enumerate() {

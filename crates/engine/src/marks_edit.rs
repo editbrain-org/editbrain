@@ -12,7 +12,7 @@
 //! own choice, else by the preference; where that says "ask" and no choice came, the
 //! command changes nothing and its reply's result_json says what to ask ("ask").
 
-use text::tx;
+use text::{tx, tx_later, txn};
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Result, anyhow, bail, ensure};
@@ -210,13 +210,13 @@ pub fn nearest(edits: &BTreeSet<i64>, here: i64) -> Option<i64> {
 
 /// The transition kinds, with their names as said.
 pub const TRANSITION_KINDS: [(&str, &str); 7] = [
-    ("dissolve", "Dissolve"),
-    ("dip_black", "Dip to black"),
-    ("dip_white", "Dip to white"),
-    ("wipe_left", "Wipe left"),
-    ("wipe_right", "Wipe right"),
-    ("wipe_up", "Wipe up"),
-    ("wipe_down", "Wipe down"),
+    ("dissolve", tx_later!("Dissolve")),
+    ("dip_black", tx_later!("Dip to black")),
+    ("dip_white", tx_later!("Dip to white")),
+    ("wipe_left", tx_later!("Wipe left")),
+    ("wipe_right", tx_later!("Wipe right")),
+    ("wipe_up", tx_later!("Wipe up")),
+    ("wipe_down", tx_later!("Wipe down")),
 ];
 
 /// What Quick Transition puts on a cut: the preference "transitions.defaults" over a
@@ -505,7 +505,7 @@ impl Controller {
         let s = self.editing.model()?.sequence(seq)?;
         let f = s.format();
         let new_rate = !same_rate(rate, f.rate);
-        ensure!(!new_rate || s.is_empty(), tx!("the sequence has items, so its rate stays {rate} (the clip is {rate2}): nothing changed", rate = fps(f.rate), rate2 = fps(rate)));
+        ensure!(!new_rate || s.is_empty(), tx!("the sequence has items, so its rate stays {rate} (the clip is {clip_rate}): nothing changed", rate = fps(f.rate), clip_rate = fps(rate)));
         if f.size != Some(size) || new_rate {
             let format = v1::SequenceFormat { width: Some(size.0), height: Some(size.1), rate_num: new_rate.then_some(rate.0), rate_den: new_rate.then_some(rate.1), ..Default::default() };
             self.sub(v1::command::Kind::SetSequenceFormat(v1::SetSequenceFormat { sequence: seq, format: Some(format), name: String::new() }))?;
@@ -589,7 +589,7 @@ impl Controller {
             let (ff, tf) = (from.format(), to.format());
             if !same_rate(ff.rate, tf.rate) {
                 ensure!(to.is_empty(),
-                        tx!("{name} is {rate} fps and has items, so its rate stays; {name2} is {rate2} fps: cutting from a sequence of another frame rate is not built yet", name = to.name, rate = fps(tf.rate), name2 = from.name, rate2 = fps(ff.rate)));
+                        tx!("{sequence} is {rate} fps and has items, so its rate stays; {source} is {source_rate} fps: cutting from a sequence of another frame rate is not built yet", sequence = to.name, rate = fps(tf.rate), source = from.name, source_rate = fps(ff.rate)));
                 match e.match_first.as_str() {
                     "match" => from_format = Some((ff.size, ff.rate)),
                     "" => {
@@ -598,7 +598,7 @@ impl Controller {
                                             from.name, fps(ff.rate), to.name, fps(tf.rate), to.name, fps(ff.rate)),
                             "choices": {"match": format!("Make it {} fps and cut", fps(ff.rate))}}).to_string()));
                     }
-                    "keep" => bail!(tx!("{name} is {rate} fps and {name2} is {rate2} fps: cutting from a sequence of another frame rate is not built yet", name = to.name, rate = fps(tf.rate), name2 = from.name, rate2 = fps(ff.rate))),
+                    "keep" => bail!(tx!("{sequence} is {rate} fps and {source} is {source_rate} fps: cutting from a sequence of another frame rate is not built yet", sequence = to.name, rate = fps(tf.rate), source = from.name, source_rate = fps(ff.rate))),
                     s => bail!(tx!("match_first is \"match\" or \"keep\", not {s:?}")),
                 }
             }
@@ -670,9 +670,9 @@ impl Controller {
             Some((n, d, ..)) if n != d => json!({timeline::speed::SPEED: {"rate": [n, d]}}),
             _ => json!({}),
         };
-        let label = if fit { "Fit to fill" } else if sync { "Sync point overwrite" } else if kind == "insert" { "Splice-in" } else { "Overwrite" };
-        let placed = self.one_step(label, |c| {
-            let placed = c.source_edit(kind, seq, cut.clip, from_seq, &cut, at, add, props, if fit || sync { label } else { "" })?;
+        let label = text::tr(if fit { tx_later!("Fit to fill") } else if sync { tx_later!("Sync point overwrite") } else if kind == "insert" { tx_later!("Splice-in") } else { tx_later!("Overwrite") });
+        let placed = self.one_step(&label, |c| {
+            let placed = c.source_edit(kind, seq, cut.clip, from_seq, &cut, at, add, props, if fit || sync { label.as_str() } else { "" })?;
             c.clear_marks(seq)?;
             Ok(placed)
         })?;
@@ -701,9 +701,9 @@ impl Controller {
         let seq = self.sequence_into(r.sequence)?;
         let (Some(i), Some(o)) = self.editing.marks(seq)? else { bail!(tx!("mark an in and an out in the record monitor")) };
         let tracks: Vec<u64> = self.record_tracks(seq)?.iter().filter(|t| t.selected).map(|t| t.id).collect();
-        ensure!(!tracks.is_empty(), tx!("select the tracks to {close}", close = if r.close { "extract from" } else { "lift from" }));
+        ensure!(!tracks.is_empty(), if r.close { tx!("select the tracks to extract from") } else { tx!("select the tracks to lift from") });
         let close = r.close;
-        self.one_step(if close { "Extract" } else { "Lift" }, |c| {
+        self.one_step(&text::tr(if close { tx_later!("Extract") } else { tx_later!("Lift") }), |c| {
             if close {
                 c.sub(K::Cut(v1::Cut { from: i, to: o, tracks: tracks.clone(), ..Default::default() }))?;
             } else {
@@ -726,7 +726,7 @@ impl Controller {
         };
         let least = q.least.unwrap_or(el::PAUSE);
         let rate = self.source_rate(of)?;
-        let frame = timeline::time::frame_flicks(rate[0], rate[1]).ok_or_else(|| anyhow!(tx!("{rate}/{rate2} is not a supported frame rate", rate = rate[0], rate2 = rate[1])))?;
+        let frame = timeline::time::frame_flicks(rate[0], rate[1]).ok_or_else(|| anyhow!(tx!("{num}/{den} is not a supported frame rate", num = rate[0], den = rate[1])))?;
         let pads = self.word_pads();
         let find = self.find_transcript();
         let (track, rows, trs) = el::words(self.editing.model()?, &find, of, None)?;
@@ -756,10 +756,10 @@ impl Controller {
         let least = r.least.unwrap_or(el::PAUSE);
         let mut named: Vec<usize> = if r.rows.is_empty() {
             let all = el::pause_rows(&rows, least);
-            ensure!(!all.is_empty(), tx!("no pauses of {flicks_per_second} s or more here", flicks_per_second = least as f64 / timeline::time::FLICKS_PER_SECOND as f64));
+            ensure!(!all.is_empty(), tx!("no pauses of {secs} s or more here", secs = least as f64 / timeline::time::FLICKS_PER_SECOND as f64));
             all
         } else {
-            r.rows.iter().map(|&n| usize::try_from(n).ok().filter(|n| (1..rows.len()).contains(n)).ok_or_else(|| anyhow!("no pause before word {n}: the sequence shows {} words", rows.len()))).collect::<Result<_>>()?
+            r.rows.iter().map(|&n| usize::try_from(n).ok().filter(|n| (1..rows.len()).contains(n)).ok_or_else(|| anyhow!(tx!("no pause before word {n}: the sequence shows {words} words", words = rows.len())))).collect::<Result<_>>()?
         };
         named.sort_unstable();
         named.dedup();
@@ -767,8 +767,8 @@ impl Controller {
         ensure!(!spans.is_empty(), tx!("the padding round the words fills these pauses: nothing left to take out"));
         let close = r.close;
         let tracks: Vec<u64> = self.record_tracks(seq)?.iter().filter(|t| t.selected).map(|t| t.id).collect();
-        ensure!(!tracks.is_empty(), tx!("select the tracks to {close}", close = if close { "delete from" } else { "lift from" }));
-        self.one_step(if close { "Delete pauses" } else { "Lift pauses" }, |c| {
+        ensure!(!tracks.is_empty(), if close { tx!("select the tracks to delete from") } else { tx!("select the tracks to lift from") });
+        self.one_step(&text::tr(if close { tx_later!("Delete pauses") } else { tx_later!("Lift pauses") }), |c| {
             for &(i, o) in spans.iter().rev() {
                 if close {
                     c.sub(K::Cut(v1::Cut { from: i, to: o, tracks: tracks.clone(), ..Default::default() }))?;
@@ -833,7 +833,13 @@ impl Controller {
             _ => None,
         };
         let n = plan.len();
-        let label = if s.label.is_empty() { format!("Storyboard {} of {n} clip{}", if kind == "insert" { "splice-in" } else { "overwrite" }, if n == 1 { "" } else { "s" }) } else { s.label.clone() };
+        let label = if !s.label.is_empty() {
+            s.label.clone()
+        } else if kind == "insert" {
+            txn!("Storyboard splice-in of {n} clip", "Storyboard splice-in of {n} clips", n).shown()
+        } else {
+            txn!("Storyboard overwrite of {n} clip", "Storyboard overwrite of {n} clips", n).shown()
+        };
         let keep_marks = s.keep_marks;
         self.one_step(&label, |c| {
             for cut in &plan {
@@ -872,7 +878,7 @@ impl Controller {
     pub(super) fn new_sequence_name(&mut self) -> Result<String> {
         self.editing.model()?;
         let taken: BTreeSet<String> = self.editing.sequence_ids().into_iter().map(|id| self.editing.unit_name(timeline::units::Unit::Sequence(id))).collect();
-        Ok(untitled("Untitled sequence", &taken))
+        Ok(untitled(&text::tr(tx_later!("Untitled sequence")), &taken))
     }
 
     /// NewSequence: a sequence with its name, format and tracks, in a bin, one undo step.
@@ -892,7 +898,7 @@ impl Controller {
         }
         let (bin, rate, format) = (n.bin, (n.rate_num, n.rate_den), n.format.clone());
         let called = name.clone();
-        let seq = self.one_step(&format!("New sequence {name}"), |c| {
+        let seq = self.one_step(&tx!("New sequence {name}").shown(), |c| {
             let (seq, _) = c.sub(K::AddSequence(v1::AddSequence { name: called.clone(), rate_num: rate.0, rate_den: rate.1, format }))?;
             c.sub(K::SetProperty(v1::SetProperty { target: seq, key: "editbrain.name".into(), value_json: Value::String(called.clone()).to_string(), remove: false }))?;
             for t in &tracks {
@@ -950,11 +956,11 @@ impl Controller {
         let kind = if t.kind.is_empty() { d.kind.clone() } else { t.kind.clone() };
         let title = TRANSITION_KINDS.iter().find(|k| k.0 == kind).map(|k| k.1).ok_or_else(|| anyhow!(tx!("no transition '{kind}'")))?;
         if kind != "dissolve" && !t.remove {
-            ensure!(!picture.is_empty(), tx!("a sound track takes dissolves, not a {to_lowercase}", to_lowercase = title.to_lowercase()));
+            ensure!(!picture.is_empty(), tx!("a sound track takes dissolves, not a {transition}", transition = title.to_lowercase()));
             sound.clear();
         }
         ensure!(!picture.is_empty() || !sound.is_empty(), tx!("no cut on the selected tracks"));
-        let label = if t.remove { "Remove transition" } else { title };
+        let label = text::tr(if t.remove { tx_later!("Remove transition") } else { title });
         let (remove, align, curve) = (t.remove, d.align.clone(), d.curve.clone());
         let (pf, sf) = (length_frames(&d.picture, rate), length_frames(&d.sound, rate));
         let rows = |out: String| serde_json::from_str::<Value>(&out).unwrap_or_else(|_| json!([]));
@@ -962,16 +968,16 @@ impl Controller {
         let make = |c: &mut Self| -> Result<(Value, Value)> {
             let mut got = (json!([]), json!([]));
             if !picture.is_empty() {
-                let set = v1::SetTransition { tracks: picture.clone(), at, kind: kind.clone(), frames: pf, align: align.clone(), remove, label: label.into(), curve: String::new() };
+                let set = v1::SetTransition { tracks: picture.clone(), at, kind: kind.clone(), frames: pf, align: align.clone(), remove, label: label.clone(), curve: String::new() };
                 got.0 = rows(c.sub(K::SetTransition(set))?.1);
             }
             if !sound.is_empty() {
-                let set = v1::SetTransition { tracks: sound.clone(), at, kind: "dissolve".into(), frames: sf, align: align.clone(), remove, label: label.into(), curve: curve.clone() };
+                let set = v1::SetTransition { tracks: sound.clone(), at, kind: "dissolve".into(), frames: sf, align: align.clone(), remove, label: label.clone(), curve: curve.clone() };
                 got.1 = rows(c.sub(K::SetTransition(set))?.1);
             }
             Ok(got)
         };
-        let (p, s) = if both { self.one_step(label, make)? } else { make(self)? };
+        let (p, s) = if both { self.one_step(&label, make)? } else { make(self)? };
         Ok((0, json!({"sequence": seq, "rate": [rate.0, rate.1], "at": at, "kind": kind, "picture": p, "sound": s}).to_string()))
     }
 
@@ -1018,7 +1024,7 @@ impl Controller {
             let (value, clip_time, percent) = speed_key(it, at)?;
             sets.push((it.id, value, clip_time, percent));
         }
-        self.one_step("Add a speed keyframe", |c| {
+        self.one_step(&text::tr(tx_later!("Add a speed keyframe")), |c| {
             for (id, value, ..) in &sets {
                 c.sub(v1::command::Kind::SetProperty(v1::SetProperty { target: *id, key: timeline::keys::KEYS.into(), value_json: value.to_string(), remove: false }))?;
             }

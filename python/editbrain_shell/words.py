@@ -156,7 +156,7 @@ def remove_word(ctx, media="", word=-1):
     said. A clip's right-click in the timeline, on the word under the mouse."""
     if not media or word < 0:
         raise RuntimeError(TX.tr("right-click a word in a transcribed clip"))
-    fix(ctx.engine, [{"media": media, "index": word, "removed": True}], "Take a word out")
+    fix(ctx.engine, [{"media": media, "index": word, "removed": True}], TX.tr("Take a word out"))
 
 
 @action("transcript.restore_word", "Bring the word back as whisper heard it")
@@ -165,7 +165,7 @@ def restore_word(ctx, media="", word=-1):
     whisper heard it."""
     if not media or word < 0:
         raise RuntimeError(TX.tr("right-click a word in a transcribed clip"))
-    fix(ctx.engine, [{"media": media, "index": word, "restore": True}], "Bring a word back")
+    fix(ctx.engine, [{"media": media, "index": word, "restore": True}], TX.tr("Bring a word back"))
 
 
 @action("transcript.correct_word", "Correct the word…")
@@ -184,7 +184,7 @@ def correct_word(ctx, media="", word=-1, text=None):
             return
     if not text.strip():
         raise RuntimeError(TX.tr("type what is said; to take the word out, use Take the word out"))
-    fix(ctx.engine, [{"media": media, "index": word, "text": text}], "Correct a word")
+    fix(ctx.engine, [{"media": media, "index": word, "text": text}], TX.tr("Correct a word"))
 
 
 # Transcribing: asked for on the Project media tab (or at ingest), done by the engine.

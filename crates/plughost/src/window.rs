@@ -4,6 +4,7 @@
 //! child (the editors on Linux embed in a window they are given). Closing it is said
 //! back; the plugin asking for a new size gets it.
 
+use text::tx;
 use std::os::fd::{AsRawFd, RawFd};
 
 use anyhow::{Context, Result};
@@ -29,7 +30,7 @@ pub struct Window {
 
 impl Window {
     pub fn new(title: &str, w: u32, h: u32, transient_for: u32, resizable: bool) -> Result<Window> {
-        let (conn, screen) = x11rb::connect(None).context("no X display for the plugin's window (DISPLAY)")?;
+        let (conn, screen) = x11rb::connect(None).context(tx!("no X display for the plugin's window (DISPLAY)"))?;
         let root = conn.setup().roots[screen].root;
         let id = conn.generate_id()?;
         let (w, h) = (w.max(64), h.max(48));

@@ -334,14 +334,14 @@ class Spectrum(QtWidgets.QWidget):
     def mouseReleaseEvent(self, e):
         if self.held:
             self.held = None
-            self.panel.set_params({}, True, self.panel.label or "Band")
+            self.panel.set_params({}, True, self.panel.label or TX.tr("Band"))
 
     def wheelEvent(self, e):
         n = self.band_at(e.position()) if self.eq else 0
         if not n:
             return
         q = self.panel.value(f"b{n}.q") * (1.15 if e.angleDelta().y() > 0 else 1 / 1.15)
-        self.panel.set_params({f"b{n}.q": round(max(0.1, min(30.0, q)), 2)}, True, f"Band {n} Q")
+        self.panel.set_params({f"b{n}.q": round(max(0.1, min(30.0, q)), 2)}, True, TX.tr("Band {n} Q", n=n))
 
 
 @registry.panel("eq", "EQ")
@@ -372,7 +372,7 @@ class EqPanel(InsertPanel):
                 g.addWidget(w, r, 0)
             self.flow.addWidget(cell)
             self.cells[n] = (on, typ, freq, gain, q)
-        self.trim = CT.ParamRow(self.ctx, TX.tr("Output"), -30, 30, 0.0, 0.0, "dB", 1, on_change=lambda v, f: self.set_params({"output": v}, f, "EQ output"))
+        self.trim = CT.ParamRow(self.ctx, TX.tr("Output"), -30, 30, 0.0, 0.0, "dB", 1, on_change=lambda v, f: self.set_params({"output": v}, f, TX.tr("EQ output")))
         self.body_lay.addWidget(self.trim)
 
     def wants_spectrum(self):
@@ -382,7 +382,7 @@ class EqPanel(InsertPanel):
         m = M.Menu(self.ctx, "inserts", TX.tr("Band {n}", n=n), help="panel/eq")
         now = int(self.value(f"b{n}.type"))
         for i, name in enumerate(TYPES):
-            m.do(TX.tr(name), lambda i=i: self.set_params({f"b{n}.type": float(i)}, True, f"Band {n} type"), checked=i == now)
+            m.do(TX.tr(name), lambda i=i: self.set_params({f"b{n}.type": float(i)}, True, TX.tr("Band {n} type", n=n)), checked=i == now)
         m.exec(at.mapToGlobal(QtCore.QPoint(0, at.height())))
 
     def choose_band(self, n):
@@ -431,7 +431,7 @@ class NoisePanel(InsertPanel):
             self.body_lay.addWidget(r)
         self.body_lay.addWidget(CT.heading(QtWidgets.QLabel(TX.tr("Noise floor")), self.ctx.theme))
         self.floor = CT.Segmented(self.ctx, [("tracked", TX.tr("Tracked")), ("learned", TX.tr("Learned"))], "tracked",
-                                  on_change=lambda k: self.set_params({"mode": 1.0 if k == "learned" else 0.0}, True, "Noise floor"))
+                                  on_change=lambda k: self.set_params({"mode": 1.0 if k == "learned" else 0.0}, True, TX.tr("Noise floor")))
         self.body_lay.addWidget(self.floor)
         learn_row = QtWidgets.QHBoxLayout()
         self.learn_note = CT.dim(QtWidgets.QLabel(TX.tr("Mark a second or more of room tone (noise alone), then learn: the floor is kept with this insert.")))
@@ -443,7 +443,7 @@ class NoisePanel(InsertPanel):
         self.body_lay.addLayout(learn_row)
         self.body_lay.addWidget(CT.heading(QtWidgets.QLabel(TX.tr("Listen to")), self.ctx.theme))
         self.listen = CT.Segmented(self.ctx, [("output", TX.tr("Output")), ("removed", TX.tr("What's removed"))], "output",
-                                   on_change=lambda k: self.set_params({"listen": 1.0 if k == "removed" else 0.0}, True, "Listen to"))
+                                   on_change=lambda k: self.set_params({"listen": 1.0 if k == "removed" else 0.0}, True, TX.tr("Listen to")))
         self.body_lay.addWidget(self.listen)
         self.view = Spectrum(self)
         self.view.setToolTip(TX.tr("What goes in (gray) and what comes out (green), as it plays"))

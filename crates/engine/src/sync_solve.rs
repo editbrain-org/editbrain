@@ -17,6 +17,7 @@
 //! clips are skipped. Locked sources are kept as they are. What it finds is written as
 //! each clip's sync entry, one undo step; the reply says what happened to every clip.
 
+use text::tx;
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, ensure};
@@ -30,10 +31,10 @@ const SEC: i64 = 705_600_000;
 
 /// A source's analysis channel at 8 kHz.
 fn signal(p: &Project, media: &mut MediaCache, clip: u64, track: &str) -> Result<Vec<f32>> {
-    let t = p.clip_tracks(clip)?.into_iter().find(|t| t.name == track).with_context(|| format!("clip {clip} has no {track}"))?;
+    let t = p.clip_tracks(clip)?.into_iter().find(|t| t.name == track).with_context(|| tx!("clip {clip} has no {track}"))?;
     let file = media.audio(&t.media)?;
     let ch = t.channel as usize;
-    ensure!(ch < file.tracks.len(), "{} has no channel {}", t.media, ch + 1);
+    ensure!(ch < file.tracks.len(), tx!("{media} has no channel {ch}", media = t.media, ch = ch + 1));
     let n = file.tracks[ch].samples as i64;
     let chunk = 48_000 * 60;
     let mut out = Vec::with_capacity((n / 6) as usize + 8);
@@ -148,7 +149,7 @@ pub fn solve(p: &Project, media: &mut MediaCache, clips: &[u64], options: &J) ->
             None => picture_only.push((id, name, start, length)),
         }
     }
-    ensure!(!sources.is_empty(), "no clip with sound to sync");
+    ensure!(!sources.is_empty(), tx!("no clip with sound to sync"));
     let t_read = t0.elapsed();
     // The master: chosen, else the longest sound file, else the longest with sound.
     let master = options
@@ -405,7 +406,7 @@ pub fn build_groups(p: &mut Project, lengths: &BTreeMap<u64, i64>, name: &str, m
             spans.push((e.offset, e.event_time(len.max(1)), clip));
         }
     }
-    ensure!(!spans.is_empty(), "no clips have a place on the event clock: solve sync first");
+    ensure!(!spans.is_empty(), tx!("no clips have a place on the event clock: solve sync first"));
     spans.sort();
     let gap = (max_gap * SEC as f64) as i64;
     let mut events: Vec<(i64, i64, Vec<u64>)> = Vec::new();

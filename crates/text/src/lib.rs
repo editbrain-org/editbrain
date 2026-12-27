@@ -224,6 +224,27 @@ pub fn tr(text: &str) -> String {
     CATALOG.read().unwrap().tr(text)
 }
 
+/// What another program said went wrong, as it gave it: in English, and in the language
+/// it was told (a helper the engine started, which answers with both). It reads as a
+/// [`Text`] does: English, and `shown` when an error is written out for a person.
+#[derive(Clone, Debug)]
+pub struct Both {
+    pub english: String,
+    pub shown: String,
+}
+
+/// `english` and `shown` as one thing said; an empty `shown` is the English.
+pub fn both(english: impl Into<String>, shown: impl Into<String>) -> Both {
+    let (english, shown) = (english.into(), shown.into());
+    Both { shown: if shown.is_empty() { english.clone() } else { shown }, english }
+}
+
+impl fmt::Display for Both {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(if SHOWING.get() { &self.shown } else { &self.english })
+    }
+}
+
 /// An error in the language set, as `{e:#}` writes it in English: each thing said, then
 /// what it came of. What is not a marked text stays as it is.
 pub fn shown(e: &anyhow::Error) -> String {

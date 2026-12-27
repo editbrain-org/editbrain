@@ -221,7 +221,7 @@ class OfxSection(QtWidgets.QWidget):
             fx[n]["values"].update(values)
         if off is not None:
             fx[n]["off"] = bool(off)
-        self.put(fx, "OpenFX setting" if values else ("OpenFX effect off" if off else "OpenFX effect on"))
+        self.put(fx, TX.tr("OpenFX setting") if values else (TX.tr("OpenFX effect off") if off else TX.tr("OpenFX effect on")))
         self.fill_state()
 
     def fill_state(self):
@@ -234,21 +234,21 @@ class OfxSection(QtWidgets.QWidget):
         """Add plugin `plugin` (its identifier) after the item's other effects."""
         if not self.item:
             raise RuntimeError(TX.tr("Choose one picture clip to add an OpenFX effect to"))
-        self.put(self.effects() + [{"plugin": plugin}], "Add an OpenFX effect")
+        self.put(self.effects() + [{"plugin": plugin}], TX.tr("Add an OpenFX effect"))
         self.fill()
 
     def remove(self, n):
         fx = self.effects()
         if n < len(fx):
             del fx[n]
-            self.put(fx, "Remove an OpenFX effect")
+            self.put(fx, TX.tr("Remove an OpenFX effect"))
             self.fill()
 
     def move(self, n, by):
         fx = self.effects()
         if 0 <= n + by < len(fx):
             fx[n], fx[n + by] = fx[n + by], fx[n]
-            self.put(fx, "Reorder OpenFX effects")
+            self.put(fx, TX.tr("Reorder OpenFX effects"))
             self.fill()
 
     def choose(self):

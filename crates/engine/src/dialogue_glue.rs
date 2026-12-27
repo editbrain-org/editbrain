@@ -12,6 +12,7 @@
 //! step. Jobs are told in status while they wait or run; the last sixteen are kept for
 //! GetDialogueJobs.
 
+use text::{tx, tx_later};
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -88,8 +89,8 @@ pub(super) fn month() -> String {
 
 /// The file of media key "<library>#<id>", where it is now.
 pub(super) fn media_path(key: &str) -> Result<String> {
-    let (lib, id) = key.rsplit_once('#').ok_or_else(|| anyhow!("{key}: not a media key"))?;
-    let id: i64 = id.parse().map_err(|_| anyhow!("{key}: not a media key"))?;
+    let (lib, id) = key.rsplit_once('#').ok_or_else(|| anyhow!(tx!("{key}: not a media key")))?;
+    let id: i64 = id.parse().map_err(|_| anyhow!(tx!("{key}: not a media key")))?;
     let got = super::list_media(&v1::ListMedia {
         library: lib.into(),
         ids: vec![id],
@@ -100,7 +101,7 @@ pub(super) fn media_path(key: &str) -> Result<String> {
         .find(|m| m.id == id)
         .map(|m| m.path)
         .filter(|p| !p.is_empty())
-        .ok_or_else(|| anyhow!("the media {key} isn't in its library"))
+        .ok_or_else(|| anyhow!(tx!("the media {key} isn't in its library")))
 }
 
 fn stem(path: &str) -> String {
@@ -279,7 +280,7 @@ impl Dialogue {
     pub(super) fn jobs(&self, job: u64) -> Result<Value> {
         let st = self.shared.state.lock().unwrap();
         let rows: Vec<Value> = st.jobs.iter().filter(|j| job == 0 || j.id == job).map(job_json).collect();
-        ensure!(job == 0 || !rows.is_empty(), "no dialogue job {job} (the engine keeps the last {KEPT})");
+        ensure!(job == 0 || !rows.is_empty(), tx!("no dialogue job {job} (the engine keeps the last {KEPT})"));
         Ok(Value::Array(rows))
     }
 
@@ -397,7 +398,7 @@ fn run(shared: &Shared, back: &Sender<(u64, &'static str, Result<Value>)>) {
             "say_again" => say_again(&mut tools, task.input),
             "check_voice" => check_voice(&mut tools, task.input),
             "design_voice" => design_voice(&mut tools, task.input),
-            other => Err(anyhow!("no dialogue job {other}")),
+            other => Err(anyhow!(tx!("no dialogue job {other}"))),
         };
         last = Instant::now();
         shared.state.lock().unwrap().running = None;
@@ -423,21 +424,21 @@ fn voice_file(voice: &Value) -> Result<(Option<String>, Value)> {
         }
         Some("file") => {
             let path = voice["path"].as_str().unwrap_or_default();
-            ensure!(Path::new(path).is_file(), "the voice's file {path} isn't there");
+            ensure!(Path::new(path).is_file(), tx!("the voice's file {path} isn't there"));
             let mut info = json!({"kind": "file", "path": path});
             if voice["consent"] == true {
                 info["consent"] = true.into();
             }
             (Some(path.to_string()), info)
         }
-        _ => bail!("a voice is {{\"kind\": \"take\" | \"project\" | \"built-in\" | \"file\"}}"),
+        _ => bail!(tx!("a voice is {{\"kind\": \"take\" | \"project\" | \"built-in\" | \"file\"}}")),
     })
 }
 
 /// A take joined into its line: the speech worker's splice.
 fn splice(tools: &mut Tools, set: &Value, line: &Value, plan: &Value, take: &Value, opts: &Value, out: &Path) -> Result<Value> {
     let (k, l) = (plan["new_span"][0].as_u64().unwrap_or(0), plan["new_span"][1].as_u64().unwrap_or(0));
-    ensure!(k < l && l as usize <= take["words"].as_array().map_or(0, Vec::len), "the take's words don't match the new text");
+    ensure!(k < l && l as usize <= take["words"].as_array().map_or(0, Vec::len), tx!("the take's words don't match the new text"));
     tools.speech(
         set,
         json!({"op": "splice", "original": line["path"], "line": line["range"], "words": line["words"], "span": plan["span"], "candidate": take["path"], "cand_words": take["words"],
@@ -543,7 +544,7 @@ fn join(tools: &mut Tools, x: Value) -> Result<Value> {
 /// MakeVoiceOver's work: the script spoken, a file a paragraph.
 fn voice_over(tools: &mut Tools, x: Value) -> Result<Value> {
     let (voice, info) = voice_file(&x["voice"])?;
-    let voice = voice.ok_or_else(|| anyhow!("a voice-over needs a voice: one of the project's, a built-in one or a file"))?;
+    let voice = voice.ok_or_else(|| anyhow!(tx!("a voice-over needs a voice: one of the project's, a built-in one or a file")))?;
     let folder = work().join(hex(12));
     let got = tools.speech(
         &x["tools"],
@@ -559,7 +560,7 @@ fn say_again(tools: &mut Tools, x: Value) -> Result<Value> {
     let voice = match (v["media"].as_str(), v["path"].as_str()) {
         (Some(media), _) => media_path(media)?,
         (None, Some(path)) if Path::new(path).exists() => path.to_string(),
-        _ => bail!("the voice it was made in can't be found"),
+        _ => bail!(tx!("the voice it was made in can't be found")),
     };
     let paragraph = media_path(x["paragraph"].as_str().unwrap_or_default())?;
     let out = work().join(hex(12)).join("para.wav");
@@ -676,7 +677,7 @@ impl Controller {
     /// The media key a clip plays (its first track's).
     fn clip_media(&mut self, clip: u64) -> Result<String> {
         let props = self.object_props(clip)?;
-        props["editbrain.tracks"][0]["media"].as_str().map(str::to_owned).ok_or_else(|| anyhow!("the clip has no file"))
+        props["editbrain.tracks"][0]["media"].as_str().map(str::to_owned).ok_or_else(|| anyhow!(tx!("the clip has no file")))
     }
 
     /// The project's own voices, by name: clips that say they are one.
@@ -691,22 +692,22 @@ impl Controller {
     fn voice_asked(&mut self, text: &str, or_take: bool) -> Result<Value> {
         let mut v: Value = match text.trim() {
             "" if or_take => json!({"kind": "take"}),
-            "" => bail!("say which voice: {{\"kind\": \"project\", \"clip\"}}, {{\"kind\": \"built-in\", \"id\"}} or {{\"kind\": \"file\", \"path\"}}"),
-            t => serde_json::from_str(t).map_err(|e| anyhow!("voice_json: {e}"))?,
+            "" => bail!(tx!("say which voice: {{\"kind\": \"project\", \"clip\"}}, {{\"kind\": \"built-in\", \"id\"}} or {{\"kind\": \"file\", \"path\"}}")),
+            t => serde_json::from_str(t).map_err(|e| anyhow!(tx!("voice_json: {e}")))?,
         };
         match v["kind"].as_str() {
             Some("take") if or_take => {}
             Some("project") => {
-                let clip = v["clip"].as_u64().ok_or_else(|| anyhow!("a project voice is named by its clip"))?;
+                let clip = v["clip"].as_u64().ok_or_else(|| anyhow!(tx!("a project voice is named by its clip")))?;
                 let props = self.object_props(clip)?;
-                ensure!(props["voice.name"].is_string(), "clip {clip} isn't one of the project's voices");
+                ensure!(props["voice.name"].is_string(), tx!("clip {clip} isn't one of the project's voices"));
                 (v["name"], v["consent"]) = (props["voice.name"].clone(), (props["voice.consent"] == true).into());
                 v["media"] = self.clip_media(clip)?.into();
             }
-            Some("built-in") => ensure!(v["id"].is_string(), "a built-in voice is named by its id"),
-            Some("file") => ensure!(v["path"].as_str().is_some_and(|p| !p.is_empty()), "a voice from a file needs its path"),
-            Some("take") => bail!("a voice-over needs a voice: one of the project's, a built-in one or a file"),
-            _ => bail!("a voice is {{\"kind\": \"take\" | \"project\" | \"built-in\" | \"file\"}}"),
+            Some("built-in") => ensure!(v["id"].is_string(), tx!("a built-in voice is named by its id")),
+            Some("file") => ensure!(v["path"].as_str().is_some_and(|p| !p.is_empty()), tx!("a voice from a file needs its path")),
+            Some("take") => bail!(tx!("a voice-over needs a voice: one of the project's, a built-in one or a file")),
+            _ => bail!(tx!("a voice is {{\"kind\": \"take\" | \"project\" | \"built-in\" | \"file\"}}")),
         }
         Ok(v)
     }
@@ -753,7 +754,7 @@ impl Controller {
                         .args(["-v", "error", "-y", "-ss", &format!("{a:.4}"), "-t", &format!("{:.4}", b - a), "-i", &path, "-map", "0:a:0", "-ac", "1"])
                         .arg(&out)
                         .status();
-                    ensure!(made.is_ok_and(|s| s.success()) && out.exists(), "the line couldn't be cut out of {}", base(&path));
+                    ensure!(made.is_ok_and(|s| s.success()) && out.exists(), tx!("the line couldn't be cut out of {path}", path = base(&path)));
                 }
                 line["original"] = json!(out);
             }
@@ -792,7 +793,7 @@ impl Controller {
     /// QuoteVoice: asked of the service on a thread of its own.
     pub(super) fn quote_voice_job(&mut self, q: &v1::QuoteVoice) -> Result<impl FnOnce() -> Result<Value> + Send + 'static> {
         crate::ai_policy::check("service", "Asking a voice service for a price")?;
-        ensure!(!q.made_by.is_empty() && q.made_by != "here", "a price is a service's: made_by names one of GetVoices' engines");
+        ensure!(!q.made_by.is_empty() && q.made_by != "here", tx!("a price is a service's: made_by names one of GetVoices' engines"));
         let tools = self.dialogue_tools();
         let job = json!({"op": "quote", "engine": q.made_by, "text": q.text, "n": if q.takes == 0 { 3 } else { q.takes }});
         Ok(move || {
@@ -875,18 +876,18 @@ impl Controller {
 
     /// WriteSyntheticSpeech.
     pub(super) fn write_synthetic_speech(&mut self, x: &v1::WriteSyntheticSpeech) -> Result<(u64, String)> {
-        ensure!(!x.path.trim().is_empty(), "say where to write the list");
+        ensure!(!x.path.trim().is_empty(), tx!("say where to write the list"));
         let got = self.synthetic_speech(x.sequence)?;
         let rows = got["rows"].as_array().cloned().unwrap_or_default();
         let path = if x.path.to_lowercase().ends_with(".csv") { PathBuf::from(&x.path) } else { PathBuf::from(format!("{}.csv", x.path)) };
-        std::fs::write(&path, D::report_csv(&rows)).map_err(|e| anyhow!("writing {}: {e}", path.display()))?;
+        std::fs::write(&path, D::report_csv(&rows)).map_err(|e| anyhow!(tx!("writing {path}: {e}", path = path.display())))?;
         Ok((0, json!({"path": path, "rows": rows.len()}).to_string()))
     }
 
     /// Before a render or an export: None to go on; else what to ask, synthetic speech in
     /// the sequence being in voices not agreed to and the choice not stated.
     pub(super) fn ask_unagreed(&mut self, sequence: u64, choice: &str, doing: &str) -> Result<Option<Value>> {
-        ensure!(matches!(choice, "" | "go"), "unagreed_voices is \"go\" or empty, not {choice:?}");
+        ensure!(matches!(choice, "" | "go"), tx!("unagreed_voices is \"go\" or empty, not {choice:?}"));
         if choice == "go" {
             return Ok(None);
         }
@@ -911,16 +912,16 @@ impl Controller {
     fn fix_job(&self, job: u64) -> Result<Value> {
         self.dialogue
             .with(job, |j| {
-                ensure!(j.kind == "fix", "job {job} isn't a line's takes");
-                ensure!(j.state == "done", "job {job} is {}", if j.state == "failed" { format!("failed: {}", j.error) } else { j.state.to_string() });
+                ensure!(j.kind == "fix", tx!("job {job} isn't a line's takes"));
+                ensure!(j.state == "done", if j.state == "failed" { tx!("job {job} is failed: {error}", error = j.error) } else { tx!("job {job} is {state}", state = j.state) });
                 Ok(j.keep.clone())
             })
-            .ok_or_else(|| anyhow!("no dialogue job {job} (the engine keeps the last {KEPT})"))?
+            .ok_or_else(|| anyhow!(tx!("no dialogue job {job} (the engine keeps the last {KEPT})")))?
     }
 
     /// FixLine.
     pub(super) fn fix_line(&mut self, x: &v1::FixLine) -> Result<(u64, String)> {
-        ensure!(self.editing.uid().is_some(), "no project is open");
+        ensure!(self.editing.uid().is_some(), tx!("no project is open"));
         let made_by = if x.made_by.is_empty() { "here" } else { x.made_by.as_str() };
         let elsewhere = made_by != "here";
         let read = !x.read.is_empty();
@@ -935,7 +936,7 @@ impl Controller {
         )?;
         let tools = self.dialogue_tools();
         if read {
-            ensure!(Path::new(&x.read).is_file(), "the read {} isn't a file", x.read);
+            ensure!(Path::new(&x.read).is_file(), tx!("the read {read} isn't a file", read = x.read));
         }
         let opts = |had: &Value| json!({"room_tone": x.room_tone.unwrap_or(had["room_tone"] != false), "loudness": x.loudness.unwrap_or(had["loudness"] != false), "fit": x.fit});
         let (job, line, plan, voice, seed, opts) = if x.job != 0 {
@@ -945,7 +946,7 @@ impl Controller {
             (x.job, keep["line"].clone(), keep["plan"].clone(), voice, if x.seed != 0 { x.seed } else { next }, opts(&keep["opts"]))
         } else {
             let line = self.dialogue_line(x.sequence, x.at)?;
-            let plan = D::plan(&D::texts(&line["words"]), x.text.trim()).ok_or_else(|| anyhow!("the new words are the line's own"))?;
+            let plan = D::plan(&D::texts(&line["words"]), x.text.trim()).ok_or_else(|| anyhow!(tx!("the new words are the line's own")))?;
             let voice = self.voice_asked(&x.voice_json, true)?;
             (0, line, plan, voice, if x.seed != 0 { x.seed } else { 1 }, opts(&Value::Null))
         };
@@ -979,7 +980,7 @@ impl Controller {
     /// JoinTakes.
     pub(super) fn join_takes(&mut self, x: &v1::JoinTakes) -> Result<(u64, String)> {
         let keep = self.fix_job(x.job)?;
-        ensure!(keep["takes"].as_array().is_some_and(|t| !t.is_empty()), "job {} has no takes", x.job);
+        ensure!(keep["takes"].as_array().is_some_and(|t| !t.is_empty()), tx!("job {job} has no takes", job = x.job));
         let tools = self.dialogue_tools();
         speech::command(Which::Speech, tools["speech"].as_str())?;
         let opts = json!({"room_tone": x.room_tone.unwrap_or(true), "loudness": x.loudness.unwrap_or(true), "fit": x.fit && keep["plan"]["mode"] == "replace"});
@@ -1001,14 +1002,14 @@ impl Controller {
     /// A job's take on its way into the cut: the fixed line ingested, the edit made when
     /// its clip is in the Dialogue bin.
     fn put_take(&mut self, job: u64, keep: &Value, seed: i64) -> Result<()> {
-        ensure!(self.dialogue.with(job, |j| j.project.clone()).flatten() == self.editing.uid(), "another project is open");
+        ensure!(self.dialogue.with(job, |j| j.project.clone()).flatten() == self.editing.uid(), tx!("another project is open"));
         let takes = keep["takes"].as_array().cloned().unwrap_or_default();
         let n = if seed == 0 {
             0
         } else {
-            takes.iter().position(|t| seed_of(t) == seed).ok_or_else(|| anyhow!("job {job} has no take {seed}"))?
+            takes.iter().position(|t| seed_of(t) == seed).ok_or_else(|| anyhow!(tx!("job {job} has no take {seed}")))?
         };
-        let take = takes.get(n).ok_or_else(|| anyhow!("job {job} has no takes"))?;
+        let take = takes.get(n).ok_or_else(|| anyhow!(tx!("job {job} has no takes")))?;
         let (line, plan, made) = (&keep["line"], &keep["plan"], &take["made"]);
         let engine = take["engine"].as_str().unwrap_or("chatterbox");
         let model = match engine {
@@ -1029,7 +1030,7 @@ impl Controller {
             "original_text": line["text"], "generated_text": text, "replaced_words": replaced, "seed": take["seed"], "heard": take["heard"], "match": take["match"], "watermark": "none",
             "post": {"loudness_match": true, "room_tone": !made["tone"].is_null(), "gain_db": made["gain_db"]}, "created": stamp(),
         });
-        let file = made["path"].as_str().ok_or_else(|| anyhow!("the take isn't joined into its line"))?.to_string();
+        let file = made["path"].as_str().ok_or_else(|| anyhow!(tx!("the take isn't joined into its line")))?.to_string();
         let data = json!({"line": line, "plan": plan, "made": made, "recipe": recipe, "engine": engine});
         self.dialogue.with(job, |j| {
             (j.state, j.stage, j.progress) = ("running", format!("Putting take {} in", n + 1), 0.0);
@@ -1055,11 +1056,7 @@ impl Controller {
             let (library, id) = (jobs[0]["library"].as_str().unwrap_or_default().to_string(), jobs[0]["job"].as_i64().unwrap_or(0));
             ensure!(
                 !matches!(jobs[0]["state"].as_str(), Some("rejected" | "failed")),
-                "{} didn't come in: {}: {}",
-                base(&path),
-                jobs[0]["state"].as_str().unwrap_or(""),
-                jobs[0]["note"].as_str().unwrap_or_default()
-            );
+                tx!("{path} didn't come in: {state}: {note}", path = base(&path), state = jobs[0]["state"].as_str().unwrap_or(""), note = jobs[0]["note"].as_str().unwrap_or_default()));
             self.dialogue.token += 1;
             let token = self.dialogue.token;
             let b = self
@@ -1067,7 +1064,7 @@ impl Controller {
                 .iter_mut()
                 .rev()
                 .find(|b| b.made.is_none() && b.ingest.as_ref().is_some_and(|(l, j)| *l == library && *j == id))
-                .ok_or_else(|| anyhow!("{}'s ingest was not queued", base(&path)))?;
+                .ok_or_else(|| anyhow!(tx!("{path}'s ingest was not queued", path = base(&path))))?;
             (b.name, b.made) = (Some(name), Some(token));
             coming.push(Coming { ingest: (library, id), token, clip: None });
         }
@@ -1079,13 +1076,13 @@ impl Controller {
     pub(super) fn make_voice_over(&mut self, x: &v1::MakeVoiceOver) -> Result<(u64, String)> {
         crate::ai_policy::check("local", "A voice-over made on this machine")?;
         let paragraphs = D::split_script(&x.script, D::SENTENCE_MOST);
-        ensure!(!paragraphs.is_empty(), "no words in the script");
+        ensure!(!paragraphs.is_empty(), tx!("no words in the script"));
         self.editing.model()?.sequence(x.sequence)?;
         let voice = self.voice_asked(&x.voice_json, false)?;
         let tools = self.dialogue_tools();
         speech::command(Which::Speech, tools["speech"].as_str())?;
-        ensure!(x.pace.is_none_or(|p| (D::PACE_LEAST..=D::PACE_MOST).contains(&p)), "a voice-over's pace is from {} to {} times as fast as it is spoken", D::PACE_LEAST, D::PACE_MOST);
-        ensure!(x.versions <= D::VERSIONS_MOST, "at most {} versions of a voice-over are made at once", D::VERSIONS_MOST);
+        ensure!(x.pace.is_none_or(|p| (D::PACE_LEAST..=D::PACE_MOST).contains(&p)), tx!("a voice-over's pace is from {least} to {most} times as fast as it is spoken", least = D::PACE_LEAST, most = D::PACE_MOST));
+        ensure!(x.versions <= D::VERSIONS_MOST, tx!("at most {most} versions of a voice-over are made at once", most = D::VERSIONS_MOST));
         let job = self.new_job("voice_over", "Making the voice-over");
         let seed = if x.seed == 0 { 1 } else { x.seed };
         let lufs = x.target_lufs.unwrap_or(-23.0);
@@ -1106,14 +1103,14 @@ impl Controller {
         crate::ai_policy::check("local", "Saying it again")?;
         let props = self.object_props(x.clip)?;
         let rec = &props["synth.recipe"];
-        let n = D::sentence_near(rec, x.source).ok_or_else(|| anyhow!("that marker isn't on a voice-over sentence"))?;
+        let n = D::sentence_near(rec, x.source).ok_or_else(|| anyhow!(tx!("that marker isn't on a voice-over sentence")))?;
         let tl = self.timeline_json(x.sequence, 0, 0, &[])?;
         let found = tl["tracks"]
             .as_array()
             .into_iter()
             .flatten()
             .find_map(|t| t["items"].as_array().into_iter().flatten().find(|i| i["id"] == x.item).map(|i| (t["id"].clone(), i.clone())));
-        let (track, it) = found.ok_or_else(|| anyhow!("its clip isn't in the sequence"))?;
+        let (track, it) = found.ok_or_else(|| anyhow!(tx!("its clip isn't in the sequence")))?;
         let used = rec["sentences"][n]["seed"].as_i64().or_else(|| rec["seed"].as_i64()).unwrap_or(1);
         let seed = x.seed.unwrap_or(used + 100 + n as i64);
         // The voice it was made in: a project voice, a built-in one or a file.
@@ -1124,7 +1121,7 @@ impl Controller {
                     Some(c) => Some(c),
                     None => self.project_voices()?.iter().find(|m| m["name"] == v["name"]).and_then(|m| m["clip"].as_u64()),
                 };
-                json!({"media": self.clip_media(clip.ok_or_else(|| anyhow!("the voice it was made in can't be found"))?)?})
+                json!({"media": self.clip_media(clip.ok_or_else(|| anyhow!(tx!("the voice it was made in can't be found")))?)?})
             }
             Some("built-in") => json!({"path": speech::stock_voice(v["id"].as_str().unwrap_or_default(), v["accent"].as_str().filter(|a| !a.is_empty()).unwrap_or("english"))?.0}),
             _ => json!({"path": v["path"]}),
@@ -1157,17 +1154,17 @@ impl Controller {
                 clip = src.clip;
             } else {
                 sequence = self.monitor_of(v1::MonitorRole::Record).sequence;
-                ensure!(sequence != 0, "Mark the speech (5 to 15 s of one person) in a take in the source monitor, or in a sequence in the record monitor.");
+                ensure!(sequence != 0, tx!("Mark the speech (5 to 15 s of one person) in a take in the source monitor, or in a sequence in the record monitor."));
             }
         }
         let secs = |t: i64| t as f64 / FLICKS as f64;
         let input = if !x.path.is_empty() {
-            ensure!(Path::new(&x.path).is_file(), "{} isn't a file", x.path);
+            ensure!(Path::new(&x.path).is_file(), tx!("{path} isn't a file", path = x.path));
             json!({"path": x.path, "kind": if x.kind.is_empty() { "file" } else { x.kind.as_str() }})
         } else if clip != 0 {
             let (mi, mo) = match self.editing.marks(clip)? {
                 (Some(i), Some(o)) if o > i => (i, o),
-                _ => bail!("Mark in and out round 5 to 15 seconds of one person speaking, in the source monitor."),
+                _ => bail!(tx!("Mark in and out round 5 to 15 seconds of one person speaking, in the source monitor.")),
             };
             // A subclip's sound is the clip's it was made of.
             let (mut props, mut seen) = (self.object_props(clip)?, vec![clip]);
@@ -1180,13 +1177,13 @@ impl Controller {
                 .into_iter()
                 .flatten()
                 .find(|t| t["name"].as_str().is_some_and(|n| n.starts_with('A')) && t["media"].as_str().is_some_and(|m| m.contains('#')));
-            let t = t.ok_or_else(|| anyhow!("The clip in the source monitor has no sound."))?;
+            let t = t.ok_or_else(|| anyhow!(tx!("The clip in the source monitor has no sound.")))?;
             let off = t["offset"].as_i64().unwrap_or(0);
             json!({"media": t["media"], "start": secs(mi + off).max(0.0), "end": secs(mo + off), "kind": if x.kind.is_empty() { "take" } else { x.kind.as_str() }})
         } else {
             let (mi, mo) = match self.editing.marks(sequence)? {
                 (Some(i), Some(o)) if o > i => (i, o),
-                _ => bail!("Mark in and out round 5 to 15 seconds of one person speaking, in the record monitor."),
+                _ => bail!(tx!("Mark in and out round 5 to 15 seconds of one person speaking, in the record monitor.")),
             };
             let tl = self.timeline_json(sequence, mi, mo, &[])?;
             let it = tl["tracks"]
@@ -1196,7 +1193,7 @@ impl Controller {
                 .filter(|t| matches!(t["kind"].as_str(), Some("audio" | "Audio")))
                 .flat_map(|t| t["items"].as_array().into_iter().flatten())
                 .find(|it| it["plays"]["media"].is_string());
-            let it = it.ok_or_else(|| anyhow!("No sound between the marks."))?;
+            let it = it.ok_or_else(|| anyhow!(tx!("No sound between the marks.")))?;
             let (start, dur) = (it["start"].as_i64().unwrap_or(0), it["dur"].as_i64().unwrap_or(0));
             let base = start - it["source_in"].as_i64().unwrap_or(0) - it["plays"]["offset"].as_i64().unwrap_or(0);
             json!({"media": it["plays"]["media"], "start": secs(mi.max(start) - base), "end": secs(mo.min(start + dur) - base), "kind": if x.kind.is_empty() { "take" } else { x.kind.as_str() }})
@@ -1210,15 +1207,15 @@ impl Controller {
 
     /// KeepVoice.
     pub(super) fn keep_voice(&mut self, x: &v1::KeepVoice) -> Result<(u64, String)> {
-        ensure!(self.editing.uid().is_some(), "no project is open");
+        ensure!(self.editing.uid().is_some(), tx!("no project is open"));
         let name = x.name.trim();
-        ensure!(!name.is_empty(), "a voice needs a name");
+        ensure!(!name.is_empty(), tx!("a voice needs a name"));
         let (path, kind, consent, about, seconds) = if x.job != 0 {
             let (job_kind, state, result) = self
                 .dialogue
                 .with(x.job, |j| (j.kind, j.state, j.result.clone()))
-                .ok_or_else(|| anyhow!("no dialogue job {} (the engine keeps the last {KEPT})", x.job))?;
-            ensure!(state == "done", "job {} is {state}", x.job);
+                .ok_or_else(|| anyhow!(tx!("no dialogue job {job} (the engine keeps the last {KEPT})", job = x.job)))?;
+            ensure!(state == "done", tx!("job {job} is {state}", job = x.job));
             match job_kind {
                 "check_voice" => (
                     result["path"].as_str().unwrap_or_default().to_string(),
@@ -1229,7 +1226,7 @@ impl Controller {
                 ),
                 "design_voice" => {
                     let c = &result["versions"][x.version.saturating_sub(1) as usize];
-                    ensure!(c.is_object(), "job {} has no version {}", x.job, x.version);
+                    ensure!(c.is_object(), tx!("job {job} has no version {version}", job = x.job, version = x.version));
                     // No one's voice: made from a description.
                     (
                         c["path"].as_str().unwrap_or_default().to_string(),
@@ -1239,10 +1236,10 @@ impl Controller {
                         c["seconds"].as_f64(),
                     )
                 }
-                _ => bail!("job {} is not a voice looked at or designed", x.job),
+                _ => bail!(tx!("job {job} is not a voice looked at or designed", job = x.job)),
             }
         } else {
-            ensure!(!x.path.is_empty(), "a voice is kept from a job or a file");
+            ensure!(!x.path.is_empty(), tx!("a voice is kept from a job or a file"));
             (
                 x.path.clone(),
                 if x.kind.is_empty() { "file".to_string() } else { x.kind.clone() },
@@ -1253,9 +1250,8 @@ impl Controller {
         };
         ensure!(
             matches!(kind.as_str(), "take" | "file" | "recorded" | "designed"),
-            "a voice's kind is \"take\", \"file\", \"recorded\" or \"designed\", not {kind:?}"
-        );
-        ensure!(Path::new(&path).is_file(), "the voice's file {path} isn't there");
+            tx!("a voice's kind is \"take\", \"file\", \"recorded\" or \"designed\", not {kind:?}"));
+        ensure!(Path::new(&path).is_file(), tx!("the voice's file {path} isn't there"));
         let mut props = json!({"voice.name": name, "voice.kind": kind, "voice.consent": consent, "voice.about": about});
         if let Some(s) = seconds {
             props["voice.seconds"] = s.into();
@@ -1270,12 +1266,10 @@ impl Controller {
     /// DesignVoice.
     pub(super) fn design_voice(&mut self, x: &v1::DesignVoice) -> Result<(u64, String)> {
         crate::ai_policy::check("local", "Designing a voice")?;
-        ensure!(!x.description.trim().is_empty(), "describe who is speaking");
+        ensure!(!x.description.trim().is_empty(), tx!("describe who is speaking"));
         ensure!(
             matches!(x.accent.as_str(), "" | "english" | "american" | "australian"),
-            "accent is \"english\", \"american\", \"australian\" or empty, not {:?}",
-            x.accent
-        );
+            tx!("accent is \"english\", \"american\", \"australian\" or empty, not {accent:?}", accent = x.accent));
         let tools = self.dialogue_tools();
         speech::command(Which::Design, tools["design"].as_str())?;
         let job = self.new_job("design_voice", "Starting");
@@ -1286,7 +1280,7 @@ impl Controller {
 
     /// SetVoiceConsent.
     pub(super) fn set_voice_consent(&mut self, x: &v1::SetVoiceConsent) -> Result<(u64, String)> {
-        ensure!(self.object_props(x.clip)?["voice.name"].is_string(), "clip {} isn't one of the project's voices", x.clip);
+        ensure!(self.object_props(x.clip)?["voice.name"].is_string(), tx!("clip {clip} isn't one of the project's voices", clip = x.clip));
         self.sub(K::SetProperty(v1::SetProperty {
             target: x.clip,
             key: "voice.consent".into(),
@@ -1298,9 +1292,9 @@ impl Controller {
     /// RemoveVoice.
     pub(super) fn remove_voice(&mut self, x: &v1::RemoveVoice) -> Result<(u64, String)> {
         let props = self.object_props(x.clip)?;
-        ensure!(props["voice.name"].is_string(), "clip {} isn't one of the project's voices", x.clip);
+        ensure!(props["voice.name"].is_string(), tx!("clip {clip} isn't one of the project's voices", clip = x.clip));
         let keys: Vec<String> = props.as_object().into_iter().flatten().map(|(k, _)| k.clone()).filter(|k| k.starts_with("voice.")).collect();
-        self.one_step("Remove a voice", |s| {
+        self.one_step(&text::tr(tx_later!("Remove a voice")), |s| {
             for key in keys {
                 s.sub(K::SetProperty(v1::SetProperty {
                     target: x.clip,
@@ -1378,7 +1372,7 @@ impl Controller {
             }
             let clips: Vec<u64> = b.files.iter().filter_map(|f| f.clip).collect();
             let r = if self.dialogue.with(b.job, |j| j.project.clone()).flatten() != self.editing.uid() {
-                Err(anyhow!("another project is open"))
+                Err(anyhow!(tx!("another project is open")))
             } else {
                 match b.then {
                     "fix" => self.place_fix(&b.data, clips[0]),
@@ -1430,7 +1424,7 @@ impl Controller {
                         j.result = fix_view(&j.keep);
                         (j.keep.clone(), asked["put_in"] == true)
                     })
-                    .ok_or_else(|| anyhow!("the job is gone"))?;
+                    .ok_or_else(|| anyhow!(tx!("the job is gone")))?;
                 if put_in {
                     self.put_take(job, &keep, 0)?;
                     return Ok(None);
@@ -1470,7 +1464,7 @@ impl Controller {
                         files.push((p["path"].as_str().unwrap_or_default().to_string(), name, json!({"synth.recipe": rec})));
                     }
                 }
-                ensure!(!files.is_empty(), "nothing was spoken");
+                ensure!(!files.is_empty(), tx!("nothing was spoken"));
                 let mut data = keep;
                 data["paragraphs"] = out["paragraphs"].clone();
                 if versions.len() > 1 {
@@ -1526,7 +1520,7 @@ impl Controller {
         let (at, frame) = (line["start"].as_i64().unwrap_or(0), line["frame"].as_i64().unwrap_or(1).max(1));
         let dur = flicks(made["seconds"].as_f64().unwrap_or(0.0)).div_euclid(frame) * frame; // whole frames of it
         let (syn0, syn1) = (made["synthetic"][0].as_f64().unwrap_or(0.0), made["synthetic"][1].as_f64().unwrap_or(0.0));
-        let label = "Fix a line";
+        let label = &text::tr(tx_later!("Fix a line"));
         self.one_step(label, |s| {
             let tl = s.timeline_json(seq, at, at + dur.max(flicks(b - a)), &[])?;
             let track = match Self::audio_track_named(&tl, D::TRACK) {
@@ -1597,7 +1591,7 @@ impl Controller {
         let mut versions = Vec::new();
         for (v, r) in x["readings"].as_array().into_iter().flatten().enumerate() {
             let n = r["paragraphs"].as_array().map_or(0, Vec::len);
-            let own = clips.get(at..at + n).ok_or_else(|| anyhow!("a version's clips did not all come in"))?;
+            let own = clips.get(at..at + n).ok_or_else(|| anyhow!(tx!("a version's clips did not all come in")))?;
             at += n;
             versions.push(json!({"version": v + 1, "seed": r["seed"], "seconds": r["seconds"], "hear": r["hear"], "clips": own, "paragraphs": r["paragraphs"]}));
         }
@@ -1610,19 +1604,19 @@ impl Controller {
         let keep = self
             .dialogue
             .with(x.job, |j| {
-                ensure!(j.kind == "voice_over", "job {} isn't a voice-over", x.job);
-                ensure!(j.state == "done", "job {} is {}", x.job, if j.state == "failed" { format!("failed: {}", j.error) } else { j.state.to_string() });
-                ensure!(j.project == self.editing.uid(), "another project is open");
+                ensure!(j.kind == "voice_over", tx!("job {job} isn't a voice-over", job = x.job));
+                ensure!(j.state == "done", if j.state == "failed" { tx!("job {job} is failed: {error}", job = x.job, error = j.error) } else { tx!("job {job} is {state}", job = x.job, state = j.state) });
+                ensure!(j.project == self.editing.uid(), tx!("another project is open"));
                 Ok(j.keep.clone())
             })
-            .ok_or_else(|| anyhow!("no dialogue job {} (the engine keeps the last {KEPT})", x.job))??;
+            .ok_or_else(|| anyhow!(tx!("no dialogue job {job} (the engine keeps the last {KEPT})", job = x.job)))??;
         let made = keep["versions_made"].as_array().cloned().unwrap_or_default();
-        ensure!(!made.is_empty(), "job {} made one voice-over, which is in already", x.job);
-        ensure!(!x.versions.is_empty(), "no version is chosen");
+        ensure!(!made.is_empty(), tx!("job {job} made one voice-over, which is in already", job = x.job));
+        ensure!(!x.versions.is_empty(), tx!("no version is chosen"));
         let mut sets = Vec::new();
         for n in &x.versions {
-            ensure!(x.versions.iter().filter(|m| *m == n).count() == 1, "version {n} is chosen twice");
-            let v = made.iter().find(|v| v["version"].as_u64() == Some(u64::from(*n))).ok_or_else(|| anyhow!("job {} has no version {n}: it made {}", x.job, made.len()))?;
+            ensure!(x.versions.iter().filter(|m| *m == n).count() == 1, tx!("version {n} is chosen twice"));
+            let v = made.iter().find(|v| v["version"].as_u64() == Some(u64::from(*n))).ok_or_else(|| anyhow!(tx!("job {job} has no version {n}: it made {made}", job = x.job, made = made.len())))?;
             let clips: Vec<u64> = v["clips"].as_array().into_iter().flatten().filter_map(Value::as_u64).collect();
             sets.push((clips, v["paragraphs"].as_array().cloned().unwrap_or_default()));
         }
@@ -1644,7 +1638,7 @@ impl Controller {
     /// heard and the others are there to turn on in its place. One undo step.
     fn place_voice_overs(&mut self, x: &Value, sets: &[(Vec<u64>, Vec<Value>)]) -> Result<Value> {
         let seq = x["sequence"].as_u64().unwrap_or(0);
-        let label = "Temp voice-over";
+        let label = &text::tr(tx_later!("Temp voice-over"));
         let rate = self.editing.model()?.sequence(seq)?.rate;
         let frame = (FLICKS * rate.1 / rate.0.max(1)).max(1);
         let from = ceil_to(x["at"].as_i64().unwrap_or(0), frame);
@@ -1707,7 +1701,7 @@ impl Controller {
     fn place_again(&mut self, x: &Value, clip: u64) -> Result<Value> {
         let (seq, track) = (x["sequence"].as_u64().unwrap_or(0), x["track"].as_u64().unwrap_or(0));
         let (start, dur_was, made) = (x["start"].as_i64().unwrap_or(0), x["dur"].as_i64().unwrap_or(0), &x["made"]);
-        let label = "Say it again";
+        let label = &text::tr(tx_later!("Say it again"));
         let rate = self.editing.model()?.sequence(seq)?.rate;
         let frame = (FLICKS * rate.1 / rate.0.max(1)).max(1);
         let dur = D::whole_frames_of(flicks(made["seconds"].as_f64().unwrap_or(0.0)), frame);

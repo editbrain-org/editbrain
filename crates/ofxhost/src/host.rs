@@ -11,6 +11,7 @@
 
 #![allow(non_upper_case_globals, non_snake_case)]
 
+use text::tx;
 use std::collections::BTreeMap;
 use std::ffi::{CStr, CString, c_char, c_double, c_int, c_uint, c_void};
 use std::sync::{Condvar, Mutex};
@@ -1099,13 +1100,13 @@ pub struct Plugin {
 
 /// The plugins a file holds: (identifier, major, minor), image effects only.
 pub fn list(path: &std::path::Path) -> Result<Vec<(String, u32, u32)>> {
-    let lib = unsafe { libloading::Library::new(path) }.map_err(|e| anyhow!("{} could not be loaded: {e}", path.display()))?;
+    let lib = unsafe { libloading::Library::new(path) }.map_err(|e| anyhow!(tx!("{path} could not be loaded: {e}", path = path.display())))?;
     plugins_of(&lib).map(|l| l.into_iter().map(|(id, a, b, _)| (id, a, b)).collect())
 }
 
 fn plugins_of(lib: &libloading::Library) -> Result<Vec<(String, u32, u32, *const OfxPlugin)>> {
-    let count: libloading::Symbol<unsafe extern "C" fn() -> c_int> = unsafe { lib.get(b"OfxGetNumberOfPlugins\0") }.map_err(|_| anyhow!("not an OpenFX plugin (no OfxGetNumberOfPlugins)"))?;
-    let get: libloading::Symbol<unsafe extern "C" fn(c_int) -> *const OfxPlugin> = unsafe { lib.get(b"OfxGetPlugin\0") }.map_err(|_| anyhow!("not an OpenFX plugin (no OfxGetPlugin)"))?;
+    let count: libloading::Symbol<unsafe extern "C" fn() -> c_int> = unsafe { lib.get(b"OfxGetNumberOfPlugins\0") }.map_err(|_| anyhow!(tx!("not an OpenFX plugin (no OfxGetNumberOfPlugins)")))?;
+    let get: libloading::Symbol<unsafe extern "C" fn(c_int) -> *const OfxPlugin> = unsafe { lib.get(b"OfxGetPlugin\0") }.map_err(|_| anyhow!(tx!("not an OpenFX plugin (no OfxGetPlugin)")))?;
     let mut out = Vec::new();
     for i in 0..unsafe { count() } {
         let Some(p) = (unsafe { get(i).as_ref() }) else { continue };
@@ -1122,11 +1123,11 @@ impl Plugin {
     /// the host: its load action.
     pub fn load(path: &std::path::Path, id: &str) -> Result<Plugin> {
         // A bundle's resources are found from its own folder by some plugins.
-        let lib = unsafe { libloading::Library::new(path) }.map_err(|e| anyhow!("{} could not be loaded: {e}", path.display()))?;
+        let lib = unsafe { libloading::Library::new(path) }.map_err(|e| anyhow!(tx!("{path} could not be loaded: {e}", path = path.display())))?;
         let all = plugins_of(&lib)?;
-        let Some((id, major, minor, p)) = all.into_iter().filter(|p| p.0 == id).max_by_key(|p| (p.1, p.2)) else { bail!("{} has no plugin {id}", path.display()) };
+        let Some((id, major, minor, p)) = all.into_iter().filter(|p| p.0 == id).max_by_key(|p| (p.1, p.2)) else { bail!(tx!("{path} has no plugin {id}", path = path.display())) };
         let p = unsafe { &*p };
-        let entry = p.main_entry.ok_or_else(|| anyhow!("plugin {id} has no entry point"))?;
+        let entry = p.main_entry.ok_or_else(|| anyhow!(tx!("plugin {id} has no entry point")))?;
         let host = Box::into_raw(Box::new(OfxHost { host: Box::into_raw(host_props()) as *mut c_void, fetch_suite }));
         if let Some(set_host) = p.set_host {
             unsafe { set_host(host) };
@@ -1145,7 +1146,7 @@ impl Plugin {
             return Ok(st);
         }
         let said = std::mem::take(&mut *SAID.lock().unwrap());
-        bail!("the plugin could not {what}: {}{}", status_name(st), if said.is_empty() { String::new() } else { format!(" ({})", said.join("; ")) })
+        bail!(if said.is_empty() { tx!("the plugin could not {what}: {status}", status = status_name(st)) } else { tx!("the plugin could not {what}: {status} ({said})", status = status_name(st), said = said.join("; ")) })
     }
 
     /// Describe it, and again in the context it is used in: the first of filter, general
@@ -1162,7 +1163,7 @@ impl Plugin {
         let contexts = d.props.strings(kOfxImageEffectPropSupportedContexts);
         let ours: Vec<String> = [kOfxImageEffectContextFilter, kOfxImageEffectContextGeneral, kOfxImageEffectContextGenerator].into_iter().map(|c| c.to_string_lossy().into_owned()).filter(|c| contexts.contains(c)).collect();
         if ours.is_empty() {
-            bail!("it works only as {}: this host has filters, general effects and generators", if contexts.is_empty() { "nothing it names".into() } else { contexts.join(", ") })
+            bail!(if contexts.is_empty() { tx!("it works only as nothing it names: this host has filters, general effects and generators") } else { tx!("it works only as {contexts}: this host has filters, general effects and generators", contexts = contexts.join(", ")) })
         }
         // The first it described itself in but cannot be used in, and why it would not start.
         let mut kept: Option<((Box<Effect>, String), Option<String>)> = None;
@@ -1201,7 +1202,7 @@ impl Plugin {
                 self.broken = why;
                 Ok(())
             }
-            None => Err(failed.unwrap_or_else(|| anyhow!("it described itself in no context"))),
+            None => Err(failed.unwrap_or_else(|| anyhow!(tx!("it described itself in no context")))),
         }
     }
 
@@ -1325,9 +1326,9 @@ impl Plugin {
     /// Set the instance's settings from {name: value}: a number, true or false, text, or
     /// a list of numbers, as its kind takes. A name it has not is refused.
     pub fn set(&mut self, values: &serde_json::Map<String, Json>) -> Result<()> {
-        let e = self.instance.as_mut().ok_or_else(|| anyhow!("no instance"))?;
+        let e = self.instance.as_mut().ok_or_else(|| anyhow!("no instance"))?;  // not text
         for (name, v) in values {
-            let p = e.param(name).ok_or_else(|| anyhow!("the plugin has no setting {name:?}"))?;
+            let p = e.param(name).ok_or_else(|| anyhow!(tx!("the plugin has no setting {name:?}")))?;
             let (shape, n) = shape_of(&p.kind);
             let nums: Vec<f64> = match v {
                 Json::Bool(b) => vec![*b as u8 as f64],
@@ -1347,8 +1348,8 @@ impl Plugin {
                     }
                 }
                 2 if v.is_string() => p.text = CString::new(v.as_str().unwrap().replace('\0', "")).unwrap(),
-                3 => bail!("setting {name:?} holds no value"),
-                _ => bail!("setting {name:?} takes {}, not {v}", match (shape, n) { (2, _) => "text".to_string(), (_, 1) => "a number".to_string(), (_, n) => format!("{n} numbers") }),
+                3 => bail!(tx!("setting {name:?} holds no value")),
+                _ => bail!(match (shape, n) { (2, _) => tx!("setting {name:?} takes text, not {v}"), (_, 1) => tx!("setting {name:?} takes a number, not {v}"), (_, n) => tx!("setting {name:?} takes {n} numbers, not {v}") }),
             }
         }
         Ok(())
@@ -1360,21 +1361,21 @@ impl Plugin {
     pub fn render(&mut self, time: f64, source: Option<&[f32]>, under: Option<&[f32]>) -> Result<Vec<f32>> {
         let (w, h) = size();
         let (first, second) = (self.source(), self.second());
-        let e = self.instance.as_mut().ok_or_else(|| anyhow!("no instance"))?;
+        let e = self.instance.as_mut().ok_or_else(|| anyhow!("no instance"))?;  // not text
         NOW.lock().unwrap().0 = time;
         let flipped = |rows: &[f32]| -> Vec<f32> { rows.chunks_exact(w * 4).rev().flatten().copied().collect() };
         if let Some(c) = e.clips.iter_mut().find(|c| c.name == first) {
-            let src = source.ok_or_else(|| anyhow!("the plugin takes a source picture"))?;
-            anyhow::ensure!(src.len() == w * h * 4, "a picture of {} values for {w} by {h}", src.len());
+            let src = source.ok_or_else(|| anyhow!(tx!("the plugin takes a source picture")))?;
+            anyhow::ensure!(src.len() == w * h * 4, tx!("a picture of {values} values for {w} by {h}", values = src.len()));
             c.frame = Some(Frame { data: flipped(src), width: w, height: h });
         }
         if let Some(c) = e.clips.iter_mut().find(|c| !second.is_empty() && c.name == second) {
             if let Some(u) = under {
-                anyhow::ensure!(u.len() == w * h * 4, "a second picture of {} values for {w} by {h}", u.len());
+                anyhow::ensure!(u.len() == w * h * 4, tx!("a second picture of {values} values for {w} by {h}", values = u.len()));
             }
             c.frame = Some(Frame { data: under.map_or_else(|| vec![0.0; w * h * 4], flipped), width: w, height: h });
         }
-        e.clip(kOfxImageEffectOutputClipName).ok_or_else(|| anyhow!("the plugin has no output"))?.frame = Some(Frame { data: vec![0.0; w * h * 4], width: w, height: h });
+        e.clip(kOfxImageEffectOutputClipName).ok_or_else(|| anyhow!(tx!("the plugin has no output")))?.frame = Some(Frame { data: vec![0.0; w * h * 4], width: w, height: h });
         let handle = &**e as *const Effect as *const c_void;
         let window = [0, 0, w as c_int, h as c_int];
         let mut seq = Props::default();
@@ -1391,7 +1392,7 @@ impl Plugin {
                 return Ok(st);
             }
             let said = std::mem::take(&mut *SAID.lock().unwrap());
-            bail!("the plugin could not {what}: {}{}", status_name(st), if said.is_empty() { String::new() } else { format!(" ({})", said.join("; ")) })
+            bail!(if said.is_empty() { tx!("the plugin could not {what}: {status}", status = status_name(st)) } else { tx!("the plugin could not {what}: {status} ({said})", status = status_name(st), said = said.join("; ")) })
         };
         // A plugin that says the frame is its source untouched is not asked to render it
         // (some have no render for that case).
@@ -1422,7 +1423,7 @@ impl Plugin {
         }
         made?;
         ended?;
-        Ok(flipped(&out.ok_or_else(|| anyhow!("no output"))?.data))
+        Ok(flipped(&out.ok_or_else(|| anyhow!("no output"))?.data))  // not text
     }
 }
 

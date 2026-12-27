@@ -23,6 +23,7 @@
 //! alpha_inverted, luma or luma_inverted. A track something takes its matte from is not
 //! shown itself, unless its `MATTE_SHOWN` property says to show it too.
 
+use text::tx;
 use std::collections::BTreeMap;
 
 use anyhow::{Result, bail, ensure};
@@ -124,10 +125,10 @@ pub fn source_of(props: &Props) -> Option<Transform> {
 /// A clip's Transform `from` with the settings `json` names set. Refused: a setting only
 /// an item in a cut has, a value of the wrong shape or out of its range.
 pub fn source_merged(from: Transform, json: &serde_json::Value) -> Result<Transform> {
-    let Some(m) = json.as_object() else { bail!("a clip's Transform is a JSON object of settings") };
+    let Some(m) = json.as_object() else { bail!(tx!("a clip's Transform is a JSON object of settings")) };
     if let Some(k) = m.keys().find(|k| !SOURCE_NAMES.contains(&k.as_str())) {
-        ensure!(!NAMES.contains(&k.as_str()), "a clip's own Transform takes only {}: {k} is set on an item in a sequence", SOURCE_NAMES.join(", "));
-        bail!("no setting {k:?}: a clip's own Transform takes {}", SOURCE_NAMES.join(", "));
+        ensure!(!NAMES.contains(&k.as_str()), tx!("a clip's own Transform takes only {settings}: {k} is set on an item in a sequence", settings = SOURCE_NAMES.join(", ")));
+        bail!(tx!("no setting {k:?}: a clip's own Transform takes {settings}", settings = SOURCE_NAMES.join(", ")));
     }
     Ok(ItemComposite { transform: from, ..ItemComposite::default() }.merged(json)?.transform)
 }
@@ -229,47 +230,47 @@ pub fn check_keys(keys: &timeline::keys::Keys) -> Result<()> {
             "level" | "pan" => n == 1,
             // A track's place in a surround mix (buses.rs): each 0 to 1.
             _ if crate::buses::PLACE_KEYS.iter().any(|(k, _)| *k == name) => {
-                ensure!(curve.keys.iter().all(|k| k.value.len() == 1 && (0.0..=1.0).contains(&k.value[0])), "{name}'s keyframes run from 0 to 1");
+                ensure!(curve.keys.iter().all(|k| k.value.len() == 1 && (0.0..=1.0).contains(&k.value[0])), tx!("{name}'s keyframes run from 0 to 1"));
                 true
             }
             // Variable speed (docs/speed-spec.md, step 6): percent, forwards, at times in the
             // clip as every key is.
             "speed" => {
-                ensure!(curve.keys.iter().all(|k| k.value.len() == 1 && (1.0..=10000.0).contains(&k.value[0])), "speed's keyframes run from 1% to 10000% (forwards: backwards and freezes are constant speeds)");
+                ensure!(curve.keys.iter().all(|k| k.value.len() == 1 && (1.0..=10000.0).contains(&k.value[0])), tx!("speed's keyframes run from 1% to 10000% (forwards: backwards and freezes are constant speeds)"));
                 true
             }
             "scale" => n == 1 || n == 2,
             // Stabilization's strength (stabilize.rs), 0 to 1.
             crate::stabilize::STRENGTH_KEY => {
-                ensure!(curve.keys.iter().all(|k| k.value.len() == 1 && (0.0..=1.0).contains(&k.value[0])), "stabilize.strength's keyframes run from 0 to 1");
+                ensure!(curve.keys.iter().all(|k| k.value.len() == 1 && (0.0..=1.0).contains(&k.value[0])), tx!("stabilize.strength's keyframes run from 0 to 1"));
                 true
             }
             // An audio insert's setting (inserts.rs): its range is its effect's, clamped there.
             _ if name.starts_with("insert.") => {
-                ensure!(crate::inserts::key_name_ok(name), "{name}: an insert's setting is \"insert.<id>.<setting>\"");
+                ensure!(crate::inserts::key_name_ok(name), tx!("{name}: an insert's setting is \"insert.<id>.<setting>\""));
                 n == 1
             }
             _ if name.starts_with("matte.") => {
                 let parts = crate::matte::key_parts(name);
-                ensure!(parts.is_some(), "{name}: a matte source's setting is \"matte.<id>.<setting>\", setting {} or points", crate::matte::KEYED.map(|k| k.0).join(", "));
+                ensure!(parts.is_some(), tx!("{name}: a matte source's setting is \"matte.<id>.<setting>\", setting {settings} or points", settings = crate::matte::KEYED.map(|k| k.0).join(", ")));
                 // A drawn shape's "points": the whole shape a key, the same count in each.
                 crate::matte::key_fits(name, n) && curve.keys.iter().all(|k| k.value.len() == n)
             }
             _ if name.starts_with("effect.") => {
                 let ok = name.split('.').nth(1).is_some_and(|i| i.parse::<usize>().is_ok_and(|i| i < MAX_EFFECTS)) && name.split('.').count() == 3;
-                ensure!(ok, "{name}: an effect's setting is \"effect.<n>.<setting>\", n from 0 to {}", MAX_EFFECTS - 1);
+                ensure!(ok, tx!("{name}: an effect's setting is \"effect.<n>.<setting>\", n from 0 to {last}", last = MAX_EFFECTS - 1));
                 n == 1
             }
             _ => {
                 let Some(k) = KEYABLE.iter().find(|k| k.0 == name) else {
-                    bail!("no setting {name:?} has keyframes: {}, level, pan, effect.<n>.<setting>, or matte.<id>.<setting>", KEYABLE.map(|k| k.0).join(", "))
+                    bail!(tx!("no setting {name:?} has keyframes: {settings}, level, pan, effect.<n>.<setting>, or matte.<id>.<setting>", settings = KEYABLE.map(|k| k.0).join(", ")))
                 };
                 n == k.1
             }
         };
-        ensure!(fits, "{name}'s keyframes have {n} numbers each: not what {name} has");
+        ensure!(fits, tx!("{name}'s keyframes have {n} numbers each: not what {name} has"));
         if name == "pan" {
-            ensure!(curve.keys.iter().all(|k| (-1.0..=1.0).contains(&k.value[0])), "pan's keyframes run from -1 (left) to 1 (right)");
+            ensure!(curve.keys.iter().all(|k| (-1.0..=1.0).contains(&k.value[0])), tx!("pan's keyframes run from -1 (left) to 1 (right)"));
         }
     }
     Ok(())
@@ -284,10 +285,10 @@ const NAMES: [&str; 30] = [
 
 /// An effect from its JSON: {"effect": kind, "on", and its settings by name}.
 fn effect(v: &serde_json::Value) -> Result<Effect> {
-    let Some(m) = v.as_object() else { bail!("an effect is {{\"effect\": its kind, \"on\", its settings}}") };
+    let Some(m) = v.as_object() else { bail!(tx!("an effect is {{\"effect\": its kind, \"on\", its settings}}")) };
     let kinds = || EffectKind::ALL.map(|k| k.name()).join(", ");
-    let name = m.get("effect").and_then(|k| k.as_str()).ok_or_else(|| anyhow::anyhow!("an effect needs \"effect\": {}", kinds()))?;
-    let kind = EffectKind::parse(name).ok_or_else(|| anyhow::anyhow!("no effect {name:?}: {}", kinds()))?;
+    let name = m.get("effect").and_then(|k| k.as_str()).ok_or_else(|| anyhow::anyhow!(tx!("an effect needs \"effect\": {kinds}", kinds = kinds())))?;
+    let kind = EffectKind::parse(name).ok_or_else(|| anyhow::anyhow!(tx!("no effect {name:?}: {kinds}", kinds = kinds())))?;
     let mut e = Effect::new(kind);
     for (k, x) in m {
         if k == "effect" {
@@ -299,10 +300,10 @@ fn effect(v: &serde_json::Value) -> Result<Effect> {
         }
         let settings = kind.settings();
         let Some(i) = settings.iter().position(|s| s.0 == k) else {
-            bail!("{name} has no setting {k:?}: on, {}", settings.iter().map(|s| s.0).collect::<Vec<_>>().join(", "))
+            bail!(tx!("{name} has no setting {k:?}: on, {settings}", settings = settings.iter().map(|s| s.0).collect::<Vec<_>>().join(", ")))
         };
         e.p[i] = if kind == EffectKind::Blur && k == "direction" {
-            let d = x.as_str().and_then(|d| DIRECTIONS.iter().position(|n| n.eq_ignore_ascii_case(d))).ok_or_else(|| anyhow::anyhow!("a blur's direction is both, horizontal or vertical, not {x}"))?;
+            let d = x.as_str().and_then(|d| DIRECTIONS.iter().position(|n| n.eq_ignore_ascii_case(d))).ok_or_else(|| anyhow::anyhow!(tx!("a blur's direction is both, horizontal or vertical, not {x}")))?;
             d as f32
         } else {
             let (_, _, lo, hi) = settings[i];
@@ -325,19 +326,19 @@ fn effect_json(e: &Effect) -> serde_json::Value {
 }
 
 fn yes(k: &str, v: &serde_json::Value) -> Result<bool> {
-    v.as_bool().ok_or_else(|| anyhow::anyhow!("{k} is true or false"))
+    v.as_bool().ok_or_else(|| anyhow::anyhow!(tx!("{k} is true or false")))
 }
 
 fn number(k: &str, v: &serde_json::Value, lo: f64, hi: f64) -> Result<f32> {
-    let Some(x) = v.as_f64() else { bail!("{k} is a number") };
+    let Some(x) = v.as_f64() else { bail!(tx!("{k} is a number")) };
     if !(lo..=hi).contains(&x) {
-        bail!("{k} runs from {lo} to {hi}, not {x}");
+        bail!(tx!("{k} runs from {lo} to {hi}, not {x}"));
     }
     Ok(x as f32)
 }
 
 fn numbers<const N: usize>(k: &str, v: &serde_json::Value, lo: f64, hi: f64, what: &str) -> Result<[f32; N]> {
-    let Some(a) = v.as_array().filter(|a| a.len() == N) else { bail!("{k} is {what}") };
+    let Some(a) = v.as_array().filter(|a| a.len() == N) else { bail!(tx!("{k} is {what}")) };
     let mut out = [0.0; N];
     for (i, x) in a.iter().enumerate() {
         out[i] = number(k, x, lo, hi)?;
@@ -378,7 +379,7 @@ impl ItemComposite {
     /// With the settings `json` names set, the rest kept. Refused: an unknown name, a
     /// value of the wrong shape or out of its range.
     pub fn merged(&self, json: &serde_json::Value) -> Result<ItemComposite> {
-        let Some(m) = json.as_object() else { bail!("a Transform and compositing is a JSON object of settings") };
+        let Some(m) = json.as_object() else { bail!(tx!("a Transform and compositing is a JSON object of settings")) };
         let mut c = *self;
         let t = &mut c.transform;
         for (k, v) in m {
@@ -394,7 +395,7 @@ impl ItemComposite {
                 "rotation" => t.rotation = number(k, v, -36_000.0, 36_000.0)?,
                 "anchor" => t.anchor = numbers(k, v, -100_000.0, 100_000.0, "[x, y] in pixels from the picture's center")?,
                 "flip" => {
-                    let Some(a) = v.as_array().filter(|a| a.len() == 2 && a.iter().all(|b| b.is_boolean())) else { bail!("flip is [horizontal, vertical], each true or false") };
+                    let Some(a) = v.as_array().filter(|a| a.len() == 2 && a.iter().all(|b| b.is_boolean())) else { bail!(tx!("flip is [horizontal, vertical], each true or false")) };
                     t.flip = [a[0].as_bool().unwrap(), a[1].as_bool().unwrap()];
                 }
                 "corners" => {
@@ -408,18 +409,18 @@ impl ItemComposite {
                 "crop" => {
                     let [l, r, top, b] = numbers::<4>(k, v, 0.0, 1.0, "[left, right, top, bottom] fractions of the picture")?;
                     if l + r >= 1.0 || top + b >= 1.0 {
-                        bail!("crop leaves nothing of the picture: {l} + {r} across, {top} + {b} down");
+                        bail!(tx!("crop leaves nothing of the picture: {l} + {r} across, {top} + {b} down"));
                     }
                     t.crop = [l, r, top, b];
                 }
                 "opacity" => c.comp.opacity = number(k, v, 0.0, 1.0)?,
                 "blend" => {
                     let name = v.as_str().unwrap_or_default();
-                    c.comp.blend = BlendMode::parse(name).ok_or_else(|| anyhow::anyhow!("no blend mode {v}: {}", BlendMode::ALL.map(|m| m.name()).join(", ")))?;
+                    c.comp.blend = BlendMode::parse(name).ok_or_else(|| anyhow::anyhow!(tx!("no blend mode {v}: {modes}", modes = BlendMode::ALL.map(|m| m.name()).join(", "))))?;
                 }
                 "alpha" => {
                     let name = v.as_str().unwrap_or_default();
-                    c.comp.alpha = AlphaMode::parse(name).ok_or_else(|| anyhow::anyhow!("no alpha mode {v}: use, ignore or invert"))?;
+                    c.comp.alpha = AlphaMode::parse(name).ok_or_else(|| anyhow::anyhow!(tx!("no alpha mode {v}: use, ignore or invert")))?;
                 }
                 "corner_radius" => c.frame.radius = number(k, v, 0.0, 10_000.0)?,
                 "border" => c.frame.border = yes(k, v)?,
@@ -428,7 +429,7 @@ impl ItemComposite {
                 "border_opacity" => c.frame.border_opacity = number(k, v, 0.0, 1.0)?,
                 "border_place" => {
                     let name = v.as_str().unwrap_or_default();
-                    c.frame.border_place = BorderPlace::parse(name).ok_or_else(|| anyhow::anyhow!("no border place {v}: outside, centre or inside"))?;
+                    c.frame.border_place = BorderPlace::parse(name).ok_or_else(|| anyhow::anyhow!(tx!("no border place {v}: outside, centre or inside")))?;
                 }
                 "shadow" => c.frame.shadow = yes(k, v)?,
                 "shadow_colour" | "shadow_color" => c.frame.shadow_colour = numbers(k, v, 0.0, 1.0, "[red, green, blue], each 0 to 1")?,
@@ -437,26 +438,26 @@ impl ItemComposite {
                 "shadow_angle" => c.frame.shadow_angle = number(k, v, -36_000.0, 36_000.0)?,
                 "shadow_softness" => c.frame.shadow_softness = number(k, v, 0.0, 1_000.0)?,
                 "effects" => {
-                    let Some(a) = v.as_array() else { bail!("effects is a list of effects") };
+                    let Some(a) = v.as_array() else { bail!(tx!("effects is a list of effects")) };
                     if a.len() > MAX_EFFECTS {
-                        bail!("an item has at most {MAX_EFFECTS} effects, not {}", a.len());
+                        bail!(tx!("an item has at most {MAX_EFFECTS} effects, not {count}", count = a.len()));
                     }
                     c.effects = Effects::from_slice(&a.iter().map(effect).collect::<Result<Vec<_>>>()?);
                 }
                 "mask_shape" => {
                     let name = v.as_str().unwrap_or_default();
-                    c.mask.shape = MaskShape::parse(name).ok_or_else(|| anyhow::anyhow!("no mask shape {v}: none, rectangle or ellipse"))?;
+                    c.mask.shape = MaskShape::parse(name).ok_or_else(|| anyhow::anyhow!(tx!("no mask shape {v}: none, rectangle or ellipse")))?;
                 }
                 "mask_centre" | "mask_center" => c.mask.centre = numbers(k, v, -10.0, 10.0, "[x, y] as shares of the picture")?,
                 "mask_size" => c.mask.size = numbers(k, v, 0.0, 10.0, "[width, height] as shares of the picture")?,
                 "mask_feather" => c.mask.feather = number(k, v, 0.0, 1_000.0)?,
                 "mask_invert" => c.mask.invert = yes(k, v)?,
-                "matte_track" => c.matte_track = v.as_u64().ok_or_else(|| anyhow::anyhow!("matte_track is a picture track's id, or 0 for none"))?,
+                "matte_track" => c.matte_track = v.as_u64().ok_or_else(|| anyhow::anyhow!(tx!("matte_track is a picture track's id, or 0 for none")))?,
                 "matte" => {
                     let name = v.as_str().unwrap_or_default();
-                    c.matte = MatteMode::parse(name).ok_or_else(|| anyhow::anyhow!("no matte {v}: {}", MatteMode::ALL.map(|m| m.name()).join(", ")))?;
+                    c.matte = MatteMode::parse(name).ok_or_else(|| anyhow::anyhow!(tx!("no matte {v}: {modes}", modes = MatteMode::ALL.map(|m| m.name()).join(", "))))?;
                 }
-                _ => bail!("no setting {k:?}: {}", NAMES.join(", ")),
+                _ => bail!(tx!("no setting {k:?}: {settings}", settings = NAMES.join(", "))),
             }
         }
         Ok(c)

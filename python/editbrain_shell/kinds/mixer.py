@@ -144,10 +144,10 @@ class Fader(QtWidgets.QWidget):
             to = self.tick_at(e.position())
             if to is not None:  # a number of the scale: the level there, one undo step
                 group = self.owner.group(self.strip, alone)
-                self.owner.change_by(group, to - group[0][1], label="Level")
+                self.owner.change_by(group, to - group[0][1], label=TX.tr("Level"))
                 return
             self.held = (e.position().y(), self.owner.group(self.strip, alone))
-            self.owner.begin(self.strip, "Level", self.held[1])
+            self.owner.begin(self.strip, TX.tr("Level"), self.held[1])
 
     def mouseMoveEvent(self, e):
         if self.held is None:
@@ -169,7 +169,7 @@ class Fader(QtWidgets.QWidget):
         if self.isEnabled():
             steps = e.angleDelta().y() / 120
             group = self.owner.group(self.strip, bool(e.modifiers() & QtCore.Qt.KeyboardModifier.AltModifier))
-            self.owner.change_by(group, steps * V.STEP_DB, label="Level")
+            self.owner.change_by(group, steps * V.STEP_DB, label=TX.tr("Level"))
 
 
 class Pan(QtWidgets.QWidget):
@@ -201,7 +201,7 @@ class Pan(QtWidgets.QWidget):
         if e.button() == QtCore.Qt.MouseButton.LeftButton and self.isEnabled():
             alone = bool(e.modifiers() & QtCore.Qt.KeyboardModifier.AltModifier)
             self.held = (e.position().x(), self.owner.group(self.strip, alone, pan=True))
-            self.owner.begin(self.strip, "Pan", self.held[1])
+            self.owner.begin(self.strip, TX.tr("Pan"), self.held[1])
 
     def mouseMoveEvent(self, e):
         if self.held is None:
@@ -295,7 +295,7 @@ class Strip(QtWidgets.QFrame):
         self.where.setToolTip(TX.tr("Where it sits in the surround mix: click for the panner, with Center and LFE send"))
         self.where.clicked.connect(lambda: owner.surround_panner(self.track))
         lay.addWidget(self.where)
-        self.pad = S.Pad(owner.ctx, on_begin=lambda: owner.begin(self, "Pan"), on_move=lambda pan, depth: owner.place(self, pan=pan, depth=depth),
+        self.pad = S.Pad(owner.ctx, on_begin=lambda: owner.begin(self, TX.tr("Pan")), on_move=lambda pan, depth: owner.place(self, pan=pan, depth=depth),
                          on_end=owner.finish, on_reset=lambda: owner.reset_pan(self.track, alone=True))
         lay.addWidget(self.pad)
         self.where.hide()
@@ -317,7 +317,7 @@ class Strip(QtWidgets.QFrame):
         self.number.setFocusPolicy(QtCore.Qt.FocusPolicy.ClickFocus)
         self.number.setButtonSymbols(QtWidgets.QAbstractSpinBox.ButtonSymbols.NoButtons)
         self.number.setToolTip(TX.tr("The level, typed in"))
-        self.number.valueChanged.connect(lambda v: None if owner.filling else owner.change(self, level=v, label="Level"))
+        self.number.valueChanged.connect(lambda v: None if owner.filling else owner.change(self, level=v, label=TX.tr("Level")))
         lay.addWidget(self.number)
         # The bus it feeds (Tracks): the master, or a submix bus.
         self.route = H.tag(CT.Button(owner.ctx, "→ Master", kind="ghost", key=False), "audio.route")
@@ -449,7 +449,7 @@ class BusFader(Fader):
                 self.update()
                 return
             self.held = (e.position().y(), self.db if self.db > -math.inf else V.BOTTOM_DB)
-            self.owner.ctx.engine.begin(f"Level {self.strip.title}", preview=True)
+            self.owner.ctx.engine.begin(TX.tr("Level {strip}", strip=self.strip.title), preview=True)
 
     def mouseMoveEvent(self, e):
         if self.held is None:
@@ -545,7 +545,7 @@ class BusStrip(QtWidgets.QFrame):
     def send_gain(self):
         self.level.setText(V.db_text(self.fader.db))
         try:
-            self.owner.ctx.engine.set_fader(self.seq, V.gain_of(self.fader.db), bus=self.bus, label=f"Level {self.title}")
+            self.owner.ctx.engine.set_fader(self.seq, V.gain_of(self.fader.db), bus=self.bus, label=TX.tr("Level {strip}", strip=self.title))
         except Exception as ex:  # noqa: BLE001
             self.owner.ctx.say(f"mixer: {ex}")
 
@@ -982,7 +982,7 @@ class Mixer(registry.Panel):
                 self.pending[(s.target, S.DEPTH)] = None
                 s.place = (s.default_pan, 0.0, s.place[2], s.place[3])
                 s.show_where()
-        self.change_by([], 0, label="Pan")
+        self.change_by([], 0, label=TX.tr("Pan"))
 
     def place(self, strip, pan=None, depth=None, center=None, lfe=None):
         """Where a strip's track sits in a surround mix, those given (pan -1 to 1, the
@@ -1009,7 +1009,7 @@ class Mixer(registry.Panel):
         if self.pass_ is not None and self.pass_["held"]:
             self.values_timer.start()
             return
-        self.flush("Pan")
+        self.flush(TX.tr("Pan"))
 
     @registry.panel_action("mixer.surround_panner", "Surround panner…")
     def surround_panner(self, track=0):
@@ -1061,7 +1061,7 @@ class Mixer(registry.Panel):
         if self.open:
             self.send_timer.start()
         else:
-            self.label = label or "Level"
+            self.label = label or TX.tr("Level")
             self.send()
             self.refresh()
 

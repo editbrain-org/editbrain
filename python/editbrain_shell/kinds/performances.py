@@ -554,5 +554,5 @@ class Performances(registry.Panel):
         self.search_n = getattr(self, "search_n", 0) + 1
 
 
-registry.menu_entry("timeline.clip", "performances.find_marked", "Find performances of the marked words")
-registry.menu_entry("timeline.lane", "performances.find_marked", "Find performances of the marked words")
+registry.menu_entry("timeline.clip", "performances.find_marked", TX.tr_later("Find performances of the marked words"))
+registry.menu_entry("timeline.lane", "performances.find_marked", TX.tr_later("Find performances of the marked words"))

@@ -5,6 +5,7 @@
 //! failed, with why, and skipped. A scan looks only at files new or changed since the
 //! last (by modification time) unless told to look again at all of them.
 
+use text::tx;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -295,7 +296,7 @@ pub fn folders(format: &str) -> Vec<(String, bool)> {
 /// scanned).
 pub fn set_folders(format: &str, dirs: &[String]) -> Result<()> {
     if !FORMATS.contains(&format) {
-        return Err(anyhow!("a plugin format is clap, lv2 or vst3, not {format:?}"));
+        return Err(anyhow!(tx!("a plugin format is clap, lv2 or vst3, not {format:?}")));
     }
     with(|c| {
         c.folders.retain(|(f, _)| f != format);
@@ -442,7 +443,7 @@ pub fn scanned() -> u64 {
 
 /// One failed file probed again (Try again).
 pub fn rescan_file(path: &str) -> Result<Json> {
-    let fmt = with(|c| c.files.get(path).map(|x| x.0.clone())).ok_or_else(|| anyhow!("{path} isn't a file the scan has seen"))?;
+    let fmt = with(|c| c.files.get(path).map(|x| x.0.clone())).ok_or_else(|| anyhow!(tx!("{path} isn't a file the scan has seen")))?;
     let p = PathBuf::from(path);
     let got = probe(&fmt, &p).map(|v| infos(&v));
     let ok = got.is_ok();

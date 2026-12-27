@@ -1136,7 +1136,7 @@ class Compare(registry.Panel):
             self.ctx.say(TX.tr("already taken"))
             return
         e = self.ctx.engine
-        label = f"Take {len(keys)} changes" if len(keys) > 1 else "Take a change"
+        label = TX.tr("Take {n} changes", n=len(keys)) if len(keys) > 1 else TX.tr("Take a change")
         first = not self.result
         try:
             if first:  # the result made with its first take: a new version of each of A's reels, beside it in the bin
@@ -1185,7 +1185,7 @@ class Compare(registry.Panel):
             self.ctx.say("choose a change")
             return
         seq, at = self.follow_up_at()
-        self.ctx.engine.add_marker(seq, at, colour="yellow", name="follow-up", note=note, label="Follow-up marker")
+        self.ctx.engine.add_marker(seq, at, colour="yellow", name="follow-up", note=note, label=TX.tr("Follow-up marker"))
         self.ctx.say(TX.tr("follow-up marker put on the result") if seq in self.result else TX.tr("follow-up marker put on B"))
 
     @registry.panel_action("compare.follow_up", "Mark for follow-up")

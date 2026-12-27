@@ -6,6 +6,7 @@
 //! (GetPlaying), Match frame and Reverse match frame; a picture pinned to a tracked
 //! plane (PinToPlane).
 
+use text::{tx, tx_later};
 use anyhow::{Result, anyhow, bail, ensure};
 use api::v1::{self, command::Kind as K};
 use serde_json::{Value, json};
@@ -107,7 +108,7 @@ fn root_of(p: &Project, clip: u64) -> (u64, Flicks) {
 /// (the clip whose file an item plays, the offset from the item's source time to that
 /// clip's time): a multicam piece's is its angle's clip; else its own.
 fn played(p: &Project, item: &Item) -> Result<(u64, Flicks)> {
-    let timeline::Source::Clip { clip, .. } = &item.source else { bail!("item {} plays no clip", item.id) };
+    let timeline::Source::Clip { clip, .. } = &item.source else { bail!(tx!("item {id} plays no clip", id = item.id)) };
     Ok(match p.item_angle_clip(item) {
         Ok(Some((c, offset, _))) => (c, offset),
         Ok(None) => (*clip, 0),
@@ -211,8 +212,8 @@ impl Controller {
     fn clip_picture_key(&self, clip: u64) -> Result<(String, Flicks)> {
         let p = self.editing.playing()?;
         let (root, off) = root_of(p, clip);
-        let tracks = p.clip_tracks(root).map_err(|_| anyhow!("no clip {clip}"))?;
-        let t = tracks.iter().find(|t| t.name.starts_with('V') && t.media.contains('#')).ok_or_else(|| anyhow!("clip {clip} has no picture"))?;
+        let tracks = p.clip_tracks(root).map_err(|_| anyhow!(tx!("no clip {clip}")))?;
+        let t = tracks.iter().find(|t| t.name.starts_with('V') && t.media.contains('#')).ok_or_else(|| anyhow!(tx!("clip {clip} has no picture")))?;
         Ok((t.media.clone(), t.offset + off))
     }
 
@@ -251,7 +252,7 @@ impl Controller {
             if item != 0 {
                 let (track, it) = p.item(item)?;
                 let seq = p.track_sequence(track.id).unwrap_or(0);
-                ensure!(track.kind == TrackKind::Video, "item {item} isn't a picture");
+                ensure!(track.kind == TrackKind::Video, tx!("item {item} isn't a picture"));
                 of(seq, track, it).into_iter().collect()
             } else {
                 if rec.sequence == 0 {
@@ -321,15 +322,15 @@ impl Controller {
     pub(super) fn pass_found(&mut self, x: &v1::StartPass) -> Result<v1::StartPass> {
         let mut x = x.clone();
         if x.item == 0 {
-            ensure!(x.range.is_empty(), "a range ({:?}) is an item's: name the item", x.range);
+            ensure!(x.range.is_empty(), tx!("a range ({range:?}) is an item's: name the item", range = x.range));
             if x.path.is_empty() && x.clip != 0 && x.kind != "constant" && x.kind != "segment" {
-                x.path = self.clip_shot(x.clip)?.ok_or_else(|| anyhow!("clip {} has no picture", x.clip))?.path;
+                x.path = self.clip_shot(x.clip)?.ok_or_else(|| anyhow!(tx!("clip {clip} has no picture", clip = x.clip)))?.path;
             }
             return Ok(x);
         }
-        ensure!(matches!(x.range.as_str(), "" | "item" | "clip" | "marks"), "range is \"item\", \"clip\" or \"marks\", not {:?}", x.range);
-        let s = self.shot(v1::MonitorRole::Record, x.item)?.ok_or_else(|| anyhow!("{}: choose a picture item that plays a clip", if x.kind == "stabilize" { "Stabilize" } else { "a pass" }))?;
-        ensure!(x.clip == 0 || x.clip == s.clip, "item {} plays clip {}, not {}", x.item, s.clip, x.clip);
+        ensure!(matches!(x.range.as_str(), "" | "item" | "clip" | "marks"), tx!("range is \"item\", \"clip\" or \"marks\", not {range:?}", range = x.range));
+        let s = self.shot(v1::MonitorRole::Record, x.item)?.ok_or_else(|| anyhow!(if x.kind == "stabilize" { tx!("Stabilize: choose a picture item that plays a clip") } else { tx!("a pass: choose a picture item that plays a clip") }))?;
+        ensure!(x.clip == 0 || x.clip == s.clip, tx!("item {item} plays clip {clip}, not {asked}", item = x.item, clip = s.clip, asked = x.clip));
         x.clip = s.clip;
         if x.path.is_empty() {
             x.path = s.path.clone();
@@ -338,12 +339,12 @@ impl Controller {
         match x.range.as_str() {
             "item" => (x.from_frame, x.to_frame) = ((s.first - handles).max(0), (s.last + handles).min((s.frames - 1).max(s.last))),
             "clip" => (x.from_frame, x.to_frame) = (0, (s.frames - 1).max(0)),
-            "marks" => (x.from_frame, x.to_frame) = s.marked().ok_or_else(|| anyhow!("no frames of the item between the record monitor's marks: set marks first"))?,
+            "marks" => (x.from_frame, x.to_frame) = s.marked().ok_or_else(|| anyhow!(tx!("no frames of the item between the record monitor's marks: set marks first")))?,
             _ => {}
         }
         if x.kind == "stabilize" {
             let kept = crate::stabilize::Settings::of(&s.item.as_ref().expect("an item's shot").props);
-            let mut params: Value = if x.params_json.trim().is_empty() { json!({}) } else { serde_json::from_str(&x.params_json).map_err(|e| anyhow!("params_json must be JSON: {e}"))? };
+            let mut params: Value = if x.params_json.trim().is_empty() { json!({}) } else { serde_json::from_str(&x.params_json).map_err(|e| anyhow!(tx!("params_json must be JSON: {e}")))? };
             if params.get("model").and_then(Value::as_str).is_none_or(str::is_empty) {
                 params["model"] = kept.as_ref().map(|k| k.to_json()["model"].clone()).filter(|m| m.as_str().is_some_and(|m| !m.is_empty())).unwrap_or_else(|| json!("similarity"));
             }
@@ -364,7 +365,7 @@ impl Controller {
             return Ok(());
         }
         let model = serde_json::from_str::<Value>(&x.params_json).ok().and_then(|p| p["model"].as_str().map(str::to_owned)).unwrap_or_else(|| "similarity".into());
-        self.sub(K::SetStabilize(v1::SetStabilize { item: x.item, settings_json: json!({"track": track, "model": model, "on": true}).to_string(), label: "Stabilize".into() }))?;
+        self.sub(K::SetStabilize(v1::SetStabilize { item: x.item, settings_json: json!({"track": track, "model": model, "on": true}).to_string(), label: text::tr(tx_later!("Stabilize")) }))?;
         Ok(())
     }
 
@@ -419,7 +420,7 @@ impl Controller {
             let at = q.at.unwrap_or(m.frame * m.frame_flicks);
             (0, 0, m.clip, at, (m.clip, at))
         } else {
-            bail!("nothing is loaded in the monitor");
+            bail!(tx!("nothing is loaded in the monitor"));
         };
         let holding = self.bins_holding()?;
         let p = self.editing.playing()?;
@@ -443,9 +444,9 @@ impl Controller {
             ensure!(got["clip"].as_u64() != Some(0), "{}", if x.item != 0 { "that item plays no clip" } else { "no clip under the playhead on the selected tracks" });
             (got["played"]["clip"].as_u64().unwrap_or(0), got["played"]["time"].as_i64().unwrap_or(0))
         } else {
-            ensure!(m.clip != 0, "nothing is loaded in the monitor");
+            ensure!(m.clip != 0, tx!("nothing is loaded in the monitor"));
             let (root, off) = root_of(self.editing.playing()?, m.clip);
-            ensure!(root != m.clip, "this is the clip itself, not a subclip: Match frame works from a sequence or a subclip");
+            ensure!(root != m.clip, tx!("this is the clip itself, not a subclip: Match frame works from a sequence or a subclip"));
             (root, off + m.frame * m.frame_flicks)
         };
         // Opened parked there, so that frame is the only one decoded; marked in at it,
@@ -462,8 +463,8 @@ impl Controller {
     /// ReverseMatchFrame.
     pub(super) fn reverse_match_frame(&mut self) -> Result<(u64, String)> {
         let (src, rec) = (self.monitor_of(v1::MonitorRole::Source), self.monitor_of(v1::MonitorRole::Record));
-        ensure!(src.clip != 0, "load a clip in the source monitor");
-        ensure!(rec.sequence != 0, "load a sequence in the record monitor");
+        ensure!(src.clip != 0, tx!("load a clip in the source monitor"));
+        ensure!(rec.sequence != 0, tx!("load a sequence in the record monitor"));
         let on: Vec<u64> = self.record_tracks(rec.sequence)?.iter().filter(|t| t.selected).map(|t| t.id).collect();
         let p = self.editing.playing()?;
         let (root, off) = root_of(p, src.clip);
@@ -486,7 +487,7 @@ impl Controller {
                 }
             }
         }
-        let to = found.iter().copied().find(|n| *n > rec.frame).or_else(|| found.first().copied()).ok_or_else(|| anyhow!("that frame is not in the record monitor's sequence on the selected tracks"))?;
+        let to = found.iter().copied().find(|n| *n > rec.frame).or_else(|| found.first().copied()).ok_or_else(|| anyhow!(tx!("that frame is not in the record monitor's sequence on the selected tracks")))?;
         self.sub(K::SetMonitor(v1::SetMonitor { monitor: v1::MonitorRole::Record as i32 }))?;
         self.sub(K::SeekFrame(v1::SeekFrame { frame: to }))?;
         Ok((0, json!({"frame": to, "frames": found}).to_string()))
@@ -496,11 +497,11 @@ impl Controller {
     pub(super) fn pin_to_plane(&mut self, x: &v1::PinToPlane) -> Result<(u64, String)> {
         let (name, corners, samples, clip) = {
             let p = self.editing.playing()?;
-            let a = p.annotations.get(&x.track).ok_or_else(|| anyhow!("no track {}", x.track))?;
-            ensure!(a.kind == timeline::tracks::PLANE, "track {} isn't a plane", x.track);
+            let a = p.annotations.get(&x.track).ok_or_else(|| anyhow!(tx!("no track {track}", track = x.track)))?;
+            ensure!(a.kind == timeline::tracks::PLANE, tx!("track {track} isn't a plane", track = x.track));
             let props = serde_json::to_value(&a.props)?;
-            let corners: Vec<[f64; 2]> = serde_json::from_value(props["track.corners"].clone()).map_err(|_| anyhow!("the plane has no corners"))?;
-            ensure!(corners.len() == 4, "the plane has no corners");
+            let corners: Vec<[f64; 2]> = serde_json::from_value(props["track.corners"].clone()).map_err(|_| anyhow!(tx!("the plane has no corners")))?;
+            ensure!(corners.len() == 4, tx!("the plane has no corners"));
             (props[timeline::tracks::NAME].as_str().unwrap_or("the plane").to_string(), corners, timeline::tracks::parse(&props[timeline::tracks::SAMPLES]), a.target)
         };
         // The picture to pin, and the shot under it: the plane's clip's.
@@ -508,20 +509,20 @@ impl Controller {
             let (pin, seq_tracks): (Item, Vec<(u32, Option<Item>)>) = {
                 let p = self.editing.playing()?;
                 let (track, it) = p.item(x.item)?;
-                ensure!(track.kind == TrackKind::Video, "item {} isn't a picture", x.item);
+                ensure!(track.kind == TrackKind::Video, tx!("item {item} isn't a picture", item = x.item));
                 let seq = p.sequence(p.track_sequence(track.id)?)?;
                 let mut below: Vec<&timeline::Track> = seq.tracks.iter().filter(|t| t.kind == TrackKind::Video && t.number < track.number).collect();
                 below.sort_by_key(|t| std::cmp::Reverse(t.number));
                 (it.clone(), below.iter().map(|t| (t.number, t.items_in(it.start, it.start + it.dur).iter().find(|i| played(p, i).is_ok_and(|(c, _)| c == clip)).cloned())).collect())
             };
-            let under = seq_tracks.into_iter().find_map(|(_, i)| i).ok_or_else(|| anyhow!("Pin a picture: the plane's shot isn't under that picture"))?;
-            (pin, self.shot(v1::MonitorRole::Record, under.id)?.ok_or_else(|| anyhow!("the plane's shot plays no picture file"))?)
+            let under = seq_tracks.into_iter().find_map(|(_, i)| i).ok_or_else(|| anyhow!(tx!("Pin a picture: the plane's shot isn't under that picture")))?;
+            (pin, self.shot(v1::MonitorRole::Record, under.id)?.ok_or_else(|| anyhow!(tx!("the plane's shot plays no picture file")))?)
         } else {
-            let shot = self.shot(v1::MonitorRole::Record, 0)?.filter(|s| s.clip == clip).ok_or_else(|| anyhow!("Pin a picture: put the record monitor on the plane's shot"))?;
+            let shot = self.shot(v1::MonitorRole::Record, 0)?.filter(|s| s.clip == clip).ok_or_else(|| anyhow!(tx!("Pin a picture: put the record monitor on the plane's shot")))?;
             let p = self.editing.playing()?;
             let mut above: Vec<&timeline::Track> = p.sequence(shot.sequence)?.tracks.iter().filter(|t| t.kind == TrackKind::Video && t.number > shot.number).collect();
             above.sort_by_key(|t| t.number);
-            let pin = above.iter().find_map(|t| t.item_at(shot.t)).cloned().ok_or_else(|| anyhow!("Pin a picture: cut the picture onto the track above the shot first"))?;
+            let pin = above.iter().find_map(|t| t.item_at(shot.t)).cloned().ok_or_else(|| anyhow!(tx!("Pin a picture: cut the picture onto the track above the shot first")))?;
             (pin, shot)
         };
         let mut keys: Vec<(Flicks, Vec<f64>)> = Vec::new();
@@ -542,12 +543,12 @@ impl Controller {
                 .collect();
             keys.push((clip_at(&item.props, item.start, item.source_in, at), v));
         }
-        ensure!(!keys.is_empty(), "Pin a picture: the plane isn't tracked over that clip's frames");
+        ensure!(!keys.is_empty(), tx!("Pin a picture: the plane isn't tracked over that clip's frames"));
         keys.sort_by_key(|k| k.0);
         keys.dedup_by_key(|k| k.0);
         let mut all = serde_json::to_value(item.props.get(timeline::keys::KEYS)).ok().filter(Value::is_object).unwrap_or_else(|| json!({}));
         all["corners"] = keys.iter().map(|(at, v)| json!({"at": at, "v": v})).collect();
-        let label = if x.label.is_empty() { format!("Pin to {name}") } else { x.label.clone() };
+        let label = if x.label.is_empty() { tx!("Pin to {name}").shown() } else { x.label.clone() };
         let n = keys.len();
         self.one_step(&label, |c| c.sub(K::SetProperty(v1::SetProperty { target: item.id, key: timeline::keys::KEYS.into(), value_json: all.to_string(), remove: false })))?;
         Ok((0, json!({"item": item.id, "keys": n, "plane": name}).to_string()))

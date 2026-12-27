@@ -8,6 +8,7 @@
 //! Sound pieces sit on whole samples and the sequence's frames both (every fifth frame
 //! at 29.97): the step everything here is placed on.
 
+use text::{tx, tx_later};
 use anyhow::{Result, anyhow, bail, ensure};
 use api::v1::{self, command::Kind as K};
 use serde_json::{Value, json};
@@ -99,7 +100,7 @@ impl Controller {
             "sound" => said["at"] = self.by_hand_sound(x.clip)?.into(),
             "slip" => self.by_hand_slip(x.frames as i64, x.quarters as i64)?,
             "make" => {
-                let m = self.by_hand.clone().filter(|m| m.sound != 0).ok_or_else(|| anyhow!("drop the sound in first"))?;
+                let m = self.by_hand.clone().filter(|m| m.sound != 0).ok_or_else(|| anyhow!(tx!("drop the sound in first")))?;
                 let offset = self.by_hand_offset(&m)?;
                 made = self.sub(K::MakeSyncedClip(v1::MakeSyncedClip { picture: m.picture, sound: m.sound, offset, ..Default::default() }))?.0;
                 let name = match self.editing.model()?.object(made)?.props.get("editbrain.name") {
@@ -115,7 +116,7 @@ impl Controller {
                     self.sub(K::RemoveSequence(v1::RemoveSequence { sequence: m.sequence, label: String::new() }))?;
                 }
             }
-            s => bail!("step is \"picture\", \"sound\", \"slip\", \"make\", \"clear\" or \"end\", not {s:?}"),
+            s => bail!(tx!("step is \"picture\", \"sound\", \"slip\", \"make\", \"clear\" or \"end\", not {s:?}")),
         }
         let m = self.by_hand.clone().unwrap_or_default();
         said["sequence"] = m.sequence.into();
@@ -132,10 +133,10 @@ impl Controller {
 
     /// A clip as GetClips tells it: (its tracks' names, its length, its rate).
     fn by_hand_clip(&mut self, clip: u64) -> Result<(Vec<String>, i64, (i64, i64))> {
-        ensure!(clip != 0, "name the clip");
-        let info = self.clips_info(&[clip])?.into_iter().next().ok_or_else(|| anyhow!("no clip {clip}"))?;
+        ensure!(clip != 0, tx!("name the clip"));
+        let info = self.clips_info(&[clip])?.into_iter().next().ok_or_else(|| anyhow!(tx!("no clip {clip}")))?;
         if let Some(e) = info["error"].as_str() {
-            bail!("clip {clip}: {e}");
+            bail!(tx!("clip {clip}: {e}"));
         }
         let names = info["tracks"].as_array().map(|a| a.iter().filter_map(|t| t.as_str().map(String::from)).collect()).unwrap_or_default();
         let rate = match (info["rate"][0].as_i64(), info["rate"][1].as_i64()) {
@@ -146,7 +147,7 @@ impl Controller {
     }
 
     fn by_hand_frame(m: &ByHand) -> Result<i64> {
-        timeline::time::frame_flicks(m.rate.0, m.rate.1).ok_or_else(|| anyhow!("the picture's rate is not one editbrain plays"))
+        timeline::time::frame_flicks(m.rate.0, m.rate.1).ok_or_else(|| anyhow!(tx!("the picture's rate is not one editbrain plays")))
     }
 
     /// Sound tracks added until the sequence has `n`; they all, A1 first.
@@ -171,7 +172,7 @@ impl Controller {
             (s.tracks.iter().filter(|t| !t.items.is_empty()).map(|t| t.id).collect::<Vec<_>>(), s.tracks.iter().map(|t| t.end()).max().unwrap_or(0))
         };
         if !tracks.is_empty() {
-            self.sub(K::Lift(v1::Lift { tracks, from: 0, to: up_to(end, step), label: "Sync mode: clear".into(), ..Default::default() }))?;
+            self.sub(K::Lift(v1::Lift { tracks, from: 0, to: up_to(end, step), label: text::tr(tx_later!("Sync mode: clear")), ..Default::default() }))?;
         }
         self.sub(K::SetMarks(v1::SetMarks { target: m.sequence, clear_in: true, clear_out: true, ..Default::default() }))?;
         Ok(())
@@ -180,7 +181,7 @@ impl Controller {
     /// The sequence emptied for the next clip.
     fn by_hand_clear(&mut self) -> Result<()> {
         let Some(mut m) = self.by_hand.clone().filter(|m| m.sequence != 0) else { return Ok(()) };
-        self.one_step("Sync mode: clear", |c| c.by_hand_empty(&m))?;
+        self.one_step(&text::tr(tx_later!("Sync mode: clear")), |c| c.by_hand_empty(&m))?;
         (m.picture, m.pic_len, m.sound) = (0, 0, 0);
         self.by_hand = Some(m);
         Ok(())
@@ -189,10 +190,10 @@ impl Controller {
     /// A clip with picture, all of it from the sequence's start, its own sound with it.
     fn by_hand_picture(&mut self, clip: u64) -> Result<()> {
         let (names, length, rate) = self.by_hand_clip(clip)?;
-        ensure!(names.iter().any(|n| n.starts_with('V')), "that clip has no picture: Sync mode begins with a clip with picture");
+        ensure!(names.iter().any(|n| n.starts_with('V')), tx!("that clip has no picture: Sync mode begins with a clip with picture"));
         let scratch: Vec<String> = names.into_iter().filter(|n| n.starts_with('A')).collect();
         let mut m = self.by_hand.clone().unwrap_or_default();
-        self.one_step("Sync mode: the picture and its scratch sound", |c| {
+        self.one_step(&text::tr(tx_later!("Sync mode: the picture and its scratch sound")), |c| {
             if m.sequence != 0 && m.picture != 0 {
                 c.by_hand_empty(&m)?;
             }
@@ -226,25 +227,25 @@ impl Controller {
     /// A clip with sound, below the scratch, its mark in at the sequence's mark in.
     /// Returns the sequence's mark in.
     fn by_hand_sound(&mut self, clip: u64) -> Result<i64> {
-        let mut m = self.by_hand.clone().filter(|m| m.picture != 0).ok_or_else(|| anyhow!("double-click a clip with picture first"))?;
-        let r = self.editing.marks(m.sequence)?.0.ok_or_else(|| anyhow!("mark in on the record monitor at the picture's sync point first"))?;
+        let mut m = self.by_hand.clone().filter(|m| m.picture != 0).ok_or_else(|| anyhow!(tx!("double-click a clip with picture first")))?;
+        let r = self.editing.marks(m.sequence)?.0.ok_or_else(|| anyhow!(tx!("mark in on the record monitor at the picture's sync point first")))?;
         let (names, length, _) = self.by_hand_clip(clip)?;
         let sound: Vec<String> = names.into_iter().filter(|n| n.starts_with('A')).collect();
-        ensure!(!sound.is_empty(), "that clip has no sound");
-        let s = self.editing.marks(clip)?.0.ok_or_else(|| anyhow!("mark in at the sound's sync point first"))?;
+        ensure!(!sound.is_empty(), tx!("that clip has no sound"));
+        let s = self.editing.marks(clip)?.0.ok_or_else(|| anyhow!(tx!("mark in at the sound's sync point first")))?;
         let step = step_of(Self::by_hand_frame(&m)?);
-        let (at, source_in, dur) = sound_place(r, s, step, length, m.pic_len).ok_or_else(|| anyhow!("the sound doesn't reach under the picture there"))?;
-        self.one_step("Sync mode: the sound", |c| {
+        let (at, source_in, dur) = sound_place(r, s, step, length, m.pic_len).ok_or_else(|| anyhow!(tx!("the sound doesn't reach under the picture there")))?;
+        self.one_step(&text::tr(tx_later!("Sync mode: the sound")), |c| {
             let tracks = c.by_hand_tracks(m.sequence, m.scratch + sound.len())?;
             if m.sound != 0 {
                 // Another sound dropped: the last one goes.
                 let full: Vec<u64> = tracks[m.scratch..].iter().filter(|t| t.1).map(|t| t.0).collect();
                 if !full.is_empty() {
-                    c.sub(K::Lift(v1::Lift { tracks: full, from: 0, to: up_to(m.pic_len, step), label: "Sync mode: the sound again".into(), ..Default::default() }))?;
+                    c.sub(K::Lift(v1::Lift { tracks: full, from: 0, to: up_to(m.pic_len, step), label: text::tr(tx_later!("Sync mode: the sound again")), ..Default::default() }))?;
                 }
             }
             let patch: serde_json::Map<String, Value> = sound.iter().zip(&tracks[m.scratch..]).map(|(n, t)| (n.clone(), t.0.into())).collect();
-            c.by_hand_edit(m.sequence, clip, &sound, source_in, dur, at, patch.into(), "Sync mode: the sound")
+            c.by_hand_edit(m.sequence, clip, &sound, source_in, dur, at, patch.into(), &text::tr(tx_later!("Sync mode: the sound")))
         })?;
         m.sound = clip;
         self.by_hand = Some(m);
@@ -266,18 +267,18 @@ impl Controller {
     fn by_hand_offset(&self, m: &ByHand) -> Result<i64> {
         let p = self.editing.playing()?;
         let s = p.sequence(m.sequence)?;
-        let pic = s.tracks.iter().filter(|t| t.kind == TrackKind::Video).flat_map(|t| t.items.iter()).next().ok_or_else(|| anyhow!("the picture is no longer in the Sync mode sequence"))?;
+        let pic = s.tracks.iter().filter(|t| t.kind == TrackKind::Video).flat_map(|t| t.items.iter()).next().ok_or_else(|| anyhow!(tx!("the picture is no longer in the Sync mode sequence")))?;
         let below: Vec<u64> = sound_tracks(p, m.sequence)?.into_iter().skip(m.scratch).map(|t| t.0).collect();
-        let snd = below.iter().filter_map(|&t| p.track(t).ok()).flat_map(|t| t.items.iter()).next().ok_or_else(|| anyhow!("the sound is no longer in the Sync mode sequence"))?;
+        let snd = below.iter().filter_map(|&t| p.track(t).ok()).flat_map(|t| t.items.iter()).next().ok_or_else(|| anyhow!(tx!("the sound is no longer in the Sync mode sequence")))?;
         Ok(snd.source_in - snd.start + pic.start - pic.source_in + snd.slip * FLICKS_PER_SAMPLE)
     }
 
     /// The sound moved against the picture: whole frames, and quarters of a frame.
     fn by_hand_slip(&mut self, frames: i64, quarters: i64) -> Result<()> {
-        let m = self.by_hand.clone().filter(|m| m.sound != 0).ok_or_else(|| anyhow!("drop the sound in first"))?;
+        let m = self.by_hand.clone().filter(|m| m.sound != 0).ok_or_else(|| anyhow!(tx!("drop the sound in first")))?;
         let frame = Self::by_hand_frame(&m)?;
         let items = self.by_hand_items(&m)?;
-        let label = "Sync mode: slip";
+        let label = &text::tr(tx_later!("Sync mode: slip"));
         self.one_step(label, |c| {
             if frames != 0 {
                 let ids = items.iter().map(|i| i.0).collect();

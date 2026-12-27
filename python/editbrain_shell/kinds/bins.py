@@ -625,7 +625,7 @@ class Bins(registry.Panel):
         if kind == BIN:
             props[CONTENTS] = []
         self.done_typing()  # the last one's name, kept as typed
-        oid = self.ctx.engine.add_object(kind, props, label=f"New {kind.split('.')[-1]}")
+        oid = self.ctx.engine.add_object(kind, props, label=TX.tr("New {kind}", kind=kind.split('.')[-1]))
         self.reload()
         it = self.item(oid)
         if it is not None:
@@ -664,13 +664,13 @@ class Bins(registry.Panel):
     def new_bin(self):
         """A new bin in the chosen folder (else at the top), its name open to type. Its
         clips are the project's: a clip can be in several bins."""
-        return self.make(BIN, self.untitled("Untitled bin"))
+        return self.make(BIN, self.untitled(TX.tr("Untitled bin")))
 
     @registry.panel_action("bins.new_folder", "New folder")
     def new_folder(self):
         """A new folder in the chosen folder (else at the top), its name open to type: to
         keep bins in."""
-        return self.make(FOLDER, self.untitled("New folder"))
+        return self.make(FOLDER, self.untitled(TX.tr("New folder")))
 
     @registry.panel_action("bins.rename", "Rename the chosen bin or folder")
     def rename(self):
@@ -790,7 +790,7 @@ class Bins(registry.Panel):
         marked = [oid for oid, o in self.objects.items() if o["props"].get(CAME_BACK)]
         if not marked:
             return self.ctx.say(TX.tr("No bin is marked as brought back"))
-        e.set_properties([(oid, CAME_BACK, None) for oid in marked], label="clear brought-back marks")
+        e.set_properties([(oid, CAME_BACK, None) for oid in marked], label=TX.tr("clear brought-back marks"))
         self.ctx.say(TX.trn("{n} bin no longer marked as brought back", "{n} bins no longer marked as brought back", len(marked)))
 
     @registry.panel_action("bins.hide_not_mine", "Hide bins I didn't make")
@@ -2755,7 +2755,7 @@ class Bin(registry.Panel):
             return self.pick_clip_colour(clips)
         if colour and colour != NO_COLOUR and not QtGui.QColor.isValidColorName(colour):
             raise RuntimeError(TX.tr("{color} is not a color: \"#rrggbb\", \"none\" or \"\"", color=repr(colour)))
-        self.ctx.engine.set_properties([(c, COLOR, colour or None) for c in clips], label=f"Color {len(clips)} clip{'s' if len(clips) != 1 else ''}")
+        self.ctx.engine.set_properties([(c, COLOR, colour or None) for c in clips], label=TX.trn("Color {n} clip", "Color {n} clips", len(clips)))
         return clips
 
     @registry.panel_action("bin.thumbnail_to_in", "Set the chosen clips' bin frames to their mark in")
@@ -3554,17 +3554,17 @@ class Bin(registry.Panel):
         props = {TEXT: text}
         if mark_in is None:
             props[WHOLE] = True
-        return self.ctx.engine.add_annotation(rid, NOTE, mark_in or 0, 0, props, label="Add a note")
+        return self.ctx.engine.add_annotation(rid, NOTE, mark_in or 0, 0, props, label=TX.tr("Add a note"))
 
     def edit_note(self, a, text):
         """A note's text changed: one undo step."""
         if not text or text == (a.get("props") or {}).get(TEXT):
             return
-        self.ctx.engine.add_annotation(a["target"], a["kind"], a["start"], a["dur"], {**(a.get("props") or {}), TEXT: text}, label="Change a note", replaces=a["id"])
+        self.ctx.engine.add_annotation(a["target"], a["kind"], a["start"], a["dur"], {**(a.get("props") or {}), TEXT: text}, label=TX.tr("Change a note"), replaces=a["id"])
 
     def remove_items(self, ids):
         """A clip's notes, pictures and documents taken off it: one undo step."""
-        self.ctx.engine.remove_annotation(list(ids), label=f"Remove {len(ids)} from the clip")
+        self.ctx.engine.remove_annotation(list(ids), label=TX.tr("Remove {n} from the clip", n=len(ids)))
 
     def attach(self, rid, urls):
         """Files and links dropped on a clip: images copied into the project, anything

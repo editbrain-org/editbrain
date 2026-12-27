@@ -119,7 +119,7 @@ def mounted():
 
 LOCAL_FILESYSTEMS = {"ext2", "ext3", "ext4", "xfs", "btrfs", "zfs", "f2fs", "bcachefs", "ntfs", "ntfs3", "fuseblk", "exfat"}
 NOT_FOR_MEDIA = ("/boot", "/efi", "/snap", "/run", "/var/lib", "/sys", "/proc", "/dev", "/nix")
-FOLDER = "editbrain media"  # the folder made for it
+FOLDER = "editbrain media"  # not text: the folder made for it, a name on the drive
 MIN_FREE = 20 * 1000 ** 3  # a drive with less room than this is not offered
 
 

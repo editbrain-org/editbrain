@@ -222,6 +222,7 @@ dependencies = [
  "plugins",
  "rtrb",
  "signalsmith-stretch",
+ "text",
 ]
 
 [[package]]
@@ -1473,6 +1474,7 @@ dependencies = [
  "serde",
  "serde_json",
  "shared",
+ "text",
 ]
 
 [[package]]
@@ -1484,6 +1486,7 @@ dependencies = [
  "roxmltree",
  "serde",
  "serde_json",
+ "text",
  "uuid",
 ]
 
@@ -2411,6 +2414,7 @@ dependencies = [
  "libc",
  "libloading",
  "serde_json",
+ "text",
 ]
 
 [[package]]
@@ -2602,6 +2606,7 @@ dependencies = [
  "platform",
  "plugins",
  "serde_json",
+ "text",
  "vst3",
  "windows-sys 0.59.0",
  "x11rb 0.14.0",
@@ -2615,6 +2620,7 @@ dependencies = [
  "audio-dsp",
  "platform",
  "serde_json",
+ "text",
 ]
 
 [[package]]

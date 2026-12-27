@@ -447,7 +447,7 @@ class Tracking(registry.Panel):
     def delete(self):
         t = self.chosen_track()
         if t is not None:
-            self.ctx.engine.remove_annotation(t["track"], label=f"delete the {'plane' if t['kind'] == PLANE else 'point'} {t['name']}")
+            self.ctx.engine.remove_annotation(t["track"], label=TX.tr("delete the plane {name}", name=t['name']) if t['kind'] == PLANE else TX.tr("delete the point {name}", name=t['name']))
             self.load_tracks()
             self.show_shot()
 
@@ -483,10 +483,10 @@ class Tracking(registry.Panel):
         if sh is None:
             return None
         n = sum(1 for t in self.tracks if t["kind"] == PLANE) + 1
-        name = f"Plane {n}"
+        name = TX.tr("Plane {n}", n=n)
         tid = self.ctx.engine.add_annotation(sh["clip"], PLANE, 0, 0, {"editbrain.name": name, "track.corners": [list(c) for c in corners],
                                                                        "track.reference": sh["frame"], "track.samples": [[sh["frame"], *IDENTITY, 1.0]]},
-                                             label=f"add the plane {name}")
+                                             label=TX.tr("add the plane {name}", name=name))
         if hasattr(tid, "created"):
             tid = tid.created
         self.chosen = tid
@@ -526,7 +526,7 @@ class Tracking(registry.Panel):
         if sh is None or t is None or t["kind"] != PLANE:
             return None
         e = self.ctx.engine
-        why = AIP.why_not(e, "service", "Making inside the plane")
+        why = AIP.why_not(e, "service", TX.tr("Making inside the plane"))
         if why:
             self.ctx.say(why)
             return None
@@ -675,9 +675,9 @@ class Tracking(registry.Panel):
         if sh is None:
             return
         n = len(self.tracks) + 1
-        name = f"Point {n}"
+        name = TX.tr("Point {n}", n=n)
         tid = self.ctx.engine.add_annotation(sh["clip"], POINT, 0, 0, {"editbrain.name": name, "track.samples": [[sh["frame"], fx, fy, 1.0]]},
-                                             label=f"add the point {name}")
+                                             label=TX.tr("add the point {name}", name=name))
         if hasattr(tid, "created"):
             tid = tid.created
         self.chosen = tid

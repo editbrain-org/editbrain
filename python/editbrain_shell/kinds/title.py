@@ -345,7 +345,7 @@ class Title(registry.Panel):
         if ed is None or self.filling:
             return
         try:
-            ed.change(nested(path, value), label=f"Title {path.split('.')[0].replace('_', ' ')}")
+            ed.change(nested(path, value), label=TX.tr("Title {what}", what=path.split('.')[0].replace('_', ' ')))
         except Exception as ex:  # noqa: BLE001  (out of range, playing: said, and shown as it is)
             self.ctx.say(f"title: {ex}")
             self.follow(ed)
@@ -382,7 +382,7 @@ class Title(registry.Panel):
         if self.colour_on is None or self.colour_open:
             return
         try:
-            self.ctx.engine.begin("Color", preview=True)
+            self.ctx.engine.begin(TX.tr("Color"), preview=True)
             self.colour_open = True
         except Exception as ex:  # noqa: BLE001
             self.ctx.say(f"color: {ex}")

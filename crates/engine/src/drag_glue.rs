@@ -20,6 +20,7 @@
 //!
 //! A child module of the controller, so it reaches its insides.
 
+use text::{tx, tx_later, txn};
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Result, anyhow, bail, ensure};
@@ -113,10 +114,10 @@ impl Controller {
         if self.drags.session.is_some() {
             self.cancel_drag()?;
         }
-        ensure!(!self.editing.in_preview(), "an edit is being previewed: finish it first");
+        ensure!(!self.editing.in_preview(), tx!("an edit is being previewed: finish it first"));
         let p = self.editing.model()?.clone();
-        let seq = p.sequence(x.sequence).map_err(|_| anyhow!("no sequence {}", x.sequence))?;
-        let frame = timeline::time::frame_flicks(seq.rate.0, seq.rate.1).ok_or_else(|| anyhow!("the sequence's rate is not one editbrain plays"))?;
+        let seq = p.sequence(x.sequence).map_err(|_| anyhow!(tx!("no sequence {sequence}", sequence = x.sequence)))?;
+        let frame = timeline::time::frame_flicks(seq.rate.0, seq.rate.1).ok_or_else(|| anyhow!(tx!("the sequence's rate is not one editbrain plays")))?;
         let seq_lock = seq.props.get(sync::LOCK).cloned();
         let lanes: Vec<Lane> = seq
             .tracks
@@ -132,17 +133,17 @@ impl Controller {
             })
             .collect();
         let (what, dragged): (What, BTreeSet<u64>) = if !x.items.is_empty() {
-            ensure!(x.clips.is_empty(), "drag items or clips, not both");
+            ensure!(x.clips.is_empty(), tx!("drag items or clips, not both"));
             let mut got = Vec::new();
             for &i in &x.items {
-                let (t, item) = p.item(i).map_err(|_| anyhow!("no item {i}"))?;
-                ensure!(lanes.iter().any(|l| l.id == t.id), "item {i} is not in sequence {}", x.sequence);
+                let (t, item) = p.item(i).map_err(|_| anyhow!(tx!("no item {i}")))?;
+                ensure!(lanes.iter().any(|l| l.id == t.id), tx!("item {i} is not in sequence {sequence}", sequence = x.sequence));
                 got.push((i, t.id, item.start, item.dur));
             }
             (What::Items(got), x.items.iter().copied().collect())
         } else {
-            ensure!(!x.clips.is_empty(), "nothing to drag: name items or clips");
-            ensure!(!x.duplicate, "clips from outside the sequence are always copies: duplicate is for its own pieces");
+            ensure!(!x.clips.is_empty(), tx!("nothing to drag: name items or clips"));
+            ensure!(!x.duplicate, tx!("clips from outside the sequence are always copies: duplicate is for its own pieces"));
             let mut pieces = Vec::new();
             for c in &x.clips {
                 pieces.push(self.drag_piece(&p, c, frame)?);
@@ -150,7 +151,7 @@ impl Controller {
             (What::Clips(pieces), BTreeSet::new())
         };
         if let What::Items(items) = &what {
-            ensure!(lanes.iter().any(|l| l.id == x.grab_track) || x.grab_track == 0, "track {} is not in the sequence", x.grab_track);
+            ensure!(lanes.iter().any(|l| l.id == x.grab_track) || x.grab_track == 0, tx!("track {track} is not in the sequence", track = x.grab_track));
             let _ = items;
         }
         let mut edges: Vec<(i64, &'static str)> = vec![(0, "start")];
@@ -189,11 +190,11 @@ impl Controller {
             let names: Vec<String> = s.tracks.iter().map(|t| format!("{}{}", t.kind.letter(), t.number)).collect();
             (true, names, s.tracks.iter().map(|t| t.end()).max().unwrap_or(0))
         } else {
-            let o = p.object(c.clip).map_err(|_| anyhow!("no clip or sequence {}", c.clip))?;
-            ensure!(o.kind == "editbrain.clip", "{} is a {}, not a clip or a sequence", c.clip, o.kind);
-            let info = self.clips_info(&[c.clip])?.into_iter().next().ok_or_else(|| anyhow!("clip {} not found", c.clip))?;
+            let o = p.object(c.clip).map_err(|_| anyhow!(tx!("no clip or sequence {clip}", clip = c.clip)))?;
+            ensure!(o.kind == "editbrain.clip", tx!("{clip} is a {kind}, not a clip or a sequence", clip = c.clip, kind = o.kind));
+            let info = self.clips_info(&[c.clip])?.into_iter().next().ok_or_else(|| anyhow!(tx!("clip {clip} not found", clip = c.clip)))?;
             if let Some(e) = info.get("error").and_then(|e| e.as_str()) {
-                bail!("clip {}: {e}", c.clip);
+                bail!(tx!("clip {clip}: {e}", clip = c.clip));
             }
             let tracks = info["tracks"].as_array().map(|a| a.iter().filter_map(|t| t.as_str().map(String::from)).collect()).unwrap_or_default();
             (false, tracks, info["length"].as_i64().unwrap_or(0))
@@ -205,21 +206,21 @@ impl Controller {
             b = o.unwrap_or(length);
         }
         let dur = (b - a) / frame * frame;
-        ensure!(dur > 0, "{} brings nothing: its out is not after its in", c.clip);
-        ensure!(!tracks.is_empty(), "{} has no tracks to bring", c.clip);
+        ensure!(dur > 0, tx!("{clip} brings nothing: its out is not after its in", clip = c.clip));
+        ensure!(!tracks.is_empty(), tx!("{clip} has no tracks to bring", clip = c.clip));
         Ok(Piece { object: c.clip, sequence, tracks, source_in: a, dur })
     }
 
     /// UpdateDrag: where it would land as the pointer and keys say, made in the preview.
     pub(super) fn update_drag(&mut self, x: &v1::UpdateDrag) -> Result<Value> {
-        let s = self.drags.session.as_mut().ok_or_else(|| anyhow!("no drag under way: BeginDrag first"))?;
-        ensure!(s.id == x.drag, "drag {} is over (drag {} is under way)", x.drag, s.id);
+        let s = self.drags.session.as_mut().ok_or_else(|| anyhow!(tx!("no drag under way: BeginDrag first")))?;
+        ensure!(s.id == x.drag, tx!("drag {drag} is over (drag {id} is under way)", drag = x.drag, id = s.id));
         s.last = Some(x.clone());
         let s = &*s;
         let mode = match x.mode.as_str() {
             "" | "overwrite" => false,
             "insert" => true,
-            m => bail!("mode {m:?}: overwrite or insert"),
+            m => bail!(tx!("mode {m:?}: overwrite or insert")),
         };
         let want = Want {
             at: x.at,
@@ -358,13 +359,13 @@ impl Controller {
     /// CommitDrag: what the last update made kept, one undo step; nothing if it was
     /// refused.
     pub(super) fn commit_drag(&mut self, x: &v1::CommitDrag) -> Result<Value> {
-        let s = self.drags.session.as_ref().ok_or_else(|| anyhow!("no drag under way"))?;
-        ensure!(s.id == x.drag, "drag {} is over", x.drag);
+        let s = self.drags.session.as_ref().ok_or_else(|| anyhow!(tx!("no drag under way")))?;
+        ensure!(s.id == x.drag, tx!("drag {drag} is over", drag = x.drag));
         let made = s.made.clone();
         let open = s.open;
         let Some((_, proposal)) = made else {
             self.cancel_drag()?;
-            bail!("the drag was let go before it went anywhere: UpdateDrag first");
+            bail!(tx!("the drag was let go before it went anywhere: UpdateDrag first"));
         };
         // A sequence of another frame rate dropped into an empty one (its preview refused:
         // a sequence is cut only into one of its own rate): the empty one takes its rate and
@@ -451,21 +452,21 @@ impl Controller {
     /// IntoSync: each piece still out of sync moved (or its content slipped) by its
     /// offset into line with its linked pieces, as one undo step.
     pub(super) fn into_sync(&mut self, x: &v1::IntoSync) -> Result<Value> {
-        ensure!(!x.items.is_empty(), "name the pieces to put back in sync");
+        ensure!(!x.items.is_empty(), tx!("name the pieces to put back in sync"));
         let run = |c: &mut Self, k: K| c.command(v1::Command { kind: Some(k), ..Default::default() });
         let label = if !x.label.is_empty() {
             x.label.clone()
         } else if x.slip {
-            "Slip into sync".to_string()
+            text::tr(tx_later!("Slip into sync"))
         } else {
-            "Move into sync".to_string()
+            text::tr(tx_later!("Move into sync"))
         };
         run(self, K::Begin(v1::BeginTransaction { label: label.clone(), preview: false }))?;
         let mut fixed = Vec::new();
         let mut skipped = Vec::new();
         let done = (|| -> Result<()> {
             for &i in &x.items {
-                let out = match self.editing.model()?.item(i).map_err(|_| anyhow!("no item {i}"))?.1.props.get(sync::OUT_OF_SYNC) {
+                let out = match self.editing.model()?.item(i).map_err(|_| anyhow!(tx!("no item {i}")))?.1.props.get(sync::OUT_OF_SYNC) {
                     Some(timeline::Value::Int(o)) if *o != 0 => *o,
                     _ => {
                         skipped.push(i);
@@ -523,10 +524,6 @@ struct Plan {
 
 fn letter(k: TrackKind) -> &'static str {
     k.letter()
-}
-
-fn plural(n: usize, one: &str) -> String {
-    if n == 1 { format!("1 {one}") } else { format!("{n} {one}s") }
 }
 
 /// The proposal for a want: (its key, the proposal, the edit to make or None when it
@@ -713,13 +710,16 @@ fn plan(s: &Session, w: &Want) -> (String, Value, Option<Plan>) {
         What::Clips(_) => "clip",
     };
     let label = match (&s.what, s.duplicate, w.insert) {
-        (What::Items(_), true, false) => format!("Duplicate {} by overwrite", plural(count, noun)),
-        (What::Items(_), true, true) => format!("Duplicate {} by insert", plural(count, noun)),
-        (What::Items(_), false, false) => format!("Move {} by overwrite", plural(count, noun)),
-        (What::Items(_), false, true) => format!("Move {} by insert", plural(count, noun)),
-        (What::Clips(_), _, false) => format!("Overwrite {}", plural(count, noun)),
-        (What::Clips(_), _, true) => format!("Insert {}", plural(count, noun)),
-    };
+        (What::Items(_), true, false) => txn!("Duplicate {n} piece by overwrite", "Duplicate {n} pieces by overwrite", count),
+        (What::Items(_), true, true) => txn!("Duplicate {n} piece by insert", "Duplicate {n} pieces by insert", count),
+        (What::Items(_), false, false) => txn!("Move {n} piece by overwrite", "Move {n} pieces by overwrite", count),
+        (What::Items(_), false, true) => txn!("Move {n} piece by insert", "Move {n} pieces by insert", count),
+        (What::Clips(_), _, false) if noun == "sequence" => txn!("Overwrite {n} sequence", "Overwrite {n} sequences", count),
+        (What::Clips(_), _, false) => txn!("Overwrite {n} clip", "Overwrite {n} clips", count),
+        (What::Clips(_), _, true) if noun == "sequence" => txn!("Insert {n} sequence", "Insert {n} sequences", count),
+        (What::Clips(_), _, true) => txn!("Insert {n} clip", "Insert {n} clips", count),
+    }
+    .shown();
     let mut v = json!({
         "valid": true, "reason": "", "mode": mode, "label": label, "by": by, "at": head, "dur": hi - lo,
         "track_step": step, "items": targets_json, "ripple": ripple,

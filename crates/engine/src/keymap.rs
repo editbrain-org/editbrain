@@ -9,6 +9,7 @@
 //! `Hold` is how keys held together play: the same for the viewer window's keys and a
 //! client's (`KeyInput`), so every interface feels the same.
 
+use text::tx;
 use std::collections::{BTreeMap, HashSet};
 use std::hash::Hash;
 
@@ -77,13 +78,13 @@ const MODIFIERS: [&str; 4] = ["ctrl", "alt", "shift", "super"];
 /// A key written any way (`Shift+L`, `alt + ctrl+F5`) in its one canonical form.
 pub fn canonical(key: &str) -> Result<String> {
     let parts: Vec<String> = key.split('+').map(|p| p.trim().to_lowercase()).collect();
-    let Some((name, mods)) = parts.split_last() else { bail!("empty key") };
+    let Some((name, mods)) = parts.split_last() else { bail!(tx!("empty key")) };
     if name.is_empty() {
-        bail!("key {key:?} has no key after its modifiers");
+        bail!(tx!("key {key:?} has no key after its modifiers"));
     }
     for m in mods {
         if !MODIFIERS.contains(&m.as_str()) {
-            bail!("unknown modifier {m:?} in {key:?} (use ctrl, alt, shift, super)");
+            bail!(tx!("unknown modifier {m:?} in {key:?} (use ctrl, alt, shift, super)"));
         }
     }
     let name = if name == "control" { "ctrl" } else { name.as_str() };

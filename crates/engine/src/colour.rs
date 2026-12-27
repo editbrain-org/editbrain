@@ -11,6 +11,7 @@
 //! the ACES output transform so it is shown again as it was, and the monitors, picture
 //! files and renders for delivery go through the output transform (docs/aces.md).
 
+use text::tx;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
@@ -55,10 +56,10 @@ pub struct Purpose {
 impl Purpose {
     pub fn new(takes: &str, gives: &str) -> Result<Purpose> {
         if !takes.is_empty() {
-            ColorSpace::parse(takes).with_context(|| format!("what a LUT takes is a color space ({}), not {takes:?}", ColorSpace::ALL.map(|c| c.id()).join(", ")))?;
+            ColorSpace::parse(takes).with_context(|| tx!("what a LUT takes is a color space ({spaces}), not {takes:?}", spaces = ColorSpace::ALL.map(|c| c.id()).join(", ")))?;
         }
         if !matches!(gives, "" | "rec709" | "acescct") {
-            bail!("what a LUT gives is \"rec709\" or \"acescct\", not {gives:?}");
+            bail!(tx!("what a LUT gives is \"rec709\" or \"acescct\", not {gives:?}"));
         }
         Ok(Purpose { takes: takes.into(), gives: gives.into() })
     }
@@ -79,11 +80,11 @@ impl Purpose {
         let file = Purpose::file(lut);
         if *self == Purpose::default() {
             return match std::fs::remove_file(&file) {
-                Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e).with_context(|| format!("removing {}", file.display())),
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e).with_context(|| tx!("removing {file}", file = file.display())),
                 _ => Ok(()),
             };
         }
-        shared::write_whole(&file, serde_json::to_string(self)?.as_bytes()).with_context(|| format!("writing {}", file.display()))
+        shared::write_whole(&file, serde_json::to_string(self)?.as_bytes()).with_context(|| tx!("writing {file}", file = file.display()))
     }
 
     pub fn gives_aces(&self) -> bool {
@@ -115,8 +116,8 @@ impl Input {
             "" | "auto" => Input::Auto,
             _ => match s.strip_prefix("lut:") {
                 Some(name) if !name.is_empty() && !name.contains('/') && !name.contains('\\') => Input::Lut(name.to_string()),
-                Some(_) => bail!("{s:?}: a LUT is named by its file in the library's {LUTS} folder"),
-                None => Input::Space(ColorSpace::parse(s).with_context(|| format!("{s:?} is not a color space ({})", ColorSpace::ALL.map(|c| c.id()).join(", ")))?),
+                Some(_) => bail!(tx!("{s:?}: a LUT is named by its file in the library's {LUTS} folder")),
+                None => Input::Space(ColorSpace::parse(s).with_context(|| tx!("{s:?} is not a color space ({spaces})", spaces = ColorSpace::ALL.map(|c| c.id()).join(", ")))?),
             },
         })
     }
@@ -260,7 +261,7 @@ pub fn lut_id(r: &Resolved, working: Working, full: bool) -> Result<u32> {
         Resolved::Space(s) if full && s.is_log() => format!("{} full{to}", s.id()),
         Resolved::Space(s) => format!("{}{to}", s.id()),
         Resolved::Lut(p) => {
-            let m = std::fs::metadata(p).with_context(|| format!("LUT {}", p.display()))?;
+            let m = std::fs::metadata(p).with_context(|| tx!("LUT {path}", path = p.display()))?;
             format!("{}@{:?}{}{to}", p.display(), m.modified().ok(), Purpose::of(p).key())
         }
     };
@@ -306,10 +307,10 @@ pub fn lut_name(id: u32) -> String {
 /// - made for ACEScct: as it is in an ACES project, refused in any other.
 pub fn look_id(path: &Path, aces: bool) -> Result<u32> {
     static BAKED: OnceLock<Mutex<HashMap<String, u32>>> = OnceLock::new();
-    let m = std::fs::metadata(path).with_context(|| format!("look LUT {}", path.display()))?;
+    let m = std::fs::metadata(path).with_context(|| tx!("look LUT {path}", path = path.display()))?;
     let made_for_aces = Purpose::of(path).takes_aces();
     if made_for_aces && !aces {
-        bail!("look {} was made for ACEScct: the project is not in ACES", path.file_name().unwrap_or_default().to_string_lossy());
+        bail!(tx!("look {name} was made for ACEScct: the project is not in ACES", name = path.file_name().unwrap_or_default().to_string_lossy()));
     }
     let through = aces && !made_for_aces;
     let key = format!("{}@{:?}{}", path.display(), m.modified().ok(), if through { " through rec709" } else { "" });
@@ -332,8 +333,8 @@ pub fn look_id(path: &Path, aces: bool) -> Result<u32> {
 
 /// A look LUT file as a cube over 0 to 1, as it takes it.
 pub fn look_cube(path: &Path) -> Result<Cube> {
-    let text = std::fs::read_to_string(path).with_context(|| format!("look LUT {}", path.display()))?;
-    let l = Lut::parse(&text, color::LutFormat::from_path(&path.to_string_lossy())).map_err(|e| anyhow::anyhow!("LUT {}: {e}", path.display()))?;
+    let text = std::fs::read_to_string(path).with_context(|| tx!("look LUT {path}", path = path.display()))?;
+    let l = Lut::parse(&text, color::LutFormat::from_path(&path.to_string_lossy())).map_err(|e| anyhow::anyhow!(tx!("LUT {path}: {e}", path = path.display())))?;
     Ok(Cube::from_fn(SIZE, (0.0, 1.0), |v| l.apply(v)))
 }
 
@@ -384,8 +385,8 @@ fn hdr_cube(working: WorkingSpace, linear: impl Fn([f32; 3]) -> [f32; 3]) -> Cub
 /// gives display Rec. 709, which an HDR sequence then takes as it takes any Rec. 709
 /// picture.
 pub fn file_cube(path: &Path, working: Working) -> Result<Cube> {
-    let text = std::fs::read_to_string(path).with_context(|| format!("LUT {}", path.display()))?;
-    let l = Lut::parse(&text, color::LutFormat::from_path(&path.to_string_lossy())).map_err(|e| anyhow::anyhow!("LUT {}: {e}", path.display()))?;
+    let text = std::fs::read_to_string(path).with_context(|| tx!("LUT {path}", path = path.display()))?;
+    let l = Lut::parse(&text, color::LutFormat::from_path(&path.to_string_lossy())).map_err(|e| anyhow::anyhow!(tx!("LUT {path}: {e}", path = path.display())))?;
     let gives_aces = Purpose::of(path).gives_aces();
     let given = move |v: [f32; 3]| l.apply(v.map(|x| (64.0 + 876.0 * x) / 1023.0));
     // One that gives ACEScct is an ACES project's picture as it is; any other project
@@ -514,11 +515,11 @@ pub fn monitor_lut(project: &Project, working: Working) -> (Option<(u32, bool)>,
     static BAKED: OnceLock<Mutex<HashMap<String, u32>>> = OnceLock::new();
     let Some(name) = viewing_lut(project).filter(|_| !viewing_off()) else { return (None, None) };
     let made = || -> Result<(u32, bool)> {
-        let path = project_lut(&name).with_context(|| format!("viewing LUT {name} is not in the project's library here"))?;
-        let m = std::fs::metadata(&path).with_context(|| format!("viewing LUT {}", path.display()))?;
+        let path = project_lut(&name).with_context(|| tx!("viewing LUT {name} is not in the project's library here"))?;
+        let m = std::fs::metadata(&path).with_context(|| tx!("viewing LUT {path}", path = path.display()))?;
         let for_aces = Purpose::of(&path).takes_aces();
         if for_aces && !working.aces {
-            bail!("viewing LUT {name} was made for ACEScct: the project is not in ACES");
+            bail!(tx!("viewing LUT {name} was made for ACEScct: the project is not in ACES"));
         }
         let tone_mapped = working.is_hdr();
         let key = format!("{}@{:?}{}", path.display(), m.modified().ok(), if tone_mapped { format!(" after view {}", working.space.id()) } else { String::new() });
@@ -605,8 +606,8 @@ pub fn library_luts(library: &Path) -> Vec<String> {
 /// Copy LUT file `from` into `library`'s luts folder; its name there. A file of the
 /// same name is replaced only if it is the same LUT, else the copy is numbered.
 pub fn import(library: &Path, from: &Path) -> Result<String> {
-    let text = std::fs::read_to_string(from).with_context(|| format!("reading {}", from.display()))?;
-    Lut::parse(&text, color::LutFormat::from_path(&from.to_string_lossy())).map_err(|e| anyhow::anyhow!("{} is not a LUT: {e}", from.display()))?;
+    let text = std::fs::read_to_string(from).with_context(|| tx!("reading {from}", from = from.display()))?;
+    Lut::parse(&text, color::LutFormat::from_path(&from.to_string_lossy())).map_err(|e| anyhow::anyhow!(tx!("{from} is not a LUT: {e}", from = from.display())))?;
     let dir = library.join(LUTS);
     std::fs::create_dir_all(&dir)?;
     let stem = ingest::names::file_stem(&from.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default(), "lut");

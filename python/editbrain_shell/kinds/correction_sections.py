@@ -185,12 +185,12 @@ class CurveEditor(QtWidgets.QWidget):
             if i is not None:
                 pts = self.points()
                 del pts[i]
-                self.set(pts, "Remove a curve point")
+                self.set(pts, TX.tr("Remove a curve point"))
             return
         if e.button() != QtCore.Qt.MouseButton.LeftButton:
             return
         pts = self.points()
-        self.owner.begin("Color curve")
+        self.owner.begin(TX.tr("Color curve"))
         if i is None:
             if len(pts) >= 32:
                 self.owner.finish()
@@ -228,7 +228,7 @@ class CurveEditor(QtWidgets.QWidget):
         if i is not None:
             pts = self.points()
             pts[i][1] = round(curve_at(self.name, [], pts[i][0]), 4)
-            self.set(pts, "Reset a curve point")
+            self.set(pts, TX.tr("Reset a curve point"))
 
 
 class RangesView(QtWidgets.QWidget):
@@ -287,7 +287,7 @@ class RangesView(QtWidgets.QWidget):
         k = self.near(e.position()) if self.isEnabled() and e.button() == QtCore.Qt.MouseButton.LeftButton else None
         if k is not None:
             self.drag = k
-            self.owner.begin("Color ranges")
+            self.owner.begin(TX.tr("Color ranges"))
 
     def mouseMoveEvent(self, e):
         if self.drag is None:
@@ -472,12 +472,12 @@ class Sections:
         self.range_rows = {}
         for key, title in (("shadows", TX.tr("Shadows end")), ("shadows_soft", TX.tr("Fade")), ("highlights", TX.tr("Highlights begin")), ("highlights_soft", TX.tr("Fade"))):
             row = CT.ParamRow(self.ctx, title, 0.0, 1.0, RANGE_DEFAULT[key], RANGE_DEFAULT[key], decimals=2,
-                              on_change=lambda v, final, k=key: self.set_range(k, round(v, 3), "Color ranges" if final else None),
-                              on_begin=lambda: self.owner.begin("Color ranges"), on_end=self.owner.finish)
+                              on_change=lambda v, final, k=key: self.set_range(k, round(v, 3), TX.tr("Color ranges") if final else None),
+                              on_begin=lambda: self.owner.begin(TX.tr("Color ranges")), on_end=self.owner.finish)
             H.tag(row, "panel/colour")
             self.range_rows[key] = row
             sec.add(row)
-        self.range_parts = [Part(self.owner, title, lambda n=name: self.owner.correction().get(n) or {}, lambda f, label, n=name, t=title: self.put_part(n, f, label or f"Color {t.lower()}"), (name, 0))
+        self.range_parts = [Part(self.owner, title, lambda n=name: self.owner.correction().get(n) or {}, lambda f, label, n=name, t=title: self.put_part(n, f, label or TX.tr("Color {what}", what=t.lower())), (name, 0))
                             for name, title in RANGES]
         sec.add(part_grid(self.ctx, self.range_parts))
 
@@ -526,8 +526,8 @@ class Sections:
         form.setContentsMargins(0, 0, 0, 0)
         form.setSpacing(int(self.ctx.theme.size("space_1")))
         switches = QtWidgets.QHBoxLayout()
-        self.sec_on = CT.Toggle(self.ctx, TX.tr("On"), True, on_change=lambda on: self.put_secondary({"off": not on}, "Secondary on" if on else "Secondary off"))
-        self.sec_invert = CT.Toggle(self.ctx, TX.tr("Invert"), False, on_change=lambda on: self.put_secondary({"invert": bool(on)}, "Invert the secondary"))
+        self.sec_on = CT.Toggle(self.ctx, TX.tr("On"), True, on_change=lambda on: self.put_secondary({"off": not on}, TX.tr("Secondary on") if on else TX.tr("Secondary off")))
+        self.sec_invert = CT.Toggle(self.ctx, TX.tr("Invert"), False, on_change=lambda on: self.put_secondary({"invert": bool(on)}, TX.tr("Invert the secondary")))
         self.sec_invert.setToolTip(TX.tr("Correct everything but what is picked"))
         switches.addWidget(self.sec_on)
         switches.addWidget(self.sec_invert)
@@ -540,8 +540,8 @@ class Sections:
             if key == "luma_soft":
                 self.sec_luma = self.range_row(form, TX.tr("Brightness"), "luma")
             row = CT.ParamRow(self.ctx, title, 0.0, hi, 0.0, None, unit=unit, decimals=0 if unit else 2,
-                              on_change=lambda v, final, k=key: self.put_secondary({k: round(v, 3)}, "Secondary" if final else None),
-                              on_begin=lambda: self.owner.begin("Secondary"), on_end=self.owner.finish)
+                              on_change=lambda v, final, k=key: self.put_secondary({k: round(v, 3)}, TX.tr("Secondary") if final else None),
+                              on_begin=lambda: self.owner.begin(TX.tr("Secondary")), on_end=self.owner.finish)
             H.tag(row, "panel/colour")
             self.sec_rows[key] = row
             form.addWidget(row)
@@ -560,8 +560,8 @@ class Sections:
         said = CT.dim(QtWidgets.QLabel())
         said.setMinimumWidth(64)
         s = CT.RangeSlider(self.ctx, 0.0, 1.0, (0.0, 1.0), (0.0, 1.0),
-                           on_change=lambda v, final, k=key: self.put_secondary({k: [round(v[0], 3), round(v[1], 3)]}, "Secondary" if final else None),
-                           on_begin=lambda: self.owner.begin("Secondary"), on_end=self.owner.finish)
+                           on_change=lambda v, final, k=key: self.put_secondary({k: [round(v[0], 3), round(v[1], 3)]}, TX.tr("Secondary") if final else None),
+                           on_begin=lambda: self.owner.begin(TX.tr("Secondary")), on_end=self.owner.finish)
         H.tag(s, "panel/colour")
         lay.addWidget(s, 1)
         lay.addWidget(said)
@@ -598,7 +598,7 @@ class Sections:
     def put_secondary_controls(self, fields, label):
         s = self.secondary()
         if s is not None:
-            self.put_secondary({"controls": {**(s.get("controls") or {}), **fields}}, label or "Secondary correction")
+            self.put_secondary({"controls": {**(s.get("controls") or {}), **fields}}, label or TX.tr("Secondary correction"))
 
     def add_secondary(self, picked=None):
         """A new secondary (of `picked`, GetCorrection's, else one that takes everything),
@@ -608,7 +608,7 @@ class Sections:
             raise RuntimeError(TX.tr("A correction has {n} secondaries at most: remove one first", n=SECONDARIES))
         all_.append({**(picked or {}), "controls": {}})
         self.sel = len(all_) - 1
-        self.set_secondaries(all_, "Add a secondary")
+        self.set_secondaries(all_, TX.tr("Add a secondary"))
         self.owner.refresh()
         return self.sel + 1
 
@@ -620,7 +620,7 @@ class Sections:
         if (self.owner.soloed() or ("", 0))[0] == "secondary":
             self.owner.solo(None)
         self.sel = max(0, min(self.sel, len(all_) - 1))
-        self.set_secondaries(all_, "Remove the secondary")
+        self.set_secondaries(all_, TX.tr("Remove the secondary"))
         self.owner.refresh()
 
     def show_secondary_numbers(self):

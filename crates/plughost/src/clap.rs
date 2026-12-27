@@ -7,6 +7,7 @@
 //! start. The plugin is activated once, for 48 kHz and blocks of up to `max_frames`, and
 //! kept processing until the host quits.
 
+use text::tx;
 use std::ffi::{CStr, CString, c_char, c_void};
 use std::ptr;
 use crate::RawFd;
@@ -245,14 +246,14 @@ impl Drop for Lib {
 }
 
 fn open(path: &str) -> Result<Lib> {
-    let lib = unsafe { libloading::Library::new(path) }.map_err(|e| anyhow!("couldn't open it: {e}"))?;
-    let entry: *const clap_plugin_entry = unsafe { *lib.get::<*const clap_plugin_entry>(b"clap_entry\0").map_err(|_| anyhow!("it isn't a CLAP plugin (no clap_entry)"))? };
-    ensure!(!entry.is_null(), "its clap_entry is empty");
+    let lib = unsafe { libloading::Library::new(path) }.map_err(|e| anyhow!(tx!("couldn't open it: {e}")))?;
+    let entry: *const clap_plugin_entry = unsafe { *lib.get::<*const clap_plugin_entry>(b"clap_entry\0").map_err(|_| anyhow!(tx!("it isn't a CLAP plugin (no clap_entry)")))? };
+    ensure!(!entry.is_null(), tx!("its clap_entry is empty"));
     let e = unsafe { &*entry };
-    ensure!(clap_version_is_compatible(e.clap_version), "it is for CLAP {}.{}", e.clap_version.major, e.clap_version.minor);
+    ensure!(clap_version_is_compatible(e.clap_version), tx!("it is for CLAP {major}.{minor}", major = e.clap_version.major, minor = e.clap_version.minor));
     let cpath = CString::new(path)?;
-    let init = e.init.ok_or_else(|| anyhow!("its entry has no init"))?;
-    ensure!(unsafe { init(cpath.as_ptr()) }, "it wouldn't start (its entry's init failed)");
+    let init = e.init.ok_or_else(|| anyhow!(tx!("its entry has no init")))?;
+    ensure!(unsafe { init(cpath.as_ptr()) }, tx!("it wouldn't start (its entry's init failed)"));
     let factory = unsafe { e.get_factory.map_or(ptr::null(), |g| g(CLAP_PLUGIN_FACTORY_ID.as_ptr())) } as *const clap_plugin_factory;
     if factory.is_null() {
         unsafe {
@@ -260,7 +261,7 @@ fn open(path: &str) -> Result<Lib> {
                 d();
             }
         }
-        bail!("it has no plugin factory");
+        bail!(tx!("it has no plugin factory"));
     }
     Ok(Lib { entry, factory, _lib: lib })
 }
@@ -337,9 +338,9 @@ impl Instance {
         let host = new_host(&flags);
         let cid = CString::new(id)?;
         let f = unsafe { &*lib.factory };
-        let create = f.create_plugin.ok_or_else(|| anyhow!("its factory can't make plugins"))?;
+        let create = f.create_plugin.ok_or_else(|| anyhow!(tx!("its factory can't make plugins")))?;
         let plugin = unsafe { create(lib.factory, &*host, cid.as_ptr()) };
-        ensure!(!plugin.is_null(), "it has no plugin {id:?}");
+        ensure!(!plugin.is_null(), tx!("it has no plugin {id:?}"));
         let init = unsafe { (*plugin).init };
         if !init.is_some_and(|i| unsafe { i(plugin) }) {
             unsafe {
@@ -347,7 +348,7 @@ impl Instance {
                     d(plugin);
                 }
             }
-            bail!("{id} wouldn't start (its init failed)");
+            bail!(tx!("{id} wouldn't start (its init failed)"));
         }
         let params: *const clap_plugin_params = unsafe { ext(plugin, CLAP_EXT_PARAMS) };
         let ids = unsafe { param_infos(plugin, params) }.iter().map(|i| i.id).collect();
@@ -357,11 +358,11 @@ impl Instance {
     }
 
     fn activate(&mut self, sample_rate: f64, max_frames: usize) -> Result<()> {
-        let act = unsafe { (*self.plugin).activate }.ok_or_else(|| anyhow!("it can't be activated"))?;
-        ensure!(unsafe { act(self.plugin, sample_rate, 1, max_frames as u32) }, "it wouldn't activate at {sample_rate} Hz");
+        let act = unsafe { (*self.plugin).activate }.ok_or_else(|| anyhow!(tx!("it can't be activated")))?;
+        ensure!(unsafe { act(self.plugin, sample_rate, 1, max_frames as u32) }, tx!("it wouldn't activate at {sample_rate} Hz"));
         self.active = true;
         let start = unsafe { (*self.plugin).start_processing };
-        ensure!(as_audio(|| start.is_none_or(|s| unsafe { s(self.plugin) })), "it wouldn't start processing");
+        ensure!(as_audio(|| start.is_none_or(|s| unsafe { s(self.plugin) })), tx!("it wouldn't start processing"));
         self.processing = true;
         Ok(())
     }
@@ -532,11 +533,11 @@ impl crate::Hosted for Instance {
     }
 
     fn gui_open(&mut self, parent: u32) -> Result<(u32, u32, bool)> {
-        ensure!(!self.gui.is_null(), "it has no window of its own");
+        ensure!(!self.gui.is_null(), tx!("it has no window of its own"));
         let g = unsafe { &*self.gui };
         let api = WINDOW_API.as_ptr();
-        ensure!(g.is_api_supported.is_some_and(|f| unsafe { f(self.plugin, api, false) }), "its window doesn't go in {WINDOW_KIND}");
-        ensure!(g.create.is_some_and(|f| unsafe { f(self.plugin, api, false) }), "it wouldn't make its window");
+        ensure!(g.is_api_supported.is_some_and(|f| unsafe { f(self.plugin, api, false) }), tx!("its window doesn't go in {kind}", kind = WINDOW_KIND));
+        ensure!(g.create.is_some_and(|f| unsafe { f(self.plugin, api, false) }), tx!("it wouldn't make its window"));
         self.gui_made = true;
         let (mut w, mut h) = (0u32, 0u32);
         if let Some(f) = g.get_size {
@@ -544,7 +545,7 @@ impl crate::Hosted for Instance {
         }
         let resizable = g.can_resize.is_some_and(|f| unsafe { f(self.plugin) });
         let win = clap_window { api, specific: window_handle(parent) };
-        ensure!(g.set_parent.is_some_and(|f| unsafe { f(self.plugin, &win) }), "it wouldn't go in its window");
+        ensure!(g.set_parent.is_some_and(|f| unsafe { f(self.plugin, &win) }), tx!("it wouldn't go in its window"));
         if let Some(f) = g.show {
             unsafe { f(self.plugin) };
         }
@@ -672,8 +673,8 @@ impl crate::Hosted for Instance {
         }
         let mut out: Vec<u8> = Vec::new();
         let os = clap_ostream { ctx: &mut out as *mut Vec<u8> as *mut c_void, write: Some(write) };
-        let save = unsafe { (*st).save }.ok_or_else(|| anyhow!("it can't save its state"))?;
-        ensure!(unsafe { save(self.plugin, &os) }, "it wouldn't save its state");
+        let save = unsafe { (*st).save }.ok_or_else(|| anyhow!(tx!("it can't save its state")))?;
+        ensure!(unsafe { save(self.plugin, &os) }, tx!("it wouldn't save its state"));
         self.flags.dirty.store(false, Ordering::Relaxed);
         Ok(out)
     }
@@ -683,7 +684,7 @@ impl crate::Hosted for Instance {
             return Ok(());
         }
         let st: *const clap_plugin_state = unsafe { ext(self.plugin, CLAP_EXT_STATE) };
-        ensure!(!st.is_null(), "it keeps no state");
+        ensure!(!st.is_null(), tx!("it keeps no state"));
         struct Src<'a>(&'a [u8], usize);
         unsafe extern "C" fn read(s: *const clap_istream, buf: *mut c_void, n: u64) -> i64 {
             let src = unsafe { &mut *((*s).ctx as *mut Src) };
@@ -694,8 +695,8 @@ impl crate::Hosted for Instance {
         }
         let mut src = Src(state, 0);
         let is = clap_istream { ctx: &mut src as *mut Src as *mut c_void, read: Some(read) };
-        let load = unsafe { (*st).load }.ok_or_else(|| anyhow!("it can't load a state"))?;
-        ensure!(unsafe { load(self.plugin, &is) }, "it refused the state kept with it");
+        let load = unsafe { (*st).load }.ok_or_else(|| anyhow!(tx!("it can't load a state")))?;
+        ensure!(unsafe { load(self.plugin, &is) }, tx!("it refused the state kept with it"));
         Ok(())
     }
 }
@@ -704,7 +705,7 @@ impl crate::Hosted for Instance {
 pub fn probe(path: &str) -> Result<Vec<Json>> {
     let first = open(path)?;
     let f = unsafe { &*first.factory };
-    let (Some(count), Some(desc)) = (f.get_plugin_count, f.get_plugin_descriptor) else { bail!("its factory lists nothing") };
+    let (Some(count), Some(desc)) = (f.get_plugin_count, f.get_plugin_descriptor) else { bail!(tx!("its factory lists nothing")) };
     let mut ids = Vec::new();
     for i in 0..unsafe { count(first.factory) } {
         let d = unsafe { desc(first.factory, i) };

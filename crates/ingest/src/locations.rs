@@ -12,6 +12,7 @@
 //! the folders it was in before, so a path kept whole from before (an older catalog)
 //! that lay in one of them is taken as inside the location now.
 
+use text::tx;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Condvar, Mutex, RwLock};
@@ -339,7 +340,7 @@ pub fn read_only_holding(path: &Path) -> Option<String> {
 /// Refuse to write at `path` if it is in a read-only media location.
 pub fn ensure_writable(path: &Path) -> anyhow::Result<()> {
     match read_only_holding(path) {
-        Some(name) => anyhow::bail!("{} is in the media location {name}, which is read-only: nothing is written there", path.display()),
+        Some(name) => anyhow::bail!(tx!("{path} is in the media location {name}, which is read-only: nothing is written there", path = path.display())),
         None => Ok(()),
     }
 }

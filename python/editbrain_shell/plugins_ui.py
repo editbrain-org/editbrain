@@ -206,7 +206,7 @@ def replace_insert(ctx, target=0, bus="", insert=""):
 def replace(ctx, target, bus, insert, kind):
     """`insert` swapped for a new `kind` at its place, one undo step (AddInsert's replace)."""
     e = ctx.engine
-    new = e.add_insert(target, kind, bus=bus, replace=insert, label=f"Replace with {IU.kind_title(e, kind)}")
+    new = e.add_insert(target, kind, bus=bus, replace=insert, label=TX.tr("Replace with {what}", what=IU.kind_title(e, kind)))
     IU.edit_insert(ctx, target=target, bus=bus, insert=new)
 
 

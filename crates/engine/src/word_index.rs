@@ -11,6 +11,7 @@
 //! a drive or share that is not here now is kept), and of media its library's catalog no
 //! longer has.
 
+use text::tx;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -90,7 +91,7 @@ fn open(path: &Path) -> Result<Connection> {
     if let Some(d) = path.parent() {
         std::fs::create_dir_all(d)?;
     }
-    let c = Connection::open(path).with_context(|| format!("the word index at {}", path.display()))?;
+    let c = Connection::open(path).with_context(|| tx!("the word index at {path}", path = path.display()))?;
     c.busy_timeout(Duration::from_secs(5))?;
     c.execute_batch(
         "PRAGMA journal_mode = WAL;
@@ -577,7 +578,7 @@ fn take_published(c: &Connection, dir: &Path, listing: &HashMap<std::ffi::OsStri
 /// whole, under another name first, so no machine reads half of one; never opened where
 /// it lies, since a database written over a share by several machines does not stay sound.
 fn publish(c: &Connection, dir: &Path, listing: &HashMap<std::ffi::OsString, String>) -> Result<()> {
-    let to = published_at(dir).context("a transcripts folder is in a library")?;
+    let to = published_at(dir).context(tx!("a transcripts folder is in a library"))?;
     let made = shared::cache_root().join(format!("words-publish-{}.sqlite", std::process::id()));
     let _ = std::fs::remove_file(&made);
     let ours = stamps_indexed(c, dir)?;
@@ -626,7 +627,7 @@ fn publish(c: &Connection, dir: &Path, listing: &HashMap<std::ffi::OsString, Str
         tx.commit()?;
     }
     let put = (|| -> Result<()> {
-        let folder = to.parent().context("the library's folder")?;
+        let folder = to.parent().context(tx!("the library's folder"))?;
         std::fs::create_dir_all(folder)?;
         let part = folder.join(format!("words.sqlite.{:016x}-{}.part", shared::fnv(crate::machine::this().name.as_bytes()), std::process::id()));
         std::fs::copy(&made, &part)?;

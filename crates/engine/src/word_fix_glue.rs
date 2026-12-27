@@ -3,6 +3,7 @@
 //! everything else meanwhile and the waiting command is answered when the files are
 //! written.
 
+use text::tx;
 use std::sync::mpsc::{Receiver, Sender, TryRecvError};
 
 use anyhow::{Result, anyhow, bail, ensure};
@@ -35,7 +36,7 @@ pub(super) fn fix_name(kind: &K) -> Option<&'static str> {
 }
 
 fn index(i: i32) -> Result<usize> {
-    usize::try_from(i).map_err(|_| anyhow!("{i} is not a word of a transcript"))
+    usize::try_from(i).map_err(|_| anyhow!(tx!("{i} is not a word of a transcript")))
 }
 
 impl Controller {
@@ -43,12 +44,12 @@ impl Controller {
     fn word_fix_job(&mut self, kind: &K) -> Result<Job> {
         Ok(match kind {
             K::FixWords(f) => {
-                ensure!(!f.words.is_empty(), "name the words to fix");
+                ensure!(!f.words.is_empty(), tx!("name the words to fix"));
                 let words = f
                     .words
                     .iter()
                     .map(|w| {
-                        ensure!(!w.media.is_empty(), "a word's media key is required");
+                        ensure!(!w.media.is_empty(), tx!("a word's media key is required"));
                         Ok(Fix {
                             media: w.media.clone(),
                             index: index(w.index)?,
@@ -65,7 +66,7 @@ impl Controller {
             }
             K::MarkSuspectWords(m) => {
                 if m.clip == 0 && m.sequence == 0 {
-                    ensure!(!m.media.is_empty(), "name media, a clip or a sequence");
+                    ensure!(!m.media.is_empty(), tx!("name media, a clip or a sequence"));
                     Job::Suspects { media: m.media.clone(), only: None, dry: m.dry_run }
                 } else {
                     use crate::edit_list::{self as el, Of};
@@ -82,13 +83,13 @@ impl Controller {
                 }
             }
             K::SetWordSpeaker(s) => {
-                ensure!(!s.words.is_empty(), "name the words");
+                ensure!(!s.words.is_empty(), tx!("name the words"));
                 Job::SpokenBy { words: s.words.iter().map(|w| Ok((w.media.clone(), index(w.index)?))).collect::<Result<_>>()?, name: s.name.clone() }
             }
-            K::RenameSpeaker(r) => Job::Rename { media: r.media.clone(), index: usize::try_from(r.index).map_err(|_| anyhow!("no such speaker in its transcript"))?, name: r.name.clone() },
+            K::RenameSpeaker(r) => Job::Rename { media: r.media.clone(), index: usize::try_from(r.index).map_err(|_| anyhow!(tx!("no such speaker in its transcript")))?, name: r.name.clone() },
             K::NameSpeakersFromScript(n) => {
                 let takes = self.scripted_takes(&n.scene, &n.clips)?;
-                ensure!(!takes.is_empty(), "no take is lined up with the script: its speakers are named once it is");
+                ensure!(!takes.is_empty(), tx!("no take is lined up with the script: its speakers are named once it is"));
                 Job::ByScript { takes: takes.into_iter().flat_map(|t| t.stretches).collect(), dry: n.dry_run, step: true }
             }
             K::UndoWordFix(u) => {
@@ -98,14 +99,14 @@ impl Controller {
                     Job::Undo
                 }
             }
-            _ => bail!("not a transcript fix"),
+            _ => bail!(tx!("not a transcript fix")),
         })
     }
 
     /// A fixing command given to the fixes' thread (finish_word_fixes answers it), or
     /// answered at once when it is refused.
     pub(super) fn start_word_fix(&mut self, kind: &K, name: &'static str, id: u64, client: u64, reply: Option<Sender<v1::ServerMessage>>) {
-        let asked = self.word_fix_job(kind).and_then(|job| self.fixer.as_ref().ok_or_else(|| anyhow!("transcripts cannot be fixed: the engine's log says why"))?.ask(job));
+        let asked = self.word_fix_job(kind).and_then(|job| self.fixer.as_ref().ok_or_else(|| anyhow!(tx!("transcripts cannot be fixed: the engine's log says why")))?.ask(job));
         match asked {
             Ok(rx) => self.fix_asks.push(FixAsk { rx, id, client, name, reply }),
             Err(e) => self.answer(reply, client, id, name, Err(e)),
@@ -122,7 +123,7 @@ impl Controller {
                     k += 1;
                     continue;
                 }
-                Err(TryRecvError::Disconnected) => Err(anyhow!("the fix was not made")),
+                Err(TryRecvError::Disconnected) => Err(anyhow!(tx!("the fix was not made"))),
             };
             let a = self.fix_asks.remove(k);
             // The fix waited for its transcripts to be indexed again: the scenes with a

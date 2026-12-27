@@ -24,6 +24,7 @@
 //!
 //! A child module of the controller, so it reaches its insides.
 
+use text::tx;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -198,7 +199,7 @@ impl Controller {
             .into_iter()
             .collect();
         let facts = self.clip_facts(&clip_ids)?;
-        let start_frames = if start_tc.trim().is_empty() { 0 } else { interchange::timecode::parse(start_tc, rate).with_context(|| format!("the record start {start_tc:?}"))?.0 };
+        let start_frames = if start_tc.trim().is_empty() { 0 } else { interchange::timecode::parse(start_tc, rate).with_context(|| tx!("the record start {start_tc:?}"))?.0 };
         let mut tl = Timeline {
             name: seq.name.clone(),
             rate,
@@ -365,15 +366,15 @@ impl Controller {
     /// ExportInterchange: the files written and the report.
     pub(super) fn export_interchange(&mut self, x: &v1::ExportInterchange) -> Result<Value> {
         let path = PathBuf::from(&x.path);
-        ensure!(path.is_absolute(), "export to a whole path, not {:?}", x.path);
-        let dir = path.parent().ok_or_else(|| anyhow!("{:?} has no folder", x.path))?;
-        ensure!(dir.is_dir(), "the folder {:?} is not there", dir.display());
+        ensure!(path.is_absolute(), tx!("export to a whole path, not {path:?}", path = x.path));
+        let dir = path.parent().ok_or_else(|| anyhow!(tx!("{path:?} has no folder", path = x.path)))?;
+        ensure!(dir.is_dir(), tx!("the folder {dir:?} is not there", dir = dir.display()));
         let start = if x.start_timecode.is_empty() { "01:00:00:00" } else { x.start_timecode.as_str() };
         let (mut tl, mut report) = self.sequence_timeline(x.sequence, start, x.drop_frame)?;
         if !x.tracks.is_empty() {
             let before = tl.tracks.len();
             tl.tracks.retain(|t| x.tracks.contains(&t.name));
-            ensure!(!tl.tracks.is_empty(), "none of the tracks asked for ({}) is in the sequence", x.tracks.join(", "));
+            ensure!(!tl.tracks.is_empty(), tx!("none of the tracks asked for ({tracks}) is in the sequence", tracks = x.tracks.join(", ")));
             let _ = before;
         }
         let format = if x.format.is_empty() { path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase() } else { x.format.to_ascii_lowercase() };
@@ -422,7 +423,7 @@ impl Controller {
                 // A log of the cut's clips: nothing of the cut itself is in it.
                 report.notes.clear();
                 let (ale, r) = interchange::ale::from_timeline(&tl, x.drop_frame);
-                ensure!(!ale.rows.is_empty(), "the sequence uses no media to log");
+                ensure!(!ale.rows.is_empty(), tx!("the sequence uses no media to log"));
                 report.extend(r);
                 report.add("An ALE is a log of the clips the cut uses, not the cut: send an EDL, XML or AAF for that", "");
                 write_file(&path, &interchange::ale::write(&ale))?;
@@ -444,9 +445,9 @@ impl Controller {
                         interchange::aaf::SoundMedia::Beside(dir.join(ingest::names::file_stem(&format!("{stem} sound"), "sound")))
                     }
                     "link" => interchange::aaf::SoundMedia::Link,
-                    s => bail!("an AAF's sound is embed, beside or link, not {s:?}"),
+                    s => bail!(tx!("an AAF's sound is embed, beside or link, not {s:?}")),
                 };
-                ensure!(x.handles >= 0.0 && x.handles <= 600.0, "handles of {} seconds: give 0 to 600", x.handles);
+                ensure!(x.handles >= 0.0 && x.handles <= 600.0, tx!("handles of {handles} seconds: give 0 to 600", handles = x.handles));
                 let handles = if x.handles == 0.0 { 2.0 } else { x.handles };
                 tl.metadata["drop_frame"] = json!(x.drop_frame);
                 let mut sounds = self.sound_pieces(x.sequence, &mut tl)?;
@@ -472,8 +473,8 @@ impl Controller {
                 write_file(&path, &text)?;
                 files.push(path.clone());
             }
-            "" => bail!("say which format: otio, edl, xml, fcpxml, aaf or ale"),
-            f => bail!("editbrain writes otio, edl, xml, fcpxml, aaf and ale, not {f:?}"),
+            "" => bail!(tx!("say which format: otio, edl, xml, fcpxml, aaf or ale")),
+            f => bail!(tx!("editbrain writes otio, edl, xml, fcpxml, aaf and ale, not {f:?}")),
         }
         Ok(json!({"files": files, "report": report, "format": format, "sequence": x.sequence}))
     }
@@ -485,29 +486,29 @@ impl Controller {
         // Final Cut's bundle is a folder with the cut in Info.fcpxml.
         let bundled = path.join("Info.fcpxml");
         let (path, format) = if path.is_dir() && bundled.is_file() { (bundled.as_path(), "fcpxml".to_string()) } else { (path, format) };
-        let text = if format == "aaf" { String::new() } else { std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))? };
+        let text = if format == "aaf" { String::new() } else { std::fs::read_to_string(path).with_context(|| tx!("reading {path}", path = path.display()))? };
         // An .xml may be either Final Cut's: told by what it holds.
         let format = if format == "xml" && text.contains("<fcpxml") { "fcpxml".to_string() } else { format };
         let (tl, mut report) = match format.as_str() {
             "aaf" => interchange::aaf::read(path)?,
             "otio" | "json" => {
-                let doc: Value = serde_json::from_str(&text).with_context(|| format!("{} is not OTIO's JSON", path.display()))?;
+                let doc: Value = serde_json::from_str(&text).with_context(|| tx!("{path} is not OTIO's JSON", path = path.display()))?;
                 interchange::otio::read(&doc)?
             }
             "fcpxml" => interchange::fcpx::read(&text)?,
             "edl" => {
-                ensure!(x.rate_num > 0 && x.rate_den > 0, "an EDL carries no frame rate: say which it was made at");
+                ensure!(x.rate_num > 0 && x.rate_den > 0, tx!("an EDL carries no frame rate: say which it was made at"));
                 interchange::edl::read(&text, Rate::new(x.rate_num, x.rate_den))?
             }
             "xml" => interchange::fcp7::read(&text)?,
-            f => bail!("editbrain reads otio, edl, xml, fcpxml and aaf, not {f:?}"),
+            f => bail!(tx!("editbrain reads otio, edl, xml, fcpxml and aaf, not {f:?}")),
         };
-        ensure!(timeline::time::frame_flicks(tl.rate.num, tl.rate.den).is_some(), "{}/{} is not a frame rate editbrain can cut at", tl.rate.num, tl.rate.den);
+        ensure!(timeline::time::frame_flicks(tl.rate.num, tl.rate.den).is_some(), tx!("{num}/{den} is not a frame rate editbrain can cut at", num = tl.rate.num, den = tl.rate.den));
         let name = if x.name.trim().is_empty() { tl.name.clone() } else { x.name.trim().to_string() };
-        ensure!(!name.is_empty(), "the new sequence needs a name");
+        ensure!(!name.is_empty(), tx!("the new sequence needs a name"));
         self.editing.load_all()?;
         let found = self.find_clips(&tl)?;
-        self.command(v1::Command { kind: Some(command::Kind::Begin(v1::BeginTransaction { label: format!("Import {name}"), preview: false })), ..Default::default() })?;
+        self.command(v1::Command { kind: Some(command::Kind::Begin(v1::BeginTransaction { label: tx!("Import {name}").shown(), preview: false })), ..Default::default() })?;
         match self.sequence_from_timeline(&tl, &name, x.bin, &found, &mut report) {
             Ok((seq, placed, missing)) => {
                 self.command(v1::Command { kind: Some(command::Kind::Commit(v1::CommitTransaction {})), ..Default::default() })?;
@@ -763,7 +764,7 @@ struct Sounds {
 impl interchange::aaf::SoundSource for Sounds {
     fn read(&mut self, track: usize, clip: usize, first: i64, out: &mut [f32]) -> Result<bool> {
         let Some(Some((file, channel, s0, _))) = self.pieces.get(track).and_then(|t| t.get(clip)) else { return Ok(false) };
-        file.read(*channel, s0 + first, out, &mut self.scratch).with_context(|| format!("reading the sound of {}", file.path.display()))?;
+        file.read(*channel, s0 + first, out, &mut self.scratch).with_context(|| tx!("reading the sound of {path}", path = file.path.display()))?;
         Ok(true)
     }
 
@@ -901,5 +902,5 @@ impl Controller {
 }
 
 fn write_file(path: &Path, text: &str) -> Result<()> {
-    std::fs::write(path, text).with_context(|| format!("writing {}", path.display()))
+    std::fs::write(path, text).with_context(|| tx!("writing {path}", path = path.display()))
 }

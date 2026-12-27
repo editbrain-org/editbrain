@@ -60,7 +60,7 @@ def toggle(ctx):
     s = ctx.engine.stabilize(item).get("settings")
     if not s:
         raise RuntimeError(TX.tr("Not analyzed: Analyze to stabilize first"))
-    ctx.engine.set_stabilize(item, label="Stabilize off" if s["on"] else "Stabilize on", on=not s["on"])
+    ctx.engine.set_stabilize(item, label=TX.tr("Stabilize off") if s["on"] else TX.tr("Stabilize on"), on=not s["on"])
     follow(ctx.shell)
 
 
@@ -73,7 +73,7 @@ def lock(ctx):
     if not s:
         raise RuntimeError(TX.tr("Not analyzed: Analyze to stabilize first"))
     to = "smooth" if s["mode"] == "lock" else "lock"
-    ctx.engine.set_stabilize(item, label="Lock the shot" if to == "lock" else "Smooth the shot", mode=to)
+    ctx.engine.set_stabilize(item, label=TX.tr("Lock the shot") if to == "lock" else TX.tr("Smooth the shot"), mode=to)
     follow(ctx.shell)
 
 

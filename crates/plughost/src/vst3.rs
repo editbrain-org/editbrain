@@ -14,6 +14,7 @@
 //! makes no messages for a plugin's two halves to talk through (IMessage): a plugin that
 //! needs them may not work yet.
 
+use text::tx;
 use std::cell::{Cell, RefCell};
 use std::ffi::{c_char, c_void};
 use crate::RawFd;
@@ -321,19 +322,19 @@ fn library_of(path: &str) -> Result<std::path::PathBuf> {
     if named.exists() {
         return Ok(named);
     }
-    std::fs::read_dir(&dir).ok().and_then(|rd| rd.flatten().map(|e| e.path()).find(|f| f.extension().is_some_and(|x| x == ext))).ok_or_else(|| anyhow!("its bundle has no library for this machine ({})", dir.display()))
+    std::fs::read_dir(&dir).ok().and_then(|rd| rd.flatten().map(|e| e.path()).find(|f| f.extension().is_some_and(|x| x == ext))).ok_or_else(|| anyhow!(tx!("its bundle has no library for this machine ({dir})", dir = dir.display())))
 }
 
 /// The library opened and started: ModuleEntry with its handle (Linux), InitDll (Windows);
 /// what ends it, ModuleExit or ExitDll.
 #[cfg(unix)]
 fn opened(so: &std::path::Path) -> Result<(libloading::Library, Option<unsafe extern "system" fn() -> bool>)> {
-    let unix = unsafe { libloading::os::unix::Library::new(so) }.map_err(|e| anyhow!("couldn't open it: {e}"))?;
+    let unix = unsafe { libloading::os::unix::Library::new(so) }.map_err(|e| anyhow!(tx!("couldn't open it: {e}")))?;
     let raw = unix.into_raw();
     let lib: libloading::Library = unsafe { libloading::os::unix::Library::from_raw(raw) }.into();
     unsafe {
         if let Ok(entry) = lib.get::<unsafe extern "system" fn(*mut c_void) -> bool>(b"ModuleEntry\0") {
-            ensure!(entry(raw), "it wouldn't start (ModuleEntry failed)");
+            ensure!(entry(raw), tx!("it wouldn't start (ModuleEntry failed)"));
         }
     }
     let exit = unsafe { lib.get::<unsafe extern "system" fn() -> bool>(b"ModuleExit\0").ok().map(|s| *s) };
@@ -342,10 +343,10 @@ fn opened(so: &std::path::Path) -> Result<(libloading::Library, Option<unsafe ex
 
 #[cfg(windows)]
 fn opened(dll: &std::path::Path) -> Result<(libloading::Library, Option<unsafe extern "system" fn() -> bool>)> {
-    let lib = unsafe { libloading::Library::new(dll) }.map_err(|e| anyhow!("couldn't open it: {e}"))?;
+    let lib = unsafe { libloading::Library::new(dll) }.map_err(|e| anyhow!(tx!("couldn't open it: {e}")))?;
     unsafe {
         if let Ok(init) = lib.get::<unsafe extern "system" fn() -> bool>(b"InitDll\0") {
-            ensure!(init(), "it wouldn't start (InitDll failed)");
+            ensure!(init(), tx!("it wouldn't start (InitDll failed)"));
         }
     }
     let exit = unsafe { lib.get::<unsafe extern "system" fn() -> bool>(b"ExitDll\0").ok().map(|s| *s) };
@@ -354,8 +355,8 @@ fn opened(dll: &std::path::Path) -> Result<(libloading::Library, Option<unsafe e
 
 fn open(path: &str) -> Result<Lib> {
     let (lib, exit) = opened(&library_of(path)?)?;
-    let get = unsafe { lib.get::<unsafe extern "system" fn() -> *mut IPluginFactory>(b"GetPluginFactory\0") }.map_err(|_| anyhow!("it isn't a VST3 plugin (no GetPluginFactory)"))?;
-    let factory = unsafe { ComPtr::from_raw(get()) }.ok_or_else(|| anyhow!("it gave no plugin factory"))?;
+    let get = unsafe { lib.get::<unsafe extern "system" fn() -> *mut IPluginFactory>(b"GetPluginFactory\0") }.map_err(|_| anyhow!(tx!("it isn't a VST3 plugin (no GetPluginFactory)")))?;
+    let factory = unsafe { ComPtr::from_raw(get()) }.ok_or_else(|| anyhow!(tx!("it gave no plugin factory")))?;
     Ok(Lib { factory, exit, _lib: lib })
 }
 
@@ -458,10 +459,10 @@ fn arrangement(ch: i32) -> SpeakerArrangement {
 impl Instance {
     fn create(lib: Rc<Lib>, cid: &TUID) -> Result<Instance> {
         let host = ComWrapper::new(HostApp);
-        let host_ptr = host.to_com_ptr::<FUnknown>().ok_or_else(|| anyhow!("no host object"))?;
-        let component: ComPtr<IComponent> = create(&lib, cid).ok_or_else(|| anyhow!("it wouldn't make its component"))?;
-        ensure!(unsafe { component.initialize(host_ptr.as_ptr()) } == kResultOk, "its component wouldn't start");
-        let processor = component.cast::<IAudioProcessor>().ok_or_else(|| anyhow!("its component doesn't process audio"))?;
+        let host_ptr = host.to_com_ptr::<FUnknown>().ok_or_else(|| anyhow!("no host object"))?;  // not text
+        let component: ComPtr<IComponent> = create(&lib, cid).ok_or_else(|| anyhow!(tx!("it wouldn't make its component")))?;
+        ensure!(unsafe { component.initialize(host_ptr.as_ptr()) } == kResultOk, tx!("its component wouldn't start"));
+        let processor = component.cast::<IAudioProcessor>().ok_or_else(|| anyhow!(tx!("its component doesn't process audio")))?;
         let (controller, apart) = match component.cast::<IEditController>() {
             Some(c) => (Some(c), false),
             None => {
@@ -522,10 +523,10 @@ impl Instance {
         let mut ia: Vec<SpeakerArrangement> = self.ins.iter().map(|b| arrangement(b.0)).collect();
         let mut oa: Vec<SpeakerArrangement> = self.outs.iter().map(|b| arrangement(b.0)).collect();
         unsafe { self.processor.setBusArrangements(ia.as_mut_ptr(), ia.len() as i32, oa.as_mut_ptr(), oa.len() as i32) };
-        ensure!(unsafe { self.processor.canProcessSampleSize(SymbolicSampleSizes_::kSample32 as i32) } == kResultOk, "it can't take 32-bit samples");
+        ensure!(unsafe { self.processor.canProcessSampleSize(SymbolicSampleSizes_::kSample32 as i32) } == kResultOk, tx!("it can't take 32-bit samples"));
         let mut setup = ProcessSetup { processMode: ProcessModes_::kRealtime as i32, symbolicSampleSize: SymbolicSampleSizes_::kSample32 as i32, maxSamplesPerBlock: max_frames as i32, sampleRate: sample_rate };
-        ensure!(unsafe { self.processor.setupProcessing(&mut setup) } == kResultOk, "it wouldn't set up for {sample_rate} Hz");
-        ensure!(unsafe { self.component.setActive(1) } == kResultOk, "it wouldn't activate");
+        ensure!(unsafe { self.processor.setupProcessing(&mut setup) } == kResultOk, tx!("it wouldn't set up for {sample_rate} Hz"));
+        ensure!(unsafe { self.component.setActive(1) } == kResultOk, tx!("it wouldn't activate"));
         unsafe { self.processor.setProcessing(1) };
         self.active = true;
         Ok(())
@@ -533,7 +534,7 @@ impl Instance {
 
     /// The plugin `id` (its class id, hex) in the VST3 bundle `path`, activated.
     pub fn load(path: &str, id: &str, sample_rate: f64, max_frames: usize) -> Result<Instance> {
-        let cid = unhex(id).ok_or_else(|| anyhow!("{id:?} isn't a VST3 class id"))?;
+        let cid = unhex(id).ok_or_else(|| anyhow!(tx!("{id:?} isn't a VST3 class id")))?;
         let mut i = Instance::create(Rc::new(open(path)?), &cid)?;
         i.activate(sample_rate, max_frames)?;
         Ok(i)
@@ -639,15 +640,15 @@ impl crate::Hosted for Instance {
     }
 
     fn gui_open(&mut self, parent: u32) -> Result<(u32, u32, bool)> {
-        let c = self.controller.as_ref().ok_or_else(|| anyhow!("it has no editor"))?;
+        let c = self.controller.as_ref().ok_or_else(|| anyhow!(tx!("it has no editor")))?;
         let v = unsafe { c.createView(c"editor".as_ptr()) };
-        let view = unsafe { ComPtr::from_raw(v) }.ok_or_else(|| anyhow!("it has no window of its own"))?;
-        ensure!(unsafe { view.isPlatformTypeSupported(PLATFORM) } == kResultTrue, "its window doesn't go in {}", PLATFORM_KIND);
+        let view = unsafe { ComPtr::from_raw(v) }.ok_or_else(|| anyhow!(tx!("it has no window of its own")))?;
+        ensure!(unsafe { view.isPlatformTypeSupported(PLATFORM) } == kResultTrue, tx!("its window doesn't go in {kind}", kind = PLATFORM_KIND));
         let frame = ComWrapper::new(Frame::default());
         if let Some(f) = frame.to_com_ptr::<IPlugFrame>() {
             unsafe { view.setFrame(f.as_ptr()) };
         }
-        ensure!(unsafe { view.attached(parent as usize as *mut c_void, PLATFORM) } == kResultOk, "it wouldn't go in its window");
+        ensure!(unsafe { view.attached(parent as usize as *mut c_void, PLATFORM) } == kResultOk, tx!("it wouldn't go in its window"));
         let mut r = ViewRect { left: 0, top: 0, right: 0, bottom: 0 };
         unsafe { view.getSize(&mut r) };
         let resizable = unsafe { view.canResize() } == kResultTrue;
@@ -763,13 +764,13 @@ impl crate::Hosted for Instance {
         if state.is_empty() {
             return Ok(());
         }
-        ensure!(state.len() >= 8 && &state[..4] == b"EBV3", "not a VST3 state kept by editbrain");
+        ensure!(state.len() >= 8 && &state[..4] == b"EBV3", tx!("not a VST3 state kept by editbrain"));
         let n = u32::from_le_bytes(state[4..8].try_into().unwrap()) as usize;
-        ensure!(state.len() >= 8 + n, "a VST3 state cut short");
+        ensure!(state.len() >= 8 + n, tx!("a VST3 state cut short"));
         let (comp, ctrl) = (&state[8..8 + n], &state[8 + n..]);
         let a = mem(comp);
-        let s = a.to_com_ptr::<IBStream>().ok_or_else(|| anyhow!("no stream"))?;
-        ensure!(unsafe { self.component.setState(s.as_ptr()) } == kResultOk, "it refused the state kept with it");
+        let s = a.to_com_ptr::<IBStream>().ok_or_else(|| anyhow!("no stream"))?;  // not text
+        ensure!(unsafe { self.component.setState(s.as_ptr()) } == kResultOk, tx!("it refused the state kept with it"));
         if let Some(c) = &self.controller {
             a.pos.set(0);
             unsafe { c.setComponentState(s.as_ptr()) };
@@ -790,7 +791,7 @@ pub fn probe(path: &str) -> Result<Vec<Json>> {
     let lib = Rc::new(open(path)?);
     let mods = modules(&lib);
     if mods.is_empty() {
-        bail!("it has no audio modules");
+        bail!(tx!("it has no audio modules"));
     }
     let mut out = Vec::new();
     for (cid, name, vendor, subs, version) in mods {

@@ -18,6 +18,7 @@
 //! thread keeps it only if the people have not changed meanwhile, else it is worked out
 //! again.
 
+use text::tx;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -75,12 +76,12 @@ pub fn worker_command() -> Result<Vec<OsString>> {
         return Ok(fake.split_whitespace().map(OsString::from).collect());
     }
     let python = platform::paths::venv_python(&home().join("venv"));
-    ensure!(python.exists(), "Finding faces needs its tools set up once: run scripts/faces_setup.sh (about 250 MB)");
+    ensure!(python.exists(), tx!("Finding faces needs its tools set up once: run scripts/faces_setup.sh (about 250 MB)"));
     for m in ["face_detection_yunet_2023mar.onnx", "face_recognition_sface_2021dec.onnx"] {
-        ensure!(home().join("models").join(m).exists(), "Finding faces is missing its model {m}: run scripts/faces_setup.sh again");
+        ensure!(home().join("models").join(m).exists(), tx!("Finding faces is missing its model {m}: run scripts/faces_setup.sh again"));
     }
     let exe = std::env::current_exe()?;
-    let script = exe.ancestors().map(|a| a.join("python/faces_worker.py")).find(|p| p.exists()).ok_or_else(|| anyhow!("python/faces_worker.py not found beside the engine"))?;
+    let script = exe.ancestors().map(|a| a.join("python/faces_worker.py")).find(|p| p.exists()).ok_or_else(|| anyhow!(tx!("python/faces_worker.py not found beside the engine")))?;
     Ok(vec![python.into_os_string(), script.into_os_string()])
 }
 
@@ -91,8 +92,8 @@ pub fn default_workers() -> usize {
 
 /// Where a file's faces are kept, and its key by its library's id.
 pub fn path_of(key: &str) -> Result<(PathBuf, String)> {
-    let (lib, id) = key.rsplit_once('#').ok_or_else(|| anyhow!("{key}: not a media key"))?;
-    let id: i64 = id.parse().with_context(|| format!("{key}: not a media key"))?;
+    let (lib, id) = key.rsplit_once('#').ok_or_else(|| anyhow!(tx!("{key}: not a media key")))?;
+    let id: i64 = id.parse().with_context(|| tx!("{key}: not a media key"))?;
     let dir = if crate::libraries::is_id(lib) { crate::libraries::dir(lib)? } else { PathBuf::from(lib) };
     let lib_id = if crate::libraries::is_id(lib) { lib.to_string() } else { crate::libraries::id_in(&dir)? };
     Ok((dir.join("faces").join(format!("{id}.json")), format!("{lib_id}#{id}")))
@@ -487,12 +488,12 @@ pub fn found_in(dir: &Path) -> BTreeSet<i64> {
 }
 
 fn read_one(shared: &Shared, key: &str, again: bool) -> Result<Read> {
-    let (lib, id) = key.rsplit_once('#').ok_or_else(|| anyhow!("{key}: not a media key"))?;
-    let id: i64 = id.parse().with_context(|| format!("{key}: not a media key"))?;
+    let (lib, id) = key.rsplit_once('#').ok_or_else(|| anyhow!(tx!("{key}: not a media key")))?;
+    let id: i64 = id.parse().with_context(|| tx!("{key}: not a media key"))?;
     let dir = if crate::libraries::is_id(lib) { crate::libraries::dir(lib)? } else { PathBuf::from(lib) };
     let cat = Catalog::open_existing(&dir)?;
     let canonical = format!("{}#{id}", cat.id()?);
-    let ix = cat.indexed(id).with_context(|| format!("{key}: not in its library"))?;
+    let ix = cat.indexed(id).with_context(|| tx!("{key}: not in its library"))?;
     // Cut at once, its library file holds only its sound: the faces are read from the
     // original it is served from, the same pictures.
     let picture = cat.served(id).unwrap_or_else(|| ix.path.clone());
@@ -513,6 +514,7 @@ fn read_one(shared: &Shared, key: &str, again: bool) -> Result<Read> {
     let command = worker_command()?;
     let mut child = Command::new(&command[0])
         .args(&command[1..])
+        .env(text::LANGUAGE_ENV, text::language())
         .arg(&picture)
         .arg("--out")
         .arg(&out)
@@ -520,7 +522,7 @@ fn read_one(shared: &Shared, key: &str, again: bool) -> Result<Read> {
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
         .spawn()
-        .with_context(|| format!("starting the face worker {}", Path::new(&command[0]).display()))?;
+        .with_context(|| tx!("starting the face worker {command}", command = Path::new(&command[0]).display()))?;
     if let Some(r) = shared.state.lock().unwrap().running.get_mut(key) {
         r.0 = child.id();
     }
@@ -538,7 +540,7 @@ fn read_one(shared: &Shared, key: &str, again: bool) -> Result<Read> {
     let status = child.wait()?;
     if shared.state.lock().unwrap().stopping.contains(key) {
         let _ = std::fs::remove_file(&out);
-        bail!("stopped");
+        bail!(tx!("stopped"));
     }
     if !status.success() || !out.exists() {
         bail!("{}", if last.is_empty() { "the face worker failed".to_string() } else { last });
@@ -637,7 +639,7 @@ fn hand_back(shared: &Shared, outcome: Outcome) -> Option<bool> {
 /// open they wait for one (`name_found_while_closed`).
 fn name_file(shared: &Shared, key: &str) -> Result<()> {
     let (path, key) = path_of(key)?;
-    let mut file: Value = serde_json::from_slice(&std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?).with_context(|| format!("{} is not a faces file", path.display()))?;
+    let mut file: Value = serde_json::from_slice(&std::fs::read(&path).with_context(|| tx!("reading {path}", path = path.display()))?).with_context(|| tx!("{path} is not a faces file", path = path.display()))?;
     for _ in 0..8 {
         let Some(snap) = snapshot(shared) else { return Ok(()) };
         let Some(project) = snap.project else { return Ok(()) };
@@ -670,7 +672,7 @@ fn name_file(shared: &Shared, key: &str) -> Result<()> {
         }
         return Ok(());
     }
-    bail!("the project's people kept changing while its faces were given theirs")
+    bail!(tx!("the project's people kept changing while its faces were given theirs"))
 }
 
 /// Faces found in a project's libraries while it was closed, given its people: each
@@ -805,7 +807,7 @@ pub fn assign(data: &mut Value, media: &str, file: &Value) -> Result<(Vec<i64>, 
     for f in &faces {
         let num = |k: usize| f.get(k).and_then(Value::as_f64).unwrap_or(0.0);
         let i = f.get(6).and_then(Value::as_i64).unwrap_or(-1);
-        ensure!(i >= 0 && (i as usize + 1) * DIM <= emb.len(), "a face names numbers the file does not have");
+        ensure!(i >= 0 && (i as usize + 1) * DIM <= emb.len(), tx!("a face names numbers the file does not have"));
         let e = &emb[i as usize * DIM..(i as usize + 1) * DIM];
         let best = cents.iter().enumerate().map(|(j, c)| (j, dot(c, e))).fold(None, |b: Option<(usize, f32)>, x| if b.is_none_or(|b| x.1 > b.1) { Some(x) } else { b });
         let j = match best {
@@ -957,7 +959,7 @@ fn unbase64(s: &str) -> Result<Vec<u8>> {
             b'+' => 62,
             b'/' => 63,
             b'=' | b'\n' | b'\r' => continue,
-            _ => bail!("not base64"),
+            _ => bail!(tx!("not base64")),
         };
         acc = (acc << 6) | v as u32;
         bits += 6;

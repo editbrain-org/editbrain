@@ -4,6 +4,7 @@
 //! frame and made the encoder's Y'CbCr there (`compositor::Readout`), and written to
 //! FFmpeg frame after frame.
 
+use text::tx;
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
@@ -95,7 +96,7 @@ impl Decoding {
             if let Some(r) = self.early.remove(&n) {
                 return r.map_err(|e| anyhow!(e));
             }
-            let (m, r) = self.rx.recv().map_err(|_| anyhow!("the render's decoding stopped"))?;
+            let (m, r) = self.rx.recv().map_err(|_| anyhow!(tx!("the render's decoding stopped")))?;
             self.early.insert(m, r);
         }
     }
@@ -160,7 +161,7 @@ fn work(layers: &[Layer], from: i64, to: i64, slices: usize, tx: &SyncSender<(i6
 pub fn gpu(kept: &Mutex<Option<Arc<Gpu>>>) -> Result<Arc<Gpu>> {
     let mut g = kept.lock().unwrap();
     if g.is_none() {
-        *g = Some(Arc::new(Gpu::new().context("a GPU for rendering")?));
+        *g = Some(Arc::new(Gpu::new().context(tx!("a GPU for rendering"))?));
     }
     Ok(g.clone().expect("gpu"))
 }
@@ -361,14 +362,14 @@ pub fn feed_with_alpha(gpu: Arc<Gpu>, pic: &Picture, pix_fmt: &str, mut to: impl
         comp.composite();
         comp.view();
         readout.read(&comp, &mut out)?;
-        to.write_all(&out[..picture_bytes]).context("ffmpeg stopped taking the picture")?;
+        to.write_all(&out[..picture_bytes]).context(tx!("ffmpeg stopped taking the picture"))?;
         if let Some(a) = alpha_to.as_mut() {
-            a.write_all(&out[picture_bytes..]).context("ffmpeg stopped taking the alpha")?;
+            a.write_all(&out[picture_bytes..]).context(tx!("ffmpeg stopped taking the alpha"))?;
         }
         done(n + 1 - pic.from);
     }
     if pic.to <= pic.from {
-        bail!("no frames to render");
+        bail!(tx!("no frames to render"));
     }
     Ok(())
 }

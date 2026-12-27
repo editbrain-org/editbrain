@@ -83,11 +83,11 @@ class SourceRow(QtWidgets.QWidget):
             self.combine.addItem(TX.tr(t), k)
         self.combine.setCurrentIndex(max(0, self.combine.findData(s.get("combine", "intersect"))))
         self.combine.setToolTip(TX.tr("How it meets the sources above it: kept where both keep, where either keeps, above less this, or this alone"))
-        self.combine.activated.connect(lambda i: stack.set(self.id, {"combine": self.combine.itemData(i)}, "Mask combine"))
+        self.combine.activated.connect(lambda i: stack.set(self.id, {"combine": self.combine.itemData(i)}, TX.tr("Mask combine")))
         lay.addWidget(self.combine)
-        self.invert = CT.Toggle(ctx, TX.tr("Invert"), checked=bool(s.get("invert")), on_change=lambda on: stack.set(self.id, {"invert": on}, "Invert mask" if on else "Mask not inverted"))
+        self.invert = CT.Toggle(ctx, TX.tr("Invert"), checked=bool(s.get("invert")), on_change=lambda on: stack.set(self.id, {"invert": on}, TX.tr("Invert mask") if on else TX.tr("Mask not inverted")))
         lay.addWidget(self.invert)
-        self.opacity = CT.NumberField(ctx, round(s.get("opacity", 1.0) * 100, 1), 0, 100, 0, "%", on_change=lambda v, final: stack.drag(self.id, {"opacity": round(v / 100, 4)}, "Mask opacity", final), width=52)
+        self.opacity = CT.NumberField(ctx, round(s.get("opacity", 1.0) * 100, 1), 0, 100, 0, "%", on_change=lambda v, final: stack.drag(self.id, {"opacity": round(v / 100, 4)}, TX.tr("Mask opacity"), final), width=52)
         self.opacity.setToolTip(TX.tr("How much of the way it takes the stack"))
         lay.addWidget(self.opacity)
 
@@ -308,8 +308,8 @@ class MaskStack(QtWidgets.QWidget):
         s = self.source()
         if s is None or s["kind"] != "auto":
             return
-        names = {"grow": "Grow or shrink", "soften": "Soften", "gamma": "Gamma", "steady": "Steady"}
-        self.drag(s["id"], {key: round(v, 3)}, f"Automatic mask: {names[key].lower()}", final)
+        names = {"grow": TX.tr("Grow or shrink"), "soften": TX.tr("Soften"), "gamma": TX.tr("Gamma"), "steady": TX.tr("Steady")}
+        self.drag(s["id"], {key: round(v, 3)}, TX.tr("Automatic mask: {setting}", setting=names[key].lower()), final)
 
     # What it shows.
 
@@ -521,7 +521,7 @@ class MaskStack(QtWidgets.QWidget):
                   "inner": lambda: {"feather_inner": round(v, 3)}, "outer": lambda: {"feather_outer": round(v, 3)}}[key]()
         for k, x in fields.items():
             s[k] = x
-        self.drag(s["id"], fields, f"Mask {self.params[key].english.lower()}", final)
+        self.drag(s["id"], fields, TX.tr("Mask {setting}", setting=TX.tr(self.params[key].english).lower()), final)
 
     def chose_follows(self, i):
         if self.filling:
@@ -536,7 +536,7 @@ class MaskStack(QtWidgets.QWidget):
             from editbrain_shell import tracking_monitor as TR
             shot = TR.shot(self.ctx.engine, "record")
             fields["follow_frame"] = shot["frame"] if shot and shot.get("clip") == (self.matte or {}).get("clip") else -1
-        self.set(s["id"], fields, "Mask follows" if track else "Mask follows nothing")
+        self.set(s["id"], fields, TX.tr("Mask follows") if track else TX.tr("Mask follows nothing"))
 
     def remove(self):
         if self.item and self.chosen:

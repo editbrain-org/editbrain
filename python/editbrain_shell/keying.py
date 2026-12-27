@@ -21,7 +21,7 @@ from .actions import action
 PANEL = "keyer"
 KEYERS = [("chroma", TX.tr_later("Chroma")), ("luma", TX.tr_later("Luma")), ("difference", TX.tr_later("Difference"))]
 VIEWS = [("composite", TX.tr_later("Picture")), ("matte", TX.tr_later("Matte")), ("matte_overlay", TX.tr_later("Over"))]
-TITLES = {"chroma": "Chroma key", "luma": "Luma key", "difference": "Difference key"}
+TITLES = {"chroma": TX.tr_later("Chroma key"), "luma": TX.tr_later("Luma key"), "difference": TX.tr_later("Difference key")}
 
 
 def place(sh):
@@ -210,7 +210,7 @@ for _k, _t in KEYERS:
 def _keyer(kind):
     def run(ctx):
         item, k = _shown_key(ctx)
-        ctx.engine.set_matte_source(item, k["id"], keyer=kind, label=f"{TITLES[kind]}")
+        ctx.engine.set_matte_source(item, k["id"], keyer=kind, label=TX.tr(TITLES[kind]))
         follow(ctx.shell)
     title, run.__doc__ = {
         "chroma": (TX.tr_later("Keyer: chroma"), TX.tr_later("The Keyer's key made a chroma key, its other settings kept.")),
@@ -261,7 +261,7 @@ def toggle(ctx, on=None):
     item, k = _shown_key(ctx)
     now = k.get("opacity", 1.0) > 0
     on = (not now) if on is None else bool(on)
-    ctx.engine.set_matte_source(item, k["id"], opacity=1.0 if on else 0.0, label="Key on" if on else "Key off")
+    ctx.engine.set_matte_source(item, k["id"], opacity=1.0 if on else 0.0, label=TX.tr("Key on") if on else TX.tr("Key off"))
     follow(ctx.shell)
 
 
@@ -287,9 +287,9 @@ def _around(which):
         sources = e.matte(item)["sources"]
         at = next(i for i, s in enumerate(sources) if s["id"] == k["id"])
         if which == "garbage":
-            sid = e.add_matte_source(item, kind="rectangle", centre=[0.5, 0.5], size=[0.7, 0.9], feather=20, combine="intersect", at=at, label="Add a garbage matte")
+            sid = e.add_matte_source(item, kind="rectangle", centre=[0.5, 0.5], size=[0.7, 0.9], feather=20, combine="intersect", at=at, label=TX.tr("Add a garbage matte"))
         else:
-            sid = e.add_matte_source(item, kind="ellipse", centre=[0.5, 0.5], size=[0.3, 0.4], feather=20, combine="union", at=at + 1, label="Add a holdout")
+            sid = e.add_matte_source(item, kind="ellipse", centre=[0.5, 0.5], size=[0.3, 0.4], feather=20, combine="union", at=at + 1, label=TX.tr("Add a holdout"))
         follow(ctx.shell)
         MS.show(ctx.shell, item, sid)
         ctx.shell.say(TX.tr("Place it on the record monitor with the mask tools"))

@@ -688,16 +688,16 @@ class Tools:
             pass
         length = int(round(float(seconds) * 705600000))
         cmds = [{"name": "AddTitle", "fields": {"name": name, "title_json": json.dumps({"text": ""}), "length": length, "rate_num": rate[0], "rate_den": rate[1],
-                                                "props_json": json.dumps({"editbrain.titler": doc}), "label": f"New title {name}"}}]
+                                                "props_json": json.dumps({"editbrain.titler": doc}), "label": TX.tr("New title {name}", name=name)}}]
         if bin:
             cmds.append({"name": "PutInBin", "fields": {"bin": int(bin), "ids": ["$1"]}})
-        return self.edit(f"New title {name}", cmds)
+        return self.edit(TX.tr("New title {name}", name=name), cmds)
 
     def change_title(self, clip, doc):
         """Title clip `clip`'s document replaced by `doc` (every use of it changes): as a
         preview the person keeps or drops. Its scripts are held until the person runs them."""
         doc = self.engine.titler("hold", doc)
-        return self.edit("Change the title", [{"name": "SetProperty", "fields": {"target": int(clip), "key": "editbrain.titler", "value_json": json.dumps(doc)}}])
+        return self.edit(TX.tr("Change the title"), [{"name": "SetProperty", "fields": {"target": int(clip), "key": "editbrain.titler", "value_json": json.dumps(doc)}}])
 
     # Debug mode only.
 

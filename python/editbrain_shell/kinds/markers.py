@@ -207,7 +207,7 @@ class Markers(registry.Panel):
         if c == COLOUR:
             m = M.Menu(self.ctx, "markers.row", TX.tr("Color"), help="panel/markers", thing=self.rows[n], parent=self.table)
             for key in MR.COLOURS:
-                m.do(TX.tr(MR.NAMES[key]), lambda k=key, mid=self.rows[n]["id"]: self.ctx.engine.set_marker(mid, colour=k, label="Marker color"),
+                m.do(TX.tr(MR.NAMES[key]), lambda k=key, mid=self.rows[n]["id"]: self.ctx.engine.set_marker(mid, colour=k, label=TX.tr("Marker color")),
                      icon=MR.swatch(key), checked=key == self.rows[n].get("colour"))
             m.exec(self.table.viewport().mapToGlobal(self.table.visualRect(self.table.model().index(n, c)).bottomLeft()))
             return
@@ -223,7 +223,7 @@ class Markers(registry.Panel):
         if text == (r.get(key) or ""):
             return
         try:
-            self.ctx.engine.set_marker(r["id"], **{key: text}, label=f"Marker {key}")
+            self.ctx.engine.set_marker(r["id"], **{key: text}, label=TX.tr("Marker {what}", what=key))
             r[key] = text
         except Exception as ex:  # noqa: BLE001
             self.ctx.say(str(ex))
@@ -295,7 +295,7 @@ class Markers(registry.Panel):
         if not ids:
             raise RuntimeError(TX.tr("choose a marker in the list"))
         first = min(i.row() for i in self.table.selectedIndexes())
-        self.ctx.engine.remove_annotation(ids if len(ids) > 1 else ids[0], label=f"Remove {len(ids)} markers" if len(ids) > 1 else "Remove marker")
+        self.ctx.engine.remove_annotation(ids if len(ids) > 1 else ids[0], label=TX.tr("Remove {n} markers", n=len(ids)) if len(ids) > 1 else TX.tr("Remove marker"))
         # Gone from the list at once, the row that takes their place chosen: Delete held
         # down removes the next, never one already removed.
         gone = set(ids)

@@ -3,6 +3,7 @@
 //! `video_index` and `audio_indexes` are what every reader asks, whatever the file: an
 //! MXF file is handed to mxf.rs.
 
+use text::tx;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
@@ -46,7 +47,7 @@ impl<'a> Iterator for Boxes<'a> {
         };
         if size < header || size > d.len() {
             self.pos = self.data.len();
-            return Some(Err(anyhow::anyhow!("box {} overruns its parent", String::from_utf8_lossy(&kind))));
+            return Some(Err(anyhow::anyhow!("box {kind} overruns its parent", kind = String::from_utf8_lossy(&kind))));  // not text
         }
         self.pos += size;
         Some(Ok((kind, &d[header..size])))
@@ -64,20 +65,20 @@ fn child<'a>(data: &'a [u8], kind: &[u8; 4]) -> Result<Option<&'a [u8]>> {
 }
 
 fn need<'a>(data: &'a [u8], kind: &[u8; 4]) -> Result<&'a [u8]> {
-    child(data, kind)?.with_context(|| format!("missing {} box", String::from_utf8_lossy(kind)))
+    child(data, kind)?.with_context(|| format!("missing {kind} box", kind = String::from_utf8_lossy(kind)))  // not text
 }
 
 fn be32(d: &[u8], at: usize) -> Result<u32> {
-    Ok(u32::from_be_bytes(d.get(at..at + 4).context("box too short")?.try_into().unwrap()))
+    Ok(u32::from_be_bytes(d.get(at..at + 4).context("box too short")?.try_into().unwrap()))  // not text
 }
 
 fn be64(d: &[u8], at: usize) -> Result<u64> {
-    Ok(u64::from_be_bytes(d.get(at..at + 8).context("box too short")?.try_into().unwrap()))
+    Ok(u64::from_be_bytes(d.get(at..at + 8).context("box too short")?.try_into().unwrap()))  // not text
 }
 
 /// Read the top-level `moov` box without loading the media data around it.
 fn read_moov(path: &Path) -> Result<Vec<u8>> {
-    let mut f = File::open(path).with_context(|| format!("opening {}", path.display()))?;
+    let mut f = File::open(path).with_context(|| tx!("opening {path}", path = path.display()))?;
     let len = f.metadata()?.len();
     let mut pos = 0u64;
     while pos + 8 <= len {
@@ -93,7 +94,7 @@ fn read_moov(path: &Path) -> Result<Vec<u8>> {
             }
             n => (8, n),
         };
-        ensure!(size >= header && pos + size <= len, "top-level box at {pos} overruns the file");
+        ensure!(size >= header && pos + size <= len, "top-level box at {pos} overruns the file");  // not text
         if &h[4..8] == b"moov" {
             let mut moov = vec![0u8; (size - header) as usize];
             f.read_exact(&mut moov)?;
@@ -101,7 +102,7 @@ fn read_moov(path: &Path) -> Result<Vec<u8>> {
         }
         pos += size;
     }
-    bail!("no moov box: file is unfinished or not QuickTime")
+    bail!(tx!("no moov box: file is unfinished or not QuickTime"))
 }
 
 /// A track's handler type, media timescale and sample table.
@@ -120,7 +121,7 @@ fn tracks(moov: &[u8]) -> Result<Vec<Track<'_>>> {
         }
         let mdia = need(trak, b"mdia")?;
         let hdlr = need(mdia, b"hdlr")?;
-        let handler: [u8; 4] = hdlr.get(8..12).context("short hdlr")?.try_into().unwrap();
+        let handler: [u8; 4] = hdlr.get(8..12).context("short hdlr")?.try_into().unwrap();  // not text
         let mdhd = need(mdia, b"mdhd")?;
         let timescale = if mdhd[0] == 1 { be32(mdhd, 20)? } else { be32(mdhd, 12)? };
         let stbl = need(need(mdia, b"minf")?, b"stbl")?;
@@ -140,7 +141,7 @@ pub fn video_index(path: &Path) -> Result<VideoIndex> {
             return parse_stbl(t.stbl, t.timescale);
         }
     }
-    bail!("no video track")
+    bail!(tx!("no video track"))
 }
 
 /// The first video track's codec configuration (its sample entry's `glbl` box), which
@@ -152,14 +153,14 @@ pub fn video_extradata(path: &Path) -> Result<Vec<u8>> {
             continue;
         }
         let stsd = need(t.stbl, b"stsd")?;
-        ensure!(be32(stsd, 4)? >= 1, "empty stsd");
-        let entry = stsd.get(8..).context("short stsd")?;
+        ensure!(be32(stsd, 4)? >= 1, "empty stsd");  // not text
+        let entry = stsd.get(8..).context("short stsd")?;  // not text
         let entry_size = be32(entry, 0)? as usize;
-        let entry = entry.get(..entry_size).context("stsd entry overruns box")?;
+        let entry = entry.get(..entry_size).context("stsd entry overruns box")?;  // not text
         // A visual sample entry's own fields take 86 bytes; its boxes follow.
         return Ok(child(entry.get(86..).unwrap_or(&[]), b"glbl")?.map(|g| g.to_vec()).unwrap_or_default());
     }
-    bail!("no video track")
+    bail!(tx!("no video track"))
 }
 
 /// How a PCM track's samples are written: 16, 24 or 32 bits whole, or 32 bits floating.
@@ -475,7 +476,7 @@ pub fn audio_indexes(path: &Path) -> Result<Vec<AudioIndex>> {
 /// say the byte order by the tag (`sowt` little, `twos` big) or, for `in24`, `in32` and
 /// `fl32`, an `enda` box (big without one); its third says everything in flags.
 fn pcm_of(entry: &[u8]) -> Result<(Pcm, u16)> {
-    ensure!(entry.len() >= 36, "short sound sample description");
+    ensure!(entry.len() >= 36, "short sound sample description");  // not text
     let tag = &entry[4..8];
     let version = u16::from_be_bytes(entry[16..18].try_into().unwrap());
     let enda = |children: usize| -> Result<bool> {
@@ -485,11 +486,11 @@ fn pcm_of(entry: &[u8]) -> Result<(Pcm, u16)> {
     let (channels, bits, flags, children) = match version {
         0 | 1 => (u16::from_be_bytes(entry[24..26].try_into().unwrap()) as u32, u16::from_be_bytes(entry[26..28].try_into().unwrap()) as u32, None, if version == 1 { 52 } else { 36 }),
         2 => (be32(entry, 48)?, be32(entry, 56)?, Some(be32(entry, 60)?), 72),
-        v => bail!("sound sample description version {v}"),
+        v => bail!("sound sample description version {v}"),  // not text
     };
     let pcm = match (tag, flags) {
         (b"lpcm", Some(f)) => {
-            ensure!(f & 1 == 1 || f & 4 == 4, "lpcm that is neither floating nor signed");
+            ensure!(f & 1 == 1 || f & 4 == 4, "lpcm that is neither floating nor signed");  // not text
             Pcm { bits: bits as u8, float: f & 1 == 1, big_endian: f & 2 == 2 }
         }
         (b"sowt", _) => Pcm { bits: 16, float: false, big_endian: false },
@@ -497,19 +498,19 @@ fn pcm_of(entry: &[u8]) -> Result<(Pcm, u16)> {
         (b"in24", _) => Pcm { bits: 24, float: false, big_endian: !enda(children)? },
         (b"in32", _) => Pcm { bits: 32, float: false, big_endian: !enda(children)? },
         (b"fl32", _) => Pcm { bits: 32, float: true, big_endian: !enda(children)? },
-        _ => bail!("audio sample description {} v{version} isn't PCM read as it is", String::from_utf8_lossy(tag)),
+        _ => bail!(tx!("audio sample description {tag} v{version} isn't PCM read as it is", tag = String::from_utf8_lossy(tag))),
     };
-    ensure!(matches!((pcm.bits, pcm.float), (16 | 24 | 32, false) | (32, true)), "{}-bit{} PCM isn't read as it is", pcm.bits, if pcm.float { " floating" } else { "" });
-    ensure!((1..=64).contains(&channels), "a sound track of {channels} channels");
+    ensure!(matches!((pcm.bits, pcm.float), (16 | 24 | 32, false) | (32, true)), if pcm.float { tx!("{bits}-bit floating PCM isn't read as it is", bits = pcm.bits) } else { tx!("{bits}-bit PCM isn't read as it is", bits = pcm.bits) });
+    ensure!((1..=64).contains(&channels), tx!("a sound track of {channels} channels"));
     Ok((pcm, channels as u16))
 }
 
 fn parse_audio_stbl(stbl: &[u8], timescale: u32) -> Result<Vec<AudioIndex>> {
     let stsd = need(stbl, b"stsd")?;
-    ensure!(be32(stsd, 4)? >= 1, "empty stsd");
-    let entry = stsd.get(8..).context("short stsd")?;
+    ensure!(be32(stsd, 4)? >= 1, "empty stsd");  // not text
+    let entry = stsd.get(8..).context("short stsd")?;  // not text
     let entry_size = be32(entry, 0)? as usize;
-    let entry = entry.get(..entry_size).context("stsd entry overruns box")?;
+    let entry = entry.get(..entry_size).context("stsd entry overruns box")?;  // not text
     let (pcm, channels) = pcm_of(entry)?;
 
     let stsz = need(stbl, b"stsz")?;
@@ -530,22 +531,22 @@ fn parse_audio_stbl(stbl: &[u8], timescale: u32) -> Result<Vec<AudioIndex>> {
 
     let stsc = need(stbl, b"stsc")?;
     let n_runs = be32(stsc, 4)? as usize;
-    ensure!(n_runs > 0, "empty stsc");
+    ensure!(n_runs > 0, "empty stsc");  // not text
     let mut runs = Vec::with_capacity(n_runs);
     let mut first_sample = 0u64;
     for i in 0..n_runs {
         let first_chunk = be32(stsc, 8 + 12 * i)? as usize - 1;
         let per = be32(stsc, 12 + 12 * i)? as u64;
-        ensure!(per > 0 && first_chunk < chunk_offsets.len(), "bad stsc entry {i}");
+        ensure!(per > 0 && first_chunk < chunk_offsets.len(), "bad stsc entry {i}");  // not text
         if let Some(&(prev_chunk, prev_per, prev_first)) = runs.last() {
-            ensure!(first_chunk > prev_chunk, "stsc chunks out of order");
+            ensure!(first_chunk > prev_chunk, "stsc chunks out of order");  // not text
             first_sample = prev_first + (first_chunk - prev_chunk) as u64 * prev_per;
         }
         runs.push((first_chunk, per, first_sample));
     }
     let (last_chunk, last_per, last_first) = *runs.last().unwrap();
     let covered = last_first + (chunk_offsets.len() - last_chunk) as u64 * last_per;
-    ensure!(covered >= samples, "chunks hold {covered} samples, stsz lists {samples}");
+    ensure!(covered >= samples, "chunks hold {covered} samples, stsz lists {samples}");  // not text
 
     Ok((0..channels).map(|channel| AudioIndex { sample_rate: timescale, bytes_per_sample, samples, chunk_offsets: chunk_offsets.clone(), runs: runs.clone(), pcm, channels, channel, lead: 0 }).collect())
 }
@@ -576,22 +577,22 @@ fn parse_stbl(stbl: &[u8], timescale: u32) -> Result<VideoIndex> {
     let runs: Vec<(u32, u32)> = (0..be32(stsc, 4)? as usize)
         .map(|i| Ok((be32(stsc, 8 + 12 * i)?, be32(stsc, 12 + 12 * i)?)))
         .collect::<Result<_>>()?;
-    ensure!(!runs.is_empty(), "empty stsc");
+    ensure!(!runs.is_empty(), "empty stsc");  // not text
 
     let mut offsets = Vec::with_capacity(count);
     let mut sample = 0usize;
     for (ci, &chunk_start) in chunk_offsets.iter().enumerate() {
         let chunk = ci as u32 + 1;
-        let per = runs.iter().rev().find(|r| r.0 <= chunk).context("stsc doesn't cover chunk")?.1;
+        let per = runs.iter().rev().find(|r| r.0 <= chunk).context("stsc doesn't cover chunk")?.1;  // not text
         let mut at = chunk_start;
         for _ in 0..per {
-            ensure!(sample < count, "stsc lists more samples than stsz");
+            ensure!(sample < count, "stsc lists more samples than stsz");  // not text
             offsets.push(at);
             at += sizes[sample] as u64;
             sample += 1;
         }
     }
-    ensure!(sample == count, "chunks hold {sample} samples, stsz lists {count}");
+    ensure!(sample == count, "chunks hold {sample} samples, stsz lists {count}");  // not text
 
     // Frame durations, run-length coded.
     let stts = need(stbl, b"stts")?;
@@ -600,7 +601,7 @@ fn parse_stbl(stbl: &[u8], timescale: u32) -> Result<VideoIndex> {
         let (n, d) = (be32(stts, 8 + 8 * i)?, be32(stts, 12 + 8 * i)?);
         deltas.extend(std::iter::repeat_n(d, n as usize));
     }
-    ensure!(deltas.len() == count, "stts covers {} samples, stsz lists {count}", deltas.len());
+    ensure!(deltas.len() == count, "stts covers {deltas} samples, stsz lists {count}", deltas = deltas.len());  // not text
 
     Ok(VideoIndex { timescale, deltas, offsets, sizes })
 }

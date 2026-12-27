@@ -860,7 +860,7 @@ def _register_menu():
             return bool(_made_ids(sh.engine, ids))
         except Exception:  # noqa: BLE001
             return False
-    for name, title in (("gen.again_clip", "Make again (another seed)"), ("gen.edit_prompt", "Edit prompt…"), ("gen.show_recipe", "Show what made it")):
+    for name, title in (("gen.again_clip", TX.tr_later("Make again (another seed)")), ("gen.edit_prompt", TX.tr_later("Edit prompt…")), ("gen.show_recipe", TX.tr_later("Show what made it"))):
         registry.menu_entry("bin.row", name, title, when=made)
 
 

@@ -94,14 +94,14 @@ def wanted():
     return not os.environ.get("EDITBRAIN_NO_BUSY_NOTICE") and (not os.environ.get("EDITBRAIN_SOCKET") or os.environ.get("EDITBRAIN_START_NOTICE") == "1")
 
 
-def begin(text="Starting editbrain…"):
+def begin(text=None):
     """The notice up at once, held until `ready`. From __main__, before the shell is made."""
     global STARTING
     if STARTING is not None or not wanted():
         return STARTING
     n = Notice()
     n.hold = True
-    n.start(first=text)
+    n.start(first=text or TX.tr("Starting editbrain…"))
     STARTING = n
     return n
 

@@ -299,7 +299,7 @@ class Found(registry.Panel):
             self.ctx.say(TX.tr("Keep as a bin: {problem}", problem=ex))
             return None
         sh, mine = self.ctx._shell, self.ctx.panel["id"]
-        label = (name or self.got["label"]).strip() or "Found"
+        label = (name or self.got["label"]).strip() or TX.tr("Found")
         sh.open_panel({"id": f"bin-{bin_}", "kind": "bin", "title": label, "args": {"bin": bin_}}, next_to=mine)
         self.ctx.say(TX.tr("{label} kept as a bin", label=label))
         QtCore.QTimer.singleShot(0, lambda: sh.close_in_place([mine]))

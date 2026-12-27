@@ -7,6 +7,7 @@
 //! A track whose items differ in frame size or pixel format gets one compositor layer
 //! per format, next to each other, so the GPU textures never change shape mid-play.
 
+use text::tx;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, RwLock, Weak};
@@ -256,8 +257,8 @@ pub fn open_with_proxies(cat: &Catalog, library: &Path, id: i64, choice: &Arc<Pr
         t = std::time::Instant::now();
     };
     OPENING_PICTURE[4].fetch_add(1, o);
-    let ix = cat.indexed(id).with_context(|| format!("media {id} in {}", library.display()))?;
-    ensure!(!ix.offsets.is_empty(), "media {id} in {} is sound only: it has no picture", library.display());
+    let ix = cat.indexed(id).with_context(|| tx!("media {id} in {library}", library = library.display()))?;
+    ensure!(!ix.offsets.is_empty(), tx!("media {id} in {library} is sound only: it has no picture", library = library.display()));
     lap(0);
     let chunks = cat.chunks(id).unwrap_or_default();
     lap(1);
@@ -309,7 +310,7 @@ fn served_clip(ix: &ingest::catalog::Indexed, original: &Path) -> Result<Clip> {
     let f = helper.open(original, None, Some(&ix.pix_fmt))?;
     if f.frames != ix.offsets.len() as i64 || (f.width, f.height) != (ix.width, ix.height) {
         helper.close_soon(f.file);
-        bail!("the long-GOP helper reads {} as {} frames of {}x{}, and its catalog says {} of {}x{}", original.display(), f.frames, f.width, f.height, ix.offsets.len(), ix.width, ix.height);
+        bail!(tx!("the long-GOP helper reads {original} as {frames} frames of {width}x{height}, and its catalog says {catalog_frames} of {catalog_width}x{catalog_height}", original = original.display(), frames = f.frames, width = f.width, height = f.height, catalog_frames = ix.offsets.len(), catalog_width = ix.width, catalog_height = ix.height));
     }
     Clip::served(ix, ColorInfo::from_codes(ix.color), helper, f.file)
 }
@@ -319,16 +320,16 @@ pub fn start_flicks(s: &ingest::catalog::Start) -> Result<i64> {
     match s {
         ingest::catalog::Start::Samples(n) => Ok(n * timeline::time::FLICKS_PER_SAMPLE),
         ingest::catalog::Start::Timecode(tc, (num, den), _) => {
-            let frames = media::time::timecode_frames(tc, Rate { num: *num, den: *den }).ok_or_else(|| anyhow!("start timecode {tc:?} does not parse"))?;
-            let frame = frame_flicks(*num, *den).ok_or_else(|| anyhow!("rate {num}/{den} is not a whole number of flicks"))?;
+            let frames = media::time::timecode_frames(tc, Rate { num: *num, den: *den }).ok_or_else(|| anyhow!(tx!("start timecode {tc:?} does not parse")))?;
+            let frame = frame_flicks(*num, *den).ok_or_else(|| anyhow!(tx!("rate {num}/{den} is not a whole number of flicks")))?;
             Ok(frames * frame)
         }
     }
 }
 
 pub fn split_key(key: &str) -> Result<(&str, i64)> {
-    let (lib, id) = key.rsplit_once('#').ok_or_else(|| anyhow!("media key {key:?} is not <library>#<media id>"))?;
-    Ok((lib, id.parse().map_err(|_| anyhow!("media key {key:?} has no media id after #"))?))
+    let (lib, id) = key.rsplit_once('#').ok_or_else(|| anyhow!(tx!("media key {key:?} is not <library>#<media id>")))?;
+    Ok((lib, id.parse().map_err(|_| anyhow!(tx!("media key {key:?} has no media id after #")))?))
 }
 
 /// The folder of a key's library on this machine, and its media id.
@@ -341,7 +342,7 @@ impl MediaCache {
     fn catalog(&mut self, lib: &Path) -> Result<&Catalog> {
         // An open catalog whose library has gone from its folder is stale.
         if !self.catalogs.get(lib).is_some_and(Catalog::still_here) {
-            let c = Catalog::open(lib).with_context(|| format!("library {}", lib.display()))?;
+            let c = Catalog::open(lib).with_context(|| tx!("library {library}", library = lib.display()))?;
             self.catalogs.insert(lib.to_path_buf(), c);
         }
         Ok(&self.catalogs[lib])
@@ -455,7 +456,7 @@ impl MediaCache {
         let (key, choice) = (key.to_string(), self.choice.clone());
         Box::new(move || {
             let (lib, id) = locate_key(&key)?;
-            let cat = Catalog::open(&lib).with_context(|| format!("library {}", lib.display()))?;
+            let cat = Catalog::open(&lib).with_context(|| tx!("library {library}", library = lib.display()))?;
             // Filed in a registry of its own, gone with it: in the engine's, each
             // thumbnail's clips (their ids never used again) stayed for its life.
             open_with_proxies(&cat, &lib, id, &choice, &Registry::default(), || NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1)
@@ -485,8 +486,8 @@ impl MediaCache {
     /// time reference, else by its start timecode.
     pub fn start(&mut self, key: &str) -> Result<i64> {
         let (lib, id) = locate_key(key)?;
-        let s = self.catalog(&lib)?.start(id).with_context(|| format!("media {id} in {}", lib.display()))?;
-        start_flicks(&s).with_context(|| format!("{key}'s start"))
+        let s = self.catalog(&lib)?.start(id).with_context(|| tx!("media {id} in {library}", library = lib.display()))?;
+        start_flicks(&s).with_context(|| tx!("{key}'s start"))
     }
 
     /// The waveform peaks of a sound file opened through `audio`. Peaks made at ingest
@@ -586,8 +587,8 @@ impl MediaCache {
                 }
                 let r = match &cat {
                     Ok((found, dir)) => match &found[&id] {
-                        Ok((s, start)) => start_flicks(start).with_context(|| format!("{key}'s start")).map(|st| (s.clone(), st)).map_err(|e| format!("{e:#}")),
-                        Err(e) => Err(format!("{:#}", anyhow!("media {id} in {}: {e:#}", dir.display()))),
+                        Ok((s, start)) => start_flicks(start).with_context(|| tx!("{key}'s start")).map(|st| (s.clone(), st)).map_err(|e| format!("{e:#}")),
+                        Err(e) => Err(format!("{:#}", anyhow!(tx!("media {id} in {folder}: {e:#}", folder = dir.display())))),
                     },
                     Err(e) => Err(format!("{e:#}")),
                 };
@@ -967,7 +968,7 @@ impl MediaCache {
                     return Ok(Arc::new(AudioFile::generated(key)?));
                 }
                 let (lib, id) = locate_key(key)?;
-                let path = self.catalog(&lib)?.indexed(id).with_context(|| format!("media {id} in {}", lib.display()))?.path;
+                let path = self.catalog(&lib)?.indexed(id).with_context(|| tx!("media {id} in {library}", library = lib.display()))?.path;
                 self.audio_keys.insert(path.clone(), key.to_string());
                 Ok::<_, anyhow::Error>(Arc::new(AudioFile::open(&path)?))
             })()
@@ -984,7 +985,7 @@ impl MediaCache {
             return self.audio(key).map(Ok);
         }
         let (lib, id) = locate_key(key)?;
-        Ok(Err(self.catalog(&lib)?.indexed(id).with_context(|| format!("media {id} in {}", lib.display()))?.path))
+        Ok(Err(self.catalog(&lib)?.indexed(id).with_context(|| tx!("media {id} in {library}", library = lib.display()))?.path))
     }
 }
 
@@ -2479,7 +2480,7 @@ pub fn build(project: &Project, seq: &Sequence, canvas: (u32, u32), media: &mut 
 /// `build`, its sound mixed for an output of layout `output`: this machine's for
 /// playback, stereo for a render (a file's sound is stereo whatever is plugged in here).
 pub fn build_for(project: &Project, seq: &Sequence, canvas: (u32, u32), media: &mut MediaCache, silent: &std::collections::BTreeSet<Id>, output: audio::graph::Layout) -> Result<Built> {
-    let Some(frame) = frame_flicks(seq.rate.0, seq.rate.1) else { bail!("sequence rate {}/{} is not a whole number of flicks", seq.rate.0, seq.rate.1) };
+    let Some(frame) = frame_flicks(seq.rate.0, seq.rate.1) else { bail!(tx!("sequence rate {num}/{den} is not a whole number of flicks", num = seq.rate.0, den = seq.rate.1)) };
     let mut out = Built { layers: Vec::new(), info: Vec::new(), tracks: Vec::new(), mix: Vec::new(), lanes: Vec::new(), follows: Default::default(), problems: Vec::new(), flow: Vec::new(), meters: None };
     let bus_defs = crate::buses::of(&seq.props);
     let mut clips = ClipTracks::new();

@@ -22,6 +22,7 @@ import math
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from . import titler as T
 
 CHOSEN = [0.36, 0.61, 1.0, 1.0]
@@ -307,7 +308,7 @@ class OnMonitor:
                 return True  # placed on release
             if not d["moved"]:
                 d["moved"] = True
-                self.begin({"move": "Move title layer", "scale": "Scale title layer", "turn": "Turn title layer"}[d["kind"]])
+                self.begin({"move": TX.tr("Move title layer"), "scale": TX.tr("Scale title layer"), "turn": TX.tr("Turn title layer")}[d["kind"]])
             self.panel.set_transform(self.dragged(d, p, shift), live=True)
             self.show_doc()
             return True
@@ -358,7 +359,7 @@ class OnMonitor:
     def start_typing(self, cursor=None):
         if self.typing or self.text() is None:
             return
-        self.begin("Type title")
+        self.begin(TX.tr("Type title"))
         self.typing = True
         self.before = self.text()
         n = len(self.before)

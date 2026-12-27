@@ -504,9 +504,8 @@ class CutPage(registry.Panel):
         i, o, close = pv["in"], pv["out"], pv["close"]
         tracks = [t["id"] for t in self.before.get("tracks") or [] if t.get("kind") in ("Video", "Audio")
                   and not (t.get("props") or {}).get("editbrain.locked")]
-        what = "Take out" if close else "Lift"
         if first:
-            e.begin(label=f"{what} {len(self.chosen)} words", preview=True)
+            e.begin(label=TX.tr("Take out {n} words", n=len(self.chosen)) if close else TX.tr("Lift {n} words", n=len(self.chosen)), preview=True)
         else:
             e.abort(reopen=True)
         try:
@@ -667,5 +666,5 @@ class CutPage(registry.Panel):
             raise RuntimeError(TX.tr("choose words first"))
         n = min(self.chosen)
         r = self.cut_data["rows"][n]
-        self.ctx.engine.add_marker(self.seq, r["start"], colour="cyan", name=f"Anchor: {MD.text_of(self.cut_data, n)}", label="Set an anchor")
+        self.ctx.engine.add_marker(self.seq, r["start"], colour="cyan", name=f"Anchor: {MD.text_of(self.cut_data, n)}", label=TX.tr("Set an anchor"))
         self.ctx.tip(TX.tr("Anchor set"))

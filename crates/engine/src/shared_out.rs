@@ -12,6 +12,7 @@
 //! viewer gives one back each refresh, so the measured rate is the viewer's screen's.
 
 #[cfg(not(target_os = "macos"))]
+use text::tx;
 use std::os::fd::AsRawFd;
 use std::os::unix::net::UnixStream;
 use std::path::Path;
@@ -145,7 +146,7 @@ impl SharedOut {
     /// viewer, and a handoff thread for it.
     pub(crate) fn again(&mut self, gpu: &Arc<Gpu>) -> Result<()> {
         let uuid = compositor::shared::device_uuid(gpu)?;
-        let pool = (0..frameshare::POOL).map(|_| SharedImage::new(gpu, self.size)).collect::<Result<Vec<_>>>().context("shared images")?;
+        let pool = (0..frameshare::POOL).map(|_| SharedImage::new(gpu, self.size)).collect::<Result<Vec<_>>>().context("shared images")?;  // not text
         self.generation += 1;
         // macOS: IOSurfaces, each by its Mach port to the viewer's, sent before the image's
         // message on the socket so the viewer has it when that comes (no semaphores).
@@ -155,7 +156,7 @@ impl SharedOut {
             frameshare::send(&w, &Msg::Pool { generation: self.generation, size: self.size, count: frameshare::POOL, format: frameshare::FORMAT_BGRA8, uuid, kind: frameshare::KIND_IOSURFACE }, None)?;
             for (i, img) in pool.iter().enumerate() {
                 let port = frameshare::mach::SendRight::from_raw(img.export(gpu)?.into_raw());
-                frameshare::mach::send_port(&self.viewer_port, self.generation, i as u32, port).context("an image's surface to the viewer")?;
+                frameshare::mach::send_port(&self.viewer_port, self.generation, i as u32, port).context("an image's surface to the viewer")?;  // not text
                 frameshare::send(&w, &Msg::Image { generation: self.generation, index: i as u32, bytes: img.bytes, handle: 0 }, None)?;
             }
         }
@@ -166,7 +167,7 @@ impl SharedOut {
             for (i, img) in pool.iter().enumerate() {
                 // Each image's semaphore before it, so the pool is whole with its last image.
                 if self.sync {
-                    let sem = img.export_semaphore(gpu)?.ok_or_else(|| anyhow!("a shared image without its semaphore"))?;
+                    let sem = img.export_semaphore(gpu)?.ok_or_else(|| anyhow!("a shared image without its semaphore"))?;  // not text
                     frameshare::send(&w, &Msg::Semaphore { generation: self.generation, index: i as u32 }, Some(sem.as_raw_fd()))?;
                 }
                 let fd = img.export(gpu)?;
@@ -389,7 +390,7 @@ pub(crate) fn listen(path: &Path, record: Sender<RenderMsg>, source: Sender<Rend
     // Left by an engine that died: the engine's own socket was claimed first, so no
     // other engine answers on this one.
     let _ = std::fs::remove_file(path);
-    let listener = std::os::unix::net::UnixListener::bind(path).with_context(|| format!("binding the viewer socket {}", path.display()))?;
+    let listener = std::os::unix::net::UnixListener::bind(path).with_context(|| format!("binding the viewer socket {path}", path = path.display()))?;  // not text
     let _ = SOCKET.set(path.display().to_string());
     let _ = LISTENER.set(listener.try_clone()?);
     #[cfg(target_os = "macos")]
@@ -407,9 +408,9 @@ pub(crate) fn listen(path: &Path, record: Sender<RenderMsg>, source: Sender<Rend
                 let r = (|| -> Result<()> {
                     stream.set_read_timeout(Some(Duration::from_secs(2)))?;
                     let (msg, _) = frameshare::recv(&stream)?;
-                    let Msg::Hello { version, role, window, size, sync, pid } = msg else { bail!("a viewer must say hello first, not {msg:?}") };
+                    let Msg::Hello { version, role, window, size, sync, pid } = msg else { bail!("a viewer must say hello first, not {msg:?}") };  // not text
                     if version != frameshare::VERSION {
-                        bail!("a viewer of protocol {version}; this engine speaks {}", frameshare::VERSION);
+                        bail!("a viewer of protocol {version}; this engine speaks {version2}", version2 = frameshare::VERSION);  // not text
                     }
                     // macOS: the process it says it is, the one at the socket's other end (its
                     // surfaces go to the port that process gives, frameshare::mach).
@@ -417,7 +418,7 @@ pub(crate) fn listen(path: &Path, record: Sender<RenderMsg>, source: Sender<Rend
                     {
                         let peer = frameshare::mach::peer_pid(&stream)?;
                         if pid != peer {
-                            bail!("a viewer saying it is process {pid}, from process {peer}");
+                            bail!("a viewer saying it is process {pid}, from process {peer}");  // not text
                         }
                     }
                     #[cfg(not(target_os = "macos"))]
@@ -432,12 +433,12 @@ pub(crate) fn listen(path: &Path, record: Sender<RenderMsg>, source: Sender<Rend
                     }
                     #[cfg(not(target_os = "macos"))]
                     if role == Role::Scope {
-                        bail!("a scope's viewer: on this system a scope is put into the client's own window (SetScopes)");
+                        bail!(tx!("a scope's viewer: on this system a scope is put into the client's own window (SetScopes)"));
                     }
                     // The engine's own window, drawn by a viewer of the engine's own.
                     let own = role == Role::Record && window != 0 && window == OWN_WINDOW.load(Ordering::SeqCst);
                     let to = if role == Role::Source { &source } else { &record };
-                    to.send(RenderMsg::Shared { stream, window, size, own, sync }).map_err(|_| anyhow!("the monitor's render thread has stopped"))?;
+                    to.send(RenderMsg::Shared { stream, window, size, own, sync }).map_err(|_| anyhow!("the monitor's render thread has stopped"))?;  // not text
                     if role == Role::Record
                         && !own
                         && let Some(close) = &close_own
@@ -515,7 +516,7 @@ mod mac {
 
     /// The service for the viewer socket at `path`, and a thread taking viewers' ports on it.
     pub(super) fn serve(path: &Path) -> Result<()> {
-        let service = Service::register(path).map_err(|e| anyhow!("the viewers' Mach service: {e}"))?;
+        let service = Service::register(path).map_err(|e| anyhow!("the viewers' Mach service: {e}"))?;  // not text
         let serving = std::thread::Builder::new().name("viewer-ports".into()).spawn(move || {
             // Ended by `close`: the service dropped with the thread, its receive right
             // destroyed and so its name in bootstrap let go.
@@ -555,7 +556,7 @@ mod mac {
             }
             let left = until.saturating_duration_since(Instant::now());
             if left.is_zero() {
-                return Err(anyhow!("no Mach port from the viewer of window {window:#x} (process {pid})"));
+                return Err(anyhow!("no Mach port from the viewer of window {window:#x} (process {pid})"));  // not text
             }
             ports = CAME.wait_timeout(ports, left).unwrap().0;
         }

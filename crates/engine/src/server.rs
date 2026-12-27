@@ -3,6 +3,7 @@
 //! Each connection gets a thread; requests go to the controller in arrival order. A
 //! connection whose first message is Subscribe carries the state stream instead.
 
+use text::tx;
 use std::io::{Read, Write};
 use std::path::Path;
 use std::sync::Mutex;
@@ -51,7 +52,7 @@ pub fn stop_listening() {
 pub fn bind(path: &Path) -> Result<Listener> {
     // A socket left by an engine that died is taken over; one still answering refused.
     let listener = claim(path).map_err(|e| {
-        if e.kind() == std::io::ErrorKind::AddrInUse { anyhow::anyhow!("{e}") } else { anyhow::Error::new(e).context(format!("binding {}", path.display())) }
+        if e.kind() == std::io::ErrorKind::AddrInUse { anyhow::anyhow!("{e}") } else { anyhow::Error::new(e).context(tx!("binding {path}", path = path.display())) }
     })?;
     *LISTENING.lock().unwrap() = Some(listener.closer());
     Ok(listener)
@@ -134,7 +135,7 @@ fn read_message(stream: &mut Stream, buf: &mut Vec<u8>) -> Result<Option<v1::Cli
         return Ok(None); // client went away
     }
     let n = u32::from_le_bytes(len) as usize;
-    anyhow::ensure!(n <= MAX_MESSAGE, "message of {n} bytes is too large");
+    anyhow::ensure!(n <= MAX_MESSAGE, "message of {n} bytes is too large");  // not text
     buf.resize(n, 0);
     stream.read_exact(buf)?;
     Ok(Some(v1::ClientMessage::decode(buf.as_slice())?))

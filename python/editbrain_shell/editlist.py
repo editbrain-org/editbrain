@@ -83,7 +83,7 @@ def show_panel(ctx):
     if "transcript" in sh.widgets:
         sh.open_beside({"id": "editlist", "kind": "editlist", "title": TX.tr_later("Edit list"), "args": {}}, "transcript")
     else:
-        reveal(sh, "editlist", "editlist", "Edit list", {}, ("markers", "bins", "projects"))
+        reveal(sh, "editlist", "editlist", TX.tr_later("Edit list"), {}, ("markers", "bins", "projects"))
 
 
 @action("editlist.add", "Add to edit list")
@@ -126,7 +126,7 @@ def make(ctx, name=None):
         while f"Edit list {n}" in taken:
             n += 1
         win = QtWidgets.QApplication.activeWindow() or ctx.shell.windows[0]
-        name, ok = QtWidgets.QInputDialog.getText(win, TX.tr("Make sequence"), TX.tr("The new sequence's name:"), text=f"Edit list {n}")
+        name, ok = QtWidgets.QInputDialog.getText(win, TX.tr("Make sequence"), TX.tr("The new sequence's name:"), text=TX.tr("Edit list {n}", n=n))
         if not ok or not name.strip():
             return None
     sh = ctx.shell

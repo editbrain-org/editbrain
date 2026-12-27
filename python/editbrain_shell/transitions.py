@@ -288,7 +288,7 @@ class TransitionBox(QtWidgets.QFrame):
         try:
             rows = e.set_transition([t["id"] for t in self.tracks], self.cut, frames=self.frames.value(), kind=kind,
                                     align=self.align.currentData(), curve=self.curve.currentData() if self.sound else "", remove=remove,
-                                    label="Remove transition" if remove else KINDS[kind])
+                                    label=TX.tr("Remove transition") if remove else TX.tr(KINDS[kind]))
         except Exception as err:  # noqa: BLE001
             self.ctx.shell.say(TX.tr("Transition: {problem}", problem=err))
             return

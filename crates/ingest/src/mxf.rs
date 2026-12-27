@@ -8,6 +8,7 @@
 //! index table segment (the size of a frame, where one element holds them all). Ingest
 //! proves what it finds against FFmpeg's own reading of the file before it is used.
 
+use text::tx;
 use std::fs::File;
 use std::path::Path;
 
@@ -83,18 +84,18 @@ fn scan(path: &Path) -> Result<Scan> {
         // Every triplet is a key, a length and a value, whoever's key it is (Avid writes
         // blocks under keys of its own): one not read here is stepped over. The file
         // must begin as MXF, and each value must lie inside it.
-        ensure!(at > 0 || key[..4] == UL, "not MXF");
+        ensure!(at > 0 || key[..4] == UL, tx!("not MXF"));
         // The length: one byte, or a count of the bytes that hold it.
         let (len, used) = match head[16] {
             b if b & 0x80 == 0 => (b as u64, 1),
             b => {
                 let k = (b & 0x7f) as usize;
-                ensure!((1..=8).contains(&k) && 17 + k <= n, "a length of {k} bytes at byte {at}");
+                ensure!((1..=8).contains(&k) && 17 + k <= n, "a length of {k} bytes at byte {at}");  // not text
                 (be(&head[17..17 + k]), 1 + k)
             }
         };
         let value = at + 16 + used as u64;
-        ensure!(value + len <= size, "a value runs past the file's end at byte {at}");
+        ensure!(value + len <= size, "a value runs past the file's end at byte {at}");  // not text
         if key[..12] == ELEMENT || key[..12] == AVID_ELEMENT {
             s.elements.push(Element { track: key[12..16].try_into().unwrap(), at: value, len });
         } else if (key[..13] == SET || key[..14] == INDEX) && len <= WHOLE {
@@ -150,11 +151,11 @@ fn is_sound(e: &Element) -> bool {
 /// Every picture frame's offset and size. One element a frame is a frame each; one
 /// element holding them all is cut by the index table's frame size (or its entries).
 pub fn video_index(path: &Path) -> Result<VideoIndex> {
-    let s = scan(path).with_context(|| format!("reading {}", path.display()))?;
-    let (num, den) = s.rate.filter(|r| r.0 > 0 && r.1 > 0).context("no picture descriptor with a frame rate")?;
+    let s = scan(path).with_context(|| tx!("reading {path}", path = path.display()))?;
+    let (num, den) = s.rate.filter(|r| r.0 > 0 && r.1 > 0).context(tx!("no picture descriptor with a frame rate"))?;
     let pictures: Vec<&Element> = s.elements.iter().filter(|e| is_picture(e)).collect();
-    ensure!(!pictures.is_empty(), "no picture essence");
-    ensure!(pictures.iter().all(|e| e.track == pictures[0].track), "more than one picture track");
+    ensure!(!pictures.is_empty(), tx!("no picture essence"));
+    ensure!(pictures.iter().all(|e| e.track == pictures[0].track), tx!("more than one picture track"));
     let (offsets, sizes): (Vec<u64>, Vec<u32>) = if pictures.len() > 1 {
         pictures.iter().map(|e| (e.at, e.len as u32)).unzip()
     } else {
@@ -166,22 +167,22 @@ pub fn video_index(path: &Path) -> Result<VideoIndex> {
             // Counted from the first frame (some writers count the element's own key in).
             let first = s.entries[0];
             let rel: Vec<u64> = s.entries.iter().map(|&x| x.wrapping_sub(first)).collect();
-            ensure!(rel.windows(2).all(|w| w[0] < w[1]) && *rel.last().unwrap() < e.len, "the index table's entries are not in order");
+            ensure!(rel.windows(2).all(|w| w[0] < w[1]) && *rel.last().unwrap() < e.len, "the index table's entries are not in order");  // not text
             let ends = rel.iter().skip(1).copied().chain([e.len]);
             rel.iter().zip(ends).map(|(&a, b)| (e.at + a, (b - a) as u32)).unzip()
         } else {
             // One frame, or no index table to cut the run by.
-            bail!("its pictures are one run with no index table saying where each starts")
+            bail!(tx!("its pictures are one run with no index table saying where each starts"))
         }
     };
-    ensure!(!offsets.is_empty(), "no picture frames");
+    ensure!(!offsets.is_empty(), tx!("no picture frames"));
     Ok(VideoIndex { timescale: num, deltas: vec![den; offsets.len()], offsets, sizes })
 }
 
 /// Every sound track the engine plays: each channel of each PCM track, in the file's
 /// order. A track's elements (one, or one a frame) are its chunks.
 pub fn audio_indexes(path: &Path) -> Result<Vec<AudioIndex>> {
-    let s = scan(path).with_context(|| format!("reading {}", path.display()))?;
+    let s = scan(path).with_context(|| tx!("reading {path}", path = path.display()))?;
     let mut tracks: Vec<[u8; 4]> = Vec::new();
     for e in s.elements.iter().filter(|e| is_sound(e)) {
         if !tracks.contains(&e.track) {
@@ -191,15 +192,15 @@ pub fn audio_indexes(path: &Path) -> Result<Vec<AudioIndex>> {
     if tracks.is_empty() {
         return Ok(Vec::new());
     }
-    ensure!(tracks.len() == s.sound.len(), "{} sound tracks of essence, {} sound descriptors", tracks.len(), s.sound.len());
+    ensure!(tracks.len() == s.sound.len(), "{tracks} sound tracks of essence, {sound} sound descriptors", tracks = tracks.len(), sound = s.sound.len());  // not text
     let mut out = Vec::new();
     for (track, &(bits, channels, rate)) in tracks.iter().zip(&s.sound) {
-        ensure!(matches!(bits, 16 | 24 | 32) && (1..=64).contains(&channels) && rate > 0, "sound of {bits} bits, {channels} channels at {rate} Hz");
+        ensure!(matches!(bits, 16 | 24 | 32) && (1..=64).contains(&channels) && rate > 0, tx!("sound of {bits} bits, {channels} channels at {rate} Hz"));
         // PCM in MXF is whole numbers, little-endian (ingest proves it against FFmpeg).
         let pcm = Pcm { bits: bits as u8, float: false, big_endian: false };
         let frame = pcm.bytes() as u64 * channels as u64;
         let chunks: Vec<(u64, u64)> = s.elements.iter().filter(|e| e.track == *track).map(|e| (e.at, e.len / frame)).filter(|c| c.1 > 0).collect();
-        ensure!(!chunks.is_empty(), "a sound track with no samples");
+        ensure!(!chunks.is_empty(), tx!("a sound track with no samples"));
         for channel in 0..channels as u16 {
             out.push(AudioIndex::of_chunks(rate, pcm, channels as u16, channel, &chunks));
         }

@@ -27,15 +27,16 @@ import sys
 import time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "editbrain_api"))
 from editbrain import runtime  # noqa: E402  (the standard library only: a tool's environment has no more)
+from editbrain import text as TX  # noqa: E402  (the standard library only)
 
 MODELS = os.environ.get("EDITBRAIN_MODELS") or os.path.join(runtime.data_home(), "editbrain", "models")
 os.environ.setdefault("HF_HOME", os.path.join(MODELS, "huggingface"))
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 
 MODEL = "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign"  # the official weights (Apache 2.0); never a fine-tune
-TEXT = ("Every morning, the light comes in low across the valley. By nine, the fog has lifted from the river, "
+TEXT = ("Every morning, the light comes in low across the valley. By nine, the fog has lifted from the river, "  # not text: what the voice is made to say
         "and the first boats are already out on the water. It's quiet work, and it has been done this way for a very long time.")
-ACCENTS = {
+ACCENTS = {  # not text: said to the model that designs the voice
     "english": "speaking with a standard southern English (British) accent",
     "american": "speaking with a General American accent",
     "australian": "speaking with a broad Australian accent",
@@ -53,7 +54,7 @@ def progress(p):
 
 def model():
     if "m" not in LOADED:
-        stage("loading the voice designer")
+        stage(TX.tr("loading the voice designer"))
         import torch
         from qwen_tts import Qwen3TTSModel
         dev = "cuda:0" if torch.cuda.is_available() else "cpu"
@@ -72,7 +73,7 @@ def unload():
 def instruct_of(description, accent):
     d = description.strip().rstrip(".")
     if not d:
-        raise RuntimeError("describe the voice: who is speaking, how old, how they sound")
+        raise RuntimeError(TX.tr("describe the voice: who is speaking, how old, how they sound"))
     how = ACCENTS.get(accent or "")
     return f"{d}, {how}." if how else f"{d}."
 
@@ -89,10 +90,10 @@ def design(j):
     os.makedirs(j["out_dir"], exist_ok=True)
     out = []
     for k in range(n):
-        stage(f"making version {k + 1} of {n}")
+        stage(TX.tr("making version {version} of {versions}", version=k + 1, versions=n))
         progress(k / n)
         torch.manual_seed(seed + k)
-        wavs, sr = m.generate_voice_design(text=text, instruct=instruct, language="English")
+        wavs, sr = m.generate_voice_design(text=text, instruct=instruct, language="English")  # not text: the model's name for it
         pcm = np.asarray(wavs[0], np.float32)
         path = os.path.join(j["out_dir"], f"design-{seed + k}.wav")
         sf.write(path, pcm, sr)
@@ -155,9 +156,9 @@ def serve(idle_minutes):
         except Exception as e:  # noqa: BLE001
             w = str(e).strip().splitlines()[-1] if str(e).strip() else type(e).__name__
             if isinstance(e, KeyError):
-                w = f"no such op or field: {e}"
+                w = f"no such op or field: {e}"  # not text: a fault in what was asked
             if "out of memory" in w.lower():
-                w = "the graphics card ran out of memory (the voice model may be loaded too): try it again"
+                w = TX.tr("the graphics card ran out of memory (the voice model may be loaded too): try it again")
             print(f"failed {w}", flush=True)
         finally:
             torch = sys.modules.get("torch")
@@ -167,6 +168,7 @@ def serve(idle_minutes):
 
 
 def main():
+    TX.set_language(os.environ.get("EDITBRAIN_LANGUAGE"))  # the engine's, which started this (docs/text.md)
     ap = argparse.ArgumentParser()
     ap.add_argument("--serve", action="store_true")
     ap.add_argument("--idle", type=float, default=2.0)

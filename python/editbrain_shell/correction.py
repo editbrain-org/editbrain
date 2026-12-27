@@ -183,7 +183,7 @@ def bypass(ctx):
     picture without it."""
     p, t = _target(ctx)
     on = not p.info["correction"].get("bypass")
-    ctx.engine.set_correction(t, {"bypass": on}, label="Bypass correction" if on else "Correction back on")
+    ctx.engine.set_correction(t, {"bypass": on}, label=TX.tr("Bypass correction") if on else TX.tr("Correction back on"))
     p.refresh()
 
 
@@ -192,7 +192,7 @@ def reset(ctx):
     """Put every control of the correction being edited back to its default: no
     correction (one undo step)."""
     p, t = _target(ctx)
-    ctx.engine.set_correction(t, {}, replace=True, label="Reset correction")
+    ctx.engine.set_correction(t, {}, replace=True, label=TX.tr("Reset correction"))
     p.refresh()
 
 
@@ -217,7 +217,7 @@ def paste_correction(ctx):
     if not to:
         p, t = _target(ctx)
         to = [t]
-    ctx.engine.set_correction(to, cp["correction"], replace=True, label="Paste correction")
+    ctx.engine.set_correction(to, cp["correction"], replace=True, label=TX.tr("Paste correction"))
     ctx.shell.say(TX.trn("Pasted the correction of {name} onto {n} item", "Pasted the correction of {name} onto {n} items", len(to), name=cp["name"]))
     shown = panel(ctx.shell)
     if shown is not None:
@@ -239,7 +239,7 @@ def copy_to_uses(ctx):
         ctx.shell.say(TX.tr("{name} isn't used anywhere else in the sequence", name=pl['name']))
         return
     mine = ctx.engine.correction(pl["item"])["correction"]
-    ctx.engine.set_correction(others, mine, replace=True, label="Copy correction")
+    ctx.engine.set_correction(others, mine, replace=True, label=TX.tr("Copy correction"))
     ctx.shell.say(TX.trn("Copied to {n} other use of {name}", "Copied to {n} other uses of {name}", len(others), name=pl["name"]))
 
 
@@ -392,7 +392,7 @@ def reset_curve(ctx, curve=None):
     step."""
     p, t = _target(ctx)
     name = curve or (p.sections.editor.name if "curves" in p.sections.built else "master")
-    ctx.engine.set_correction(t, {"curves": {name: None}}, label="Reset the curve")
+    ctx.engine.set_correction(t, {"curves": {name: None}}, label=TX.tr("Reset the curve"))
     p.refresh()
 
 

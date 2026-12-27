@@ -185,7 +185,7 @@ def keep_as_bin(engine, got, name=None):
     """A search's takes kept as an ordinary bin (KeepShotsAsBin): each whole take with
     its marks round its first match and a marker at every match, saying what matched.
     One undo step; the new bin's id."""
-    return engine.keep_shots_as_bin(got["takes"], (name or got["label"]).strip() or "Found")
+    return engine.keep_shots_as_bin(got["takes"], (name or got["label"]).strip() or TX.tr("Found"))
 
 
 from .actions import ACTIONS, action  # noqa: E402

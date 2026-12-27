@@ -87,7 +87,7 @@ impl Verifier {
 fn main() -> Result<()> {
     let a = Args::parse();
     let file = Arc::new(AudioFile::open(&a.file)?);
-    ensure!(file.tracks.len() == 24, "test file has {} tracks, need 24", file.tracks.len());
+    ensure!(file.tracks.len() == 24, "test file has {tracks} tracks, need 24", tracks = file.tracks.len());  // not text
     let total = file.tracks[0].samples as i64;
     let tracks: Vec<TrackSource> = (0..24).map(|t| TrackSource::file(file.clone(), t, 0)).collect();
     let mut engine = AudioEngine::open(tracks, EngineConfig { buffer_frames: a.buffer, monitor: true, ..Default::default() })?;
@@ -107,7 +107,7 @@ fn main() -> Result<()> {
 
     // The long run.
     let id = engine.play(a.start, 1, 1)?;
-    ensure!(engine.wait_applied(id, Duration::from_secs(5)), "playback never started");
+    ensure!(engine.wait_applied(id, Duration::from_secs(5)), "playback never started");  // not text
     let started = Instant::now();
     let mut next_report = 60;
     while started.elapsed() < Duration::from_secs(a.seconds) {
@@ -123,7 +123,7 @@ fn main() -> Result<()> {
         }
     }
     let pause_id = engine.pause()?;
-    ensure!(engine.wait_applied(pause_id, Duration::from_secs(2)), "pause never applied");
+    ensure!(engine.wait_applied(pause_id, Duration::from_secs(2)), "pause never applied");  // not text
     v.drain(&mut engine);
     let s = engine.stats();
     let played = clock.rendered_position();
@@ -175,11 +175,11 @@ fn transport_checks(engine: &mut AudioEngine, v: &mut Verifier, fails: &mut Vec<
 
     let start = total / 2;
     let id = engine.play(start, 1, 1)?;
-    ensure!(engine.wait_applied(id, Duration::from_secs(2)), "play from the middle never started");
+    ensure!(engine.wait_applied(id, Duration::from_secs(2)), "play from the middle never started");  // not text
     std::thread::sleep(Duration::from_millis(500));
     let before = clock.rendered_position();
     let id = engine.pause()?;
-    ensure!(engine.wait_applied(id, Duration::from_secs(2)), "pause never applied");
+    ensure!(engine.wait_applied(id, Duration::from_secs(2)), "pause never applied");  // not text
     std::thread::sleep(settle);
     let paused = clock.rendered_position();
     let again = clock.rendered_position();
@@ -189,7 +189,7 @@ fn transport_checks(engine: &mut AudioEngine, v: &mut Verifier, fails: &mut Vec<
     }
 
     let id = engine.play(paused, -1, 1)?;
-    ensure!(engine.wait_applied(id, Duration::from_secs(2)), "reverse never started");
+    ensure!(engine.wait_applied(id, Duration::from_secs(2)), "reverse never started");  // not text
     std::thread::sleep(Duration::from_millis(500));
     v.drain(engine);
     let wrong_before = v.wrong;
@@ -202,7 +202,7 @@ fn transport_checks(engine: &mut AudioEngine, v: &mut Verifier, fails: &mut Vec<
     let at = total / 4;
     let window: i64 = 2002;
     let id = engine.scrub(at, window as u64)?;
-    ensure!(engine.wait_applied(id, Duration::from_secs(2)), "scrub never started");
+    ensure!(engine.wait_applied(id, Duration::from_secs(2)), "scrub never started");  // not text
     std::thread::sleep(settle);
     let held = clock.rendered_position();
     println!("scrub: window of {window} at {at}, holding at {held}");
@@ -211,7 +211,7 @@ fn transport_checks(engine: &mut AudioEngine, v: &mut Verifier, fails: &mut Vec<
     }
 
     let id = engine.play(at, 1, 1)?;
-    ensure!(engine.wait_applied(id, Duration::from_secs(2)), "play after scrub never started");
+    ensure!(engine.wait_applied(id, Duration::from_secs(2)), "play after scrub never started");  // not text
     std::thread::sleep(Duration::from_millis(500));
     let id = engine.pause()?;
     engine.wait_applied(id, Duration::from_secs(2));

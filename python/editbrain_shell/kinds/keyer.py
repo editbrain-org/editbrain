@@ -145,10 +145,10 @@ class Keyer(registry.Panel):
         # The pull.
         section("PULL")
         self.rows = {}
-        self.tolerance = CT.ParamRow(ctx, TX.tr("Tolerance"), 0, 100, 30, unit="%", decimals=0, on_change=lambda v, f: self.drag({"tolerance": round(v / 100, 4)}, "Key tolerance", f))
+        self.tolerance = CT.ParamRow(ctx, TX.tr("Tolerance"), 0, 100, 30, unit="%", decimals=0, on_change=lambda v, f: self.drag({"tolerance": round(v / 100, 4)}, TX.tr("Key tolerance"), f))
         self.tolerance.setToolTip(TX.tr("How far from the key color a pixel can be and still go, as a share of the key color's strength"))
         self.rows["tolerance"] = keyed(self.tolerance, "tolerance")
-        self.softness = CT.ParamRow(ctx, TX.tr("Softness"), 0, 100, 30, unit="%", decimals=0, on_change=lambda v, f: self.drag({"softness": round(v / 100, 4)}, "Key softness", f))
+        self.softness = CT.ParamRow(ctx, TX.tr("Softness"), 0, 100, 30, unit="%", decimals=0, on_change=lambda v, f: self.drag({"softness": round(v / 100, 4)}, TX.tr("Key softness"), f))
         self.softness.setToolTip(TX.tr("How wide the edge between gone and kept is"))
         self.rows["softness"] = keyed(self.softness, "softness")
         self.ranges = {}
@@ -164,7 +164,7 @@ class Keyer(registry.Panel):
             lab.setMinimumWidth(96)
             rl.addWidget(lab)
             rs = CT.RangeSlider(ctx, lo, hi, (lo, hi), default=(lo, hi) if key != "saturation" else (0, 1000), decimals=0,
-                                on_change=lambda v, f, k=key: self.drag({k: [round(v[0] / 100, 4), round(v[1] / 100, 4)]}, f"Key {k}", f))
+                                on_change=lambda v, f, k=key: self.drag({k: [round(v[0] / 100, 4), round(v[1] / 100, 4)]}, TX.tr("Key {what}", what=k), f))
             rs.setToolTip(tip)
             rl.addWidget(rs, 1)
             nums = CT.dim(QtWidgets.QLabel())
@@ -186,17 +186,17 @@ class Keyer(registry.Panel):
         self.compare_lab = CT.dim(QtWidgets.QLabel(TX.tr("Compare")))
         self.compare_lab.setMinimumWidth(96)
         cr.addWidget(self.compare_lab)
-        self.compare = CT.Segmented(ctx, [("colour", TX.tr("Color")), ("brightness", TX.tr("Brightness"))], "colour", on_change=lambda k: self.set({"compare": k}, "Key compares " + k))
+        self.compare = CT.Segmented(ctx, [("colour", TX.tr("Color")), ("brightness", TX.tr("Brightness"))], "colour", on_change=lambda k: self.set({"compare": k}, TX.tr("Key compares {what}", what=k)))
         cr.addWidget(self.compare)
         cr.addStretch(1)
         bl.addLayout(cr)
         # The refinement.
         section("REFINE")
-        self.grow = CT.ParamRow(ctx, TX.tr("Shrink/grow"), -20, 20, 0, unit="px", decimals=1, on_change=lambda v, f: self.drag({"grow": round(v, 3)}, "Key shrink/grow", f))
+        self.grow = CT.ParamRow(ctx, TX.tr("Shrink/grow"), -20, 20, 0, unit="px", decimals=1, on_change=lambda v, f: self.drag({"grow": round(v, 3)}, TX.tr("Key shrink/grow"), f))
         self.rows["grow"] = keyed(self.grow, "grow")
-        self.blur = CT.ParamRow(ctx, TX.tr("Blur"), 0, 20, 0, unit="px", decimals=1, on_change=lambda v, f: self.drag({"blur": round(v, 3)}, "Key blur", f))
+        self.blur = CT.ParamRow(ctx, TX.tr("Blur"), 0, 20, 0, unit="px", decimals=1, on_change=lambda v, f: self.drag({"blur": round(v, 3)}, TX.tr("Key blur"), f))
         self.rows["blur"] = keyed(self.blur, "blur")
-        self.gamma = CT.ParamRow(ctx, TX.tr("Gamma"), 0.1, 3, 1.0, unit="", decimals=2, on_change=lambda v, f: self.drag({"gamma": round(v, 3)}, "Key gamma", f))
+        self.gamma = CT.ParamRow(ctx, TX.tr("Gamma"), 0.1, 3, 1.0, unit="", decimals=2, on_change=lambda v, f: self.drag({"gamma": round(v, 3)}, TX.tr("Key gamma"), f))
         self.rows["gamma"] = keyed(self.gamma, "gamma")
         # Spill.
         self.spill_head = section("SPILL")
@@ -204,13 +204,13 @@ class Keyer(registry.Panel):
         self.despill_t = CT.Toggle(ctx, TX.tr("Despill"), on_change=lambda on: self.ctx.run("keyer.despill", on=on))
         self.despill_t.setToolTip(TX.tr("The screen's color taken out of the picture's edges and spill (an effect of the item's)"))
         sr.addWidget(self.despill_t)
-        self.method = CT.Segmented(ctx, [(0, TX.tr("Average")), (1, TX.tr("Clamp"))], 0, on_change=lambda k: KY.set_despill(self.ctx, "Despill method", method=k))
+        self.method = CT.Segmented(ctx, [(0, TX.tr("Average")), (1, TX.tr("Clamp"))], 0, on_change=lambda k: KY.set_despill(self.ctx, TX.tr("Despill method"), method=k))
         self.method.setToolTip(TX.tr("Hold the screen's channel down to the average of the other two, or to the larger of them (gentler)"))
         sr.addWidget(self.method)
         sr.addStretch(1)
         bl.addLayout(sr)
         self.spill_row = sr
-        self.amount = CT.ParamRow(ctx, TX.tr("Amount"), 0, 100, 100, unit="%", decimals=0, on_change=lambda v, f: f and KY.set_despill(self.ctx, "Despill amount", amount=round(v / 100, 3)))
+        self.amount = CT.ParamRow(ctx, TX.tr("Amount"), 0, 100, 100, unit="%", decimals=0, on_change=lambda v, f: f and KY.set_despill(self.ctx, TX.tr("Despill amount"), amount=round(v / 100, 3)))
         bl.addWidget(self.amount)
         # Around the key.
         section(TX.tr("AROUND THE KEY"))
@@ -310,7 +310,7 @@ class Keyer(registry.Panel):
                 self.foot.setText("")
                 return
             kind = k.get("keyer", "chroma")
-            self.title.setText(f"{name} · {KY.TITLES[kind]} {k['id']}")
+            self.title.setText(f"{name} · {TX.tr(KY.TITLES[kind])} {k['id']}")
             self.keyer_seg.set_value(kind)
             self.on_t.blockSignals(True)
             self.on_t.setChecked(k.get("opacity", 1.0) > 0)
@@ -418,9 +418,9 @@ class Keyer(registry.Panel):
         e = self.ctx.engine
         try:
             if K.key_index(K.of(it.get("props")).get(name, []), src) is not None:
-                e.delete_keys([(it["id"], name, [src])], label=f"Remove {K.label(name)} keyframe")
+                e.delete_keys([(it["id"], name, [src])], label=TX.tr("Remove {setting} keyframe", setting=K.label(name)))
             else:
-                e.set_key(it["id"], name, at, value=self.current(name), sequence_time=True, label=f"Add {K.label(name)} keyframe")
+                e.set_key(it["id"], name, at, value=self.current(name), sequence_time=True, label=TX.tr("Add {setting} keyframe", setting=K.label(name)))
         except Exception as ex:  # noqa: BLE001
             self.ctx.say(TX.tr("keyer: {problem}", problem=ex))
         self.follow_timer.start()

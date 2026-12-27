@@ -2,6 +2,7 @@
 //! subclip following its clip; straight and not inverted when nothing is set. Where it
 //! plays, the item's own alpha mode then applies to what this gives.
 
+use text::tx;
 use anyhow::{Result, bail};
 use media::composite::AlphaMode;
 use timeline::clip::{ALPHA, ALPHA_INVERT, SUBCLIP_OF};
@@ -29,7 +30,7 @@ impl Read {
             "straight" => Read::Straight,
             "premultiplied" => Read::Premultiplied,
             "ignore" => Read::Ignore,
-            _ => bail!("alpha is read as \"straight\", \"premultiplied\" or \"ignore\": not {s:?}"),
+            _ => bail!(tx!("alpha is read as \"straight\", \"premultiplied\" or \"ignore\": not {s:?}")),
         })
     }
 }

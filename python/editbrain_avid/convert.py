@@ -154,7 +154,7 @@ def convert(plan: dict[str, Any], project: str, engine: Any, location: str = "",
                 if played is not None and (i.get("props") or {}).get("editbrain.off") is True:
                     off.setdefault(int(played), []).append((int(sq["id"]), int(i["id"]), int(i["start"])))
     for sid in half:
-        engine.remove_sequence(sid, label="Avid conversion")
+        engine.remove_sequence(sid, label=TX.tr("Avid conversion"))
     ids = Ids(ids_seen)
     last = (proj.get("props") or {}).get("avid.next_id")
     if isinstance(last, int):
@@ -191,7 +191,7 @@ def convert(plan: dict[str, Any], project: str, engine: Any, location: str = "",
 
     def flush() -> None:
         while changes:
-            engine.apply_changes(changes[:CHANGES_A_CALL], label="Avid conversion")
+            engine.apply_changes(changes[:CHANGES_A_CALL], label=TX.tr("Avid conversion"))
             del changes[:CHANGES_A_CALL]
 
     by_id = {c["clip_id"]: c for c in plan["clips"]}
@@ -272,7 +272,7 @@ def convert(plan: dict[str, Any], project: str, engine: Any, location: str = "",
             res.left_out.append((c["name"], TX.tr("a group whose angles were not brought in")))
             continue
         have[c["clip_id"]] = int(engine.add_multicam(c["name"], angles, sync="marks",
-                                                     props={"avid.clip_id": c["clip_id"]}, label="Avid conversion"))
+                                                     props={"avid.clip_id": c["clip_id"]}, label=TX.tr("Avid conversion")))
         res.count(res.made, "group")
     for c in plan["clips"]:
         if c["usage"] not in ("master clip", "subclip", "group clip", "group angles"):
@@ -300,18 +300,18 @@ def convert(plan: dict[str, Any], project: str, engine: Any, location: str = "",
         sid, b = build_sequence(sq, ids, have, clip_info, names, by_id)
         b.changes[0]["AddSequence"]["props"][BUILDING] = True  # till it is whole (below)
         for i in range(0, len(b.changes), CHANGES_A_CALL):
-            engine.apply_changes(b.changes[i:i + CHANGES_A_CALL], label="Avid conversion")
+            engine.apply_changes(b.changes[i:i + CHANGES_A_CALL], label=TX.tr("Avid conversion"))
         have[sq["clip_id"]] = sid
         engine.set_sequence_format(sid, size=b.size or (1920, 1080))
         for track, at, frames, tk, align in b.transitions:
             try:
-                engine.set_transition([track], at, frames=frames, kind=tk, align=align, label="Avid conversion")
+                engine.set_transition([track], at, frames=frames, kind=tk, align=align, label=TX.tr("Avid conversion"))
                 res.transitions += 1
             except Exception as ex:  # a cut it can't find or handles too short: reported
                 b.markers.append((at, "magenta", "Avid: transition", f"not made: {ex}"))  # not text
                 res.transitions_failed += 1
         for at, colour, name, note in b.markers:
-            engine.add_marker(sid, at, colour=colour, name=name, note=note, label="Avid conversion")
+            engine.add_marker(sid, at, colour=colour, name=name, note=note, label=TX.tr("Avid conversion"))
         engine.set_property(sid, BUILDING, remove=True)
         res.count(res.made, "sequence")
         res.items += b.items
@@ -406,7 +406,7 @@ def _turn_on(engine: Any, late: list[int], off: dict[int, list[tuple[int, int, i
             for m in marks[sid]:
                 about = str(m.get("name", "")).upper()
                 if int(m.get("at", -1)) == start and ("GRAPHIC" in about or "MATTE" in about):
-                    engine.remove_annotation(int(m["id"]), label="Avid conversion")
+                    engine.remove_annotation(int(m["id"]), label=TX.tr("Avid conversion"))
             res.graphics_on += 1
 
 

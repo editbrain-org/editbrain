@@ -1,5 +1,6 @@
 //! What a source file contains, read with ffprobe.
 
+use text::tx;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::Command;
@@ -221,14 +222,14 @@ fn read(path: &Path, packets: bool) -> Result<(Probe, Vec<Packet>)> {
     if packets {
         cmd.args(["-show_entries", "packet=stream_index,pts,pos,size,flags"]);
     }
-    let out = cmd.arg(path).output().context("running ffprobe")?;
+    let out = cmd.arg(path).output().context(tx!("running ffprobe"))?;
     if !out.status.success() {
-        bail!("not readable media: {}", String::from_utf8_lossy(&out.stderr).trim());
+        bail!(tx!("not readable media: {stderr}", stderr = String::from_utf8_lossy(&out.stderr).trim()));
     }
     // DNxHR 444 whose color transform is chosen block by block (DaVinci Resolve's DNxHR 444
     // 12-bit): FFmpeg says so and goes on, decoding a picture with the wrong colors.
     if String::from_utf8_lossy(&out.stderr).contains("variable ACT flag") {
-        bail!("DNxHR 444 in a form FFmpeg does not decode (its picture would come out the wrong colors): render it as ProRes 4444 or DNxHR HQX instead");
+        bail!(tx!("DNxHR 444 in a form FFmpeg does not decode (its picture would come out the wrong colors): render it as ProRes 4444 or DNxHR HQX instead"));
     }
     let raw: Raw = serde_json::from_slice(&out.stdout)?;
     let listed = raw
@@ -238,7 +239,7 @@ fn read(path: &Path, packets: bool) -> Result<(Probe, Vec<Packet>)> {
             Ok(Packet {
                 stream: p.stream_index,
                 pos: p.pos.as_deref().and_then(|v| v.trim().parse().ok()),
-                size: p.size.as_deref().context("a packet with no size")?.trim().parse()?,
+                size: p.size.as_deref().context("a packet with no size")?.trim().parse()?,  // not text
                 key: p.flags.as_deref().is_some_and(|f| f.contains('K')),
                 pts: p.pts,
             })
@@ -248,7 +249,7 @@ fn read(path: &Path, packets: bool) -> Result<(Probe, Vec<Packet>)> {
     // ffmpeg reads a text file as ANSI art ("tty"): a paletted "video" its alpha path
     // crashed on. It is no media.
     if j["format"]["format_name"] == "tty" {
-        bail!("a text file, not media");
+        bail!(tx!("a text file, not media"));
     }
     let streams = j["streams"].as_array().cloned().unwrap_or_default();
     let mut p = Probe {
@@ -336,9 +337,9 @@ pub fn scan_timing(path: &Path, v: &VideoStream) -> Result<Timing> {
         .args(["-show_entries", "packet=pts,duration", "-of", "csv=p=0"])
         .arg(path)
         .output()
-        .context("running ffprobe for packets")?;
+        .context(tx!("running ffprobe for packets"))?;
     if !out.status.success() {
-        bail!("packet scan failed: {}", String::from_utf8_lossy(&out.stderr).trim());
+        bail!(tx!("packet scan failed: {stderr}", stderr = String::from_utf8_lossy(&out.stderr).trim()));
     }
     let pts: Vec<i64> = String::from_utf8_lossy(&out.stdout)
         .lines()
@@ -354,7 +355,7 @@ pub fn timing_of(packets: &[Packet], v: &VideoStream) -> Result<Timing> {
 
 fn timing(mut pts: Vec<i64>, v: &VideoStream) -> Result<Timing> {
     if pts.len() < 2 {
-        bail!("video stream has {} timestamped frames", pts.len());
+        bail!("video stream has {pts} timestamped frames", pts = pts.len());  // not text
     }
     pts.sort_unstable();
     let deltas: Vec<i64> = pts.windows(2).map(|w| w[1] - w[0]).collect();

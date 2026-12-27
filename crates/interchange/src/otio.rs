@@ -6,6 +6,7 @@
 //! metadata.editbrain, so editbrain reads its own files back whole while others ignore
 //! it. Resolve, Avid (2025.6 on), Kdenlive, Hiero and RV read and write these.
 
+use text::tx;
 use anyhow::{Context, Result, anyhow, bail};
 use serde_json::{Map, Value, json};
 
@@ -22,10 +23,10 @@ fn range(start: Flicks, dur: Flicks, rate: Rate) -> Value {
 
 /// A RationalTime read as flicks, and the rate it was counted at.
 fn read_rt(v: &Value) -> Result<(Flicks, f64)> {
-    let rate = v.get("rate").and_then(Value::as_f64).ok_or_else(|| anyhow!("a time with no rate"))?;
-    let value = v.get("value").and_then(Value::as_f64).ok_or_else(|| anyhow!("a time with no value"))?;
+    let rate = v.get("rate").and_then(Value::as_f64).ok_or_else(|| anyhow!("a time with no rate"))?;  // not text
+    let value = v.get("value").and_then(Value::as_f64).ok_or_else(|| anyhow!("a time with no value"))?;  // not text
     if rate <= 0.0 {
-        bail!("a time at rate {rate}");
+        bail!("a time at rate {rate}");  // not text
     }
     Ok(((value * FLICKS as f64 / rate).round() as Flicks, rate))
 }
@@ -138,7 +139,7 @@ fn marker_json(m: &Marker, rate: Rate) -> Value {
 }
 
 fn read_marker(v: &Value, offset: Flicks) -> Result<Marker> {
-    let (at, dur, _) = read_range(&v["marked_range"])?.ok_or_else(|| anyhow!("a marker with no range"))?;
+    let (at, dur, _) = read_range(&v["marked_range"])?.ok_or_else(|| anyhow!("a marker with no range"))?;  // not text
     Ok(Marker {
         at: at - offset,
         dur,
@@ -326,14 +327,14 @@ pub fn read(doc: &Value) -> Result<(Timeline, Report)> {
         "Timeline" => doc,
         "SerializableCollection" => {
             let all: Vec<&Value> = doc["children"].as_array().map(|a| a.iter().filter(|c| schema(c).0 == "Timeline").collect()).unwrap_or_default();
-            let first = all.first().copied().ok_or_else(|| anyhow!("this OTIO collection holds no timeline"))?;
+            let first = all.first().copied().ok_or_else(|| anyhow!(tx!("this OTIO collection holds no timeline")))?;
             if all.len() > 1 {
                 report.add(format!("The file holds {} timelines: the first brought in", all.len()), "");
             }
             first
         }
-        "" => bail!("not an OTIO file (no OTIO_SCHEMA)"),
-        other => bail!("an OTIO {other}, not a timeline"),
+        "" => bail!(tx!("not an OTIO file (no OTIO_SCHEMA)")),
+        other => bail!(tx!("an OTIO {other}, not a timeline")),
     };
     let stack = &tl_json["tracks"];
     // The timeline's rate: its start time's, else its first clip's.
@@ -381,7 +382,7 @@ pub fn read(doc: &Value) -> Result<(Timeline, Report)> {
         for m in t.get("markers").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default() {
             tl.markers.push(read_marker(m, 0)?);
         }
-        let track = read_track(t, &name, kind, &tl, &mut report).with_context(|| format!("track {name}"))?;
+        let track = read_track(t, &name, kind, &tl, &mut report).with_context(|| tx!("track {name}"))?;
         tl.tracks.push(track);
     }
     // Picture tracks first, then sound, each in its order.

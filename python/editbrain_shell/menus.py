@@ -259,7 +259,7 @@ class Menu:
         if shown:
             self.sep()
             for e in shown:
-                self.command(e.action, e.title)
+                self.command(e.action, TX.shown(e.title))
         pid = (self.panel or {}).get("id")
         if self.own and pid in self.shell.widgets:
             self.sep()

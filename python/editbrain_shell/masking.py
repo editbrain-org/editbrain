@@ -215,7 +215,7 @@ class Showing:
         model, memory = self.settings()
         try:
             r = self.e.segment_at(self.item, 0 if new else self.source, frame, clicks, model=model, memory_gb=memory,
-                                  label="Automatic mask click" if clicks else "Automatic mask clicks taken away")
+                                  label=TX.tr("Automatic mask click") if clicks else TX.tr("Automatic mask clicks taken away"))
         except Exception as err:  # noqa: BLE001  (refused: said)
             self.sh.say(f"mask: {err}")
             return

@@ -154,7 +154,7 @@ def edit(engine, parent, row, title=None):
     if box.exec() != QtWidgets.QDialog.DialogCode.Accepted:
         return False
     v = box.values()
-    engine.set_marker(row["id"], colour=v["colour"], name=v["name"], note=v["note"], label="Change marker")
+    engine.set_marker(row["id"], colour=v["colour"], name=v["name"], note=v["note"], label=TX.tr("Change marker"))
     return True
 
 
@@ -162,7 +162,7 @@ def colour_menu(menu, engine, mid, now, title=None):
     """A marker's colors as a submenu of `menu` (a menus.Menu), the one it has ticked."""
     sub = menu.sub(title or TX.tr("Color"))
     for key in COLOURS:
-        sub.do(TX.tr(NAMES[key]), lambda k=key: engine.set_marker(mid, colour=k, label="Marker color"), icon=swatch(key), checked=key == now)
+        sub.do(TX.tr(NAMES[key]), lambda k=key: engine.set_marker(mid, colour=k, label=TX.tr("Marker color")), icon=swatch(key), checked=key == now)
     return sub
 
 
@@ -184,13 +184,13 @@ def marker_menu(menu, engine, parent, row, go=None, ctx=None, sequence=0):
     colour_menu(menu, engine, row["id"], row.get("colour"))
     if go is not None:
         menu.do(TX.tr("Go to it"), go)
-    menu.do(TX.tr("Remove marker"), lambda: engine.remove_annotation(row["id"], label="Remove marker"))
+    menu.do(TX.tr("Remove marker"), lambda: engine.remove_annotation(row["id"], label=TX.tr("Remove marker")))
 
 
 def pair_menu(menu, engine, parent, pair, sequence):
     """The Boss's or Worker's right-click: the pair's color, and breaking it."""
     colour_menu(menu, engine, pair["worker"], pair.get("colour"), TX.tr("Pair color"))
-    menu.do(TX.tr("Break the pair"), lambda: engine.break_relative_sync(sequence, label="Break relative sync"))
+    menu.do(TX.tr("Break the pair"), lambda: engine.break_relative_sync(sequence, label=TX.tr("Break relative sync")))
 
 
 # Where markers go, from the keys.
@@ -218,11 +218,11 @@ def add_here(ctx, sequence_only=False):
     if is_clip:
         if sequence_only:
             raise RuntimeError(TX.tr("a sequence marker goes in a sequence: the active monitor shows a clip"))
-        return e.add_marker(target, at, label="Add marker")
+        return e.add_marker(target, at, label=TX.tr("Add marker"))
     hit = None if sequence_only else _clip_item_at(ctx, m.sequence, at)
     if hit is not None:
-        return e.add_marker(hit[1]["id"], at, label="Add marker")
-    return e.add_marker(m.sequence, at, label="Add marker")
+        return e.add_marker(hit[1]["id"], at, label=TX.tr("Add marker"))
+    return e.add_marker(m.sequence, at, label=TX.tr("Add marker"))
 
 
 def _row(ctx, mid):
@@ -239,7 +239,7 @@ def add(ctx, target=None, at=None):
     target (a clip, an item or a sequence) and a time (flicks, in the sequence's time for
     an item), there."""
     if target is not None:
-        return ctx.engine.add_marker(target, at or 0, label="Add marker")
+        return ctx.engine.add_marker(target, at or 0, label=TX.tr("Add marker"))
     return add_here(ctx)
 
 
@@ -322,7 +322,7 @@ def set_worker_at(ctx, sequence, tracks, at):
         raise RuntimeError(TX.tr("set the Boss first: on the picture, at the action the music must hit"))
     if not tracks:
         raise RuntimeError(TX.tr("select the music's tracks for the Worker"))
-    ctx.engine.set_relative_sync(boss[0], boss[1], tracks[0], at, tracks[1:], label="Relative sync")
+    ctx.engine.set_relative_sync(boss[0], boss[1], tracks[0], at, tracks[1:], label=TX.tr("Relative sync"))
     ctx.shell.pending_boss = None
     _repaint_timelines(ctx)
     ctx.shell.say(TX.tr("Relative sync: the Worker's tracks now slide with the Boss"))
@@ -370,4 +370,4 @@ def break_pair(ctx):
     rec = ctx.monitor("record")
     if not rec.sequence:
         raise RuntimeError(TX.tr("load a sequence in the record monitor"))
-    ctx.engine.break_relative_sync(rec.sequence, label="Break relative sync")
+    ctx.engine.break_relative_sync(rec.sequence, label=TX.tr("Break relative sync"))

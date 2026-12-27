@@ -6,6 +6,7 @@
 //! in (AddTitle with cut_in), an automatic mask made by its first click (SegmentAt with
 //! no source), a tracked point put right and tracked on (StartPass with correct_json).
 
+use text::{tx, tx_later};
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use api::v1::{self, command::Kind as K};
 use media::effects::MAX_EFFECTS;
@@ -45,7 +46,7 @@ fn kind_words(kind: &str) -> Result<&'static str> {
         "leader" => "countdown leader",
         "silence" => "silence",
         "adjustment" => "adjustment layer",
-        k => bail!("no generated clip {k:?}: color, bars, leader, silence or adjustment"),
+        k => bail!(tx!("no generated clip {k:?}: color, bars, leader, silence or adjustment")),
     })
 }
 
@@ -78,7 +79,7 @@ pub fn free_above(tracks: &[Value], track: u64, at: i64, dur: i64) -> Option<u64
 /// An item's effects with one of `kind` at their end; refused when it has all it can take.
 pub fn with_effect(effects: &Value, kind: &str) -> Result<Value> {
     let mut fx = effects.as_array().cloned().unwrap_or_default();
-    ensure!(fx.len() < MAX_EFFECTS, "An item has at most {MAX_EFFECTS} effects");
+    ensure!(fx.len() < MAX_EFFECTS, tx!("An item has at most {MAX_EFFECTS} effects"));
     fx.push(json!({"effect": kind}));
     Ok(Value::Array(fx))
 }
@@ -88,7 +89,7 @@ pub fn flipped(flip: &Value, way: &str) -> Result<Value> {
     let axis = match way {
         "horizontal" => 0,
         "vertical" => 1,
-        w => bail!("flip is \"horizontal\" or \"vertical\", not {w:?}"),
+        w => bail!(tx!("flip is \"horizontal\" or \"vertical\", not {w:?}")),
     };
     let mut f = [flip[0].as_bool().unwrap_or(false), flip[1].as_bool().unwrap_or(false)];
     f[axis] = !f[axis];
@@ -120,7 +121,7 @@ impl Controller {
         if x.bin != 0 {
             self.bin_must_be(x.bin)?;
         }
-        let patch: Map<String, Value> = if x.patch_json.trim().is_empty() { Map::new() } else { serde_json::from_str(&x.patch_json).context("patch_json must be a JSON object")? };
+        let patch: Map<String, Value> = if x.patch_json.trim().is_empty() { Map::new() } else { serde_json::from_str(&x.patch_json).context(tx!("patch_json must be a JSON object"))? };
         let rec = self.monitor_of(v1::MonitorRole::Record);
         let seq = rec.sequence;
         let cut = x.cut_in && seq != 0;
@@ -129,7 +130,7 @@ impl Controller {
         let at = rec.frame * frame;
         let bin = x.bin;
         if x.kind == "color" {
-            let fill: Value = if x.fill_json.trim().is_empty() { json!({"kind": "solid", "stops": [{"colour": "#000000", "at": 0.0}]}) } else { serde_json::from_str(&x.fill_json).context("fill_json must be JSON")? };
+            let fill: Value = if x.fill_json.trim().is_empty() { json!({"kind": "solid", "stops": [{"colour": "#000000", "at": 0.0}]}) } else { serde_json::from_str(&x.fill_json).context(tx!("fill_json must be JSON"))? };
             let name = match x.name.trim() {
                 "" => {
                     let taken = self.every_clip()?.iter().filter_map(|o| o["props"]["editbrain.name"].as_str().map(str::to_owned)).collect();
@@ -138,7 +139,7 @@ impl Controller {
                 n => n.to_string(),
             };
             let spec = json!({"fill": fill}).to_string();
-            let (called, label) = (name.clone(), format!("New color {name}"));
+            let (called, label) = (name.clone(), tx!("New color {name}").shown());
             let (clip, items, dur) = self.one_step(&label, |c| {
                 let (rate, dur) = match rate.filter(|_| cut) {
                     Some(r) => (r, (COLOR_SECONDS * r.0 as f64 / r.1 as f64).round() as i64 * frame),
@@ -165,7 +166,7 @@ impl Controller {
         }
         let words = kind_words(&x.kind)?;
         let (kind, name) = (x.kind.clone(), x.name.trim().to_string());
-        let (clip, items, dur) = self.one_step(&format!("New {words}"), |c| {
+        let (clip, items, dur) = self.one_step(&tx!("New {words}").shown(), |c| {
             let rate = rate.unwrap_or((0, 0));
             let (clip, _) = c.sub(K::AddGenerated(v1::AddGenerated { kind: kind.clone(), name: name.clone(), rate_num: rate.0, rate_den: rate.1, ..Default::default() }))?;
             if bin != 0 {
@@ -207,12 +208,12 @@ impl Controller {
         self.editing.ensure_named(&x.item.to_string(), true)?;
         let (seq, below, at, dur, rate) = {
             let p = self.editing.playing()?;
-            let (t, it) = p.item(x.item).map_err(|_| anyhow!("{} is not an item of a sequence", x.item))?;
-            ensure!(t.kind == timeline::TrackKind::Video, "item {} is not a picture: a window goes over a picture", x.item);
+            let (t, it) = p.item(x.item).map_err(|_| anyhow!(tx!("{item} is not an item of a sequence", item = x.item)))?;
+            ensure!(t.kind == timeline::TrackKind::Video, tx!("item {item} is not a picture: a window goes over a picture", item = x.item));
             let seq = p.track_sequence(t.id)?;
             (seq, t.id, it.start, it.end() - it.start, p.sequence(seq)?.rate)
         };
-        let (layer, source, clip, track) = self.one_step("Isolate", |c| {
+        let (layer, source, clip, track) = self.one_step(&text::tr(tx_later!("Isolate")), |c| {
             let (clip, _) = c.sub(K::AddGenerated(v1::AddGenerated { kind: "adjustment".into(), name: "Window".into(), rate_num: rate.0, rate_den: rate.1, ..Default::default() }))?;
             let tl = c.timeline_json(seq, at, at + dur, &[])?;
             let track = match free_above(tl["tracks"].as_array().map_or(&[][..], Vec::as_slice), below, at, dur) {
@@ -220,9 +221,9 @@ impl Controller {
                 None => c.add_video_track(seq, "")?,
             };
             let placed = c.overwrite(seq, clip, &["V1".to_string()], dur, at, json!({"V1": track}).as_object().expect("an object"), "Isolate")?;
-            let layer = *placed.first().ok_or_else(|| anyhow!("the window could not be cut in"))?;
+            let layer = *placed.first().ok_or_else(|| anyhow!(tx!("the window could not be cut in")))?;
             let ellipse = json!({"kind": "ellipse", "centre": [0.5, 0.5], "size": [0.4, 0.5], "feather": 40});
-            let (source, _) = c.add_matte_source(&v1::AddMatteSource { item: layer, source_json: ellipse.to_string(), at: -1, label: "Isolate".into() })?;
+            let (source, _) = c.add_matte_source(&v1::AddMatteSource { item: layer, source_json: ellipse.to_string(), at: -1, label: text::tr(tx_later!("Isolate")) })?;
             Ok((layer, source, clip, track))
         })?;
         Ok((layer, json!({"item": layer, "source": source, "clip": clip, "track": track}).to_string()))
@@ -231,10 +232,10 @@ impl Controller {
     /// SetCompositing with also, flip, add_effect or no_mask: each item's own settings
     /// worked out from how it is, all of it one undo step.
     pub(super) fn set_compositing_more(&mut self, x: &v1::SetCompositing) -> Result<(u64, String)> {
-        ensure!(!x.targets.is_empty(), "SetCompositing needs items, picture tracks or sequences");
-        let base: Map<String, Value> = if x.compositing_json.trim().is_empty() { Map::new() } else { serde_json::from_str(&x.compositing_json).context("compositing_json")? };
+        ensure!(!x.targets.is_empty(), tx!("SetCompositing needs items, picture tracks or sequences"));
+        let base: Map<String, Value> = if x.compositing_json.trim().is_empty() { Map::new() } else { serde_json::from_str(&x.compositing_json).context(tx!("compositing_json"))? };
         let clips = x.targets.iter().all(|&t| self.is_clip(t));
-        let label = if !x.label.is_empty() { x.label.clone() } else if clips { "Source transform".to_string() } else { "Transform".to_string() };
+        let label = crate::editing::step_name(&x.label, if clips { tx_later!("Source transform") } else { tx_later!("Transform") });
         let each = !x.flip.is_empty() || !x.add_effect.is_empty();
         self.one_step(&label, |c| {
             let mut base = base;
@@ -279,7 +280,7 @@ impl Controller {
 
     /// SetStroke with also.
     pub(super) fn set_strokes(&mut self, x: &v1::SetStroke) -> Result<(u64, String)> {
-        let label = if x.label.is_empty() { "Stroke".to_string() } else { x.label.clone() };
+        let label = crate::editing::step_name(&x.label, tx_later!("Stroke"));
         self.one_step(&label, |c| {
             let first = c.set_stroke(&v1::SetStroke { also: Vec::new(), label: label.clone(), ..x.clone() })?;
             for a in &x.also {
@@ -291,7 +292,7 @@ impl Controller {
 
     /// RemoveStroke with also.
     pub(super) fn remove_strokes(&mut self, x: &v1::RemoveStroke) -> Result<(u64, String)> {
-        let label = if x.label.is_empty() { "Remove strokes".to_string() } else { x.label.clone() };
+        let label = crate::editing::step_name(&x.label, tx_later!("Remove strokes"));
         self.one_step(&label, |c| {
             for (item, id) in std::iter::once((x.item, x.id)).chain(x.also.iter().map(|a| (a.item, a.id))) {
                 c.remove_stroke(&v1::RemoveStroke { item, id, label: label.clone(), also: Vec::new() })?;
@@ -302,20 +303,20 @@ impl Controller {
 
     /// ImportLut with look_of: the LUT copied in, then the corrections' look.
     pub(super) fn import_look(&mut self, x: &v1::ImportLut) -> Result<(u64, String)> {
-        ensure!(!x.viewing, "a LUT copied in is a look or the viewing LUT, not both");
+        ensure!(!x.viewing, tx!("a LUT copied in is a look or the viewing LUT, not both"));
         // Refused before anything is copied: what cannot take a look.
         for &t in &x.look_of {
             self.correction(t)?;
         }
         let (_, said) = self.import_lut(&v1::ImportLut { look_of: Vec::new(), ..x.clone() })?;
         let name = serde_json::from_str::<Value>(&said)?["name"].as_str().unwrap_or_default().to_string();
-        self.sub(K::SetCorrection(v1::SetCorrection { targets: x.look_of.clone(), correction_json: json!({"look": name}).to_string(), replace: false, label: "Color look".into() }))?;
+        self.sub(K::SetCorrection(v1::SetCorrection { targets: x.look_of.clone(), correction_json: json!({"look": name}).to_string(), replace: false, label: text::tr(tx_later!("Color look")) }))?;
         Ok((0, said))
     }
 
     /// AddTitle with cut_in.
     pub(super) fn add_title_cut_in(&mut self, x: &v1::AddTitle) -> Result<(u64, String)> {
-        let label = if x.label.is_empty() { format!("new title {}", x.name) } else { x.label.clone() };
+        let label = if x.label.is_empty() { tx!("new title {name}", name = x.name).shown() } else { x.label.clone() };
         self.one_step(&label, |c| {
             let (clip, _) = c.sub(K::AddTitle(v1::AddTitle { cut_in: false, ..x.clone() }))?;
             let (_, said) = c.cut_title_in(&v1::CutTitleIn { clip })?;
@@ -326,7 +327,7 @@ impl Controller {
     /// SegmentAt with no source: an automatic mask made, these clicks its first.
     pub(super) fn segment_new(&mut self, x: &v1::SegmentAt) -> Result<(u64, String)> {
         crate::automask::allowed()?;
-        let label = if x.label.is_empty() { "Automatic mask".to_string() } else { x.label.clone() };
+        let label = crate::editing::step_name(&x.label, tx_later!("Automatic mask"));
         self.one_step(&label, |c| {
             let (source, _) = c.add_matte_source(&v1::AddMatteSource { item: x.item, source_json: json!({"kind": "auto"}).to_string(), at: -1, label: label.clone() })?;
             c.segment_at(&v1::SegmentAt { source: source as u32, label: label.clone(), ..x.clone() })
@@ -336,12 +337,12 @@ impl Controller {
     /// StartPass's correct_json: the track's sample on the pass's first frame put there,
     /// one undo step; the place, for the pass to start from.
     pub(super) fn correct_track(&mut self, track: u64, frame: i64, correct_json: &str) -> Result<(f64, f64)> {
-        let at: Vec<f64> = serde_json::from_str(correct_json).map_err(|e| anyhow!("correct_json is [x, y]: {e}"))?;
-        ensure!(at.len() == 2 && at.iter().all(|v| v.is_finite()), "correct_json is [x, y], shares of the picture");
+        let at: Vec<f64> = serde_json::from_str(correct_json).map_err(|e| anyhow!(tx!("correct_json is [x, y]: {e}")))?;
+        ensure!(at.len() == 2 && at.iter().all(|v| v.is_finite()), tx!("correct_json is [x, y], shares of the picture"));
         {
             let p = self.editing.model()?;
-            let a = p.annotations.get(&track).ok_or_else(|| anyhow!("no track {track}"))?;
-            ensure!(a.kind == timeline::tracks::POINT, "track {track} is not a point track: only a point is put right by hand");
+            let a = p.annotations.get(&track).ok_or_else(|| anyhow!(tx!("no track {track}")))?;
+            ensure!(a.kind == timeline::tracks::POINT, tx!("track {track} is not a point track: only a point is put right by hand"));
         }
         let samples = corrected(self.track_samples(track)?, frame, at[0], at[1]);
         self.sub(K::SetProperty(v1::SetProperty { target: track, key: timeline::tracks::SAMPLES.into(), value_json: json!(samples).to_string(), remove: false }))?;

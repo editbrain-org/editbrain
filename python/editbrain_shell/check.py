@@ -83,7 +83,7 @@ class Shell:
 
 class Host:
     def __init__(self, kind):
-        self.panel = {"id": "check", "kind": kind, "title": "Check", "args": {}}
+        self.panel = {"id": "check", "kind": kind, "title": "Check", "args": {}}  # not text
 
 
 def events(n):

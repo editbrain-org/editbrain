@@ -200,10 +200,10 @@ class Higgsfield(Vendor):
         headers it says, never our key). Only Higgsfield sees it; it keeps it a short while."""
         ctype = self.TYPES.get(os.path.splitext(path)[1].lower())
         if not ctype:
-            raise Refused(f"{self.title} takes a picture as PNG, JPEG, WebP or GIF, and video as MP4, not {os.path.basename(path)}")
+            raise Refused(TX.tr("{service} takes a picture as PNG, JPEG, WebP or GIF, and video as MP4, not {file}", service=self.title, file=os.path.basename(path)))
         up = self.call("POST", f"{self.base}/files/generate-upload-url", key, {"content_type": ctype})
         if not up.get("upload_url") or not up.get("public_url"):
-            raise Refused(f"{self.title} gave no place to upload the frame to")
+            raise Refused(TX.tr("{service} gave no place to upload the frame to", service=self.title))
         with open(path, "rb") as f:
             data = f.read()
         heads = {k: str(v) for k, v in (up.get("upload_headers") or {"Content-Type": ctype}).items()}
@@ -212,7 +212,7 @@ class Higgsfield(Vendor):
             with urllib.request.urlopen(req, timeout=120) as r:
                 r.read()
         except urllib.error.HTTPError as e:
-            raise Refused(f"{self.title}: the frame couldn't be uploaded [HTTP {e.code}]") from None
+            raise Refused(TX.tr("{service}: the frame couldn't be uploaded [HTTP {code}]", service=self.title, code=e.code)) from None
         return up["public_url"]
 
     def price(self, model, body, key):
@@ -247,10 +247,10 @@ class Fal(Vendor):
         key; as fal's own client does). Only fal sees it."""
         ctype = self.TYPES.get(os.path.splitext(path)[1].lower())
         if not ctype:
-            raise Refused(f"{self.title} is sent pictures as PNG, JPEG or WebP and video as MP4, not {os.path.basename(path)}")
+            raise Refused(TX.tr("{service} is sent pictures as PNG, JPEG or WebP and video as MP4, not {file}", service=self.title, file=os.path.basename(path)))
         up = self.call("POST", f"{self.rest}/storage/upload/initiate?storage_type=gcs", key, {"file_name": os.path.basename(path), "content_type": ctype})
         if not up.get("upload_url") or not up.get("file_url"):
-            raise Refused(f"{self.title} gave no place to upload the file to")
+            raise Refused(TX.tr("{service} gave no place to upload the file to", service=self.title))
         with open(path, "rb") as f:
             data = f.read()
         req = urllib.request.Request(up["upload_url"], data=data, method="PUT", headers={"Content-Type": ctype})
@@ -258,7 +258,7 @@ class Fal(Vendor):
             with urllib.request.urlopen(req, timeout=600) as r:
                 r.read()
         except urllib.error.HTTPError as e:
-            raise Refused(f"{self.title}: {os.path.basename(path)} couldn't be uploaded [HTTP {e.code}]") from None
+            raise Refused(TX.tr("{service}: {file} couldn't be uploaded [HTTP {code}]", service=self.title, file=os.path.basename(path), code=e.code)) from None
         return up["file_url"]
 
     def result(self, job, answer, key):
@@ -449,7 +449,7 @@ def _from_catalog():
         if start:
             title += " from a frame"
         elif takes_video and "reference-to-video" in w["endpoint"]:
-            title = re.sub(r"\s*\b[Rr]eference to video\b", "", title) + " from a video reference"
+            title = re.sub(r"\s*\b[Rr]eference to video\b", "", title) + " from a video reference"  # not text: a model's name, made from its vendor's
         out["hf:" + w["endpoint"]] = {
             "vendor": "higgsfield", "endpoint": w["endpoint"], "title": title, "kind": "video", "seconds": seconds if d else [],
             "duration": (lambda v: str(int(v))) if dtype == "string" else (lambda v: int(v)),
@@ -479,7 +479,7 @@ for _m in MODELS.values():
 # $0.08 at 720p). fal says this endpoint goes on January 4, 2027.
 VACE_FPS, VACE_FRAMES = 16, (81, 241)
 MODELS["fal_wan_vace_inside"] = {
-    "vendor": "fal", "endpoint": "fal-ai/wan-vace-14b/inpainting", "title": "Wan VACE inside a mask", "kind": "video", "seconds": [],
+    "vendor": "fal", "endpoint": "fal-ai/wan-vace-14b/inpainting", "title": TX.tr_later("Wan VACE inside a mask"), "kind": "video", "seconds": [],
     "duration": _int_s, "aspects": [], "resolutions": ["480p", "580p", "720p"], "sound": False, "seed": True, "negative": True,
     "video_field": "video_url", "mask_field": "mask_video_url", "needs_prompt": True, "task": "inside", "frames16": True,
     "video_s": (VACE_FRAMES[0] / VACE_FPS, VACE_FRAMES[1] / VACE_FPS), "length": lambda body: float(body.get("num_frames", 0)) / VACE_FPS,
@@ -488,7 +488,7 @@ MODELS["fal_wan_vace_inside"] = {
 
 def title_of(name):
     m = MODELS[name]
-    return f"{m['title']} · {VENDORS[m['vendor']].title}"
+    return f"{TX.tr(m['title'])} · {VENDORS[m['vendor']].title}"  # a model's own name has no catalog entry and stays as it is
 
 
 def offered():
@@ -500,7 +500,7 @@ def offered():
 
 
 NO_MUSIC = "music, soundtrack, score, song, background music"  # not text
-SOUNDS = (("no_music", "Sound, no music"), ("music", "Sound and music"), ("silent", "Silent"))
+SOUNDS = (("no_music", TX.tr_later("Sound, no music")), ("music", TX.tr_later("Sound and music")), ("silent", TX.tr_later("Silent")))
 
 
 PLACEHOLDER_FRAME = "https://example.com/frame.png"  # asked a price before there is a frame (the estimate takes it)
@@ -562,7 +562,7 @@ def quote(name, size=None, seconds=None, prompt="", key=None, sound="no_music"):
     v = VENDORS[m["vendor"]]
     key = key or v.key()
     if not key:
-        raise Refused(f"no {v.title} key kept: Settings ▸ Generative AI ▸ Services elsewhere")
+        raise Refused(TX.tr("no {service} key kept: Settings ▸ Generative AI ▸ Services elsewhere", service=v.title))
     body = ask(name, size, seconds, prompt or "a test", sound=sound)
     usd = v.price(m, body, key)
     return {"usd": usd, "body": body, "worded": getattr(v, "notes", {}).get(m["endpoint"], "")}
@@ -595,23 +595,23 @@ def make(name, prompt, folder, file_name, seconds=None, seed=None, size=None, on
     v = VENDORS[m["vendor"]]
     key = key or v.key()
     if not key:
-        raise Refused(f"no {v.title} key kept: Settings ▸ Generative AI ▸ Services elsewhere")
+        raise Refused(TX.tr("no {service} key kept: Settings ▸ Generative AI ▸ Services elsewhere", service=v.title))
     say = on_stage or (lambda _what: None)
     image_url = video_url = mask_url = None
     if m.get("image_field") or m.get("image_list_field"):
         if not image:
-            raise Refused(f"{title_of(name)} needs a picture (the record monitor's frame): none was given")
-        say("uploading the frame")
+            raise Refused(TX.tr("{model} needs a picture (the record monitor's frame): none was given", model=title_of(name)))
+        say(TX.tr("uploading the frame"))
         image_url = v.upload(image, key)
     if m.get("video_field"):
         if not video:
-            raise Refused(f"{title_of(name)} needs a video (the source monitor's marked range): none was given")
-        say("uploading the video")
+            raise Refused(TX.tr("{model} needs a video (the source monitor's marked range): none was given", model=title_of(name)))
+        say(TX.tr("uploading the video"))
         video_url = v.upload(video, key)
     if m.get("mask_field"):
         if not mask:
-            raise Refused(f"{title_of(name)} needs a mask (where to make it): none was given")
-        say("uploading the mask")
+            raise Refused(TX.tr("{model} needs a mask (where to make it): none was given", model=title_of(name)))
+        say(TX.tr("uploading the mask"))
         mask_url = v.upload(mask, key)
     if not m["seconds"] and not m.get("frames16"):
         seconds = None  # an edit is as long as the video given
@@ -619,13 +619,13 @@ def make(name, prompt, folder, file_name, seconds=None, seed=None, size=None, on
     t0 = time.monotonic()
     job = v.submit(m, body, key)
     if not job.get("status_url"):
-        raise Refused(f"{v.title} gave no request to follow")
+        raise Refused(TX.tr("{service} gave no request to follow", service=v.title))
     answer, st, cancelled, lost = {}, job["state"], False, None
     while st not in ("done", "failed", "refused", "cancelled"):
         if stop and stop() and not cancelled:
             cancelled = True
             if not v.cancel(job, key):
-                say("making: it has started, so it can't be stopped now (and is paid for when made)")
+                say(TX.tr("making: it has started, so it can't be stopped now (and is paid for when made)"))
         say(st)
         time.sleep(POLL_S)
         try:
@@ -638,17 +638,18 @@ def make(name, prompt, folder, file_name, seconds=None, seed=None, size=None, on
                 raise
             lost = lost or time.monotonic()
             if time.monotonic() - lost > LOST_S:
-                raise Lost(f"{v.title} couldn't be reached for {LOST_S // 60} minutes ({e}): request {job['id']} may still be made "
-                           f"and charged (counted in this month's spending); its file is at {v.title} under that request") from e
+                raise Lost(TX.tr("{service} couldn't be reached for {minutes} minutes ({why}): request {request} may still be made "
+                                 "and charged (counted in this month's spending); its file is at {service} under that request",
+                                 service=v.title, minutes=LOST_S // 60, why=e, request=job["id"])) from e
         if time.monotonic() - t0 > 3600:
-            raise RuntimeError(f"{v.title} hasn't made it in an hour: request {job['id']}")
+            raise RuntimeError(TX.tr("{service} hasn't made it in an hour: request {request}", service=v.title, request=job["id"]))
     if st != "done":
         why = answer.get("error") or {"refused": "refused by the service's moderation (not charged)", "cancelled": "canceled (not charged)"}.get(st, "it failed (not charged)")
         raise RuntimeError(f"{v.title}: {why}")
     out = v.result(job, answer, key)
     url = ((out.get("video") or {}).get("url") or next((i.get("url") for i in out.get("images") or []), None))
     if not url:
-        raise RuntimeError(f"{v.title} says it made it, but gave no file")
+        raise RuntimeError(TX.tr("{service} says it made it, but gave no file", service=v.title))
     os.makedirs(folder, exist_ok=True)
     path = fetch(url, folder, file_name)
     asked = {k: v_ for k, v_ in body.items() if k not in ("prompt", m.get("image_field"), m.get("image_list_field"), m.get("video_field"), m.get("mask_field"))}

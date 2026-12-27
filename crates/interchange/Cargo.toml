@@ -5,6 +5,7 @@ edition = "2024"
 license.workspace = true
 
 [dependencies]
+text = { path = "../text" }
 anyhow = "1"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"

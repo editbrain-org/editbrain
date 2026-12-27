@@ -13,7 +13,7 @@
 //! by frame on a thread of its own and handed to ffmpeg; `follow_rolls` brings the movie
 //! into its bin when asked.
 
-use text::tx;
+use text::{tx, tx_later};
 use std::collections::{BTreeMap, HashSet};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -145,10 +145,10 @@ pub(super) fn beside(path: &Path, suffix: &str) -> PathBuf {
 
 pub(super) fn write_text(path: &Path, text: &str) -> Result<()> {
     if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).with_context(|| tx!("making {dir}", dir = dir.display()))?;
+        std::fs::create_dir_all(dir).with_context(|| tx!("making {folder}", folder = dir.display()))?;
     }
     let tmp = beside(path, &format!(".{}.tmp", std::process::id()));
-    std::fs::write(&tmp, text).with_context(|| tx!("writing {tmp}", tmp = tmp.display()))?;
+    std::fs::write(&tmp, text).with_context(|| tx!("writing {file}", file = tmp.display()))?;
     std::fs::rename(&tmp, path).with_context(|| tx!("writing {path}", path = path.display()))
 }
 
@@ -404,7 +404,7 @@ fn render_roll(doc: &titler::TitleDoc, path: &Path, size: (u32, u32), rate: (i32
     let n = if frames > 0 { frames } else { roll_frames(doc, w, h) };
     total.store(n, Ordering::Relaxed);
     if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).with_context(|| tx!("making {dir}", dir = dir.display()))?;
+        std::fs::create_dir_all(dir).with_context(|| tx!("making {folder}", folder = dir.display()))?;
     }
     let part = beside(path, ".part.mov");
     let mut enc = Command::new("ffmpeg")
@@ -433,7 +433,7 @@ fn render_roll(doc: &titler::TitleDoc, path: &Path, size: (u32, u32), rate: (i32
     })();
     let ended = match drawn {
         Ok(()) => enc.wait_with_output().map_err(anyhow::Error::from).and_then(|out| {
-            ensure!(out.status.success(), tx!("ffmpeg: {unwrap_or}", unwrap_or = String::from_utf8_lossy(&out.stderr).trim().lines().last().unwrap_or("it stopped with an error")));
+            ensure!(out.status.success(), match String::from_utf8_lossy(&out.stderr).trim().lines().last() { Some(last) => tx!("ffmpeg: {last}"), None => tx!("ffmpeg: it stopped with an error") });
             std::fs::rename(&part, path).with_context(|| tx!("writing {path}", path = path.display()))
         }),
         Err(e) => {
@@ -486,7 +486,7 @@ impl Controller {
 
     /// A title clip made, put in its bin and cut in: one undo step.
     fn add_title_clip(&mut self, name: &str, doc: &Value, reference: Option<&Value>, bin: u64, length: i64, cut_in: bool) -> Result<(u64, bool)> {
-        let label = format!("New title {name}");
+        let label = tx!("New title {name}").shown();
         let cut = cut_in && self.monitor_of(v1::MonitorRole::Record).sequence != 0 && !self.record_moving();
         let clip = self.one_step(&label, |s| {
             let mut props = json!({titler::PROP: doc});
@@ -520,7 +520,7 @@ impl Controller {
         let length = self.clips_info(&[x.clip])?.first().and_then(|c| c["length"].as_i64()).filter(|l| *l > 0).unwrap_or(5 * timeline::time::FLICKS_PER_SECOND);
         let dur = length / ff * ff;
         ensure!(dur > 0, tx!("the clip is shorter than a frame"));
-        self.one_step("Cut in the title", |s| {
+        self.one_step(&text::tr(tx_later!("Cut in the title")), |s| {
             let tl = s.timeline_json(seq, at, at + dur, &[])?;
             let video: Vec<&Value> = tl["tracks"].as_array().into_iter().flatten().filter(|t| t["kind"].as_str().is_some_and(|k| k.eq_ignore_ascii_case("video"))).collect();
             let busy = |t: &Value| t["items"].as_array().into_iter().flatten().any(|it| it["start"].as_i64().unwrap_or(0) < at + dur && it["start"].as_i64().unwrap_or(0) + it["dur"].as_i64().unwrap_or(0) > at);
@@ -595,7 +595,7 @@ impl Controller {
             self.editing.client = a.client;
             // Another connection's preview is committed first, as before any edit of this one's.
             if got.is_ok() && self.editing.in_preview() && !self.editing.sees_preview() {
-                let _ = self.sub(K::Begin(v1::BeginTransaction { label: "Title".into(), preview: false })).and_then(|_| self.sub(K::Abort(v1::AbortTransaction::default())));
+                let _ = self.sub(K::Begin(v1::BeginTransaction { label: text::tr(tx_later!("Title")), preview: false })).and_then(|_| self.sub(K::Abort(v1::AbortTransaction::default())));
             }
             let out = got.and_then(|v| (a.then)(self, v));
             self.publish();
@@ -737,7 +737,7 @@ impl Controller {
                     (false, false) => {}
                     (true, false) => s.title_prop(clip, titler::PROP, &doc)?,
                     (false, true) => s.title_prop(clip, T::FILE_PROP, &out["ref"])?,
-                    (true, true) => s.one_step("Title edit", |s| {
+                    (true, true) => s.one_step(&text::tr(tx_later!("Title edit")), |s| {
                         s.title_prop(clip, titler::PROP, &doc)?;
                         s.title_prop(clip, T::FILE_PROP, &out["ref"])
                     })?,
@@ -1105,12 +1105,12 @@ impl Controller {
         let (_, reply) = self.sub(K::Ingest(v1::Ingest { paths: vec![path], bin, ..Default::default() }))?;
         let jobs: Value = serde_json::from_str(&reply)?;
         let (library, n) = (jobs[0]["library"].as_str().unwrap_or_default().to_string(), jobs[0]["job"].as_i64().unwrap_or(0));
-        ensure!(!matches!(jobs[0]["state"].as_str(), Some("rejected" | "failed")), tx!("it didn't come into the library: {unwrap_or}: {jobs}", unwrap_or = jobs[0]["state"].as_str().unwrap_or(""), jobs = jobs[0]["note"].as_str().unwrap_or_default()));
+        ensure!(!matches!(jobs[0]["state"].as_str(), Some("rejected" | "failed")), tx!("it didn't come into the library: {state}: {note}", state = jobs[0]["state"].as_str().unwrap_or(""), note = jobs[0]["note"].as_str().unwrap_or_default()));
         self.dialogue.token += 1;
         let token = self.dialogue.token;
         match self.into_bins.iter_mut().rev().find(|b| b.made.is_none() && b.ingest.as_ref().is_some_and(|(l, j)| *l == library && *j == n)) {
             Some(b) => b.made = Some(token),
-            None => bail!(tx!("it didn't come into the library: its ingest was not queued")),
+            None => bail!("it didn't come into the library: its ingest was not queued"),  // not text
         }
         if let Some(j) = self.rolls.job(id) {
             (j.phase, j.ingest) = (Phase::Ingest, Some(((library, n), token)));

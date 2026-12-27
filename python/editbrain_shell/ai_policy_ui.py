@@ -18,9 +18,9 @@ from .actions import action
 # Commands that make something by synthetic generation, by what they need at least: a
 # model on this machine ("local") or a service ("service"). Panels hold their own
 # buttons (Generate's Make, Dialogue's, the Assistant's Send).
-GATED = {"gen.shot": ("local", "Generating a shot"), "gen.still": ("local", "Generating a still"), "gen.shot_from_frame": ("local", "Generating a shot"),
-         "gen.again": ("local", "Generating it again"), "gen.again_clip": ("local", "Generating it again"), "gen.edit_prompt": ("local", "Generating it again"),
-         "gen.setup": ("local", "Setting up ComfyUI (it makes a test shot)"), "window.assistant": ("service", "The Assistant (it talks to Claude, a service)")}
+GATED = {"gen.shot": ("local", TX.tr_later("Generating a shot")), "gen.still": ("local", TX.tr_later("Generating a still")), "gen.shot_from_frame": ("local", TX.tr_later("Generating a shot")),
+         "gen.again": ("local", TX.tr_later("Generating it again")), "gen.again_clip": ("local", TX.tr_later("Generating it again")), "gen.edit_prompt": ("local", TX.tr_later("Generating it again")),
+         "gen.setup": ("local", TX.tr_later("Setting up ComfyUI (it makes a test shot)")), "window.assistant": ("service", TX.tr_later("The Assistant (it talks to Claude, a service)"))}
 ABOUT = {"none": TX.tr_later("Nothing is made by a model: no generated shots, stills or voices, no dialogue synthesis, no Assistant."),
          "local": TX.tr_later("Models that run on this machine only: shots made by ComfyUI here, voices and dialogue made here. Nothing is sent to a service: no footage, voice or words leave."),
          "services": TX.tr_later("Everything on this machine, and services with your keys (Higgsfield, fal.ai, ElevenLabs) and the Assistant (Claude).")}
@@ -32,7 +32,7 @@ def held(shell, name):
     g = GATED.get(name)
     if g is None:
         return None
-    return AP.why_not(shell.engine, g[0], g[1]) or None
+    return AP.why_not(shell.engine, g[0], TX.tr(g[1])) or None
 
 
 def follow_menu(menu, q, name, shell):
