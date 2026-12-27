@@ -135,7 +135,7 @@ class Interchange(registry.Panel):
         self.start_tc.setInputMask("99:99:99:99")
         self.start_tc.setToolTip(TX.tr("The record timecode of the sequence's first frame, as the other system will show it"))
         tc.addWidget(self.start_tc)
-        self.drop = QtWidgets.QCheckBox("Drop-frame")
+        self.drop = QtWidgets.QCheckBox(TX.tr("Drop-frame"))
         self.drop.setToolTip(TX.tr("Count timecode drop-frame (29.97 and 59.94 only)"))
         tc.addWidget(self.drop)
         tc.addStretch(1)

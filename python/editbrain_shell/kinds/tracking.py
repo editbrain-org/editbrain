@@ -184,8 +184,8 @@ class Tracking(registry.Panel):
         from editbrain_shell.overflow import FlowLayout
         row = FlowLayout(spacing=4)
         self.back = CT.Button(self.ctx, TX.tr("◀◀ Track back"), on_click=lambda: self.track(-1), key=False)
-        self.step_back = CT.Button(self.ctx, "◀ 1 frame", kind="ghost", on_click=lambda: self.step(-1), key=False)
-        self.step_on = CT.Button(self.ctx, "1 frame ▶", kind="ghost", on_click=lambda: self.step(1), key=False)
+        self.step_back = CT.Button(self.ctx, TX.tr("◀ 1 frame"), kind="ghost", on_click=lambda: self.step(-1), key=False)
+        self.step_on = CT.Button(self.ctx, TX.tr("1 frame ▶"), kind="ghost", on_click=lambda: self.step(1), key=False)
         self.forward = CT.Button(self.ctx, TX.tr("Track forward ▶▶"), kind="primary", on_click=lambda: self.track(1), key=False)
         self.stop_button = CT.Button(self.ctx, TX.tr("Stop"), kind="secondary", on_click=self.stop, key=False)
         self.stop_button.hide()

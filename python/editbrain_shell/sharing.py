@@ -453,7 +453,7 @@ class PeopleDialog(QtWidgets.QDialog):
     def __init__(self, parent, ctx, path):
         super().__init__(parent)
         self.ctx, self.path = ctx, path
-        self.setWindowTitle(f"People · {P.name_of(path)}")
+        self.setWindowTitle(TX.tr("People · {project}", project=P.name_of(path)))
         self.resize(620, 340)
         lay = QtWidgets.QVBoxLayout(self)
         self.head = QtWidgets.QLabel()

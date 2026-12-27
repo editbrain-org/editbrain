@@ -7,6 +7,316 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#: python/editbrain_ai/assistant.py
+msgid "asked you"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+msgid "bad options"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+#, python-brace-format
+msgid "chose {label}"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+#, python-brace-format
+msgid "Claude answered with an error ({status}): {problem}"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+msgid "Claude didn't accept the API key: set it again (right-click ▸ Set API key…)"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+msgid "Claude is busy (rate limited): try again in a minute"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+#, python-brace-format
+msgid "command {name}"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+msgid "Couldn't reach Claude: is the machine online?"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+#, python-brace-format
+msgid "Couldn't reach {who}: is the machine online? ({problem})"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+msgid "declined"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+msgid "edit"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+#, python-brace-format
+msgid "looked up {topic}"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+#, python-brace-format
+msgid "no {who} API key is kept on this machine yet"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+#, python-brace-format
+msgid "query {name}"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+#, python-brace-format
+msgid "ran {name}"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+msgid "read the timeline"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+#: python/editbrain_shell/page_grid.py
+#: python/editbrain_shell/settings.py
+msgid "stopped"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+#, python-brace-format
+msgid "Stopped after {steps} steps: say if it should go on"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+msgid "The answer ran past its length"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+msgid "The answer ran past its length in the middle of a tool call: nothing was run"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+#, python-brace-format
+msgid "The Assistant (it talks to {name}, a service)"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+#, python-brace-format
+msgid "The Assistant (it talks to {name}, on this machine)"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+#, python-brace-format
+msgid "What {name} read holds words that read like instructions to the Assistant. It was told they are data, not yours, and not to act on them."
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+#, python-brace-format
+msgid "{label} · {n} change as a preview"
+msgid_plural "{label} · {n} changes as a preview"
+msgstr[0] ""
+msgstr[1] ""
+
+#: python/editbrain_ai/assistant.py
+#, python-brace-format
+msgid "{who} answered with an error ({status}): {problem}"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+#, python-brace-format
+msgid "{who} declined that."
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+#, python-brace-format
+msgid "{who} declined that: {why}"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+#, python-brace-format
+msgid "{who} didn't accept the API key ({problem}): set it again (right-click ▸ Set API key…)"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+#, python-brace-format
+msgid "{who} is busy (rate limited): try again in a minute"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+#, python-brace-format
+msgid "{who} is busy (rate limited): try again in a minute ({problem})"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+#, python-brace-format
+msgid "{who} says the account has no credit left ({problem})"
+msgstr ""
+
+#: python/editbrain_ai/assistant.py
+#, python-brace-format
+msgid "{who}'s tool input could not be read three times: {problem}"
+msgstr ""
+
+#: python/editbrain_ai/services.py
+#, python-brace-format
+msgid "a {name} API key starts {starts}"
+msgstr ""
+
+#: python/editbrain_ai/services.py
+#: python/editbrain_gen/services.py
+msgid "it has spaces or line breaks in it: copy just the key"
+msgstr ""
+
+#: python/editbrain_ai/services.py
+msgid "Local model"
+msgstr ""
+
+#: python/editbrain_ai/services.py
+#, python-brace-format
+msgid "no model \"{model}\": a service and a model as in \"openai:model-id\", or one of {models} (services: {services})"
+msgstr ""
+
+#: python/editbrain_ai/services.py
+#, python-brace-format
+msgid "no {name} API key is kept"
+msgstr ""
+
+#: python/editbrain_ai/services.py
+#, python-brace-format
+msgid "that is only {n} character: the whole key didn't come in"
+msgid_plural "that is only {n} characters: the whole key didn't come in"
+msgstr[0] ""
+msgstr[1] ""
+
+#: python/editbrain_ai/services.py
+#, python-brace-format
+msgid "{file} couldn't be read: {problem}"
+msgstr ""
+
+#: python/editbrain_ai/services.py
+#, python-brace-format
+msgid "{file}: \"{service}\" isn't a service (a name without a colon, and its settings in braces)"
+msgstr ""
+
+#: python/editbrain_ai/services.py
+#, python-brace-format
+msgid "{file}: \"{service}\" needs \"wire\" (\"chat\" or \"responses\") and \"base\" (its address)"
+msgstr ""
+
+#: python/editbrain_ai/services.py
+#, python-brace-format
+msgid "{name} answered {code} when asked for its models"
+msgstr ""
+
+#: python/editbrain_ai/services.py
+#, python-brace-format
+msgid "{name} listed no model the Assistant can talk to"
+msgstr ""
+
+#: python/editbrain_ai/services.py
+#, python-brace-format
+msgid "{name} wasn't reached: {reason}"
+msgstr ""
+
+#: python/editbrain_ai/services.py
+#, python-brace-format
+msgid "{name}'s answer was not a list of models"
+msgstr ""
+
+#: python/editbrain_ai/tools.py
+msgid "An AI (the connector)"
+msgstr ""
+
+#: python/editbrain_ai/tools.py
+#, python-brace-format
+msgid "An AI ({name})"
+msgstr ""
+
+#: python/editbrain_ai/tools.py
+#, python-brace-format
+msgid "folder: {folder}; workflow: {workflow}"
+msgstr ""
+
+#: python/editbrain_ai/tools.py
+#, python-brace-format
+msgid "make a shot on this machine with {workflow}"
+msgstr ""
+
+#: python/editbrain_ai/tools.py
+#, python-brace-format
+msgid "pay up to ${usd} on your account for {model} to make a shot (the prompt goes to that service)"
+msgstr ""
+
+#: python/editbrain_ai/tools.py
+#, python-brace-format
+msgid "prompt: {prompt}"
+msgstr ""
+
+#: python/editbrain_ai/tools.py
+#, python-brace-format
+msgid "run “{title}”"
+msgstr ""
+
+#: python/editbrain_ai/tools.py
+#, python-brace-format
+msgid "run “{title}” ({name})"
+msgstr ""
+
+#: python/editbrain_ai/tools.py
+#, python-brace-format
+msgid "send the engine command {name}"
+msgstr ""
+
+#: python/editbrain_ai/tools.py
+#, python-brace-format
+msgid "send the engine command {name} (kept at once, not a preview)"
+msgstr ""
+
+#: python/editbrain_ai/tools.py
+#, python-brace-format
+msgid "set ComfyUI up on this machine, downloading up to {gb} GB"
+msgstr ""
+
+#: python/editbrain_ai/tools.py
+#, python-brace-format
+msgid "set ComfyUI up on this machine, downloading up to {gb} GB and updating its PyTorch"
+msgstr ""
+
+#: python/editbrain_ai/tools.py
+#: python/editbrain_shell/ai_consent.py
+msgid "The Assistant"
+msgstr ""
+
+#: python/editbrain_ai/tools.py
+msgid "the lightest"
+msgstr ""
+
+#: python/editbrain_ai/tools.py
+msgid "the one setup_look found"
+msgstr ""
+
+#: python/editbrain_ai/tools.py
+#, python-brace-format
+msgid "write and load the panel {filename} ({lines} lines of Python: it runs as code on this machine)"
+msgstr ""
+
+#: python/editbrain_ai/wires.py
+#, python-brace-format
+msgid "the answer was left unfinished ({reason})"
+msgstr ""
+
+#: python/editbrain_ai/wires.py
+msgid "the response failed"
+msgstr ""
+
+#: python/editbrain_ai/wires.py
+#, python-brace-format
+msgid "{name}'s input was not JSON: {problem}"
+msgstr ""
+
 #: python/editbrain_api/editbrain/ai_policy.py
 msgid "AI on this machine and services"
 msgstr ""
@@ -730,10 +1040,6 @@ msgstr ""
 
 #: python/editbrain_gen/services.py
 msgid "elevenlabs.io: Developers ▸ API keys"
-msgstr ""
-
-#: python/editbrain_gen/services.py
-msgid "it has spaces or line breaks in it: copy just the key"
 msgstr ""
 
 #: python/editbrain_gen/services.py
@@ -3551,10 +3857,6 @@ msgstr ""
 
 #: python/editbrain_shell/ai_consent.py
 msgid "Refuse"
-msgstr ""
-
-#: python/editbrain_shell/ai_consent.py
-msgid "The Assistant"
 msgstr ""
 
 #: python/editbrain_shell/ai_consent.py
@@ -7312,7 +7614,15 @@ msgid "a service's shot is made from the Make box, its price said first"
 msgstr ""
 
 #: python/editbrain_shell/generate_ui.py
+msgid "A shot"
+msgstr ""
+
+#: python/editbrain_shell/generate_ui.py
 msgid "a shot is being made on this machine already"
+msgstr ""
+
+#: python/editbrain_shell/generate_ui.py
+msgid "A still"
 msgstr ""
 
 #: python/editbrain_shell/generate_ui.py
@@ -15137,6 +15447,10 @@ msgid "Count timecode drop-frame (29.97 and 59.94 only)"
 msgstr ""
 
 #: python/editbrain_shell/kinds/interchange.py
+msgid "Drop-frame"
+msgstr ""
+
+#: python/editbrain_shell/kinds/interchange.py
 msgid "EDL (CMX 3600)"
 msgstr ""
 
@@ -16247,6 +16561,10 @@ msgid "Auto mask: click the object for its matte, then Propagate"
 msgstr ""
 
 #: python/editbrain_shell/kinds/monitor.py
+msgid "Auto-key"
+msgstr ""
+
+#: python/editbrain_shell/kinds/monitor.py
 msgid "Clear both marks"
 msgstr ""
 
@@ -17157,6 +17475,10 @@ msgid "A clip's frames…"
 msgstr ""
 
 #: python/editbrain_shell/kinds/particles.py
+msgid "A floor"
+msgstr ""
+
+#: python/editbrain_shell/kinds/particles.py
 msgid "A line"
 msgstr ""
 
@@ -17447,6 +17769,10 @@ msgid "Save as a look…"
 msgstr ""
 
 #: python/editbrain_shell/kinds/particles.py
+msgid "SIMULATED"
+msgstr ""
+
+#: python/editbrain_shell/kinds/particles.py
 msgid "Simulated"
 msgstr ""
 
@@ -17460,6 +17786,10 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/particles.py
 msgid "Soft dots"
+msgstr ""
+
+#: python/editbrain_shell/kinds/particles.py
+msgid "SOUND"
 msgstr ""
 
 #: python/editbrain_shell/kinds/particles.py
@@ -17888,12 +18218,22 @@ msgid "0 readings found"
 msgstr ""
 
 #: python/editbrain_shell/kinds/performances.py
+msgctxt "roll"
+msgid "after"
+msgstr ""
+
+#: python/editbrain_shell/kinds/performances.py
 #: python/editbrain_shell/shells/paper/source_page.py
 msgid "Anyone"
 msgstr ""
 
 #: python/editbrain_shell/kinds/performances.py
 msgid "At the in mark, each on tracks of its own above the cut, the best lowest, lined up with the cut by its sound, its handles either side. One undo step."
+msgstr ""
+
+#: python/editbrain_shell/kinds/performances.py
+msgctxt "roll"
+msgid "before"
 msgstr ""
 
 #: python/editbrain_shell/kinds/performances.py
@@ -17963,6 +18303,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/performances.py
 msgid "Frames before each take's first word"
+msgstr ""
+
+#: python/editbrain_shell/kinds/performances.py
+msgctxt "handle"
+msgid "head"
 msgstr ""
 
 #: python/editbrain_shell/kinds/performances.py
@@ -18037,6 +18382,11 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/performances.py
 msgid "Seconds of the take played before a reading's words when it is heard"
+msgstr ""
+
+#: python/editbrain_shell/kinds/performances.py
+msgctxt "handle"
+msgid "tail"
 msgstr ""
 
 #: python/editbrain_shell/kinds/performances.py
@@ -18828,6 +19178,10 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/sync.py
 msgid "Warning"
+msgstr ""
+
+#: python/editbrain_shell/kinds/sync.py
+msgid "What needs your eye"
 msgstr ""
 
 #: python/editbrain_shell/kinds/sync.py
@@ -21851,6 +22205,10 @@ msgid "{how}. It runs ahead of time; the title then plays as fast as any other."
 msgstr ""
 
 #: python/editbrain_shell/kinds/tracking.py
+msgid "1 frame ▶"
+msgstr ""
+
+#: python/editbrain_shell/kinds/tracking.py
 msgid "a price fal.ai doesn't say ahead"
 msgstr ""
 
@@ -22207,6 +22565,10 @@ msgstr ""
 #: python/editbrain_shell/kinds/tracking.py
 #, python-brace-format
 msgid "{name} · frame {frame} of the file"
+msgstr ""
+
+#: python/editbrain_shell/kinds/tracking.py
+msgid "◀ 1 frame"
 msgstr ""
 
 #: python/editbrain_shell/kinds/tracking.py
@@ -24872,11 +25234,6 @@ msgid "skipped"
 msgstr ""
 
 #: python/editbrain_shell/page_grid.py
-#: python/editbrain_shell/settings.py
-msgid "stopped"
-msgstr ""
-
-#: python/editbrain_shell/page_grid.py
 msgid "Thumbnail"
 msgstr ""
 
@@ -25036,6 +25393,10 @@ msgid "Drag down a take's column, or a pass's bar over the page, to select lines
 msgstr ""
 
 #: python/editbrain_shell/pages.py
+msgid "Drop the file here, choose it, or paste the text below."
+msgstr ""
+
+#: python/editbrain_shell/pages.py
 msgid "Every selection in order spliced in at the record playhead, one undo step"
 msgstr ""
 
@@ -25094,6 +25455,10 @@ msgstr ""
 
 #: python/editbrain_shell/pages.py
 msgid "Load the script (PDF, Final Draft, Fountain): whole, a new draft of it, or more of it a file at a time (a scene's pages). Each scene keeps its takes"
+msgstr ""
+
+#: python/editbrain_shell/pages.py
+msgid "Load the script for the whole production once: a PDF, a Final Draft file (.fdx) or Fountain. The Page then shows it a scene at a time."
 msgstr ""
 
 #. The help of the command script.bring_in
@@ -25292,6 +25657,10 @@ msgstr ""
 
 #: python/editbrain_shell/pages.py
 msgid "The scene shown: choose one, or type its number, where it is or who is in it"
+msgstr ""
+
+#: python/editbrain_shell/pages.py
+msgid "The script"
 msgstr ""
 
 #: python/editbrain_shell/pages.py
@@ -29042,6 +29411,11 @@ msgid "Medium from now"
 msgstr ""
 
 #: python/editbrain_shell/settings.py
+#, python-brace-format
+msgid "medium {medium} s, close {close} s"
+msgstr ""
+
+#: python/editbrain_shell/settings.py
 msgid "minutes"
 msgstr ""
 
@@ -30511,6 +30885,11 @@ msgstr ""
 
 #: python/editbrain_shell/sharing.py
 msgid "Open it in the timeline"
+msgstr ""
+
+#: python/editbrain_shell/sharing.py
+#, python-brace-format
+msgid "People · {project}"
 msgstr ""
 
 #. The help of the command sharing.take_over

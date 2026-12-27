@@ -44,11 +44,11 @@ def _keys_summary(ctx):
 def _assistant_models(ctx):
     """Every service's models as last listed by the service, and the one chosen."""
     from editbrain_ai import services as SV
-    out = [(mid, f"{SV.SERVICES[s]['name']} · {name}") for s in SV.SERVICES for mid, name in SV.offered(s)]
+    out = [(mid, f"{TX.tr(SV.SERVICES[s]['name'])} · {name}") for s in SV.SERVICES for mid, name in SV.offered(s)]
     try:
         chosen = ctx.engine.preferences(SV.MODEL_PREFERENCE).get(SV.MODEL_PREFERENCE) if ctx is not None else None
         if chosen and chosen not in [m for m, _ in out]:
-            out.append((chosen, f"{SV.SERVICES[SV.service_of(chosen)]['name']} · {SV.model_name(chosen)}"))
+            out.append((chosen, f"{TX.tr(SV.SERVICES[SV.service_of(chosen)]['name'])} · {SV.model_name(chosen)}"))
     except Exception:  # noqa: BLE001
         pass
     return out
@@ -475,7 +475,7 @@ def _waves():
 def zoom_summary(ctx):
     p = ctx.engine.preferences("timeline.zoom_presets").get("timeline.zoom_presets") or {}
     f = 705_600_000
-    return "medium {:g} s, close {:g} s".format(p.get("medium", 30 * f) / f, p.get("close", 2 * f) / f)
+    return TX.tr("medium {medium} s, close {close} s", medium=f"{p.get('medium', 30 * f) / f:g}", close=f"{p.get('close', 2 * f) / f:g}")
 
 
 def _sett():

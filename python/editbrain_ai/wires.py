@@ -19,6 +19,8 @@ import json
 import urllib.error
 import urllib.request
 
+from editbrain import text as TX
+
 TIMEOUT = 600  # seconds with nothing read: a model thinking sends nothing for a while
 
 
@@ -44,7 +46,7 @@ class Message:
 def post(url, key, body):
     """The response to a streamed POST, or a WireError saying why not."""
     req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
-                                 headers={**({"Authorization": f"Bearer {key}"} if key else {}), "Content-Type": "application/json", "Accept": "text/event-stream"})
+                                 headers={**({"Authorization": f"Bearer {key}"} if key else {}), "Content-Type": "application/json", "Accept": "text/event-stream"})  # not text
     try:
         return urllib.request.urlopen(req, timeout=TIMEOUT)
     except urllib.error.HTTPError as e:
@@ -120,14 +122,14 @@ def chat_messages(system, messages):
                 if b.get("type") == "tool_result":
                     inner = b.get("content") or []
                     words = text_of(inner) or "(nothing)"
-                    out.append({"role": "tool", "tool_call_id": b["tool_use_id"], "content": ("Error: " + words) if b.get("is_error") else words})
+                    out.append({"role": "tool", "tool_call_id": b["tool_use_id"], "content": ("Error: " + words) if b.get("is_error") else words})  # not text
                     pictures += [x for x in inner if x.get("type") == "image"]
                 elif b.get("type") == "text":
                     out.append({"role": "user", "content": b["text"]})
                 elif b.get("type") == "image":
                     pictures.append(b)
             if pictures:
-                out.append({"role": "user", "content": [{"type": "text", "text": "The picture the tool gave:" if len(pictures) == 1 else "The pictures the tools gave:"}]
+                out.append({"role": "user", "content": [{"type": "text", "text": "The picture the tool gave:" if len(pictures) == 1 else "The pictures the tools gave:"}]  # not text
                             + [{"type": "image_url", "image_url": {"url": image_url(p)}} for p in pictures]})
     return out
 
@@ -172,7 +174,7 @@ def chat(base, key, model, system, tools, messages, on_text, stopping, service="
         try:
             args = json.loads(call["arguments"]) if call["arguments"].strip() else {}
         except ValueError as e:
-            raise ValueError(f"{call['name']}'s input was not JSON: {e}") from None
+            raise ValueError(TX.tr("{name}'s input was not JSON: {problem}", name=call['name'], problem=e)) from None
         content.append(Block(type="tool_use", id=call["id"] or f"call_{len(messages)}_{n}", name=call["name"], input=args, **({"extra": call["extra"]} if call["extra"] else {})))
     if order:  # told by the calls themselves: not every service says "tool_calls" as it ends
         return Message(content, "tool_use")
@@ -206,14 +208,14 @@ def responses_input(messages, service):
                 if b.get("type") == "tool_result":
                     inner = b.get("content") or []
                     words = text_of(inner) or "(nothing)"
-                    out.append({"type": "function_call_output", "call_id": b["tool_use_id"], "output": ("Error: " + words) if b.get("is_error") else words})
+                    out.append({"type": "function_call_output", "call_id": b["tool_use_id"], "output": ("Error: " + words) if b.get("is_error") else words})  # not text
                     pictures += [x for x in inner if x.get("type") == "image"]
                 elif b.get("type") == "text":
                     out.append({"role": "user", "content": b["text"]})
                 elif b.get("type") == "image":
                     pictures.append(b)
             if pictures:
-                out.append({"role": "user", "content": [{"type": "input_text", "text": "The picture the tool gave:" if len(pictures) == 1 else "The pictures the tools gave:"}]
+                out.append({"role": "user", "content": [{"type": "input_text", "text": "The picture the tool gave:" if len(pictures) == 1 else "The pictures the tools gave:"}]  # not text
                             + [{"type": "input_image", "image_url": image_url(p)} for p in pictures]})
     return out
 
@@ -248,7 +250,7 @@ def responses(base, key, model, system, tools, messages, on_text, stopping, serv
                 reason = (r.get("incomplete_details") or {}).get("reason") or "incomplete"
         elif kind == "response.failed":
             err = (ev.get("response") or {}).get("error") or {}
-            raise WireError("error", str(err.get("message") or "the response failed")[:400])
+            raise WireError("error", str(err.get("message") or TX.tr("the response failed"))[:400])
         elif kind == "error":
             err = ev.get("error") if isinstance(ev.get("error"), dict) else ev
             code = str(err.get("code") or "")
@@ -262,7 +264,7 @@ def responses(base, key, model, system, tools, messages, on_text, stopping, serv
             try:
                 args = json.loads(item["arguments"]) if (item.get("arguments") or "").strip() else {}
             except ValueError as e:
-                raise ValueError(f"{item.get('name')}'s input was not JSON: {e}") from None
+                raise ValueError(TX.tr("{name}'s input was not JSON: {problem}", name=item.get('name'), problem=e)) from None
             content.append(Block(type="tool_use", id=item.get("call_id") or item.get("id") or f"call_{len(messages)}_{calls}", name=item.get("name", ""), input=args, extra=keep))
         elif item.get("type") == "message":
             parts = item.get("content") or []
@@ -280,5 +282,5 @@ def responses(base, key, model, system, tools, messages, on_text, stopping, serv
     if reason == "max_output_tokens":
         return Message(content, "max_tokens")
     if reason:
-        raise WireError("error", f"the answer was left unfinished ({reason})")
+        raise WireError("error", TX.tr("the answer was left unfinished ({reason})", reason=reason))
     return Message(content, "tool_use" if calls else "end_turn")

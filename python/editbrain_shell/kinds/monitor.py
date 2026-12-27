@@ -361,7 +361,7 @@ class ProxyRow(QtWidgets.QWidget):
         m = self.at(e.position())
         self.setCursor(QtCore.Qt.CursorShape.PointingHandCursor if m else QtCore.Qt.CursorShape.ArrowCursor)
         if m:
-            self.setToolTip({mode: title for _, mode, title in PX.MODES}[m])
+            self.setToolTip(TX.tr({mode: title for _, mode, title in PX.MODES}[m]))
 
     def mousePressEvent(self, e):
         m = self.at(e.position()) if e.button() == QtCore.Qt.MouseButton.LeftButton else None
@@ -893,7 +893,7 @@ class Monitor(registry.Panel):
         trim = m.sub(TX.tr("Trim shows"))
         now = TV.shows(sh)
         for k, label in TV.CHOICES:
-            trim.command(f"trim.shows_{k}", label, checked=now == k)
+            trim.command(f"trim.shows_{k}", TX.tr(label), checked=now == k)
         trim.command("trim.dual", TX.tr("Play both pictures"), checked=TV.dual(sh))
         trim.command("trim.watch_other", TX.tr("Watch the other side"))
         m.command("editbrain.gang", TX.tr("Gang the monitors"), checked=B.STATES.ganged)
@@ -938,10 +938,10 @@ class Monitor(registry.Panel):
             ml = QtWidgets.QHBoxLayout(mg)
             ml.setContentsMargins(0, 0, 0, 0)
             ml.setSpacing(int(ctx.theme.size("space_1")))
-            hd["mask_tools"] = C.Segmented(ctx, [(k, t, f"mask.tool_{k}") for k, t in MS.TOOLS], "select", on_change=lambda k: self.ctx.run(f"mask.tool_{k}"))
+            hd["mask_tools"] = C.Segmented(ctx, [(k, TX.tr(t), f"mask.tool_{k}") for k, t in MS.TOOLS], "select", on_change=lambda k: self.ctx.run(f"mask.tool_{k}"))
             ml.addWidget(hd["mask_tools"])
             ml.addSpacing(int(ctx.theme.size("space_2")))
-            hd["mask_key"] = C.Toggle(ctx, "Auto-key", on_change=lambda on: self.ctx.run("mask.auto_key", on=on))
+            hd["mask_key"] = C.Toggle(ctx, TX.tr("Auto-key"), on_change=lambda on: self.ctx.run("mask.auto_key", on=on))
             hd["mask_key"].setToolTip(TX.tr("A change keys the mask at the playhead; off, a change to a keyed setting moves its whole curve"))
             hd["mask_onion"] = C.Toggle(ctx, TX.tr("Onion"), on_change=lambda on: self.ctx.run("mask.onion", on=on))
             hd["mask_onion"].setToolTip(TX.tr("The mask's outline at its keyframes either side, dimmed: orange before, green after"))
@@ -991,7 +991,7 @@ class Monitor(registry.Panel):
             h.addWidget(pg)
             h.addSpacing(int(ctx.theme.size("space_3")))
         # Trim shows, while edit points are chosen in the timeline (docs/trim-spec.md).
-        hd["trim"] = C.Segmented(ctx, [(k, label, f"trim.shows_{k}") for k, label in TV.CHOICES], TV.shows(ctx._shell),
+        hd["trim"] = C.Segmented(ctx, [(k, TX.tr(label), f"trim.shows_{k}") for k, label in TV.CHOICES], TV.shows(ctx._shell),
                                  on_change=lambda k: self.ctx.run(f"trim.shows_{k}"))
         hd["trim"].setToolTip(TX.tr("What the monitors show while edit points are chosen: both sides of the watched cut, the side being trimmed, or neither changed"))
         hd["trim"].setVisible(bool(getattr(ctx._shell, "trim_followed", None) and ctx._shell.trim_followed[0]))

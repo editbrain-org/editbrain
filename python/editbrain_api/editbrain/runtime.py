@@ -213,7 +213,7 @@ def connect(path):
     if os.name == "nt":
         return connect_pipe(path)
     if not hasattr(socket, "AF_UNIX"):
-        raise OSError("the engine's socket isn't available on this system yet")
+        raise OSError("the engine's socket isn't available on this system yet")  # not text
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     try:
         s.connect(path)

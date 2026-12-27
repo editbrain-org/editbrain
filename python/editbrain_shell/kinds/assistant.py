@@ -263,7 +263,7 @@ class Assistant(registry.Panel):
         self.service_box = QtWidgets.QComboBox()
         self.service_box.setToolTip(TX.tr("The service the Assistant talks to, each with your own API key"))
         for sid, d in SV.SERVICES.items():
-            self.service_box.addItem(d["name"], sid)
+            self.service_box.addItem(TX.tr(d["name"]), sid)
         self.model = QtWidgets.QComboBox()
         self.model.setToolTip(TX.tr("The model: the service's own list, asked with your key"))
         self.asking = set()
@@ -389,7 +389,7 @@ class Assistant(registry.Panel):
             return
         t = self.ctx.theme
         service = self.service()
-        who, starts = self.SV.SERVICES[service]["name"], self.SV.SERVICES[service]["starts"]
+        who, starts = TX.tr(self.SV.SERVICES[service]["name"]), self.SV.SERVICES[service]["starts"]
         store = self.SV.store_command(service)
         card = Card(why or TX.tr("Your {who} API key: {who} is used with your own key, billed to your account. "
                                  "It is kept in this machine's keyring, never in a file.", who=who), t, t.color("record_monitor").name())
@@ -633,7 +633,7 @@ class Assistant(registry.Panel):
             if d.get("key"):
                 self.key_card = None
                 self.drop_key_card()
-                self.ask_key(TX.tr("{who} needs your API key: {message}", who=self.SV.SERVICES[self.service()]["name"], message=d["message"]))
+                self.ask_key(TX.tr("{who} needs your API key: {message}", who=TX.tr(self.SV.SERVICES[self.service()]["name"]), message=d["message"]))
             self.finished()
         elif kind == "done":
             self.finished()

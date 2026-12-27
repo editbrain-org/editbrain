@@ -824,8 +824,8 @@ class PageView(QtWidgets.QWidget):
         empty = QtWidgets.QWidget()
         el = QtWidgets.QVBoxLayout(empty)
         el.setContentsMargins(24, 24, 24, 24)
-        msg = QtWidgets.QLabel("<b>The script</b><br>Load the script for the whole production once: a PDF, a Final Draft file (.fdx) or "
-                               "Fountain. The Page then shows it a scene at a time.<br>Drop the file here, choose it, or paste the text below.")
+        msg = QtWidgets.QLabel("<b>" + TX.tr("The script") + "</b><br>" + TX.tr("Load the script for the whole production once: a PDF, a Final Draft file (.fdx) or Fountain. The Page then shows it a scene at a time.")
+                               + "<br>" + TX.tr("Drop the file here, choose it, or paste the text below."))
         msg.setWordWrap(True)
         el.addWidget(msg)
         b = QtWidgets.QPushButton(TX.tr("Load the script…"))

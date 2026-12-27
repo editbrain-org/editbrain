@@ -120,7 +120,7 @@ class Sync(registry.Panel):
         left = QtWidgets.QWidget()
         ll = QtWidgets.QVBoxLayout(left)
         ll.setContentsMargins(0, 0, 0, 0)
-        ll.addWidget(QtWidgets.QLabel("<b>What needs your eye</b>"))
+        ll.addWidget(QtWidgets.QLabel("<b>" + TX.tr("What needs your eye") + "</b>"))
         self.items = QtWidgets.QTreeWidget()
         self.items.setHeaderLabels(["", TX.tr("What"), TX.tr("What to do")])
         self.items.setRootIsDecorated(False)

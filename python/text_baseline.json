@@ -1,11 +1,5 @@
 {
- "python/editbrain_ai/__main__.py": 2,
- "python/editbrain_ai/assistant.py": 28,
- "python/editbrain_ai/services.py": 22,
- "python/editbrain_ai/tools.py": 68,
- "python/editbrain_ai/wires.py": 11,
- "python/editbrain_api/editbrain/client.py": 15,
- "python/editbrain_api/editbrain/runtime.py": 1,
+ "python/editbrain_ai/tools.py": 3,
  "python/editbrain_api/editbrain/sync.py": 3,
  "python/editbrain_api/editbrain/volumes.py": 1,
  "python/editbrain_avid/convert.py": 7,
