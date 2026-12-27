@@ -508,7 +508,7 @@ class Keyboard(registry.Panel):
         if section == ANYWHERE:
             return TX.tr("Anywhere")
         k = registry.panels.get(section)
-        return k.title if k is not None else section
+        return k.shown if k is not None else section
 
     def layer(self):
         return self.held if self.held is not None else self.chosen

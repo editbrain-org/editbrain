@@ -22,6 +22,7 @@ from PySide6 import QtCore, QtWidgets
 from editbrain import runtime
 from editbrain import registry
 from editbrain import text as TX
+from editbrain_shell import layout as L
 
 FLICKS = 705_600_000
 MARK_IN, MARK_OUT = "editbrain.mark_in", "editbrain.mark_out"
@@ -195,7 +196,7 @@ class Context:
         while w is not None and not isinstance(w, QtWidgets.QTabWidget):
             w = w.parentWidget()
         if w is not None and w.indexOf(self._host) >= 0:
-            w.setTabText(w.indexOf(self._host), title)
+            w.setTabText(w.indexOf(self._host), L.shown(self._host.panel))
             if hasattr(w, "dress"):
                 w.dress(w.indexOf(self._host))
         self._shell.changed()

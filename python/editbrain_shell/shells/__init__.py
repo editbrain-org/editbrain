@@ -169,7 +169,7 @@ def with_bin_column(layout, closed=False):
         return layout
     out = copy.deepcopy(layout)
     page = out["windows"][0]["pages"][0]
-    column = L.stack(L.bin_area(L.panel("bins", "bins", "Bins")))
+    column = L.stack(L.bin_area(L.panel("bins", "bins", TX.tr_later("Bins"))))
     if closed:
         column["closed"] = True
     page["root"] = L.split("h", [page["root"], column], [2300, 560])

@@ -1705,7 +1705,7 @@ def plugin_panels():
     from editbrain import registry
     from .panels import BUILT_IN
     own = os.path.join(os.path.abspath(BUILT_IN), "")
-    found = [(k, p.title) for k, p in registry.panels.items() if p.file and not os.path.abspath(p.file).startswith(own)]
+    found = [(k, p.shown) for k, p in registry.panels.items() if p.file and not os.path.abspath(p.file).startswith(own)]
     return sorted(found, key=lambda kt: (kt[1].lower(), kt[0]))
 
 
@@ -1752,7 +1752,7 @@ def quit_and_stop(ctx):
 def keyboard(ctx, action=None):
     """The Keyboard panel, to see and change the keys; with `action`, waiting for a key
     for that command."""
-    h = ctx.shell.open_panel({"id": "keyboard", "kind": "keyboard", "title": "Keyboard"}, next_to=ctx.panel["id"] if ctx.panel else None)
+    h = ctx.shell.open_panel({"id": "keyboard", "kind": "keyboard", "title": TX.tr_later("Keyboard")}, next_to=ctx.panel["id"] if ctx.panel else None)
     if action and h is not None and h.instance is not None:
         h.instance.key_for(action)
 

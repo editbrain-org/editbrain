@@ -126,7 +126,7 @@ def show_panel(ctx):
     sh = ctx.shell
     if PANEL not in sh.widgets:
         near = next((p for p in (C.PANEL, "bins") if p in sh.widgets), None)
-        sh.open_panel({"id": PANEL, "kind": PANEL, "title": "Inspector"}, next_to=near)
+        sh.open_panel({"id": PANEL, "kind": PANEL, "title": TX.tr_later("Inspector")}, next_to=near)
     h = sh.widgets.get(PANEL)
     if h is not None:
         sh.bring_forward(h)

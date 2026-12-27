@@ -115,9 +115,9 @@ def pages(shell):
         title, body = read(os.path.join(HELP, "tasks", f))
         pid = "task/" + f[:-3]
         out[pid] = Page(pid, title, SECTIONS[1], f"# {title}\n\n{watch(pid)}{body}")
-    for kind in sorted(registry.panels, key=lambda k: registry.panels[k].title.lower()):
+    for kind in sorted(registry.panels, key=lambda k: registry.panels[k].shown.lower()):
         pid = "panel/" + kind
-        out[pid] = Page(pid, registry.panels[kind].title, SECTIONS[2], lambda kind=kind: panel_text(shell, kind))
+        out[pid] = Page(pid, registry.panels[kind].shown, SECTIONS[2], lambda kind=kind: panel_text(shell, kind))
     title, body = read(KEYS_FILE)
     for face in L.HIDDEN_FACES:  # a face not loaded: its section of the keys left out
         body = re.sub(rf"(?ms)^## The {face.capitalize()} shell\n.*?(?=^## |\Z)", "", body)
@@ -139,7 +139,7 @@ def keys_text(shell, name):
     for section, key in A.keys_for(shell.keymap, name):
         shown = A.shown(key)
         if section != "anywhere":
-            shown = tr("{key} (in {panel})", key=shown, panel=(registry.panels[section].title if section in registry.panels else section).lower())
+            shown = tr("{key} (in {panel})", key=shown, panel=(registry.panels[section].shown if section in registry.panels else section).lower())
         out.append(shown)
     return ", ".join(out)
 
@@ -154,7 +154,7 @@ def panel_text(shell, kind):
     if os.path.exists(path):
         title, body = read(path)
     else:
-        title, body = k.title, k.doc
+        title, body = k.shown, k.doc
     out = [f"# {title}", "", watch("panel/" + kind) + body, ""]
     keys = sorted((shell.keymap.get(kind) or {}).items(), key=lambda kb: (len(kb[0]), kb[0]))
     if keys:
@@ -201,7 +201,7 @@ def action_text(shell, name):
         out += [tr("**Where:** {place}", place=A.NOT_IN_BAR[name][2]), ""]
     kind = kind_of_action(name)
     if kind:
-        out += [tr("**Panel:** [{panel}](help:panel/{kind}), on the one focused (else the one used last)", panel=registry.panels[kind].title, kind=kind), ""]
+        out += [tr("**Panel:** [{panel}](help:panel/{kind}), on the one focused (else the one used last)", panel=registry.panels[kind].shown, kind=kind), ""]
     out += [tr("Also in the command palette (Ctrl+K). Its name, for scripts and keymaps: `{name}`.", name=name)]
     return "\n".join(out)
 

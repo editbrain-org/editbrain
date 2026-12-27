@@ -161,6 +161,12 @@ class PanelKind:
     actions: list = field(default_factory=list)
     file: str = ""
 
+    @property
+    def shown(self):
+        """The title in the person's language (`title` is the English one, as declared)."""
+        title = self.title
+        return TX.tr(title)
+
 
 @dataclass
 class MenuEntry:

@@ -43,11 +43,11 @@ def postroll(engine):
 def compare_layout(args):
     """A and B in the source monitor, the result in the record monitor, the Compare panel
     under them."""
-    top = L.split("h", [L.tabs(L.panel("source", "monitor", "Source", monitor="source")),
-                        L.tabs(L.panel("record", "monitor", "Record", monitor="record"))], [1000, 1000])
-    root = L.split("v", [top, L.tabs(L.panel(PANEL, PANEL, "Compare", **args))], [1000, 900])
+    top = L.split("h", [L.tabs(L.panel("source", "monitor", TX.tr_later("Source"), monitor="source")),
+                        L.tabs(L.panel("record", "monitor", TX.tr_later("Record"), monitor="record"))], [1000, 1000])
+    root = L.split("v", [top, L.tabs(L.panel(PANEL, PANEL, TX.tr_later("Compare"), **args))], [1000, 900])
     return {"windows": [{"screen": "", "geometry": [0, 0, 1600, 900], "state": "maximized", "page": 0,
-                         "pages": [{"title": "Compare", "root": root}]}]}
+                         "pages": [{"title": TX.tr_later("Compare"), "root": root}]}]}
 
 
 def family(seq):

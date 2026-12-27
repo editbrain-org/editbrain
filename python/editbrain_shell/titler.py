@@ -58,7 +58,7 @@ def titler_window(ctx):
     placed on the frame, styled, shadowed and outlined, drawn sharp at any size."""
     sh = ctx.shell
     if PANEL not in sh.widgets:
-        sh.open_panel({"id": PANEL, "kind": PANEL, "title": "Titler"}, next_to="bins" if "bins" in sh.widgets else None)
+        sh.open_panel({"id": PANEL, "kind": PANEL, "title": TX.tr_later("Titler")}, next_to="bins" if "bins" in sh.widgets else None)
     h = sh.widgets.get(PANEL)
     if h is not None:
         sh.show_panel(PANEL)

@@ -45,10 +45,10 @@ RAIL = [("bins", "window.bins", TX.tr_later("Bins")), ("find", "window.find", TX
 
 
 def default_layout():
-    monitors = L.split("h", [L.tabs(L.panel("source", "monitor", "Source", monitor="source")),
-                             L.tabs(L.panel("record", "monitor", "Record", monitor="record"))], [1000, 1000])
+    monitors = L.split("h", [L.tabs(L.panel("source", "monitor", TX.tr_later("Source"), monitor="source")),
+                             L.tabs(L.panel("record", "monitor", TX.tr_later("Record"), monitor="record"))], [1000, 1000])
     top = L.split("v", [monitors, L.tabs(L.monitor_buttons())], [1000, 44])
-    root = L.split("v", [top, L.tabs(L.panel("timeline", "timeline", "Timeline"))], [1100, 944])
+    root = L.split("v", [top, L.tabs(L.panel("timeline", "timeline", TX.tr_later("Timeline")))], [1100, 944])
     bars = B.default_toolbars()
     bars["top"]["labels"] = "names"  # seated in a row, each button named
     # The editing buttons seated in the timeline's own tool row, ahead of the side
@@ -57,8 +57,8 @@ def default_layout():
     slots = edit_slots() + [B.DIVIDER] + list(bars["side"]["slots"])
     bars["side"] = {**bars["side"], "slots": slots, "down": len(slots)}
     return {"windows": [{"screen": "", "geometry": [0, 0, 1600, 900], "state": "maximized", "page": 0,
-                         "pages": [{"title": "Edit", "root": root}], "toolbars": bars,
-                         "drawers": {"bins": L.tabs(L.panel("bins", "bins", "Bins"))}}]}
+                         "pages": [{"title": TX.tr_later("Edit"), "root": root}], "toolbars": bars,
+                         "drawers": {"bins": L.tabs(L.panel("bins", "bins", TX.tr_later("Bins")))}}]}
 
 
 def edit_slots():

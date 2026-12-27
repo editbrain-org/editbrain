@@ -572,13 +572,13 @@ def panel(shell, focus=True):
     if pid is None:
         beside = next((i for i, h in shell.widgets.items() if h.panel["kind"] == "assistant"), None)
         if beside is not None:
-            shell.open_panel({"id": "generate", "kind": "generate", "title": "Generate"}, next_to=beside)
+            shell.open_panel({"id": "generate", "kind": "generate", "title": TX.tr_later("Generate")}, next_to=beside)
         else:
             layout = shell.snapshot()
             win = layout["windows"][0]
             page = win["pages"][win["page"]]
             width = max(1, sum(page["root"].get("sizes") or [1600]))
-            page["root"] = L.split("h", [page["root"], L.tabs(L.panel("generate", "generate", "Generate"))], [max(400, width - PANEL_WIDTH), PANEL_WIDTH])
+            page["root"] = L.split("h", [page["root"], L.tabs(L.panel("generate", "generate", TX.tr_later("Generate")))], [max(400, width - PANEL_WIDTH), PANEL_WIDTH])
             shell.apply(layout)
         pid = "generate"
     shell.show_panel(pid)

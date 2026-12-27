@@ -42,7 +42,7 @@ TOOLS_ACTION = [(k, a) for k, a, _ in TOOLS]
 class Label(QtWidgets.QWidget):
     """TOOLS written down the closed strip, top to bottom; a click opens the strip."""
 
-    TEXT = "TOOLS"
+    TEXT = TX.tr_later("TOOLS")
 
     def __init__(self, strip):
         super().__init__(strip)
@@ -54,7 +54,7 @@ class Label(QtWidgets.QWidget):
         self.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
         self.setToolTip(TX.tr("Open the tool strip"))
         fm = self.fontMetrics()
-        self.setFixedSize(fm.height() + 6, fm.horizontalAdvance(self.TEXT) + 16)
+        self.setFixedSize(fm.height() + 6, fm.horizontalAdvance(TX.tr(self.TEXT)) + 16)
 
     def paintEvent(self, _e):
         p = QtGui.QPainter(self)
@@ -63,7 +63,7 @@ class Label(QtWidgets.QWidget):
         w, h = self.width(), self.height()
         p.translate(w / 2, h / 2)
         p.rotate(90)
-        p.drawText(QtCore.QRectF(-h / 2, -w / 2, h, w), int(QtCore.Qt.AlignmentFlag.AlignCenter), self.TEXT)
+        p.drawText(QtCore.QRectF(-h / 2, -w / 2, h, w), int(QtCore.Qt.AlignmentFlag.AlignCenter), TX.tr(self.TEXT))
 
     def mousePressEvent(self, e):
         if e.button() == QtCore.Qt.MouseButton.LeftButton:
@@ -95,7 +95,7 @@ class ToolStrip(QtWidgets.QToolBar):
         self.bins.setToolTip(self.tip("shell.show_bins"))
         self.addSeparator()
         for kind, action, name in TOOLS:
-            b = self.add(kind, name, action, lambda k=kind, a=action: self.clicked(k, a))
+            b = self.add(kind, TX.tr(name), action, lambda k=kind, a=action: self.clicked(k, a))
             b.setToolTip(self.tip(action))
         window.across.insertWidget(0, self)
         self.setAcceptDrops(True)
@@ -296,7 +296,7 @@ class ToolStrip(QtWidgets.QToolBar):
                 for i in range(g.count()):
                     p = g.widget(i).panel
                     if p["kind"] not in known:
-                        out[p["id"]] = p["title"]
+                        out[p["id"]] = L.shown(p)
         return out
 
     def refresh(self):

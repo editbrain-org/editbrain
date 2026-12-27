@@ -52,7 +52,7 @@ def show(ctx):
     a bin's tab; it shows again only when asked."""
     sh = ctx.shell
     if PANEL not in sh.widgets:
-        sh.open_panel({"id": PANEL, "kind": PANEL, "title": "Project media"}, next_to="bins" if "bins" in sh.widgets else None)
+        sh.open_panel({"id": PANEL, "kind": PANEL, "title": TX.tr_later("Project media")}, next_to="bins" if "bins" in sh.widgets else None)
     h = sh.widgets.get(PANEL)
     if h is not None:
         sh.bring_forward(h)

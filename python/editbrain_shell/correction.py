@@ -129,7 +129,7 @@ def show_panel(ctx):
     """The Color tab, beside the Bins panel (opened there if the layout has none)."""
     sh = ctx.shell
     if PANEL not in sh.widgets:
-        sh.open_panel({"id": PANEL, "kind": PANEL, "title": "Color"}, next_to="bins" if "bins" in sh.widgets else None)
+        sh.open_panel({"id": PANEL, "kind": PANEL, "title": TX.tr_later("Color")}, next_to="bins" if "bins" in sh.widgets else None)
     h = sh.widgets.get(PANEL)
     if h is not None:
         sh.bring_forward(h)
@@ -339,12 +339,12 @@ def show_scopes(shell, key, windows, values=None):
 def colour_layout():
     """The Color layout: the Color panel and the record monitor across the top with the
     scopes beside it, the timeline below."""
-    top = L.split("h", [L.tabs(L.panel(PANEL, PANEL, "Color"), L.panel("bins", "bins", "Bins")),
-                        L.tabs(L.panel("record", "monitor", "Record", monitor="record")),
-                        L.tabs(L.panel(SCOPES, SCOPES, "Scopes"))], [760, 960, 700])
-    root = L.split("v", [top, L.tabs(L.panel("timeline", "timeline", "Timeline"))], [1250, 750])
+    top = L.split("h", [L.tabs(L.panel(PANEL, PANEL, TX.tr_later("Color")), L.panel("bins", "bins", TX.tr_later("Bins"))),
+                        L.tabs(L.panel("record", "monitor", TX.tr_later("Record"), monitor="record")),
+                        L.tabs(L.panel(SCOPES, SCOPES, TX.tr_later("Scopes")))], [760, 960, 700])
+    root = L.split("v", [top, L.tabs(L.panel("timeline", "timeline", TX.tr_later("Timeline")))], [1250, 750])
     return {"windows": [{"screen": "", "geometry": [0, 0, 1600, 900], "state": "maximized", "page": 0,
-                         "pages": [{"title": "Color", "root": root}]}]}
+                         "pages": [{"title": TX.tr_later("Color"), "root": root}]}]}
 
 
 @action("colour.layout", "Color layout, in and out")

@@ -120,7 +120,7 @@ def help_title(page):
     """What "Help on …" names for a help page."""
     if page.startswith("panel/"):
         k = registry.panels.get(page[6:])
-        return TX.tr("Help on the {panel} panel", panel=TX.tr(k.title)) if k else TX.tr("Help")
+        return TX.tr("Help on the {panel} panel", panel=k.shown) if k else TX.tr("Help")
     if page.startswith("action/"):
         a = A.ACTIONS.get(page[7:])
         return TX.tr("Help on {command}", command=a.title[0].lower() + a.title[1:]) if a else TX.tr("Help")

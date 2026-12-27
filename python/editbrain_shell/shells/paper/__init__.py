@@ -12,17 +12,17 @@ from . import cut_page, gutter, source_page, strip  # noqa: F401  (register thei
 
 
 def default_layout():
-    source = L.split("v", [L.tabs(L.panel("source", "monitor", "Source", monitor="source")),
-                           L.tabs(L.panel("paper_source", source_page.KIND, "Source page"))], [420, 900])
-    record = L.split("v", [L.tabs(L.panel("record", "monitor", "Record", monitor="record")),
-                           L.tabs(L.panel("paper_cut", cut_page.KIND, "Cut page"))], [420, 900])
-    pages = L.split("h", [source, L.tabs(L.panel("paper_gutter", gutter.KIND, "Edit")), record], [1400, 200, 1400])
-    column = L.stack(L.bin_area(L.panel("bins", "bins", "Bins")))
+    source = L.split("v", [L.tabs(L.panel("source", "monitor", TX.tr_later("Source"), monitor="source")),
+                           L.tabs(L.panel("paper_source", source_page.KIND, TX.tr_later("Source page")))], [420, 900])
+    record = L.split("v", [L.tabs(L.panel("record", "monitor", TX.tr_later("Record"), monitor="record")),
+                           L.tabs(L.panel("paper_cut", cut_page.KIND, TX.tr_later("Cut page")))], [420, 900])
+    pages = L.split("h", [source, L.tabs(L.panel("paper_gutter", gutter.KIND, TX.tr_later("Edit"))), record], [1400, 200, 1400])
+    column = L.stack(L.bin_area(L.panel("bins", "bins", TX.tr_later("Bins"))))
     column["closed"] = True  # the source page has a bin view of its own: opened from the tool strip
-    root = L.split("v", [L.split("h", [pages, column], [3000, 560]), L.tabs(L.panel("paper_strip", strip.KIND, "Time strip"))], [1500, 160])
+    root = L.split("v", [L.split("h", [pages, column], [3000, 560]), L.tabs(L.panel("paper_strip", strip.KIND, TX.tr_later("Time strip")))], [1500, 160])
     return {"windows": [{"screen": "", "geometry": [0, 0, 1600, 900], "state": "maximized", "page": 0,
-                         "pages": [{"title": "Paper", "root": root},
-                                   {"title": "Timeline", "root": L.tabs(L.panel("timeline", "timeline", "Timeline"))}]}]}
+                         "pages": [{"title": TX.tr_later("Paper"), "root": root},
+                                   {"title": TX.tr_later("Timeline"), "root": L.tabs(L.panel("timeline", "timeline", TX.tr_later("Timeline")))}]}]}
 
 
 @register

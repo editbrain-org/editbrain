@@ -966,7 +966,7 @@ def buttons_panel(ctx):
     monitor buttons or any bar of buttons. While it shows, the bars are customized: drag
     a button to move it (Ctrl copies), off a bar or its × to take it off."""
     sh = ctx.shell
-    sh.open_panel({"id": "buttons", "kind": "buttons", "title": "Buttons"}, next_to="bins" if "bins" in sh.widgets else ctx.panel["id"] if ctx.panel else None)
+    sh.open_panel({"id": "buttons", "kind": "buttons", "title": TX.tr_later("Buttons")}, next_to="bins" if "bins" in sh.widgets else ctx.panel["id"] if ctx.panel else None)
 
 
 @A.action("shell.toolbar_top", "Top toolbar")
@@ -1024,5 +1024,5 @@ def monitor_buttons(ctx):
     if sh.playing:
         sh.refused()
         return
-    panel = {"id": "monitor_buttons", "kind": "buttonbar", "title": "Monitor buttons", "args": {"bar": default_monitor_bar()}}
+    panel = {"id": "monitor_buttons", "kind": "buttonbar", "title": TX.tr_later("Monitor buttons"), "args": {"bar": default_monitor_bar()}}
     sh.apply(L.under(sh.snapshot(), panel, ["source", "record"]))

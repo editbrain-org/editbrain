@@ -11,6 +11,7 @@ one is kept with the layout, and stays as it was left."""
 
 from PySide6 import QtCore, QtGui, QtWidgets
 from editbrain import text as TX
+from editbrain_shell import layout as L
 
 
 def hosts_in(w):
@@ -23,7 +24,7 @@ def hosts_in(w):
         if h.panel.get("kind") in ("buttonbar", "toolband"):
             continue  # bars of buttons are no panel to fill a window with
         p = h.mapTo(w, QtCore.QPoint(0, 0)) if h is not w else QtCore.QPoint(0, 0)
-        out.append(((p.y() // 40, p.x()), h.panel["id"], h.panel.get("title") or h.panel["kind"].title()))
+        out.append(((p.y() // 40, p.x()), h.panel["id"], L.shown(h.panel) or h.panel["kind"].title()))
     out.sort(key=lambda t: t[0])
     seen, names = set(), []
     for _, pid, title in out:
@@ -144,7 +145,7 @@ class PanelFold(FoldStrip):
 
     def spans(self):
         g = self.group
-        self.names = [(g.widget(i).panel["id"], g.widget(i).panel.get("title") or g.widget(i).panel["kind"].title()) for i in range(g.count())
+        self.names = [(g.widget(i).panel["id"], L.shown(g.widget(i).panel) or g.widget(i).panel["kind"].title()) for i in range(g.count())
                       if g.widget(i).panel.get("kind") not in ("buttonbar", "toolband")]
         return super().spans()
 

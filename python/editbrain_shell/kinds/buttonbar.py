@@ -27,7 +27,7 @@ class ButtonBar(registry.Panel):
 
     def _menu(self, m):
         shell = self.ctx._shell
-        m.addAction(TX.tr("Close the {panel}", panel=self.ctx.panel["title"].lower()), lambda: shell.close_in_place([self.ctx.panel["id"]]))
+        m.addAction(TX.tr("Close the {panel}", panel=L.shown(self.ctx.panel).lower()), lambda: shell.close_in_place([self.ctx.panel["id"]]))
 
     def on_theme(self):
         self.bar.refit()

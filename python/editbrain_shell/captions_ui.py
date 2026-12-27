@@ -476,7 +476,7 @@ def show(ctx, track=0):
     """Show the Captions panel: a caption track's cues, to read, edit and keep to its
     broadcast standard."""
     sh = shell_of(ctx)
-    sh.open_panel({"id": "captions", "kind": "captions", "title": "Captions", "args": {}}, next_to="transcript" if "transcript" in getattr(sh, "widgets", {}) else None)
+    sh.open_panel({"id": "captions", "kind": "captions", "title": TX.tr_later("Captions"), "args": {}}, next_to="transcript" if "transcript" in getattr(sh, "widgets", {}) else None)
     p = panel(ctx)
     if p is not None and track:
         p.track = int(track)

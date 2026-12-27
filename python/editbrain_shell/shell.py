@@ -580,7 +580,7 @@ class Group(QtWidgets.QTabWidget):
         if panel is None:
             return
         text, colour = getattr(h, "tab_extra", None) or ("", None)
-        self.setTabText(i, f"{panel['title']} · {text}" if text else panel["title"])
+        self.setTabText(i, f"{L.shown(panel)} · {text}" if text else L.shown(panel))
         self.tabBar().setTabTextColor(i, self.shell.theme.color(colour) if colour else QtGui.QColor())
 
     def tabRemoved(self, i):
@@ -2114,7 +2114,7 @@ class Shell:
                 w = self.widgets.get(t["id"]) or panels.Host(self, t)
                 w.panel = t
                 self.widgets[t["id"]] = w
-                g.addTab(w, t["title"])
+                g.addTab(w, L.shown(t))
             g.setCurrentIndex(node["current"])
             return g
         if node["split"] == "stack":
@@ -3027,7 +3027,7 @@ class Shell:
             sp.setSizes([max(width - take, 1), max(take, 1)])
         h = panels.Host(self, dict(panel, args=dict(panel.get("args", {}))))
         self.widgets[panel["id"]] = h
-        g.addTab(h, panel["title"])
+        g.addTab(h, L.shown(panel))
         self.changed()
         return h
 
@@ -3094,7 +3094,7 @@ class Shell:
             if h is None:
                 h = panels.Host(self, dict(panel, args=dict(panel.get("args", {}))))
                 self.widgets[panel["id"]] = h
-                group.addTab(h, panel["title"])
+                group.addTab(h, L.shown(panel))
                 self.changed()
         group = h.parentWidget()
         while group is not None and not isinstance(group, Group):
@@ -3312,7 +3312,7 @@ class Shell:
             mm.command("shell.fold_panel", TX.tr("Fold to a strip"), why=self.fold_place(self.group_of(panel_id))[2] or None, panel=panel_id, folded=True)
         m.addSeparator()
         if commands and kind in registry.panels and registry.panels[kind].actions:
-            self.panel_commands(m.addMenu(TX.tr("{panel} commands", panel=TX.tr(registry.panels[kind].title))), kind, panel=panel)
+            self.panel_commands(m.addMenu(TX.tr("{panel} commands", panel=registry.panels[kind].shown)), kind, panel=panel)
             m.addSeparator()
         if panel is not None and kind not in BAR_KINDS:
             text = mm.sub(TX.tr("Text size"))
@@ -3923,7 +3923,7 @@ class Shell:
             # A page of its own after the one in front, the whole window wide (beside the
             # bins it was too narrow to read); a panel like any other, moved where one likes.
             pid = "settings"
-            self.open_panel({"id": pid, "kind": "settings", "title": "Settings"}, next_to=None)
+            self.open_panel({"id": pid, "kind": "settings", "title": TX.tr_later("Settings")}, next_to=None)
             where = L.find(self.snapshot(), pid)
             if where is not None:
                 win = self.snapshot()["windows"][where[0]]

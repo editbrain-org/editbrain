@@ -12,17 +12,17 @@ from . import canvas  # noqa: F401  (registers the canvas panel kind)
 
 
 def default_layout():
-    side = L.split("v", [L.tabs(L.panel("source", "monitor", "Source", monitor="source")),
-                         L.tabs(L.panel("record", "monitor", "Record", monitor="record")),
+    side = L.split("v", [L.tabs(L.panel("source", "monitor", TX.tr_later("Source"), monitor="source")),
+                         L.tabs(L.panel("record", "monitor", TX.tr_later("Record"), monitor="record")),
                          L.tabs(L.monitor_buttons())], [500, 500, 44])
-    root = L.split("h", [side, L.tabs(L.panel("flow", canvas.KIND, "Flow")),
-                         L.stack(L.bin_area(L.panel("bins", "bins", "Bins")))],
+    root = L.split("h", [side, L.tabs(L.panel("flow", canvas.KIND, TX.tr_later("Flow"))),
+                         L.stack(L.bin_area(L.panel("bins", "bins", TX.tr_later("Bins"))))],
                    [700, 1800, 560])
     # The timeline on a page of its own: trim mode is the timeline's (a join chosen on the canvas
     # is trimmed there, the same as in Classic, with the same keys).
     return {"windows": [{"screen": "", "geometry": [0, 0, 1600, 900], "state": "maximized", "page": 0,
-                         "pages": [{"title": "Flow", "root": root},
-                                   {"title": "Timeline", "root": L.tabs(L.panel("timeline", "timeline", "Timeline"))}]}]}
+                         "pages": [{"title": TX.tr_later("Flow"), "root": root},
+                                   {"title": TX.tr_later("Timeline"), "root": L.tabs(L.panel("timeline", "timeline", TX.tr_later("Timeline")))}]}]}
 
 
 @register
@@ -88,7 +88,7 @@ def show_timeline_under(ctx, on=None):
     if tl is None:  # none in the layout: one made
         tl = "timeline"
         wi, pi, _, _ = L.find(lay, "flow")
-        lay["windows"][wi]["pages"].append({"title": "Timeline", "root": L.tabs(L.panel(tl, "timeline", "Timeline"))})
+        lay["windows"][wi]["pages"].append({"title": TX.tr_later("Timeline"), "root": L.tabs(L.panel(tl, "timeline", TX.tr_later("Timeline")))})
     if on:
         h = sh.widgets["flow"].height() if "flow" in sh.widgets else 900
         lay = L.move(lay, tl, {"next_to": "flow", "zone": "bottom", "size": max(240, int(h * 0.38))})

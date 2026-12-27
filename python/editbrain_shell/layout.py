@@ -181,20 +181,20 @@ def bins_and_tools(layout):
 def monitor_buttons():
     """The bar of buttons under the source and record monitors (kinds/buttonbar.py)."""
     from editbrain_shell import buttons
-    return panel("monitor_buttons", "buttonbar", "Monitor buttons", bar=buttons.default_monitor_bar())
+    return panel("monitor_buttons", "buttonbar", TX.tr_later("Monitor buttons"), bar=buttons.default_monitor_bar())
 
 
 def default():
     """Avid's composer arrangement: bins, source and record across the top with their
     buttons under them, the timeline below, in one maximized window (its toolbars as
     buttons.default_toolbars has them)."""
-    monitors = split("v", [split("h", [tabs(panel("source", "monitor", "Source", monitor="source")),
-                                       tabs(panel("record", "monitor", "Record", monitor="record"))], [1000, 1000]),
+    monitors = split("v", [split("h", [tabs(panel("source", "monitor", TX.tr_later("Source"), monitor="source")),
+                                       tabs(panel("record", "monitor", TX.tr_later("Record"), monitor="record"))], [1000, 1000]),
                            tabs(monitor_buttons())], [1000, 44])
-    top = split("h", [stack(bin_area(panel("bins", "bins", "Bins"))), monitors], [500, 2000])
-    root = split("v", [top, tabs(panel("timeline", "timeline", "Timeline"))], [1100, 900])
+    top = split("h", [stack(bin_area(panel("bins", "bins", TX.tr_later("Bins")))), monitors], [500, 2000])
+    root = split("v", [top, tabs(panel("timeline", "timeline", TX.tr_later("Timeline")))], [1100, 900])
     return {"windows": [{"screen": "", "geometry": [0, 0, 1600, 900], "state": "maximized", "page": 0,
-                         "pages": [{"title": "Edit", "root": root}]}]}
+                         "pages": [{"title": TX.tr_later("Edit"), "root": root}]}]}
 
 
 def groups(node, path=()):
@@ -236,11 +236,25 @@ def find(layout, panel_id):
     return None
 
 
+# Panels whose title is the person's own name for what they show, never translated.
+NAMED_BY_PERSON = ("bin",)
+
+
+def shown(panel):
+    """A panel's kept title as it is shown. A layout keeps the interface's own titles in
+    English, so one layout reads right in any language; a title the person gave shows
+    as it is (the catalog has no text for it)."""
+    title = panel.get("title") or ""
+    return title if not title or panel.get("kind") in NAMED_BY_PERSON else TX.tr(title)
+
+
 def page_title(page):
+    """A page's title as shown."""
     if page.get("title"):
-        return page["title"]
+        title = page["title"]
+        return TX.tr(title)
     _, g = next(groups(page["root"]))
-    return g["tabs"][g["current"]]["title"] if g["tabs"] else ""
+    return shown(g["tabs"][g["current"]]) if g["tabs"] else ""
 
 
 def _tidy(node):
@@ -472,7 +486,7 @@ def move_area(layout, to):
     anchor = to.get("next_to")
     if "edge" not in to and anchor is not None and any(t["id"] == anchor for _, g in groups(area) for t in g["tabs"]):
         return layout
-    stand_in = tabs(panel(AREA, "bins", "Bins"))
+    stand_in = tabs(panel(AREA, "bins", TX.tr_later("Bins")))
     if path:
         at(page["root"], path[:-1])["children"][path[-1]] = stand_in
     else:
@@ -627,7 +641,7 @@ def place_bars(layout, band=False):
             return layout
         if have:
             take(layout, BAND)
-        if _wrap(layout, [tl], panel(BAND, "toolband", "Toolbars"), False):
+        if _wrap(layout, [tl], panel(BAND, "toolband", TX.tr_later("Toolbars")), False):
             tidy(layout)
     return layout
 

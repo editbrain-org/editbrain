@@ -2564,13 +2564,18 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: python/editbrain_shell/actions.py
+#: python/editbrain_shell/correction.py
 #: python/editbrain_shell/icons.py
+#: python/editbrain_shell/layout.py
 #: python/editbrain_shell/libraries.py
 #: python/editbrain_shell/progress.py
 #: python/editbrain_shell/shell.py
 #: python/editbrain_shell/tool_strip.py
 #: python/editbrain_shell/kinds/bins.py
+#: python/editbrain_shell/shells/__init__.py
+#: python/editbrain_shell/shells/flow/__init__.py
 #: python/editbrain_shell/shells/modern/__init__.py
+#: python/editbrain_shell/shells/paper/__init__.py
 msgid "Bins"
 msgstr ""
 
@@ -2667,6 +2672,7 @@ msgid "Each clip's bin frame (its thumbnail) becomes the frame in its middle: th
 msgstr ""
 
 #: python/editbrain_shell/actions.py
+#: python/editbrain_shell/editlist.py
 #: python/editbrain_shell/tool_strip.py
 msgid "Edit list"
 msgstr ""
@@ -2834,6 +2840,7 @@ msgid "Gang the source and record monitors, or let them go: moving either playhe
 msgstr ""
 
 #: python/editbrain_shell/actions.py
+#: python/editbrain_shell/generate_ui.py
 #: python/editbrain_shell/shell.py
 msgid "Generate"
 msgstr ""
@@ -2964,6 +2971,12 @@ msgstr ""
 #. The help of the command shell.go_to_timeline
 #: python/editbrain_shell/actions.py
 msgid "keep_monitor: the active monitor stays as it is (a clip just loaded stays the one\nmarked), where focusing the timeline otherwise makes record active."
+msgstr ""
+
+#: python/editbrain_shell/actions.py
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/kinds/keyboard.py
+msgid "Keyboard"
 msgstr ""
 
 #. The title of the command shell.keyboard
@@ -3189,10 +3202,16 @@ msgid "Quit editbrain, its engine too: the layout is kept for next time, the pro
 msgstr ""
 
 #: python/editbrain_shell/actions.py
+#: python/editbrain_shell/compare.py
+#: python/editbrain_shell/correction.py
+#: python/editbrain_shell/layout.py
 #: python/editbrain_shell/shell.py
 #: python/editbrain_shell/kinds/dialogue.py
 #: python/editbrain_shell/kinds/monitor.py
 #: python/editbrain_shell/kinds/timeline.py
+#: python/editbrain_shell/shells/flow/__init__.py
+#: python/editbrain_shell/shells/modern/__init__.py
+#: python/editbrain_shell/shells/paper/__init__.py
 msgid "Record"
 msgstr ""
 
@@ -3237,6 +3256,7 @@ msgid "Save the keys into a small file to take to another machine or give to som
 msgstr ""
 
 #: python/editbrain_shell/actions.py
+#: python/editbrain_shell/correction.py
 #: python/editbrain_shell/shell.py
 msgid "Scopes"
 msgstr ""
@@ -3310,9 +3330,14 @@ msgid "Smaller text"
 msgstr ""
 
 #: python/editbrain_shell/actions.py
+#: python/editbrain_shell/compare.py
+#: python/editbrain_shell/layout.py
 #: python/editbrain_shell/shell.py
 #: python/editbrain_shell/kinds/monitor.py
 #: python/editbrain_shell/kinds/timeline.py
+#: python/editbrain_shell/shells/flow/__init__.py
+#: python/editbrain_shell/shells/modern/__init__.py
+#: python/editbrain_shell/shells/paper/__init__.py
 msgid "Source"
 msgstr ""
 
@@ -3527,10 +3552,15 @@ msgid "The window full screen, or back to how it was."
 msgstr ""
 
 #: python/editbrain_shell/actions.py
+#: python/editbrain_shell/correction.py
+#: python/editbrain_shell/layout.py
 #: python/editbrain_shell/settings.py
 #: python/editbrain_shell/shell.py
 #: python/editbrain_shell/kinds/timeline.py
+#: python/editbrain_shell/shells/flow/__init__.py
 #: python/editbrain_shell/shells/flow/canvas.py
+#: python/editbrain_shell/shells/modern/__init__.py
+#: python/editbrain_shell/shells/paper/__init__.py
 msgid "Timeline"
 msgstr ""
 
@@ -4625,6 +4655,7 @@ msgstr ""
 
 #: python/editbrain_shell/billboards.py
 #: python/editbrain_shell/captions_ui.py
+#: python/editbrain_shell/correction.py
 #: python/editbrain_shell/generated.py
 #: python/editbrain_shell/icons.py
 #: python/editbrain_shell/inspector.py
@@ -4905,6 +4936,11 @@ msgstr ""
 msgid "Button size"
 msgstr ""
 
+#: python/editbrain_shell/buttons.py
+#: python/editbrain_shell/shell.py
+msgid "Buttons"
+msgstr ""
+
 #. The title of the command shell.buttons
 #: python/editbrain_shell/buttons.py
 #: python/editbrain_shell/shell.py
@@ -4949,6 +4985,7 @@ msgstr ""
 
 #. The title of the command window.monitor_buttons
 #: python/editbrain_shell/buttons.py
+#: python/editbrain_shell/layout.py
 #: python/editbrain_shell/settings.py
 #: python/editbrain_shell/shell.py
 msgid "Monitor buttons"
@@ -6213,6 +6250,12 @@ msgstr ""
 
 #: python/editbrain_shell/compare.py
 msgid "choose two sequences, or two versions of each reel (versions made from one another, by Duplicate)"
+msgstr ""
+
+#: python/editbrain_shell/compare.py
+#: python/editbrain_shell/kinds/compare.py
+#: python/editbrain_shell/kinds/keyer.py
+msgid "Compare"
 msgstr ""
 
 #. The title of the command compare.open
@@ -8721,6 +8764,7 @@ msgid "Edits and choosing"
 msgstr ""
 
 #: python/editbrain_shell/icons.py
+#: python/editbrain_shell/inspector.py
 #: python/editbrain_shell/tool_strip.py
 #: python/editbrain_shell/kinds/inspector.py
 #: python/editbrain_shell/shells/modern/__init__.py
@@ -9047,7 +9091,10 @@ msgid "Dynamics"
 msgstr ""
 
 #: python/editbrain_shell/inserts_ui.py
+#: python/editbrain_shell/layout.py
 #: python/editbrain_shell/kinds/titler.py
+#: python/editbrain_shell/shells/modern/__init__.py
+#: python/editbrain_shell/shells/paper/__init__.py
 msgid "Edit"
 msgstr ""
 
@@ -10799,6 +10846,12 @@ msgstr ""
 #: python/editbrain_shell/keying.py
 #: python/editbrain_shell/shell.py
 msgid "Key on or off"
+msgstr ""
+
+#: python/editbrain_shell/keying.py
+#: python/editbrain_shell/shell.py
+#: python/editbrain_shell/kinds/keyer.py
+msgid "Keyer"
 msgstr ""
 
 #. The title of the command keyer.window
@@ -12938,11 +12991,6 @@ msgstr ""
 #. The title of the command compare.close_block
 #: python/editbrain_shell/kinds/compare.py
 msgid "Close the block"
-msgstr ""
-
-#: python/editbrain_shell/kinds/compare.py
-#: python/editbrain_shell/kinds/keyer.py
-msgid "Compare"
 msgstr ""
 
 #: python/editbrain_shell/kinds/compare.py
@@ -23240,6 +23288,11 @@ msgid "panels listed twice: {names}"
 msgstr ""
 
 #: python/editbrain_shell/layout.py
+#: python/editbrain_shell/shell.py
+msgid "Toolbars"
+msgstr ""
+
+#: python/editbrain_shell/layout.py
 #, python-brace-format
 msgid "window {w}: state or geometry"
 msgstr ""
@@ -24977,6 +25030,14 @@ msgstr ""
 #. The help of the command output.window
 #: python/editbrain_shell/output.py
 msgid "Open the Output panel, beside the bins: choose a preset and render the record\nmonitor's sequence."
+msgstr ""
+
+#: python/editbrain_shell/output.py
+#: python/editbrain_shell/settings.py
+#: python/editbrain_shell/tool_strip.py
+#: python/editbrain_shell/kinds/insert_panels.py
+#: python/editbrain_shell/kinds/output.py
+msgid "Output"
 msgstr ""
 
 #. The title of the command output.window
@@ -29283,11 +29344,6 @@ msgid "Keeps the preview"
 msgstr ""
 
 #: python/editbrain_shell/settings.py
-#: python/editbrain_shell/kinds/keyboard.py
-msgid "Keyboard"
-msgstr ""
-
-#: python/editbrain_shell/settings.py
 msgid "Keyframe values"
 msgstr ""
 
@@ -29628,13 +29684,6 @@ msgstr ""
 
 #: python/editbrain_shell/settings.py
 msgid "Originals once parked after"
-msgstr ""
-
-#: python/editbrain_shell/settings.py
-#: python/editbrain_shell/tool_strip.py
-#: python/editbrain_shell/kinds/insert_panels.py
-#: python/editbrain_shell/kinds/output.py
-msgid "Output"
 msgstr ""
 
 #: python/editbrain_shell/settings.py
@@ -31143,10 +31192,6 @@ msgid "Building the windows…"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
-msgid "Buttons"
-msgstr ""
-
-#: python/editbrain_shell/shell.py
 msgid "Buttons and icons"
 msgstr ""
 
@@ -31488,11 +31533,6 @@ msgstr ""
 #: python/editbrain_shell/shell.py
 #: python/editbrain_shell/kinds/timeline.py
 msgid "Keep this sequence's renders"
-msgstr ""
-
-#: python/editbrain_shell/shell.py
-#: python/editbrain_shell/kinds/keyer.py
-msgid "Keyer"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
@@ -32166,6 +32206,7 @@ msgid "Timecode…"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
+#: python/editbrain_shell/titles.py
 #: python/editbrain_shell/kinds/title.py
 #: python/editbrain_shell/kinds/titler.py
 msgid "Title"
@@ -32183,10 +32224,6 @@ msgstr ""
 
 #: python/editbrain_shell/shell.py
 msgid "Titles"
-msgstr ""
-
-#: python/editbrain_shell/shell.py
-msgid "Toolbars"
 msgstr ""
 
 #: python/editbrain_shell/shell.py
@@ -33346,7 +33383,22 @@ msgid "Unpin"
 msgstr ""
 
 #: python/editbrain_shell/shells/paper/__init__.py
+#: python/editbrain_shell/shells/paper/cut_page.py
+msgid "Cut page"
+msgstr ""
+
+#: python/editbrain_shell/shells/paper/__init__.py
 msgid "Paper"
+msgstr ""
+
+#: python/editbrain_shell/shells/paper/__init__.py
+#: python/editbrain_shell/shells/paper/source_page.py
+msgid "Source page"
+msgstr ""
+
+#: python/editbrain_shell/shells/paper/__init__.py
+#: python/editbrain_shell/shells/paper/strip.py
+msgid "Time strip"
 msgstr ""
 
 #: python/editbrain_shell/shells/paper/cut_page.py
@@ -33386,10 +33438,6 @@ msgstr ""
 #: python/editbrain_shell/shells/paper/cut_page.py
 #, python-brace-format
 msgid "couldn't take out that: {problem}"
-msgstr ""
-
-#: python/editbrain_shell/shells/paper/cut_page.py
-msgid "Cut page"
 msgstr ""
 
 #: python/editbrain_shell/shells/paper/cut_page.py
@@ -33798,10 +33846,6 @@ msgid "Readings"
 msgstr ""
 
 #: python/editbrain_shell/shells/paper/source_page.py
-msgid "Source page"
-msgstr ""
-
-#: python/editbrain_shell/shells/paper/source_page.py
 #, python-brace-format
 msgid "Source page: {problem}"
 msgstr ""
@@ -33903,10 +33947,6 @@ msgstr ""
 #. The help of the command paper.full_timeline
 #: python/editbrain_shell/shells/paper/strip.py
 msgid "The timeline panel brought forward (Paper keeps it on a page of its own), with\nwaveforms and trims by dragging."
-msgstr ""
-
-#: python/editbrain_shell/shells/paper/strip.py
-msgid "Time strip"
 msgstr ""
 
 #: python/editbrain_shell/shells/paper/strip.py
@@ -35860,6 +35900,10 @@ msgstr ""
 
 #: python/editbrain_shell/tool_strip.py
 msgid "Open the tool strip"
+msgstr ""
+
+#: python/editbrain_shell/tool_strip.py
+msgid "TOOLS"
 msgstr ""
 
 #: python/editbrain_shell/tool_strip.py

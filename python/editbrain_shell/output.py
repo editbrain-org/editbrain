@@ -126,7 +126,7 @@ def show(ctx):
     """The Output panel: a tab beside the Bins panel, opened there if the layout has none."""
     sh = ctx.shell
     if PANEL not in sh.widgets:
-        sh.open_panel({"id": PANEL, "kind": PANEL, "title": "Output"}, next_to="bins" if "bins" in sh.widgets else None)
+        sh.open_panel({"id": PANEL, "kind": PANEL, "title": TX.tr_later("Output")}, next_to="bins" if "bins" in sh.widgets else None)
     sh.show_panel(PANEL)
     h = sh.widgets.get(PANEL)
     if h is not None and h.instance is not None:

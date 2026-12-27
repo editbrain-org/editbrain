@@ -32,6 +32,8 @@ Commands made in a loop keep the rule that a sentence is written whole. Each one
 
 Menus follow one rule each. A menu built where it is shown (`menus.Menu`) is given its texts in the language: `m.add(tr("Reveal in bin"), …)`, a reason an entry is grey included. The menu bar, and the groups a panel kind names for its commands (`menu_groups`, `menu_more`), are tables read as the program starts, so their texts are marked with `tr_later` and given in the language as the menu is built. A group inside a group is marked part by part: `tr_later("Track selections") + "/" + tr_later("Call up")`. An entry that is only a name or a number (a sequence's name, a slot's number) has no marker.
 
+A panel's title is given where its kind is declared (`registry.panel(kind, title)`) and where a layout places it (`layout.panel(id, kind, tr_later("Source"))`), and is in the catalog by that. A layout keeps the English title beside each panel, so one layout reads right in any language: `layout.shown(panel)` gives a kept title in the language as a tab, a tool's button or a menu shows it, and `PanelKind.shown` gives a kind's. A title the person gave is not in the catalog and shows as it is; a bin's tab, named for its bin, is never looked up.
+
 A setting's area, title, help and choices are written in the table of settings, marked with `tr_later`, and given in the language as the Settings window shows them. The English stays the setting's name: a settings file and a script name a setting by it, and Find looks through both. A help with a value in it (a folder on this machine) is a function, as a command's is.
 
 A text counted with `trn` is not also written as a plain text elsewhere: a catalog holds one entry for a text, and the counted entry would leave the plain one in English.
@@ -90,7 +92,7 @@ It takes a second, starts nothing, and says each fault with its file and line an
 
 ## Not built
 
-- Some text is not yet inside a marker (the count the check prints): the Avid converter's, the generative services' and the helper programs' own. A panel's title is not, nor is the short name under a button, which in a language other than English is the command's title. A few sentences still take an English phrase as a value.
+- Some text is not yet inside a marker (the count the check prints): the Avid converter's, the generative services' and the helper programs' own. The short name under a button is not: in a language other than English it is the command's title. A few sentences still take an English phrase as a value.
 - The Assistant's own text.
 - The engine's own messages (refusals, the names of undo steps, the names it gives new things) are English.
 - The help's pages are in English only.

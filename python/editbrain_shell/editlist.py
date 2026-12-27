@@ -81,7 +81,7 @@ def show_panel(ctx):
     if any(h.panel["kind"] == "editlist" for h in sh.widgets.values()):
         return
     if "transcript" in sh.widgets:
-        sh.open_beside({"id": "editlist", "kind": "editlist", "title": "Edit list", "args": {}}, "transcript")
+        sh.open_beside({"id": "editlist", "kind": "editlist", "title": TX.tr_later("Edit list"), "args": {}}, "transcript")
     else:
         reveal(sh, "editlist", "editlist", "Edit list", {}, ("markers", "bins", "projects"))
 
