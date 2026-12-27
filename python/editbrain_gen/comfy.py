@@ -15,6 +15,8 @@ import urllib.parse
 import urllib.request
 import uuid
 
+from editbrain import text as TX
+
 CLOUD = "https://cloud.comfy.org"
 
 
@@ -56,9 +58,9 @@ class Comfy:
                                                   for n, v in bad.items())
             except ValueError:
                 why = text[:300]
-            raise ComfyError(f"ComfyUI said {e.code}: {why}") from None
+            raise ComfyError(TX.tr("ComfyUI said {code}: {why}", code=e.code, why=why)) from None
         except (urllib.error.URLError, OSError) as e:
-            raise ComfyError(f"no ComfyUI at {self.url} ({getattr(e, 'reason', e)})") from None
+            raise ComfyError(TX.tr("no ComfyUI at {url} ({problem})", url=self.url, problem=getattr(e, 'reason', e))) from None
         return got if raw else json.loads(got or b"null")
 
     # What it is.
@@ -112,15 +114,15 @@ class Comfy:
                 return h
             if state == "failed":
                 msgs = [m for m in (h.get("status") or {}).get("messages", []) if m[0] == "execution_error"]
-                why = msgs[0][1].get("exception_message", "").strip() if msgs else "it failed"
+                why = msgs[0][1].get("exception_message", "").strip() if msgs else TX.tr("it failed")
                 node = msgs[0][1].get("node_type", "") if msgs else ""
-                raise ComfyError(f"ComfyUI couldn't make it{f' ({node})' if node else ''}: {why}")
+                raise ComfyError(TX.tr("ComfyUI couldn't make it ({node}): {why}", node=node, why=why) if node else TX.tr("ComfyUI couldn't make it: {why}", why=why))
             if stop and stop():
                 self.cancel(pid)
                 raise ComfyError("canceled")
             if time.monotonic() - t0 > timeout:
                 self.cancel(pid)
-                raise ComfyError(f"not made in {timeout} s: canceled")
+                raise ComfyError(TX.tr("not made in {seconds} s: canceled", seconds=timeout))
             time.sleep(every)
 
     def cancel(self, pid):
@@ -168,5 +170,5 @@ class Comfy:
         name = os.path.basename(path)
         body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"{name}\"\r\nContent-Type: application/octet-stream\r\n\r\n").encode()
         body += open(path, "rb").read() + f"\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"overwrite\"\r\n\r\ntrue\r\n--{boundary}--\r\n".encode()
-        r = self._req("POST", "/upload/image", body, headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+        r = self._req("POST", "/upload/image", body, headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})  # not text
         return r["name"] if not r.get("subfolder") else f"{r['subfolder']}/{r['name']}"

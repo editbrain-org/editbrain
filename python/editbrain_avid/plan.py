@@ -21,6 +21,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
+import editbrain_avid as TX
+
 from .index import MediaIndex
 from .model import Clip, Cut, Effect, Event, Gap, Group, Keys, Nested, Project, Transition, Usage
 from .mxf import MediaFile
@@ -218,39 +220,51 @@ def summary(plan: Plan, copy_mb_s: float | None = None) -> str:
         usage[c["usage"]] += 1
     twice = sum(1 for m in plan.media if m["others"])
     pic = sum(1 for m in plan.media if m["kind"] == Kind.PICTURE.value)
-    out = [f"# Plan for {plan.project}", "", f"Made {plan.made}. Nothing has been brought in or made yet.", ""]
+    out = [TX.tr("# Plan for {project}", project=plan.project), "", TX.tr("Made {made}. Nothing has been brought in or made yet.", made=plan.made), ""]
     if plan.selection:
-        out.append(f"Brought in: {', '.join(plan.selection['chosen'])}, {len(plan.selection['related'])} related bins whole, "
-                   f"{len(plan.selection['partial'])} bins for some clips.")
+        out.append(TX.tr("Brought in: {chosen}, {related} related bins whole, {partial} bins for some clips.",
+                         chosen=', '.join(plan.selection['chosen']), related=len(plan.selection['related']), partial=len(plan.selection['partial'])))
         out.append("")
     gb = plan.bytes() / 1e9
+    others = sum(v for k, v in usage.items() if k not in ('master clip', 'subclip', 'group clip'))
     out += [
-        "## What will be done", "",
-        f"1. Bring in {len(plan.media)} media files ({pic} picture, {len(plan.media) - pic} sound), {gb:.1f} GB: used where they are, nothing copied"
-        + (f" (copied into the library instead, if that is asked for: about {duration_text(plan.bytes() / 1e6 / copy_mb_s)} at this machine's {copy_mb_s:.0f} MB/s)." if copy_mb_s else " (or copied into the library, if that is asked for)."),
-        f"2. Make {len(plan.bins)} bins ({sum(1 for b in plan.bins if b['whole'])} whole, {sum(1 for b in plan.bins if not b['whole'])} for some clips).",
-        f"3. Make {usage['master clip']} master clips, {usage['subclip']} subclips and {usage['group clip']} group clips"
-        + (f" (and {sum(v for k, v in usage.items() if k not in ('master clip', 'subclip', 'group clip'))} others)" if any(v for k, v in usage.items() if k not in ('master clip', 'subclip', 'group clip')) else "") + ".",
-        f"4. Build {len(plan.sequences)} sequences.", "",
-        f"{twice} files were found more than once: each comes from the first search root that has it, then the newest.",
+        TX.tr("## What will be done"), "",
+        (TX.tr("1. Bring in {files} media files ({picture} picture, {sound} sound), {gb} GB: used where they are, nothing copied"
+               " (copied into the library instead, if that is asked for: about {long} at this machine's {speed} MB/s).",
+               files=len(plan.media), picture=pic, sound=len(plan.media) - pic, gb=f"{gb:.1f}", long=duration_text(plan.bytes() / 1e6 / copy_mb_s), speed=f"{copy_mb_s:.0f}")
+         if copy_mb_s else
+         TX.tr("1. Bring in {files} media files ({picture} picture, {sound} sound), {gb} GB: used where they are, nothing copied"
+               " (or copied into the library, if that is asked for).", files=len(plan.media), picture=pic, sound=len(plan.media) - pic, gb=f"{gb:.1f}")),
+        TX.tr("2. Make {bins} bins ({whole} whole, {partial} for some clips).", bins=len(plan.bins), whole=sum(1 for b in plan.bins if b['whole']), partial=sum(1 for b in plan.bins if not b['whole'])),
+        (TX.tr("3. Make {masters} master clips, {subclips} subclips and {groups} group clips (and {others} others).",
+               masters=usage['master clip'], subclips=usage['subclip'], groups=usage['group clip'], others=others)
+         if others else
+         TX.tr("3. Make {masters} master clips, {subclips} subclips and {groups} group clips.", masters=usage['master clip'], subclips=usage['subclip'], groups=usage['group clip'])),
+        TX.tr("4. Build {n} sequences.", n=len(plan.sequences)), "",
+        TX.tr("{n} files were found more than once: each comes from the first search root that has it, then the newest.", n=twice),
     ]
     if plan.searched:
         dates = sorted(set(plan.searched.values()), key=lambda d: (d != "never", d))
-        oldest = "never" if dates[0] == "never" else f"on {dates[0]}"
-        out += ["", f"The media folders were last searched for new files {oldest}"
-                + ("" if len(dates) == 1 else " (the oldest of them)")
-                + "; the files needed were checked now. Make the plan with --search to look for files added since."]
+        tail = TX.tr("the files needed were checked now. Make the plan with --search to look for files added since.")
+        if dates[0] == "never":
+            last = (TX.tr("The media folders were last searched for new files never") if len(dates) == 1
+                    else TX.tr("The media folders were last searched for new files never (the oldest of them)"))
+        else:
+            last = (TX.tr("The media folders were last searched for new files on {date}", date=dates[0]) if len(dates) == 1
+                    else TX.tr("The media folders were last searched for new files on {date} (the oldest of them)", date=dates[0]))
+        out += ["", last + "; " + tail]
     if plan.missing:
-        out += ["", f"## Missing media ({len(plan.missing)})", "", "These files were not found; their clips come in offline.", ""]
+        out += ["", TX.tr("## Missing media ({n})", n=len(plan.missing)), "", TX.tr("These files were not found; their clips come in offline."), ""]
         broken = [m for m in plan.missing if m.get("damaged")]
         if broken:
-            out += [f"{len(broken)} of them are files found damaged (their header overwritten with zeros): "
-                    "they could be made again from the camera originals.", ""]
-            out += [f"- {m['clip']}: damaged file {', '.join(m['damaged'])}" + ("" if m.get("damaged_sure") else " (matched by name)") for m in broken]
+            out += [TX.tr("{n} of them are files found damaged (their header overwritten with zeros): "
+                          "they could be made again from the camera originals.", n=len(broken)), ""]
+            out += [TX.tr("- {clip}: damaged file {files}", clip=m['clip'], files=', '.join(m['damaged'])) if m.get("damaged_sure")
+                    else TX.tr("- {clip}: damaged file {files} (matched by name)", clip=m['clip'], files=', '.join(m['damaged'])) for m in broken]
             out.append("")
         out += [f"- {m['clip']} ({m['file_id']})" for m in plan.missing[:300] if not m.get("damaged")]
         if len(plan.missing) > 300:
-            out.append(f"- and {len(plan.missing) - 300} more (all in the plan file)")
-    out += ["", "## Bins", "", "| Bin | Whole | Items |", "| --- | --- | ---: |"]
-    out += [f"| {b['path']} | {'yes' if b['whole'] else 'some clips'} | {len(b['items'])} |" for b in plan.bins]
+            out.append(TX.tr("- and {n} more (all in the plan file)", n=len(plan.missing) - 300))
+    out += ["", TX.tr("## Bins"), "", TX.tr("| Bin | Whole | Items |"), "| --- | --- | ---: |"]
+    out += [f"| {b['path']} | {TX.tr('yes') if b['whole'] else TX.tr('some clips')} | {len(b['items'])} |" for b in plan.bins]
     return "\n".join(out) + "\n"

@@ -17,6 +17,8 @@ import sys
 import time
 from fractions import Fraction
 
+import editbrain_avid as TX
+
 from .index import MediaIndex
 from .project import find_bins, read_project
 from .related import BinIndex, select
@@ -79,21 +81,22 @@ def _check_heads(idx: MediaIndex, roots: list[str]) -> None:
     tops = tuple(os.path.join(os.path.abspath(r), "") for r in roots)  # by name: no stat on the NAS
     under = [p for p in idx.unchecked if p.startswith(tops)]
     if under:
-        _say(f"looking at the start of {len(under)} files indexed before damaged files were told apart (once)")
-        _say(f"{idx.check_heads(under, progress=_say, threads=16)} found damaged")
+        _say(TX.tr("looking at the start of {n} files indexed before damaged files were told apart (once)", n=len(under)))
+        _say(TX.tr("{n} found damaged", n=idx.check_heads(under, progress=_say, threads=16)))
 
 
 def main(argv: list[str] | None = None) -> int:
     from . import convert as _convert  # noqa: F401  (puts the client on the path)
     from editbrain import runtime as _rt  # type: ignore[import-not-found,import-untyped,unused-ignore]  # as in convert
     _rt.plain_output(utf8=False)
+    TX.set_language()  # whoever started it says which (docs/text.md)
     ap = argparse.ArgumentParser(prog="editbrain-avid", description=__doc__.split("\n\n")[0])
     ap.add_argument("--work", default=DEFAULT_WORK, help="the converter's own folder: index, reports (default %(default)s)")
     ap.add_argument("--json", action="store_true", help="say what is going on as lines of JSON on stdout (for the shell)")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    _bin_args(sub.add_parser("survey", help="report what an Avid project holds; reads only"))
-    _bin_args(sub.add_parser("plan", help="list every action a conversion will take, for review; reads only"))
-    c = sub.add_parser("convert", help="make a plan into an editbrain project through the running engine; reads the Avid media only")
+    _bin_args(sub.add_parser("survey", help="report what an Avid project holds; reads only"))  # not text
+    _bin_args(sub.add_parser("plan", help="list every action a conversion will take, for review; reads only"))  # not text
+    c = sub.add_parser("convert", help="make a plan into an editbrain project through the running engine; reads the Avid media only")  # not text
     c.add_argument("plan", help="the plan's .json, from the plan command")
     c.add_argument("--project", required=True, help="the editbrain project file to make or add to")
     c.add_argument("--socket", help="the engine's socket (default: the engine's own)")
@@ -105,7 +108,7 @@ def main(argv: list[str] | None = None) -> int:
                    help="transcribe each file once it is in: yes, no, or as the engine's Transcribe when ingesting says (default)")
     c.add_argument("--faces", choices=("yes", "no", "setting"), default="setting",
                    help="find the faces in each picture file once it is in: yes, no, or as the engine's Find faces when ingesting says (default)")
-    i = sub.add_parser("index", help="read the media headers under these folders into the index")
+    i = sub.add_parser("index", help="read the media headers under these folders into the index")  # not text
     i.add_argument("roots", nargs="+")
     a = ap.parse_args(argv)
     global _JSON
@@ -134,7 +137,7 @@ def _run(a: argparse.Namespace) -> int:
     guarded = roots + ([a.project] if a.cmd in ("survey", "plan") else [])
     for g in guarded:
         if _inside(a.work, g):
-            _say(f"the work folder {a.work} is inside {g}: nothing is written beside the Avid project or media")
+            _say(TX.tr("the work folder {work} is inside {folder}: nothing is written beside the Avid project or media", work=a.work, folder=g))
             return 2
     os.makedirs(a.work, exist_ok=True)
     idx_path = os.path.join(a.work, "media-index.json")
@@ -145,7 +148,7 @@ def _run(a: argparse.Namespace) -> int:
         _check_heads(idx, roots)
         read, kept = idx.scan(roots, progress=_say)
         bad = sum(1 for m in idx.files.values() if m.error)
-        _say(f"{read} read, {kept} unchanged, {len(idx.files)} in the index ({bad} unreadable), {time.monotonic() - t:.0f} s")
+        _say(TX.tr("{read} read, {kept} unchanged, {files} in the index ({bad} unreadable), {seconds} s", read=read, kept=kept, files=len(idx.files), bad=bad, seconds=f"{time.monotonic() - t:.0f}"))
         return 0
 
     t = time.monotonic()
@@ -153,11 +156,11 @@ def _run(a: argparse.Namespace) -> int:
     if a.bin:
         chosen = find_bins(a.project, a.bin)
         if not chosen:
-            _say(f"no bin in {a.project} matches {', '.join(a.bin)}")
+            _say(TX.tr("no bin in {project} matches {bins}", project=a.project, bins=', '.join(a.bin)))
             return 1
         bindex = BinIndex.load(os.path.join(a.work, f"bin-index-{_slug(a.project)}.json"), a.project)
         read, kept = bindex.scan(progress=_say)
-        _say(f"bin index: {read} read, {kept} unchanged")
+        _say(TX.tr("bin index: {read} read, {kept} unchanged", read=read, kept=kept))
         settings = _settings(a.work, a.project)
         if a.not_whole is not None:
             settings["not_whole"] = [f for f in a.not_whole if f]
@@ -167,45 +170,46 @@ def _run(a: argparse.Namespace) -> int:
     else:
         project = read_project(a.project, a.only, progress=_say)
     if not project.bins:
-        _say(f"no bins found in {a.project}" + (" matching --only" if a.only else ""))
+        _say(TX.tr("no bins found in {project} matching --only", project=a.project) if a.only else TX.tr("no bins found in {project}", project=a.project))
         return 1
     index = None
     if roots:
         index = MediaIndex.load(idx_path)
         todo = roots if a.search else index.unsearched(roots)
         if todo:
-            _say(f"searching {', '.join(todo)} for media")
+            _say(TX.tr("searching {folders} for media", folders=', '.join(todo)))
             index.scan(todo, progress=_say)
         by_id = index.by_file_id()
         wanted = {f for b in project.bins for c in b.clips.values() for t in c.tracks for f in (t.media, t.alpha) if f is not None}
         checked, again = index.refresh([m.path for f in wanted for m in by_id.get(f, [])], threads=16)
-        _say(f"media: {checked} files checked, {again} changed, gone or found damaged")
+        _say(TX.tr("media: {checked} files checked, {again} changed, gone or found damaged", checked=checked, again=again))
     what = _slug(a.project) + ("-" + _slug(os.path.splitext(os.path.basename(chosen[0]))[0]) if a.bin else "")
     if a.cmd == "plan":
         if index is None:
-            _say("a plan needs the media: give --media")
+            _say(TX.tr("a plan needs the media: give --media"))
             return 1
         plan = make_plan(project, index, roots, selection)
         base = a.out or os.path.join(a.work, f"plan-{what}")
         if any(_inside(base, g) for g in guarded):
-            _say(f"the plan {base} would be inside the Avid project or media: not written")
+            _say(TX.tr("the plan {plan} would be inside the Avid project or media: not written", plan=base))
             return 2
         write_plan(plan, base + ".json")
         with open(base + ".md", "w", encoding="utf-8") as f:
             f.write(summary(plan, machine_copy_speed()))
-        _say(f"plan written to {base}.json and .md: {len(plan.media)} files, {plan.bytes() / 1e9:.1f} GB, "
-             f"{len(plan.missing)} missing, {len(plan.clips)} clips, {len(plan.sequences)} sequences ({time.monotonic() - t:.0f} s)")
+        _say(TX.tr("plan written to {plan}.json and .md: {files} files, {gb} GB, "
+                   "{missing} missing, {clips} clips, {sequences} sequences ({seconds} s)", plan=base, files=len(plan.media), gb=f"{plan.bytes() / 1e9:.1f}",
+                   missing=len(plan.missing), clips=len(plan.clips), sequences=len(plan.sequences), seconds=f"{time.monotonic() - t:.0f}"))
         _event(done="plan", plan=base + ".json", summary=base + ".md", files=len(plan.media), bytes=plan.bytes(),
                missing=len(plan.missing), clips=len(plan.clips), sequences=len(plan.sequences), bins=len(project.bins))
         return 0
     sv = survey(project, index, handles_s=Fraction(a.handles).limit_denominator(1000))
     out = a.out or os.path.join(a.work, f"survey-{what}.md")
     if any(_inside(out, g) for g in guarded):
-        _say(f"the report {out} would be inside the Avid project or media: not written")
+        _say(TX.tr("the report {report} would be inside the Avid project or media: not written", report=out))
         return 2
     with open(out, "w", encoding="utf-8") as f:
         f.write(report(sv, machine_copy_speed(), selection))
-    _say(f"survey written to {out} ({time.monotonic() - t:.0f} s)")
+    _say(TX.tr("survey written to {report} ({seconds} s)", report=out, seconds=f"{time.monotonic() - t:.0f}"))
     return 0
 
 
@@ -219,14 +223,14 @@ def _convert(a: argparse.Namespace) -> int:
     if a.sequence:
         missing = [n for n in a.sequence if n not in {q["name"] for q in plan["sequences"]}]
         if missing:
-            _say(f"no sequence {', '.join(missing)} in the plan")
+            _say(TX.tr("no sequence {names} in the plan", names=', '.join(missing)))
             return 1
         plan = narrow(plan, a.sequence)
-        _say(f"only {', '.join(a.sequence)}: {len(plan['clips'])} clips, {len(plan['media'])} media files, "
-             f"{sum(m['size'] for m in plan['media']) / 1e9:.1f} GB")
+        _say(TX.tr("only {names}: {clips} clips, {files} media files, {gb} GB", names=', '.join(a.sequence), clips=len(plan['clips']),
+                   files=len(plan['media']), gb=f"{sum(m['size'] for m in plan['media']) / 1e9:.1f}"))
     for g in [plan["project"], *plan["roots"]]:
         if _inside(a.project, g) or _inside(a.work, g):
-            _say(f"{a.project if _inside(a.project, g) else a.work} is inside {g}: nothing is written beside the Avid project or media")
+            _say(TX.tr("{path} is inside {folder}: nothing is written beside the Avid project or media", path=a.project if _inside(a.project, g) else a.work, folder=g))
             return 2
     t = time.monotonic()
     transcribe = {"yes": True, "no": False}.get(a.transcribe)
@@ -243,7 +247,7 @@ def _convert(a: argparse.Namespace) -> int:
     out = os.path.join(where, (base.replace("plan-", "converted-", 1) if base.startswith("plan-") else "converted-" + base) + ".md")
     with open(out, "w", encoding="utf-8") as f:
         f.write(report(plan, a.project, res))
-    _say(f"converted into {a.project} ({time.monotonic() - t:.0f} s); report {out}")
+    _say(TX.tr("converted into {project} ({seconds} s); report {report}", project=a.project, seconds=f"{time.monotonic() - t:.0f}", report=out))
     _event(done="convert", project=a.project, report=out, ingested=res.ingested, already=res.already, failed=len(res.failed))
     return 0
 

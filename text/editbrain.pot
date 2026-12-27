@@ -19,6 +19,919 @@ msgstr ""
 msgid "no AI"
 msgstr ""
 
+#: python/editbrain_api/editbrain/ai_policy.py
+#: python/editbrain_shell/ai_policy_ui.py
+msgid "No AI"
+msgstr ""
+
+#: python/editbrain_api/editbrain/ai_policy.py
+#: python/editbrain_shell/ai_policy_ui.py
+msgid "This machine and services"
+msgstr ""
+
+#: python/editbrain_api/editbrain/ai_policy.py
+#: python/editbrain_shell/ai_policy_ui.py
+msgid "This machine only"
+msgstr ""
+
+#: python/editbrain_api/editbrain/ai_policy.py
+#, python-brace-format
+msgid "This production has no AI: {what} isn't used in it (AI ▸ AI in this production…)"
+msgstr ""
+
+#: python/editbrain_api/editbrain/ai_policy.py
+#, python-brace-format
+msgid "This production keeps AI to this machine: {what} uses a service (AI ▸ AI in this production…)"
+msgstr ""
+
+#: python/editbrain_api/editbrain/mac_keychain.py
+msgid "a key with spaces, quotes or a backslash in it can't be kept"
+msgstr ""
+
+#: python/editbrain_api/editbrain/mac_keychain.py
+#, python-brace-format
+msgid "security exited {code}"
+msgstr ""
+
+#: python/editbrain_api/editbrain/mac_keychain.py
+msgid "the keychain didn't keep it"
+msgstr ""
+
+#: python/editbrain_api/editbrain/qt.py
+#, python-brace-format
+msgid "its viewer failed: {problem}"
+msgstr ""
+
+#: python/editbrain_api/editbrain/qt.py
+#, python-brace-format
+msgid "no viewer library ({problem})"
+msgstr ""
+
+#: python/editbrain_api/editbrain/qt.py
+msgid "the engine has no viewer socket, and on macOS it can't present into the monitor itself"
+msgstr ""
+
+#: python/editbrain_api/editbrain/qt.py
+msgid "the scope's viewer could not start"
+msgstr ""
+
+#: python/editbrain_api/editbrain/qt.py
+msgid "the viewer could not start for the monitor's view"
+msgstr ""
+
+#: python/editbrain_api/editbrain/qt.py
+#, python-brace-format
+msgid "the viewer could not start for window {window}"
+msgstr ""
+
+#: python/editbrain_avid/__main__.py
+msgid "a plan needs the media: give --media"
+msgstr ""
+
+#: python/editbrain_avid/__main__.py
+#, python-brace-format
+msgid "bin index: {read} read, {kept} unchanged"
+msgstr ""
+
+#: python/editbrain_avid/__main__.py
+#, python-brace-format
+msgid "converted into {project} ({seconds} s); report {report}"
+msgstr ""
+
+#: python/editbrain_avid/__main__.py
+#, python-brace-format
+msgid "looking at the start of {n} files indexed before damaged files were told apart (once)"
+msgstr ""
+
+#: python/editbrain_avid/__main__.py
+#, python-brace-format
+msgid "media: {checked} files checked, {again} changed, gone or found damaged"
+msgstr ""
+
+#: python/editbrain_avid/__main__.py
+#, python-brace-format
+msgid "no bin in {project} matches {bins}"
+msgstr ""
+
+#: python/editbrain_avid/__main__.py
+#, python-brace-format
+msgid "no bins found in {project}"
+msgstr ""
+
+#: python/editbrain_avid/__main__.py
+#, python-brace-format
+msgid "no bins found in {project} matching --only"
+msgstr ""
+
+#: python/editbrain_avid/__main__.py
+#, python-brace-format
+msgid "no sequence {names} in the plan"
+msgstr ""
+
+#: python/editbrain_avid/__main__.py
+#, python-brace-format
+msgid "only {names}: {clips} clips, {files} media files, {gb} GB"
+msgstr ""
+
+#: python/editbrain_avid/__main__.py
+#, python-brace-format
+msgid "plan written to {plan}.json and .md: {files} files, {gb} GB, {missing} missing, {clips} clips, {sequences} sequences ({seconds} s)"
+msgstr ""
+
+#: python/editbrain_avid/__main__.py
+#, python-brace-format
+msgid "searching {folders} for media"
+msgstr ""
+
+#: python/editbrain_avid/__main__.py
+#, python-brace-format
+msgid "survey written to {report} ({seconds} s)"
+msgstr ""
+
+#: python/editbrain_avid/__main__.py
+#, python-brace-format
+msgid "the plan {plan} would be inside the Avid project or media: not written"
+msgstr ""
+
+#: python/editbrain_avid/__main__.py
+#, python-brace-format
+msgid "the report {report} would be inside the Avid project or media: not written"
+msgstr ""
+
+#: python/editbrain_avid/__main__.py
+#, python-brace-format
+msgid "the work folder {work} is inside {folder}: nothing is written beside the Avid project or media"
+msgstr ""
+
+#: python/editbrain_avid/__main__.py
+#, python-brace-format
+msgid "{n} found damaged"
+msgstr ""
+
+#: python/editbrain_avid/__main__.py
+#, python-brace-format
+msgid "{path} is inside {folder}: nothing is written beside the Avid project or media"
+msgstr ""
+
+#: python/editbrain_avid/__main__.py
+#, python-brace-format
+msgid "{read} read, {kept} unchanged, {files} in the index ({bad} unreadable), {seconds} s"
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+#, python-brace-format
+msgid "# Converted into {project}"
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+msgid "## Done"
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+msgid "## Effects left out, marked"
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+msgid "## Effects to carry over, not yet (the item kept as it is, unmarked)"
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+#, python-brace-format
+msgid "## Left out ({n})"
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+#, python-brace-format
+msgid "## Media that failed ({n})"
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+msgid "- Each place something was left out has a marker: red for a clip missing or offline, magenta for an effect."
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+#, python-brace-format
+msgid "- Made: {kinds}."
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+#, python-brace-format
+msgid "- Media: {ingested} files ingested, {already} in the library already, {failed} failed."
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+#, python-brace-format
+msgid "- Sequences: {built} built, {items} items, {transitions} transitions ({not_made} not made, marked), {speeds} speed changes, {levels} levels and pans, {markers} markers."
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+#, python-brace-format
+msgid "- There already: {kinds}."
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+#, python-brace-format
+msgid "- {joined} graphics given their mattes as alpha; {waiting} mattes not joined (their graphics come in turned off, marked)."
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+#, python-brace-format
+msgid "- {joined} graphics given their mattes as alpha; {waiting} mattes not joined (their graphics come in turned off, marked); {on} places a graphic was off for want of its matte turned on."
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+#, python-brace-format
+msgid "- {n} clip tracks are offline (their file missing, damaged or failed), kept in each clip's avid.offline to relink."
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+msgid "a group whose angles were not brought in"
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+msgid "a subclip of a clip not brought in"
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+#, python-brace-format
+msgid "an Avid {usage}: not carried over yet"
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+#, python-brace-format
+msgid "From the plan for {project}, made {made}."
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+#, python-brace-format
+msgid "its matte couldn't be joined to its picture: {problem}"
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+#, python-brace-format
+msgid "made {made}, there already {kept}"
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+#, python-brace-format
+msgid "mattes: {n} joined to their pictures"
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+#, python-brace-format
+msgid "media location {name} ({at}) is read-only from now on: Avid's media is used where it is, and nothing is written there"
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+#, python-brace-format
+msgid "media location {name} is not made read-only: {problem}"
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+#, python-brace-format
+msgid "media: {done} of {total} files in"
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+#: python/editbrain_shell/drops.py
+#: python/editbrain_shell/multicam.py
+#: python/editbrain_shell/kinds/keyboard.py
+msgid "nothing"
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+#, python-brace-format
+msgid "sequence {name}: {items} items, {transitions} transitions, {markers} markers"
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+msgid "still ingesting when the conversion stopped waiting"
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+#, python-brace-format
+msgid "{path}: a plan of version {version}, not {wanted}: make it again"
+msgstr ""
+
+#: python/editbrain_avid/convert.py
+msgid "| Effect | Uses |"
+msgstr ""
+
+#: python/editbrain_avid/index.py
+#, python-brace-format
+msgid "looked at the start of {n} of {total} media files"
+msgstr ""
+
+#: python/editbrain_avid/index.py
+#, python-brace-format
+msgid "read {n} of {total} media files"
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+#, python-brace-format
+msgid "# Plan for {project}"
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+#: python/editbrain_avid/survey.py
+msgid "## Bins"
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+#, python-brace-format
+msgid "## Missing media ({n})"
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+msgid "## What will be done"
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+#, python-brace-format
+msgid "- and {n} more (all in the plan file)"
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+#, python-brace-format
+msgid "- {clip}: damaged file {files}"
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+#, python-brace-format
+msgid "- {clip}: damaged file {files} (matched by name)"
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+#, python-brace-format
+msgid "1. Bring in {files} media files ({picture} picture, {sound} sound), {gb} GB: used where they are, nothing copied (copied into the library instead, if that is asked for: about {long} at this machine's {speed} MB/s)."
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+#, python-brace-format
+msgid "1. Bring in {files} media files ({picture} picture, {sound} sound), {gb} GB: used where they are, nothing copied (or copied into the library, if that is asked for)."
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+#, python-brace-format
+msgid "2. Make {bins} bins ({whole} whole, {partial} for some clips)."
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+#, python-brace-format
+msgid "3. Make {masters} master clips, {subclips} subclips and {groups} group clips (and {others} others)."
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+#, python-brace-format
+msgid "3. Make {masters} master clips, {subclips} subclips and {groups} group clips."
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+#, python-brace-format
+msgid "4. Build {n} sequences."
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+#, python-brace-format
+msgid "Brought in: {chosen}, {related} related bins whole, {partial} bins for some clips."
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+#, python-brace-format
+msgid "Made {made}. Nothing has been brought in or made yet."
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+msgid "some clips"
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+msgid "the files needed were checked now. Make the plan with --search to look for files added since."
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+msgid "The media folders were last searched for new files never"
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+msgid "The media folders were last searched for new files never (the oldest of them)"
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+#, python-brace-format
+msgid "The media folders were last searched for new files on {date}"
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+#, python-brace-format
+msgid "The media folders were last searched for new files on {date} (the oldest of them)"
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+msgid "These files were not found; their clips come in offline."
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+#: python/editbrain_shell/kinds/dialogue.py
+msgid "yes"
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+#, python-brace-format
+msgid "{n} files were found more than once: each comes from the first search root that has it, then the newest."
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+#, python-brace-format
+msgid "{n} of them are files found damaged (their header overwritten with zeros): they could be made again from the camera originals."
+msgstr ""
+
+#: python/editbrain_avid/plan.py
+msgid "| Bin | Whole | Items |"
+msgstr ""
+
+#: python/editbrain_avid/project.py
+#, python-brace-format
+msgid "read {n} of {total} bins"
+msgstr ""
+
+#: python/editbrain_avid/related.py
+#, python-brace-format
+msgid "indexed {n} of {total} bins"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+#, python-brace-format
+msgid "# Survey of {folder}"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "## Bins brought in"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "## Bins that could not be read"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "## Effects census"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "## Media"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "## Sequences"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+#, python-brace-format
+msgid "### Not found ({n})"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+#, python-brace-format
+msgid "- and {n} more"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+#, python-brace-format
+msgid "All of it: {gb} GB, {long} of picture."
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "carries over: a dip to color"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "carries over: a transition"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "carries over: level and pan keyframes"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "carries over: levels"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "carries over: levels and pan"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "carries over: the channels kept together as one track"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "carries over: the clip plays frame for frame, its sound in step (a speed of the rates' ratio)"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+#, python-brace-format
+msgid "Chosen, whole: {bins}."
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+#, python-brace-format
+msgid "Copying all of it at this machine's {speed} MB/s: about {long}."
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "flattened: a collapsed track (nested), noted"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "left out and marked"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "left out and marked: a graphic or title over picture"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "left out and marked: an AudioSuite plug-in"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "left out and marked: an Avid title (its text kept in the marker)"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "left out and marked: color correction"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+#, python-brace-format
+msgid "Never brought in whole (only the clips needed): {folders}."
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "not an effect: Avid's track of capture masks"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "Only the clips the bins above need to play (their bins not brought in whole):"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "Related, whole (each shows clips the chosen bins use):"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "speed change: a freeze frame"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "speed change: repeated frames"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "speed change: strobe motion"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "speed change: to map onto editbrain's speed changes"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+#, python-brace-format
+msgid "The cuts use {files} media files: {long} of picture, with {handles} s handles and every angle of a group."
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "to map onto editbrain's EQ insert"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "to map onto editbrain's mattes"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "transform: carries over where editbrain has it"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+#, python-brace-format
+msgid "What the cuts use, with {handles} s handles: about {gb} GB, {long} of picture, from {files} files."
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+#, python-brace-format
+msgid "{bin} (only clips needed)"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+#, python-brace-format
+msgid "{cuts} cuts, {gaps} gaps, {groups} cuts from group clips (flattened to the angle cut in), {nested} runs of events inside groups and effects."
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+#, python-brace-format
+msgid "{found} media files the bins name were found ({files} files, {dupes} found more than once), {offline} not found."
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+#, python-brace-format
+msgid "{n} bins read, {bad} could not be read (listed at the end)."
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+#, python-brace-format
+msgid "{n} bins read."
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+#, python-brace-format
+msgid "{n} clips needed are shown in no bin (kept only inside other bins): they come in with the clips that use them."
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "| Bin | Clips of the chosen bins' it shows |"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "| Bin | Clips |"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "| Bin | Master clips | Subclips | Groups | Sequences |"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "| Effect | Uses | In sequences | What becomes of it |"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "| Picture format | Files |"
+msgstr ""
+
+#: python/editbrain_avid/survey.py
+msgid "| Sequence | Bin | Length | Rate | Format | Tracks | Markers |"
+msgstr ""
+
+#: python/editbrain_gen/catalog_higgsfield.py
+#, python-brace-format
+msgid "{kind}: the category page couldn't be read ({problem})"
+msgstr ""
+
+#: python/editbrain_gen/comfy.py
+#, python-brace-format
+msgid "ComfyUI couldn't make it ({node}): {why}"
+msgstr ""
+
+#: python/editbrain_gen/comfy.py
+#, python-brace-format
+msgid "ComfyUI couldn't make it: {why}"
+msgstr ""
+
+#: python/editbrain_gen/comfy.py
+#, python-brace-format
+msgid "ComfyUI said {code}: {why}"
+msgstr ""
+
+#: python/editbrain_gen/comfy.py
+msgid "it failed"
+msgstr ""
+
+#: python/editbrain_gen/comfy.py
+#, python-brace-format
+msgid "no ComfyUI at {url} ({problem})"
+msgstr ""
+
+#: python/editbrain_gen/comfy.py
+#, python-brace-format
+msgid "not made in {seconds} s: canceled"
+msgstr ""
+
+#: python/editbrain_gen/local.py
+#, python-brace-format
+msgid "ComfyUI didn't answer in {seconds} s: see {log}"
+msgstr ""
+
+#: python/editbrain_gen/local.py
+#, python-brace-format
+msgid "ComfyUI stopped as it started (exit {code}): see {log}"
+msgstr ""
+
+#: python/editbrain_gen/local.py
+#, python-brace-format
+msgid "{folder} has no Python of its own (venv): not a ComfyUI install editbrain can start"
+msgstr ""
+
+#: python/editbrain_gen/services.py
+msgid "a Higgsfield key is two parts, the key id and its secret: enter them as KEY_ID:KEY_SECRET"
+msgstr ""
+
+#: python/editbrain_gen/services.py
+msgid "console.higgsfield.ai: API keys (a key id and its secret)"
+msgstr ""
+
+#: python/editbrain_gen/services.py
+msgid "elevenlabs.io: Developers ▸ API keys"
+msgstr ""
+
+#: python/editbrain_gen/services.py
+msgid "it has spaces or line breaks in it: copy just the key"
+msgstr ""
+
+#: python/editbrain_gen/services.py
+#, python-brace-format
+msgid "that is only {n} character: the whole key didn't come in (copy it again from the vendor's page)"
+msgid_plural "that is only {n} characters: the whole key didn't come in (copy it again from the vendor's page)"
+msgstr[0] ""
+msgstr[1] ""
+
+#: python/editbrain_gen/services.py
+msgid "the key ElevenLabs gives"
+msgstr ""
+
+#: python/editbrain_gen/services.py
+msgid "the key fal.ai gives"
+msgstr ""
+
+#: python/editbrain_gen/services.py
+#, python-brace-format
+msgid "{service} couldn't be reached: {problem}"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+msgid "A test shot"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+msgid "a test shot (one second, not kept)"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+msgid "ComfyUI ran the test but saved nothing"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+msgid "ComfyUI's test shot was empty"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+#: python/editbrain_shell/transcribe_setup.py
+msgid "getting a Python for it"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+#, python-brace-format
+msgid "getting ComfyUI {tag}"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+msgid "git isn't installed (on Mint: sudo apt install git; elsewhere your system's package manager)"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+msgid "installing ComfyUI"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+msgid "installing ComfyUI's other parts"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+#, python-brace-format
+msgid "installing ComfyUI: {what}"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+msgid "installing PyTorch (about 3 GB)"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+#: python/editbrain_shell/transcribe_setup.py
+msgid "making its Python environment"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+msgid "no NVIDIA card (or its driver isn't installed): use Comfy Cloud or a rented GPU instead"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+msgid "no Python 3.10 to 3.13 with venv (on Mint: sudo apt install python3-venv; elsewhere install uv, which brings one)"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+#, python-brace-format
+msgid "the NVIDIA driver ({major}) is older than PyTorch needs (560 or later): update it first"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+#, python-brace-format
+msgid "the {card} ({gb} GB) is too small for local generation"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+#: python/editbrain_shell/transcribe_setup.py
+msgid "updating pip"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+msgid "updating PyTorch"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+msgid "updating PyTorch (about 3 GB)"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+#, python-brace-format
+msgid "updating PyTorch: {what}"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+#, python-brace-format
+msgid "{folder} has other things in it: choose an empty folder"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+#, python-brace-format
+msgid "{name} came to {got} bytes, not {size}: try again to pick up where it stopped"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+#, python-brace-format
+msgid "{needed} GB needed and {free} GB free"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+#, python-brace-format
+msgid "{title}: ready"
+msgstr ""
+
+#: python/editbrain_gen/setup.py
+#, python-brace-format
+msgid "{what} failed (exit {code}): see {log}"
+msgstr ""
+
+#: python/editbrain_gen/spec.py
+msgid "nothing fits this machine"
+msgstr ""
+
+#: python/editbrain_gen/spec.py
+#, python-brace-format
+msgid "the {name} has {gb} GB, under the {floor} GB local generation needs (Settings ▸ Generative AI can lower it to 12 GB): shots can be made by a service elsewhere"
+msgstr ""
+
+#: python/editbrain_gen/spec.py
+#, python-brace-format
+msgid "the {name} has {gb} GB, under the {floor} GB local generation needs: shots can be made by a service elsewhere"
+msgstr ""
+
+#: python/editbrain_gen/spec.py
+#, python-brace-format
+msgid "the {name} is older than local generation needs (a Turing card or newer): shots can be made by a service elsewhere"
+msgstr ""
+
+#: python/editbrain_gen/spec.py
+msgid "there's no NVIDIA card (or its driver isn't installed): shots can be made by a service elsewhere"
+msgstr ""
+
+#: python/editbrain_gen/spec.py
+#, python-brace-format
+msgid "{names} need {least} GB of memory ({memory} here)"
+msgstr ""
+
+#: python/editbrain_gen/workflows.py
+msgid "LTX-2.3: a shot with sound, from a frame"
+msgstr ""
+
+#: python/editbrain_gen/workflows.py
+msgid "LTX-2.3: a shot with sound, from words"
+msgstr ""
+
+#: python/editbrain_gen/workflows.py
+msgid "say what to make: a prompt"
+msgstr ""
+
+#: python/editbrain_gen/workflows.py
+msgid "SDXL: a still from words"
+msgstr ""
+
+#: python/editbrain_gen/workflows.py
+msgid "Wan 2.2 5B: a shot from words or a frame"
+msgstr ""
+
+#: python/editbrain_gen/workflows.py
+#, python-brace-format
+msgid "{name} is from {lo} to {hi}, not {given}"
+msgstr ""
+
+#: python/editbrain_gen/workflows.py
+#, python-brace-format
+msgid "{title} needs a frame to start from"
+msgstr ""
+
+#: python/editbrain_gen/workflows.py
+#, python-brace-format
+msgid "{title} takes {takes}, not {given}"
+msgstr ""
+
 #: python/editbrain_library_worker/__main__.py
 #: python/editbrain_media_tool/moves.py
 #: python/editbrain_shell/jobs.py
@@ -2739,10 +3652,6 @@ msgid "Models that run on this machine only: shots made by ComfyUI here, voices 
 msgstr ""
 
 #: python/editbrain_shell/ai_policy_ui.py
-msgid "No AI"
-msgstr ""
-
-#: python/editbrain_shell/ai_policy_ui.py
 msgid "Nothing is made by a model: no generated shots, stills or voices, no dialogue synthesis, no Assistant."
 msgstr ""
 
@@ -2760,14 +3669,6 @@ msgstr ""
 
 #: python/editbrain_shell/ai_policy_ui.py
 msgid "The two passwords aren't the same"
-msgstr ""
-
-#: python/editbrain_shell/ai_policy_ui.py
-msgid "This machine and services"
-msgstr ""
-
-#: python/editbrain_shell/ai_policy_ui.py
-msgid "This machine only"
 msgstr ""
 
 #: python/editbrain_shell/ai_policy_ui.py
@@ -5747,12 +6648,6 @@ msgstr ""
 #: python/editbrain_shell/drops.py
 #, python-brace-format
 msgid "no file on this machine in what was dropped ({what}: {links})"
-msgstr ""
-
-#: python/editbrain_shell/drops.py
-#: python/editbrain_shell/multicam.py
-#: python/editbrain_shell/kinds/keyboard.py
-msgid "nothing"
 msgstr ""
 
 #. The help of the command editlist.make_sequence
@@ -12885,10 +13780,6 @@ msgstr ""
 
 #: python/editbrain_shell/kinds/dialogue.py
 msgid "When the sun rose over the harbor, the fishing boats were already heading out past the lighthouse. I could hear gulls, and somewhere a radio playing an old song. It was going to be a long, warm day."
-msgstr ""
-
-#: python/editbrain_shell/kinds/dialogue.py
-msgid "yes"
 msgstr ""
 
 #: python/editbrain_shell/kinds/dialogue.py
@@ -34607,19 +35498,11 @@ msgid "1. Copy the command below.\n2. Paste it into a terminal and press Enter. 
 msgstr ""
 
 #: python/editbrain_shell/transcribe_setup.py
-msgid "getting a Python for it"
-msgstr ""
-
-#: python/editbrain_shell/transcribe_setup.py
 msgid "installing PyTorch for CUDA"
 msgstr ""
 
 #: python/editbrain_shell/transcribe_setup.py
 msgid "installing whisper and PyTorch (about 6 GB)"
-msgstr ""
-
-#: python/editbrain_shell/transcribe_setup.py
-msgid "making its Python environment"
 msgstr ""
 
 #: python/editbrain_shell/transcribe_setup.py
@@ -34655,10 +35538,6 @@ msgstr ""
 #: python/editbrain_shell/transcribe_setup.py
 #, python-brace-format
 msgid "Transcription wasn't set up: {problem}"
-msgstr ""
-
-#: python/editbrain_shell/transcribe_setup.py
-msgid "updating pip"
 msgstr ""
 
 #: python/editbrain_shell/transcribe_setup.py

@@ -11,6 +11,8 @@ import json
 import os
 import random
 
+from editbrain import text as TX
+
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "workflows")
 HF = "https://huggingface.co"
 
@@ -83,28 +85,28 @@ def _sdxl(p, g):
 # pixels a size is rounded to.
 WORKFLOWS = {
     "sdxl_still": {
-        "title": "SDXL: a still from words",
+        "title": TX.tr_later("SDXL: a still from words"),
         "kind": "still", "file": "sdxl_still.json", "takes": ("prompt", "width", "height", "seed"),
         "put": _sdxl, "output": "9", "step": 64, "native": (1344, 768), "models": SDXL,
-        "licence": "CreativeML Open RAIL++-M: https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0",
+        "licence": "CreativeML Open RAIL++-M: https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0",  # not text
     },
     "wan22_5b": {
-        "title": "Wan 2.2 5B: a shot from words or a frame",
+        "title": TX.tr_later("Wan 2.2 5B: a shot from words or a frame"),
         "kind": "video", "file": "wan22_5b.json", "takes": ("prompt", "seconds", "width", "height", "seed", "image"),
         "put": _wan, "output": "58", "step": 32, "fps": 24, "native": (1280, 704), "models": WAN22_5B,
-        "licence": "Apache 2.0: https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B",
+        "licence": "Apache 2.0: https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B",  # not text
     },
     "ltx23_t2v": {
-        "title": "LTX-2.3: a shot with sound, from words",
+        "title": TX.tr_later("LTX-2.3: a shot with sound, from words"),
         "kind": "video", "file": "ltx23_t2v.json", "takes": ("prompt", "seconds", "width", "height", "fps", "seed", "enhance"),
         "put": _ltx("267", enhance_node="267:330"), "output": "75", "step": 64, "native": (1280, 720), "models": LTX23, "torch": (2, 8),
-        "licence": "LTX-2 Community License: https://huggingface.co/Lightricks/LTX-2.3",
+        "licence": "LTX-2 Community License: https://huggingface.co/Lightricks/LTX-2.3",  # not text
     },
     "ltx23_i2v": {
-        "title": "LTX-2.3: a shot with sound, from a frame",
+        "title": TX.tr_later("LTX-2.3: a shot with sound, from a frame"),
         "kind": "video", "file": "ltx23_i2v.json", "takes": ("prompt", "seconds", "width", "height", "fps", "seed", "enhance", "image"),
         "put": _ltx("320", image_node="269", enhance_node="320:328"), "output": "75", "step": 64, "native": (1280, 720), "models": LTX23, "needs": "image", "torch": (2, 8),
-        "licence": "LTX-2 Community License: https://huggingface.co/Lightricks/LTX-2.3",
+        "licence": "LTX-2 Community License: https://huggingface.co/Lightricks/LTX-2.3",  # not text
     },
 }
 
@@ -115,7 +117,7 @@ WORKFLOWS = {
 # What a machine may actually make is spec.allowed's (the card's floor, 16 GB unless
 # Settings says 12, and the machine's memory); this table is the card alone.
 CARDS = [
-    (7.5, 24, ("ltx23_t2v", "ltx23_i2v", "wan22_5b", "sdxl_still"), "NVIDIA TITAN RTX 24 GB"),
+    (7.5, 24, ("ltx23_t2v", "ltx23_i2v", "wan22_5b", "sdxl_still"), "NVIDIA TITAN RTX 24 GB"),  # not text
     (7.5, 12, ("wan22_5b", "sdxl_still"), None),
 ]
 
@@ -178,14 +180,14 @@ def fill(name, **given):
     given = {k: v for k, v in given.items() if v is not None}
     unknown = set(given) - set(w["takes"])
     if unknown:
-        raise ValueError(f"{w['title']} takes {', '.join(w['takes'])}, not {', '.join(sorted(unknown))}")
+        raise ValueError(TX.tr("{title} takes {takes}, not {given}", title=TX.tr(w['title']), takes=", ".join(w['takes']), given=", ".join(sorted(unknown))))
     if w.get("needs") and not given.get(w["needs"]):
-        raise ValueError(f"{w['title']} needs a frame to start from")
+        raise ValueError(TX.tr("{title} needs a frame to start from", title=TX.tr(w['title'])))
     if not given.get("prompt"):
-        raise ValueError("say what to make: a prompt")
+        raise ValueError(TX.tr("say what to make: a prompt"))
     for k, (lo, hi) in LIMITS.items():
         if k in given and not lo <= given[k] <= hi:
-            raise ValueError(f"{k} is from {lo} to {hi}, not {given[k]}")
+            raise ValueError(TX.tr("{name} is from {lo} to {hi}, not {given}", name=k, lo=lo, hi=hi, given=given[k]))
     for k in ("width", "height"):
         if k in given:
             given[k] = max(w["step"] * 4, int(round(given[k] / w["step"])) * w["step"])

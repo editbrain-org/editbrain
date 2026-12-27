@@ -40,7 +40,8 @@ BASELINE = os.path.join(HERE, "text_baseline.json")
 # Files whose text is all marked: none may come back. (A command's title and its help,
 # given where it is declared, are marked with the commands and not counted here.)
 DONE = {"python/editbrain_shell/help.py", "python/editbrain_shell/kinds/help.py", "python/editbrain_api/editbrain/text.py"}
-NOT_READ = {"engine_line.py"}  # files of sentences no person reads on the screen: the table the engine line is held to
+# Files of sentences no person reads on the screen: the table the engine line is held to, and the tools a developer runs.
+NOT_READ = {"engine_line.py", "aces_reference.py", "bare_client.py", "check_media.py", "checks_trash.py", "gen_stand_ins.py", "m5_view.py", "m6_view.py", "make_api_reference.py"}
 WORDS = re.compile(r"[A-Za-z]{2,}[,.:;]? +[A-Za-z]{2,}")
 WORD = re.compile(r"[A-Z][a-z]{2,}(?: ?[a-z]+)*[….:]?")
 # Calls whose words are not read by a person: names, patterns, paths, what a log is told.

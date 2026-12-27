@@ -16,7 +16,7 @@ from editbrain_gen.comfy import Comfy
 # then counts as one with a 24 GB card and 64 GB of memory, nothing is started or
 # stopped here, and the stand-in is told where ComfyUI would have been stopped.
 STAND_IN = os.environ.get("EDITBRAIN_GEN_COMFY_AT", "").rstrip("/")
-STOOD_CARD = {"name": "the checks' card", "gb": 24, "compute": 7.5}
+STOOD_CARD = {"name": "the checks' card", "gb": 24, "compute": 7.5}  # not text
 
 
 def allowed(floor=None):

@@ -22,7 +22,7 @@ def data_home() -> str:
     macOS and ~/.local/share elsewhere. Callers add "editbrain"."""
     if os.name == "nt" and os.environ.get("LOCALAPPDATA"):
         return os.environ["LOCALAPPDATA"]
-    return _xdg("XDG_DATA_HOME") or os.path.expanduser("~/Library/Application Support" if MAC else "~/.local/share")
+    return _xdg("XDG_DATA_HOME") or os.path.expanduser("~/Library/Application Support" if MAC else "~/.local/share")  # not text
 
 
 def config_home() -> str:
@@ -30,4 +30,4 @@ def config_home() -> str:
     macOS and ~/.config elsewhere. Callers add "editbrain"."""
     if os.name == "nt" and os.environ.get("APPDATA"):
         return os.environ["APPDATA"]
-    return _xdg("XDG_CONFIG_HOME") or os.path.expanduser("~/Library/Application Support" if MAC else "~/.config")
+    return _xdg("XDG_CONFIG_HOME") or os.path.expanduser("~/Library/Application Support" if MAC else "~/.config")  # not text

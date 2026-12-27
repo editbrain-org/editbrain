@@ -190,6 +190,9 @@ class Conversion(QtCore.QObject):
         self.proc.readyReadStandardError.connect(self.read_errors)
         self.proc.finished.connect(self.finished)
         self.buf = b""
+        env = QtCore.QProcessEnvironment.systemEnvironment()
+        env.insert("EDITBRAIN_LANGUAGE", TX.language())  # its own program: told the language (docs/text.md)
+        self.proc.setProcessEnvironment(env)
         self.proc.start(converter_python(), ["-m", "editbrain_avid", "--json", "--work", WORK, *args])
 
     def running(self):

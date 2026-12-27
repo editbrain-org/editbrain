@@ -40,6 +40,8 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from typing import Any
 
+import editbrain_avid as TX
+
 from .types import EditRate
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "editbrain_api"))
@@ -257,7 +259,7 @@ def convert(plan: dict[str, Any], project: str, engine: Any, location: str = "",
             break
         subs = later
     for c in subs:
-        res.left_out.append((c["name"], "a subclip of a clip not brought in"))
+        res.left_out.append((c["name"], TX.tr("a subclip of a clip not brought in")))
 
     for c in plan["clips"]:
         if c["usage"] != "group clip":
@@ -267,14 +269,14 @@ def convert(plan: dict[str, Any], project: str, engine: Any, location: str = "",
             continue
         angles = _angles(c, have)
         if len(angles) < 1:
-            res.left_out.append((c["name"], "a group whose angles were not brought in"))
+            res.left_out.append((c["name"], TX.tr("a group whose angles were not brought in")))
             continue
         have[c["clip_id"]] = int(engine.add_multicam(c["name"], angles, sync="marks",
                                                      props={"avid.clip_id": c["clip_id"]}, label="Avid conversion"))
         res.count(res.made, "group")
     for c in plan["clips"]:
         if c["usage"] not in ("master clip", "subclip", "group clip", "group angles"):
-            res.left_out.append((c["name"] or c["clip_id"], f"an Avid {c['usage']}: not carried over yet"))
+            res.left_out.append((c["name"] or c["clip_id"], TX.tr("an Avid {usage}: not carried over yet", usage=c['usage'])))
 
     flush()
     _turn_on(engine, late, off, res)
@@ -306,7 +308,7 @@ def convert(plan: dict[str, Any], project: str, engine: Any, location: str = "",
                 engine.set_transition([track], at, frames=frames, kind=tk, align=align, label="Avid conversion")
                 res.transitions += 1
             except Exception as ex:  # a cut it can't find or handles too short: reported
-                b.markers.append((at, "magenta", "Avid: transition", f"not made: {ex}"))
+                b.markers.append((at, "magenta", "Avid: transition", f"not made: {ex}"))  # not text
                 res.transitions_failed += 1
         for at, colour, name, note in b.markers:
             engine.add_marker(sid, at, colour=colour, name=name, note=note, label="Avid conversion")
@@ -320,7 +322,7 @@ def convert(plan: dict[str, Any], project: str, engine: Any, location: str = "",
             res.effects_left[k] = res.effects_left.get(k, 0) + v
         for k, v in b.effects_waiting.items():
             res.effects_waiting[k] = res.effects_waiting.get(k, 0) + v
-        say(f"sequence {sq['name']}: {b.items} items, {len(b.transitions)} transitions, {len(b.markers)} markers")
+        say(TX.tr("sequence {name}: {items} items, {transitions} transitions, {markers} markers", name=sq['name'], items=b.items, transitions=len(b.transitions), markers=len(b.markers)))
 
     # Folders and bins.
     def folder(path: str) -> int | None:
@@ -359,7 +361,7 @@ def convert(plan: dict[str, Any], project: str, engine: Any, location: str = "",
         res.count(res.made, "bin")
     changes.append({"SetProp": {"target": int(proj["id"]), "key": "avid.next_id", "value": ids.next}})
     flush()
-    say(f"made {res.made}, there already {res.kept}")
+    say(TX.tr("made {made}, there already {kept}", made=res.made, kept=res.kept))
     return res
 
 
@@ -443,9 +445,9 @@ def _keep_read_only(engine: Any, sources: list[str], say: Callable[[str], None])
             continue
         try:
             engine.set_media_location(name, at, read_only=True)
-            say(f"media location {name} ({at}) is read-only from now on: Avid's media is used where it is, and nothing is written there")
+            say(TX.tr("media location {name} ({at}) is read-only from now on: Avid's media is used where it is, and nothing is written there", name=name, at=at))
         except Exception as ex:  # noqa: BLE001  (it holds a library: left as it is, said)
-            say(f"media location {name} is not made read-only: {ex}")
+            say(TX.tr("media location {name} is not made read-only: {problem}", name=name, problem=ex))
 
 
 def _join_mattes(plan: dict[str, Any], work: str, res: Result, say: Callable[[str], None]) -> dict[str, str]:
@@ -474,12 +476,12 @@ def _join_mattes(plan: dict[str, Any], work: str, res: Result, say: Callable[[st
                                     f"[1:v]format=gray[a];[0:v]{fit}[f];[f][a]alphamerge,format=yuva444p10le", "-c:v", "prores_ks",
                                     "-profile:v", "4444", "-an", part], capture_output=True, text=True)
                 if r.returncode != 0 or not os.path.exists(part):
-                    res.failed.append((found[matte], "its matte couldn't be joined to its picture: " + (r.stderr.strip().splitlines() or ["?"])[-1]))
+                    res.failed.append((found[matte], TX.tr("its matte couldn't be joined to its picture: {problem}", problem=(r.stderr.strip().splitlines() or ["?"])[-1])))
                     continue
                 os.replace(part, path)
             out[jid] = path
     if out:
-        say(f"mattes: {len(out)} joined to their pictures")
+        say(TX.tr("mattes: {n} joined to their pictures", n=len(out)))
     return out
 
 
@@ -520,35 +522,43 @@ def _ingest(engine: Any, media: list[dict[str, Any]], location: str, batch: int,
             if pending:
                 time.sleep(0.5)
         for src in pending.values():
-            res.failed.append((src, "still ingesting when the conversion stopped waiting"))
-        say(f"media: {min(i + batch, len(sources))} of {len(sources)} files in")
+            res.failed.append((src, TX.tr("still ingesting when the conversion stopped waiting")))
+        say(TX.tr("media: {done} of {total} files in", done=min(i + batch, len(sources)), total=len(sources)))
         if ingested is not None:
             ingested(min(i + batch, len(sources)), len(sources), sorted(set(keys.values()) - before))
     return keys
 
 
 def report(plan: dict[str, Any], project: str, res: Result) -> str:
-    out = [f"# Converted into {project}", "", f"From the plan for {plan['project']}, made {plan['made']}.", "",
-           "## Done", "",
-           f"- Media: {res.ingested} files ingested, {res.already} in the library already, {len(res.failed)} failed.",
-           f"- Made: {', '.join(f'{v} {k}s' for k, v in sorted(res.made.items())) or 'nothing'}.",
-           f"- There already: {', '.join(f'{v} {k}s' for k, v in sorted(res.kept.items())) or 'nothing'}.",
-           f"- {res.offline_tracks} clip tracks are offline (their file missing, damaged or failed), kept in each clip's avid.offline to relink.",
-           f"- {res.mattes_joined} graphics given their mattes as alpha; {res.mattes_waiting} mattes not joined (their graphics come in turned off, marked)"
-           + (f"; {res.graphics_on} places a graphic was off for want of its matte turned on." if res.graphics_on else "."),
-           f"- Sequences: {res.made.get('sequence', 0)} built, {res.items} items, {res.transitions} transitions"
-           f" ({res.transitions_failed} not made, marked), {res.speeds} speed changes, {res.levels} levels and pans, {res.markers} markers.",
-           "- Each place something was left out has a marker: red for a clip missing or offline, magenta for an effect."]
+    def kinds(n: dict[str, int]) -> str:
+        return ', '.join(f'{v} {k}s' for k, v in sorted(n.items())) or TX.tr("nothing")
+
+    out = [TX.tr("# Converted into {project}", project=project), "", TX.tr("From the plan for {project}, made {made}.", project=plan['project'], made=plan['made']), "",
+           TX.tr("## Done"), "",
+           TX.tr("- Media: {ingested} files ingested, {already} in the library already, {failed} failed.", ingested=res.ingested, already=res.already, failed=len(res.failed)),
+           TX.tr("- Made: {kinds}.", kinds=kinds(res.made)),
+           TX.tr("- There already: {kinds}.", kinds=kinds(res.kept)),
+           TX.tr("- {n} clip tracks are offline (their file missing, damaged or failed), kept in each clip's avid.offline to relink.", n=res.offline_tracks),
+           (TX.tr("- {joined} graphics given their mattes as alpha; {waiting} mattes not joined (their graphics come in turned off, marked); "
+                  "{on} places a graphic was off for want of its matte turned on.", joined=res.mattes_joined, waiting=res.mattes_waiting, on=res.graphics_on)
+            if res.graphics_on else
+            TX.tr("- {joined} graphics given their mattes as alpha; {waiting} mattes not joined (their graphics come in turned off, marked).",
+                  joined=res.mattes_joined, waiting=res.mattes_waiting)),
+           TX.tr("- Sequences: {built} built, {items} items, {transitions} transitions"
+                 " ({not_made} not made, marked), {speeds} speed changes, {levels} levels and pans, {markers} markers.",
+                 built=res.made.get('sequence', 0), items=res.items, transitions=res.transitions, not_made=res.transitions_failed,
+                 speeds=res.speeds, levels=res.levels, markers=res.markers),
+           TX.tr("- Each place something was left out has a marker: red for a clip missing or offline, magenta for an effect.")]
     if res.effects_left:
-        out += ["", "## Effects left out, marked", "", "| Effect | Uses |", "| --- | ---: |"]
+        out += ["", TX.tr("## Effects left out, marked"), "", TX.tr("| Effect | Uses |"), "| --- | ---: |"]
         out += [f"| {_effect_name(k)} | {v} |" for k, v in sorted(res.effects_left.items(), key=lambda kv: -kv[1])]
     if res.effects_waiting:
-        out += ["", "## Effects to carry over, not yet (the item kept as it is, unmarked)", "", "| Effect | Uses |", "| --- | ---: |"]
+        out += ["", TX.tr("## Effects to carry over, not yet (the item kept as it is, unmarked)"), "", TX.tr("| Effect | Uses |"), "| --- | ---: |"]
         out += [f"| {_effect_name(k)} | {v} |" for k, v in sorted(res.effects_waiting.items(), key=lambda kv: -kv[1])]
     if res.failed:
-        out += ["", f"## Media that failed ({len(res.failed)})", ""] + [f"- {s}: {why}" for s, why in res.failed]
+        out += ["", TX.tr("## Media that failed ({n})", n=len(res.failed)), ""] + [f"- {s}: {why}" for s, why in res.failed]
     if res.left_out:
-        out += ["", f"## Left out ({len(res.left_out)})", ""] + [f"- {n}: {why}" for n, why in res.left_out[:500]]
+        out += ["", TX.tr("## Left out ({n})", n=len(res.left_out)), ""] + [f"- {n}: {why}" for n, why in res.left_out[:500]]
     return "\n".join(out) + "\n"
 
 
@@ -596,7 +606,7 @@ def load_plan(path: str) -> dict[str, Any]:
         plan: dict[str, Any] = json.load(f)
     from .plan import VERSION
     if plan.get("version") != VERSION:
-        raise ValueError(f"{path}: a plan of version {plan.get('version')}, not {VERSION}: make it again")
+        raise ValueError(TX.tr("{path}: a plan of version {version}, not {wanted}: make it again", path=path, version=plan.get('version'), wanted=VERSION))
     return plan
 
 
@@ -660,7 +670,7 @@ class _Track:
             t = e.get("effect") or ""
             tk = "dip_black" if "DIP" in t.upper() and self.kind == "picture" else "dissolve"
             if "DISSOLVE" not in t.upper() and "DIP" not in t.upper() and "FADE" not in t.upper():
-                self.left(t, start + self.flicks(e, cp), "a transition editbrain hasn't: a dissolve in its place")
+                self.left(t, start + self.flicks(e, cp), "a transition editbrain hasn't: a dissolve in its place")  # not text
             last = self.items[-1] if self.items and self.items[-1]["start"] + self.items[-1]["dur"] == pos else None
             self.pending = {"start": start, "cut": start + self.flicks(e, cp), "end": pos, "kind": tk,
                             "frames": max(1, round(Fraction(self.flicks(e)) / self.seq_rate.flicks(1))),
@@ -715,7 +725,7 @@ class _Track:
         from .survey import carries
         what = carries(name)
         if what.startswith("left out"):
-            self.left(name, pos, "left out")
+            self.left(name, pos, "left out")  # not text
         else:
             self.b.effects_waiting[name] = self.b.effects_waiting.get(name, 0) + 1
 
@@ -759,7 +769,7 @@ class _Track:
 
     def left(self, effect: str, at: int, why: str) -> None:
         self.b.effects_left[effect] = self.b.effects_left.get(effect, 0) + 1
-        self.b.markers.append((at, "magenta", f"Avid: {_effect_name(effect)}", f"{self.label}: {why}"))
+        self.b.markers.append((at, "magenta", f"Avid: {_effect_name(effect)}", f"{self.label}: {why}"))  # not text
 
     def cut(self, e: dict[str, Any], pos: int, dur: int, speed: tuple[int, int] | None, adapter: bool = False) -> None:
         avid = e.get("clip")
@@ -782,11 +792,11 @@ class _Track:
         elif self.pending is not None:
             self.edge_out()
         if clip is None or label not in (self.clip_info.get(clip, {}).get("tracks") or []):
-            name = self.names.get(avid or "", "") or "an Avid clip"
+            name = self.names.get(avid or "", "") or "an Avid clip"  # not text
             if clip is None:
-                self.b.markers.append((pos, "red", f"Missing: {name}", f"{self.label}: not brought in, or no media"))
+                self.b.markers.append((pos, "red", f"Missing: {name}", f"{self.label}: not brought in, or no media"))  # not text
             else:
-                self.b.markers.append((pos, "red", f"Offline: {name} {label}", f"{self.label}: its file is missing"))
+                self.b.markers.append((pos, "red", f"Offline: {name} {label}", f"{self.label}: its file is missing"))  # not text
             return
         r = _rate(e.get("rate"))
         info = self.clip_info[clip]
@@ -829,8 +839,8 @@ class _Track:
             # or a kind FFmpeg can't read): solid without it, so it stays off (in its
             # place, unseen), marked.
             props["editbrain.off"] = True
-            self.b.markers.append((start, "magenta", f"Avid: graphic {self.names.get(avid or '', '')}",
-                                   f"{self.label}: turned off: its matte couldn't be joined to it"))
+            self.b.markers.append((start, "magenta", f"Avid: graphic {self.names.get(avid or '', '')}",  # not text
+                                   f"{self.label}: turned off: its matte couldn't be joined to it"))  # not text
         item = {"id": self.ids.take(), "start": start, "dur": dur, "source": {"Clip": {"clip": clip, "track": label}},
                 "source_in": source_in, "slip": 0, "props": props}
         if self.items and self.items[-1]["start"] + self.items[-1]["dur"] > start:
@@ -874,7 +884,7 @@ def build_sequence(s: dict[str, Any], ids: Ids, have: dict[str, int], clip_info:
     for i, t in enumerate(tracks):
         tid = ids.take()
         b.changes.append({"AddTrack": {"sequence": seq_id, "index": i, "track": {
-            "id": tid, "kind": "Video" if t["kind"] == "picture" else "Audio", "name": t["name"],
+            "id": tid, "kind": "Video" if t["kind"] == "picture" else "Audio", "name": t["name"],  # not text
             "number": t["number"], "items": [], "props": {}}}})
         tr = _Track(b, ids, tid, t["name"], t["kind"], rate, have, clip_info, names, plan_clips)
         tr.place(t["events"], 0)

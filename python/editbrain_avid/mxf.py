@@ -63,9 +63,10 @@ MXF_KEY = bytes.fromhex("060e2b34")
 
 
 def head_error(path: str, size: int) -> str | None:
-    """What is wrong with the file's first bytes, if anything."""
+    """What is wrong with the file's first bytes, if anything (kept in the index, and read
+    there by how it begins: in English)."""
     if size == 0:
-        return "empty: the file has no bytes"
+        return "empty: the file has no bytes"  # not text
     try:
         # Unbuffered: on the NAS's mount a buffered read of 16 bytes fetches a block
         # of a megabyte or more (st_blksize), a hundred gigabytes over the index.
@@ -76,7 +77,7 @@ def head_error(path: str, size: int) -> str | None:
     if head[:4] != MXF_KEY:
         # A feature project's dailies had files whose first blocks are zeros
         # (their header overwritten, the picture after it still there).
-        what = "the header is zeros" if not head.strip(b"\0") else "it does not begin as an MXF does"
+        what = "the header is zeros" if not head.strip(b"\0") else "it does not begin as an MXF does"  # not text
         return f"damaged: {what}"
     return None
 
@@ -104,12 +105,12 @@ def _read(path: str, size: int, mtime_ns: int) -> MediaFile:
         if name == "MXFMaterialPackage" and material is None:
             material = p
         elif name == "MXFSourcePackage" and file_pkg is None:
-            d = p.resolve_ref("Descriptor")
+            d = p.resolve_ref("Descriptor")  # not text
             dname = type(d).__name__ if d is not None else ""
             if d is not None and "Tape" not in dname and "Import" not in dname:
                 file_pkg, descriptor = p, d
     if file_pkg is None:
-        return MediaFile(path, size, mtime_ns, error="no file package (not Avid media?)")
+        return MediaFile(path, size, mtime_ns, error="no file package (not Avid media?)")  # not text
     data = descriptor.data
     dname = type(descriptor).__name__
     kind = Kind.SOUND if "PCM" in dname or "Sound" in dname or "WAVE" in dname else Kind.PICTURE
@@ -120,8 +121,8 @@ def _read(path: str, size: int, mtime_ns: int) -> MediaFile:
     # its length when the descriptor's was left at 0 (as some writers leave it).
     track = None
     slot_length = 0
-    for slot in file_pkg.iter_strong_refs("Slots"):
-        seg = slot.resolve_ref("Segment")
+    for slot in file_pkg.iter_strong_refs("Slots"):  # not text
+        seg = slot.resolve_ref("Segment")  # not text
         datadef = str(seg.data.get("DataDef") or "") if seg is not None else ""
         if "Timecode" in datadef:
             continue
@@ -159,7 +160,7 @@ def _codec(kind: Kind, data: Any) -> str:
     try:
         layout = list(data.get("PixelLayout") or [])
         if layout and all(int(c["Code"]) == 65 for c in layout):
-            return f"alpha matte {int(layout[0]['Size'])}-bit"
+            return f"alpha matte {int(layout[0]['Size'])}-bit"  # not text
     except (TypeError, KeyError, ValueError):
         pass
     # Avid names its DNx flavors by compression ID (CID).
@@ -175,12 +176,12 @@ def _codec(kind: Kind, data: Any) -> str:
         if flat.startswith(label.replace(".", "")):
             return family
     if cid:
-        return f"Avid resolution {cid}"
+        return f"Avid resolution {cid}"  # not text
     return "uncompressed" if not coding else f"unknown ({coding})"
 
 
 # Avid DNxHD and DNxHR by compression ID: the bit rate is at 23.976/24 fps.
-DNX = {
+DNX = {  # not text: the formats' own names, kept in the index
     1235: "DNxHD 175x/185x (10-bit)", 1237: "DNxHD 115/120", 1238: "DNxHD 175/185",
     1241: "DNxHD 185x (10-bit, interlaced)", 1242: "DNxHD 120 (interlaced)",
     1243: "DNxHD 185 (interlaced)", 1244: "DNxHD 120 (thin raster)",

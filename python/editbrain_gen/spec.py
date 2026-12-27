@@ -14,6 +14,7 @@ too (LTX-2.3 used 52 GB of it):
 - LTX-2.3 (video with sound): 24 GB of card memory and 64 GB of memory.
 All on a Turing card or newer (compute capability 7.5)."""
 
+from editbrain import text as TX
 from editbrain_gen import local as L
 
 DEFAULT_FLOOR, LOWEST_FLOOR = 16, 12
@@ -49,16 +50,17 @@ def allowed(floor=None, card=None, memory=None):
     floor = floor_of(floor)
     out = {"ok": False, "workflows": [], "why": "", "card": card, "memory": memory, "floor": floor}
     if not card:
-        out["why"] = "there's no NVIDIA card (or its driver isn't installed): shots can be made by a service elsewhere"
+        out["why"] = TX.tr("there's no NVIDIA card (or its driver isn't installed): shots can be made by a service elsewhere")
         return out
     name, gb = card.get("name", "the card"), card.get("gb", 0)
     if card.get("compute", 0) < LEAST_COMPUTE:
-        out["why"] = f"the {name} is older than local generation needs (a Turing card or newer): shots can be made by a service elsewhere"
+        out["why"] = TX.tr("the {name} is older than local generation needs (a Turing card or newer): shots can be made by a service elsewhere", name=name)
         return out
     if gb < floor:
-        out["why"] = (f"the {name} has {gb} GB, under the {floor} GB local generation needs"
-                      + (" (Settings ▸ Generative AI can lower it to 12 GB)" if floor > LOWEST_FLOOR and gb >= LOWEST_FLOOR else "")
-                      + ": shots can be made by a service elsewhere")
+        if floor > LOWEST_FLOOR and gb >= LOWEST_FLOOR:
+            out["why"] = TX.tr("the {name} has {gb} GB, under the {floor} GB local generation needs (Settings ▸ Generative AI can lower it to 12 GB): shots can be made by a service elsewhere", name=name, gb=gb, floor=floor)
+        else:
+            out["why"] = TX.tr("the {name} has {gb} GB, under the {floor} GB local generation needs: shots can be made by a service elsewhere", name=name, gb=gb, floor=floor)
         return out
     names = []
     short = []
@@ -66,9 +68,9 @@ def allowed(floor=None, card=None, memory=None):
         if gb >= (least_gb or floor) and (memory is None or memory >= least_mem):
             names += adds
         elif gb >= (least_gb or floor):
-            short.append(f"{', '.join(adds)} need {least_mem} GB of memory ({memory} here)")
+            short.append(TX.tr("{names} need {least} GB of memory ({memory} here)", names=", ".join(adds), least=least_mem, memory=memory))
     if not names:
-        out["why"] = "; ".join(short) or "nothing fits this machine"
+        out["why"] = "; ".join(short) or TX.tr("nothing fits this machine")
         return out
     from editbrain_gen import workflows as W
     best = list(W.CARDS[0][2])  # the card table lists them best first

@@ -18,16 +18,16 @@ from .types import ClipId, EditRate, FileId, Kind, Units
 class Usage(Enum):
     """What an Avid composition is (Avid's usage code)."""
 
-    MASTER = "master clip"
+    MASTER = "master clip"  # not text
     SEQUENCE = "sequence"
     SUBCLIP = "subclip"
-    GROUP = "group clip"
+    GROUP = "group clip"  # not text
     # The composition a group clip chooses its angles from: each of its tracks one
     # angle's track, its leading filler where that angle starts. Read with its group,
     # never brought in alone.
-    GROUP_ANGLES = "group angles"
-    EFFECT = "effect clip"
-    MOTION = "motion effect clip"
+    GROUP_ANGLES = "group angles"  # not text
+    EFFECT = "effect clip"  # not text
+    MOTION = "motion effect clip"  # not text
     PRECOMPUTE = "precompute"
     OTHER = "other"
 

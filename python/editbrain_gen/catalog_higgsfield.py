@@ -19,6 +19,7 @@ import time
 import urllib.request
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "editbrain_api"))
 from editbrain import runtime  # noqa: E402  (the standard library only: a tool's environment has no more)
+from editbrain import text as TX  # noqa: E402
 
 DOCS = "https://docs.higgsfield.ai/docs"
 CATEGORIES = {"video": f"{DOCS}/models/video-generation.md", "image": f"{DOCS}/models/image-generation.md"}
@@ -30,7 +31,7 @@ REFRESHED = os.path.join(runtime.data_home(), "editbrain", "catalogs", "higgsfie
 def get(url, tries=3):
     for k in range(tries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "editbrain (model catalog)"})
+            req = urllib.request.Request(url, headers={"User-Agent": "editbrain (model catalog)"})  # not text
             with urllib.request.urlopen(req, timeout=30) as r:
                 return r.read().decode("utf-8", "replace")
         except Exception:  # noqa: BLE001
@@ -75,7 +76,7 @@ def build(say=print):
         try:
             cat = get(url)
         except Exception as e:  # noqa: BLE001
-            say(f"{kind}: the category page couldn't be read ({e})")
+            say(TX.tr("{kind}: the category page couldn't be read ({problem})", kind=kind, problem=e))
             continue
         models = [u for u in links(cat, f"{DOCS}/models/") if u.count("/") == url.count("/")]  # a model's own page
         workflows = [u for u in links(cat, f"{DOCS}/models/") if u.count("/") == url.count("/") + 1]

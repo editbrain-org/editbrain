@@ -9,6 +9,8 @@ read it; a locked keychain has it ask for the login password."""
 
 import subprocess
 
+from .text import tr
+
 SECURITY = "/usr/bin/security"
 NOT_FOUND = 44  # errSecItemNotFound, as `security` exits
 
@@ -24,25 +26,25 @@ def put(service, account, key, label):
     never in a command line another process could read. Raises if it can't be kept."""
     key = key.strip()
     if not key or any(c.isspace() or c in "\"'\\" for c in key):
-        raise ValueError("a key with spaces, quotes or a backslash in it can't be kept")
+        raise ValueError(tr("a key with spaces, quotes or a backslash in it can't be kept"))
     line = f'add-generic-password -U -s "{service}" -a "{account}" -l "{label}" -w "{key}"\n'
     r = subprocess.run([SECURITY, "-i"], input=line, capture_output=True, text=True)
     if r.returncode != 0 or get(service, account) != key:
-        raise RuntimeError((r.stderr or r.stdout).strip() or "the keychain didn't keep it")
+        raise RuntimeError((r.stderr or r.stdout).strip() or tr("the keychain didn't keep it"))
 
 
 def forget(service, account):
     """Take the key out; none kept is no error."""
     r = subprocess.run([SECURITY, "delete-generic-password", "-s", service, "-a", account], capture_output=True, text=True)
     if r.returncode not in (0, NOT_FOUND):
-        raise RuntimeError(r.stderr.strip() or f"security exited {r.returncode}")
+        raise RuntimeError(r.stderr.strip() or tr("security exited {code}", code=r.returncode))
 
 
 def store_command(service, account, label):
     """The command a person runs to keep the key themselves: -w last and with no value, so
     `security` asks for it at its prompt and it is in no command line or history."""
-    return f"security add-generic-password -U -s {service} -a {account} -l '{label}' -w"
+    return f"security add-generic-password -U -s {service} -a {account} -l '{label}' -w"  # not text
 
 
 def clear_command(service, account):
-    return f"security delete-generic-password -s {service} -a {account}"
+    return f"security delete-generic-password -s {service} -a {account}"  # not text

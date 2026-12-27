@@ -129,7 +129,7 @@ class SetupWindow(QtWidgets.QDialog):
     @staticmethod
     def titles(names):
         from editbrain_gen import workflows as W
-        return [W.WORKFLOWS[n]["title"].split(":")[0] for n in names]
+        return [TX.tr(W.WORKFLOWS[n]["title"]).split(":")[0] for n in names]
 
     def chosen(self):
         return [wf for wf, b in self.boxes.items() if b.isChecked() and b.isEnabled()]
@@ -275,7 +275,7 @@ class KeyRow(QtWidgets.QWidget):
         self.head = QtWidgets.QLabel()
         self.head.setWordWrap(True)
         lay.addWidget(self.head)
-        self.field, self.said = key_field(t, v.key_hint, v.key_problem)
+        self.field, self.said = key_field(t, TX.tr(v.key_hint), v.key_problem)
         self.field.returnPressed.connect(self.keep)
         lay.addLayout(self.field.row)
         lay.addWidget(self.said)
@@ -292,7 +292,7 @@ class KeyRow(QtWidgets.QWidget):
         row.addWidget(self.forget_b)
         row.addStretch(1)
         lay.addLayout(row)
-        how = QtWidgets.QLabel(TX.tr("Get a key at {key_help}. Or keep it from a terminal: run this and paste the key when it asks (not saved in your shell's history), then Test.", key_help=v.key_help))
+        how = QtWidgets.QLabel(TX.tr("Get a key at {key_help}. Or keep it from a terminal: run this and paste the key when it asks (not saved in your shell's history), then Test.", key_help=TX.tr(v.key_help)))
         how.setWordWrap(True)
         CT.dim(how)
         lay.addWidget(how)

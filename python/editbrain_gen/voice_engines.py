@@ -39,7 +39,7 @@ RATE = 24000  # what each engine is asked for (pcm or WAV), as Chatterbox makes
 ENGINES = {
     "elevenlabs": {"vendor": "elevenlabs", "title": "ElevenLabs", "model": "eleven_multilingual_v2", "sts": "eleven_multilingual_sts_v2",
                    "billing": "credits"},
-    "fal_chatterbox": {"vendor": "fal", "title": "Chatterbox on fal.ai", "endpoint": "fal-ai/chatterbox/text-to-speech", "billing": "usd"},
+    "fal_chatterbox": {"vendor": "fal", "title": "Chatterbox on fal.ai", "endpoint": "fal-ai/chatterbox/text-to-speech", "billing": "usd"},  # not text
 }
 
 
@@ -84,7 +84,7 @@ def multipart(fields, files):
         out.write(data)
         out.write(b"\r\n")
     out.write(f"--{b}--\r\n".encode())
-    return out.getvalue(), f"multipart/form-data; boundary={b}"
+    return out.getvalue(), f"multipart/form-data; boundary={b}"  # not text
 
 
 def raw(v, method, url, key, body=None, ctype="application/json", timeout=180):
@@ -134,7 +134,7 @@ def quote(engine_id, text, n, key=None):
 def _eleven_clone(v, key, ref, name):
     with open(ref, "rb") as f:
         data = f.read()
-    body, ctype = multipart({"name": name, "description": "editbrain dialogue (deleted after use)", "remove_background_noise": "false"},
+    body, ctype = multipart({"name": name, "description": "editbrain dialogue (deleted after use)", "remove_background_noise": "false"},  # not text
                             {"files": (os.path.basename(ref), data, "audio/wav" if ref.lower().endswith(".wav") else "application/octet-stream")})
     got = json.loads(raw(v, "POST", f"{v.base}/v1/voices/add", key, body, ctype).decode() or "{}")
     vid = got.get("voice_id")

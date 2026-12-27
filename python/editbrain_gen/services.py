@@ -41,6 +41,8 @@ import urllib.error
 import urllib.request
 import uuid
 
+from editbrain import text as TX
+
 SERVICE = "editbrain"
 # macOS: the login keychain through the system's `security` (editbrain/mac_keychain.py).
 MAC = sys.platform == "darwin"
@@ -66,8 +68,8 @@ class Vendor:
     def store_command(self):
         if MAC:
             from editbrain import mac_keychain
-            return mac_keychain.store_command(SERVICE, self.key_name(), f"editbrain: {self.title} API key")
-        return f"secret-tool store --label='editbrain: {self.title} API key' service {SERVICE} username {self.key_name()}"
+            return mac_keychain.store_command(SERVICE, self.key_name(), f"editbrain: {self.title} API key")  # not text
+        return f"secret-tool store --label='editbrain: {self.title} API key' service {SERVICE} username {self.key_name()}"  # not text
 
     def key(self):
         if MAC:
@@ -83,7 +85,7 @@ class Vendor:
         if MAC:
             from editbrain import mac_keychain
             if key:
-                return mac_keychain.put(SERVICE, self.key_name(), key, f"editbrain: {self.title} API key")
+                return mac_keychain.put(SERVICE, self.key_name(), key, f"editbrain: {self.title} API key")  # not text
             return mac_keychain.forget(SERVICE, self.key_name())
         import keyring
         if key:
@@ -98,9 +100,10 @@ class Vendor:
         """Why `key` can't be one of this vendor's, or "" (a paste that came in short, say)."""
         key = (key or "").strip()
         if len(key) < 16:
-            return f"that is only {len(key)} character{'s' if len(key) != 1 else ''}: the whole key didn't come in (copy it again from the vendor's page)"
+            return TX.trn("that is only {n} character: the whole key didn't come in (copy it again from the vendor's page)",
+                          "that is only {n} characters: the whole key didn't come in (copy it again from the vendor's page)", len(key))
         if any(ch.isspace() for ch in key):
-            return "it has spaces or line breaks in it: copy just the key"
+            return TX.tr("it has spaces or line breaks in it: copy just the key")
         return ""
 
     def test(self, key):
@@ -113,10 +116,10 @@ class Vendor:
         except Refused as e:
             return str(e)
         except Exception as e:  # noqa: BLE001
-            return f"{self.title} couldn't be reached: {e}"
+            return TX.tr("{service} couldn't be reached: {problem}", service=self.title, problem=e)
 
     def headers(self, key):
-        return {"Authorization": f"Key {key}", "Content-Type": "application/json", "Accept": "application/json"}
+        return {"Authorization": f"Key {key}", "Content-Type": "application/json", "Accept": "application/json"}  # not text
 
     def call(self, method, url, key, body=None, extra=None, timeout=60):
         """JSON in and out; a vendor's refusal raised as Refused with its own words."""
@@ -173,9 +176,9 @@ class Vendor:
 
 
 class Higgsfield(Vendor):
-    name, title = "higgsfield", "Higgsfield"
+    name, title = "higgsfield", "Higgsfield"  # not text
     base = "https://api.higgsfield.ai"
-    key_help = "console.higgsfield.ai: API keys (a key id and its secret)"
+    key_help = TX.tr_later("console.higgsfield.ai: API keys (a key id and its secret)")
     key_hint = "KEY_ID:KEY_SECRET"
     states = {"queued": "queued", "in_progress": "running", "completed": "done", "failed": "failed", "nsfw": "refused", "canceled": "cancelled"}
 
@@ -184,7 +187,7 @@ class Higgsfield(Vendor):
         if why:
             return why
         if ":" not in key.strip() or not all(key.strip().split(":", 1)):
-            return "a Higgsfield key is two parts, the key id and its secret: enter them as KEY_ID:KEY_SECRET"
+            return TX.tr("a Higgsfield key is two parts, the key id and its secret: enter them as KEY_ID:KEY_SECRET")
         return ""
 
     notes = {}  # endpoint -> the pricing Higgsfield described in words (a price worked out from it)
@@ -232,7 +235,7 @@ class Fal(Vendor):
     base = "https://queue.fal.run"
     price_base = "https://api.fal.ai"
     key_help = "fal.ai/dashboard/keys"
-    key_hint = "the key fal.ai gives"
+    key_hint = TX.tr_later("the key fal.ai gives")
     states = {"IN_QUEUE": "queued", "IN_PROGRESS": "running", "COMPLETED": "done"}
 
     rest = "https://rest.fal.ai"  # its storage (a check points it at its own stand-in)
@@ -287,8 +290,8 @@ class ElevenLabs(Vendor):
     is one string, sent as xi-api-key; it bills its plan's credits by the character."""
     name, title = "elevenlabs", "ElevenLabs"
     base = "https://api.elevenlabs.io"
-    key_help = "elevenlabs.io: Developers ▸ API keys"
-    key_hint = "the key ElevenLabs gives"
+    key_help = TX.tr_later("elevenlabs.io: Developers ▸ API keys")
+    key_hint = TX.tr_later("the key ElevenLabs gives")
 
     def headers(self, key):
         return {"xi-api-key": key, "Accept": "application/json"}
@@ -300,7 +303,7 @@ class ElevenLabs(Vendor):
         except Refused as e:
             return str(e)
         except Exception as e:  # noqa: BLE001
-            return f"{self.title} couldn't be reached: {e}"
+            return TX.tr("{service} couldn't be reached: {problem}", service=self.title, problem=e)
 
 
 VENDORS = {v.name: v for v in (Higgsfield(), Fal(), ElevenLabs())}
@@ -496,7 +499,7 @@ def offered():
     return sorted(rows, key=lambda r: (r[3], r[1].lower()))  # by service, then by name
 
 
-NO_MUSIC = "music, soundtrack, score, song, background music"
+NO_MUSIC = "music, soundtrack, score, song, background music"  # not text
 SOUNDS = (("no_music", "Sound, no music"), ("music", "Sound and music"), ("silent", "Silent"))
 
 
@@ -534,7 +537,7 @@ def ask(name, size=None, seconds=None, prompt="", seed=None, sound="no_music", i
             if m.get("negative"):
                 body["negative_prompt"] = NO_MUSIC
             elif prompt:
-                body["prompt"] = prompt.rstrip(". ") + ". No music: natural sound only."
+                body["prompt"] = prompt.rstrip(". ") + ". No music: natural sound only."  # not text
     if m["kind"] == "video" and m["seconds"]:
         want = float(seconds or m["seconds"][0])
         body["duration"] = m["duration"](next((s for s in m["seconds"] if s >= want), m["seconds"][-1]))

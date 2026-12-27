@@ -9,6 +9,8 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from fractions import Fraction
 
+import editbrain_avid as TX
+
 from .index import MediaIndex
 from .model import (
     Bin, Clip, Cut, Effect, Event, Gap, Group, Nested, Project, Sequence, Transition, Usage,
@@ -22,42 +24,43 @@ from .types import ClipId, FileId, Kind, duration_text
 CARRY = (
     # Put in by Avid itself for a clip of another rate (23.976 sound in a 24 sequence):
     # the clip plays frame for frame, its sound sped to keep in step.
-    ("MIXED-RATE ADAPTER", "carries over: the clip plays frame for frame, its sound in step (a speed of the rates' ratio)"),
-    ("AUDIO_TIME_WARP", "speed change: to map onto editbrain's speed changes"),
-    ("PAN VOLUME", "carries over: levels and pan"),
-    ("CONTROLCLIP", "carries over: level and pan keyframes"),
-    ("CHANNEL_COMBINER", "carries over: the channels kept together as one track"),
-    ("AS_PLUG_IN", "left out and marked: an AudioSuite plug-in"),
-    ("EQMB", "to map onto editbrain's EQ insert"),
-    ("ANIMATTE", "to map onto editbrain's mattes"),
-    ("2DMATTE", "to map onto editbrain's mattes"),
-    ("FLIP", "transform: carries over where editbrain has it"),
-    ("BLEND_GRAPHIC", "left out and marked: a graphic or title over picture"),
-    ("DISSOLVE", "carries over: a transition"),
-    ("DIP", "carries over: a dip to color"),
-    ("FADE", "carries over: a transition"),
-    ("SUBMASTER", "flattened: a collapsed track (nested), noted"),
-    ("MOTION", "speed change: to map onto editbrain's speed changes"),
-    ("TIMEWARP", "speed change: to map onto editbrain's speed changes"),
-    ("FREEZE", "speed change: a freeze frame"),
-    ("STROBE", "speed change: strobe motion"),
-    ("REPEAT", "speed change: repeated frames"),
-    ("CAPTURE", "not an effect: Avid's track of capture masks"),
-    ("PANVOL", "carries over: levels and pan"),
-    ("PAN_VOL", "carries over: levels and pan"),
-    ("AUDIO_GAIN", "carries over: levels"),
-    ("COLOR", "left out and marked: color correction"),
-    ("CC_", "left out and marked: color correction"),
-    ("TITLE", "left out and marked: an Avid title (its text kept in the marker)"),
-    ("RESIZE", "transform: carries over where editbrain has it"),
-    ("PIP", "transform: carries over where editbrain has it"),
-    ("CROP", "transform: carries over where editbrain has it"),
-    ("3D", "transform: carries over where editbrain has it"),
+    ("MIXED-RATE ADAPTER", TX.tr_later("carries over: the clip plays frame for frame, its sound in step (a speed of the rates' ratio)")),  # not text
+    ("AUDIO_TIME_WARP", TX.tr_later("speed change: to map onto editbrain's speed changes")),
+    ("PAN VOLUME", TX.tr_later("carries over: levels and pan")),  # not text
+    ("CONTROLCLIP", TX.tr_later("carries over: level and pan keyframes")),
+    ("CHANNEL_COMBINER", TX.tr_later("carries over: the channels kept together as one track")),
+    ("AS_PLUG_IN", TX.tr_later("left out and marked: an AudioSuite plug-in")),
+    ("EQMB", TX.tr_later("to map onto editbrain's EQ insert")),
+    ("ANIMATTE", TX.tr_later("to map onto editbrain's mattes")),
+    ("2DMATTE", TX.tr_later("to map onto editbrain's mattes")),
+    ("FLIP", TX.tr_later("transform: carries over where editbrain has it")),
+    ("BLEND_GRAPHIC", TX.tr_later("left out and marked: a graphic or title over picture")),
+    ("DISSOLVE", TX.tr_later("carries over: a transition")),
+    ("DIP", TX.tr_later("carries over: a dip to color")),
+    ("FADE", TX.tr_later("carries over: a transition")),
+    ("SUBMASTER", TX.tr_later("flattened: a collapsed track (nested), noted")),
+    ("MOTION", TX.tr_later("speed change: to map onto editbrain's speed changes")),
+    ("TIMEWARP", TX.tr_later("speed change: to map onto editbrain's speed changes")),
+    ("FREEZE", TX.tr_later("speed change: a freeze frame")),
+    ("STROBE", TX.tr_later("speed change: strobe motion")),
+    ("REPEAT", TX.tr_later("speed change: repeated frames")),
+    ("CAPTURE", TX.tr_later("not an effect: Avid's track of capture masks")),
+    ("PANVOL", TX.tr_later("carries over: levels and pan")),
+    ("PAN_VOL", TX.tr_later("carries over: levels and pan")),
+    ("AUDIO_GAIN", TX.tr_later("carries over: levels")),
+    ("COLOR", TX.tr_later("left out and marked: color correction")),
+    ("CC_", TX.tr_later("left out and marked: color correction")),
+    ("TITLE", TX.tr_later("left out and marked: an Avid title (its text kept in the marker)")),
+    ("RESIZE", TX.tr_later("transform: carries over where editbrain has it")),
+    ("PIP", TX.tr_later("transform: carries over where editbrain has it")),
+    ("CROP", TX.tr_later("transform: carries over where editbrain has it")),
+    ("3D", TX.tr_later("transform: carries over where editbrain has it")),
 )
-LEFT_OUT = "left out and marked"
+LEFT_OUT = TX.tr_later("left out and marked")
 
 
 def carries(effect: str) -> str:
+    """What becomes of an effect, in English (the conversion reads it; a report shows it through tr)."""
     u = effect.upper()
     for word, what in CARRY:
         if word in u:
@@ -117,7 +120,7 @@ def _count(events: tuple[Event, ...], seq: str, c: Census) -> None:
             c.uses[e.effect] += 1
             c.sequences[e.effect].add(seq)
         elif isinstance(e, Effect):
-            name = e.effect + (" (mixed-rate adapter)" if e.adapter else "")
+            name = e.effect + (" (mixed-rate adapter)" if e.adapter else "")  # not text
             c.uses[name] += 1
             c.sequences[name].add(seq)
             _count(e.inputs, seq, c)
@@ -231,36 +234,36 @@ def _merged_length(spans: list[tuple[Fraction, Fraction]]) -> Fraction:
 
 def report(sv: Survey, copy_mb_s: float | None = None, selection: Selection | None = None) -> str:
     p = sv.project
-    out: list[str] = [f"# Survey of {p.folder}", ""]
+    out: list[str] = [TX.tr("# Survey of {folder}", folder=p.folder), ""]
     bad = [b for b in p.bins if b.error]
-    out.append(f"{len(p.bins)} bins read" + (f", {len(bad)} could not be read (listed at the end)" if bad else "") + ".")
+    out.append(TX.tr("{n} bins read, {bad} could not be read (listed at the end).", n=len(p.bins), bad=len(bad)) if bad else TX.tr("{n} bins read.", n=len(p.bins)))
     if selection is not None:
-        out += ["", "## Bins brought in", "", "Chosen, whole: " + ", ".join(selection.chosen) + ".", "",
-                "Never brought in whole (only the clips needed): " + ", ".join(selection.not_whole) + "."]
+        out += ["", TX.tr("## Bins brought in"), "", TX.tr("Chosen, whole: {bins}.", bins=", ".join(selection.chosen)), "",
+                TX.tr("Never brought in whole (only the clips needed): {folders}.", folders=", ".join(selection.not_whole))]
         if selection.related:
-            out += ["", "Related, whole (each shows clips the chosen bins use):", "",
-                    "| Bin | Clips of the chosen bins' it shows |", "| --- | ---: |"]
+            out += ["", TX.tr("Related, whole (each shows clips the chosen bins use):"), "",
+                    TX.tr("| Bin | Clips of the chosen bins' it shows |"), "| --- | ---: |"]
             for name, n in sorted(selection.related.items(), key=lambda kv: (-kv[1], kv[0])):
                 out.append(f"| {name} | {n} |")
         if selection.partial:
-            out += ["", "Only the clips the bins above need to play (their bins not brought in whole):", "",
-                    "| Bin | Clips |", "| --- | ---: |"]
+            out += ["", TX.tr("Only the clips the bins above need to play (their bins not brought in whole):"), "",
+                    TX.tr("| Bin | Clips |"), "| --- | ---: |"]
             for name, cs in sorted(selection.partial.items()):
                 out.append(f"| {name} | {len(cs)} |")
         if selection.homeless:
-            out += ["", f"{len(selection.homeless)} clips needed are shown in no bin (kept only inside other bins): "
-                    "they come in with the clips that use them."]
-    out += ["", "## Bins", "", "| Bin | Master clips | Subclips | Groups | Sequences |", "| --- | ---: | ---: | ---: | ---: |"]
+            out += ["", TX.tr("{n} clips needed are shown in no bin (kept only inside other bins): "
+                              "they come in with the clips that use them.", n=len(selection.homeless))]
+    out += ["", TX.tr("## Bins"), "", TX.tr("| Bin | Master clips | Subclips | Groups | Sequences |"), "| --- | ---: | ---: | ---: | ---: |"]
     for b in p.bins:
         if b.error:
             continue
         # A bin brought in for some clips counts those, shown in it or not.
         shown = Counter(c.usage for c in b.clips.values() if c.shown or b.partial)
         seqs = sum(1 for s in b.sequences.values() if s.shown or b.partial)
-        label = f"{b.path} (only clips needed)" if b.partial else b.path
+        label = TX.tr("{bin} (only clips needed)", bin=b.path) if b.partial else b.path
         out.append(f"| {label} | {shown[Usage.MASTER]} | {shown[Usage.SUBCLIP]} | {shown[Usage.GROUP]} | {seqs} |")
 
-    out += ["", "## Sequences", "", "| Sequence | Bin | Length | Rate | Format | Tracks | Markers |",
+    out += ["", TX.tr("## Sequences"), "", TX.tr("| Sequence | Bin | Length | Rate | Format | Tracks | Markers |"),
             "| --- | --- | ---: | ---: | --- | --- | ---: |"]
     for b, s in sv.sequences.values():
         v = sum(1 for t in s.tracks if t.kind is Kind.PICTURE)
@@ -268,50 +271,52 @@ def report(sv: Survey, copy_mb_s: float | None = None, selection: Selection | No
         out.append(f"| {s.name} | {b.path} | {duration_text(s.rate.seconds(s.length))} | {s.rate} | {s.format or ''} | {v}V {a}A | {len(s.markers)} |")
 
     c = sv.census
-    out += ["", "## Effects census", "",
-            f"{c.cuts} cuts, {c.gaps} gaps, {c.groups} cuts from group clips (flattened to the angle cut in), {c.nested} runs of events inside groups and effects.", "",
-            "| Effect | Uses | In sequences | What becomes of it |", "| --- | ---: | ---: | --- |"]
+    out += ["", TX.tr("## Effects census"), "",
+            TX.tr("{cuts} cuts, {gaps} gaps, {groups} cuts from group clips (flattened to the angle cut in), {nested} runs of events inside groups and effects.",
+                  cuts=c.cuts, gaps=c.gaps, groups=c.groups, nested=c.nested), "",
+            TX.tr("| Effect | Uses | In sequences | What becomes of it |"), "| --- | ---: | ---: | --- |"]
     for eff, n in c.uses.most_common():
-        out.append(f"| {eff} | {n} | {len(c.sequences[eff])} | {carries(eff)} |")
+        what = carries(eff)
+        out.append(f"| {eff} | {n} | {len(c.sequences[eff])} | {TX.tr(what)} |")
 
     if sv.used_s:
         refs = {fid: r for b in p.bins for fid, r in b.media.items()}
         pic = sum((v for f, v in sv.used_s.items() if f in refs and refs[f].kind is Kind.PICTURE), Fraction(0))
-        out += ["", f"The cuts use {len(sv.used_s)} media files: {duration_text(pic)} of picture, "
-                f"with {float(sv.handles_s):g} s handles and every angle of a group."]
+        out += ["", TX.tr("The cuts use {files} media files: {long} of picture, with {handles} s handles and every angle of a group.",
+                          files=len(sv.used_s), long=duration_text(pic), handles=f"{float(sv.handles_s):g}")]
 
     if sv.index is not None:
-        out += ["", "## Media", ""]
+        out += ["", TX.tr("## Media"), ""]
         files = [f for fs in sv.found.values() for f in fs]
         chosen = [fs[0] for fs in sv.found.values()]
         dupes = sum(1 for fs in sv.found.values() if len(fs) > 1)
         size = sum(f.size for f in chosen)
         secs = sum((f.rate.seconds(f.length) for f in chosen if f.kind is Kind.PICTURE and f.rate), Fraction(0))
         codecs = Counter((f.codec, f.width, f.height) for f in chosen if f.kind is Kind.PICTURE)
-        out.append(f"{len(sv.found)} media files the bins name were found ({len(files)} files, {dupes} found more than once), "
-                   f"{len(sv.offline)} not found.")
-        out.append(f"All of it: {size / 1e9:.1f} GB, {duration_text(secs)} of picture.")
+        out.append(TX.tr("{found} media files the bins name were found ({files} files, {dupes} found more than once), {offline} not found.",
+                         found=len(sv.found), files=len(files), dupes=dupes, offline=len(sv.offline)))
+        out.append(TX.tr("All of it: {gb} GB, {long} of picture.", gb=f"{size / 1e9:.1f}", long=duration_text(secs)))
         if sv.used_s:
             used_files = [sv.found[f][0] for f in sv.used_s if f in sv.found]
             used_bytes = sum(f.size * min(Fraction(1), sv.used_s[f.file_id] / f.rate.seconds(f.length))
                              for f in used_files if f.file_id and f.rate and f.length)
             used_pic = sum((sv.used_s[f.file_id] for f in used_files if f.kind is Kind.PICTURE and f.file_id), Fraction(0))
-            out.append(f"What the cuts use, with {float(sv.handles_s):g} s handles: about {float(used_bytes) / 1e9:.1f} GB, "
-                       f"{duration_text(used_pic)} of picture, from {len(used_files)} files.")
+            out.append(TX.tr("What the cuts use, with {handles} s handles: about {gb} GB, {long} of picture, from {files} files.",
+                             handles=f"{float(sv.handles_s):g}", gb=f"{float(used_bytes) / 1e9:.1f}", long=duration_text(used_pic), files=len(used_files)))
         if copy_mb_s:
-            out.append(f"Copying all of it at this machine's {copy_mb_s:.0f} MB/s: about {duration_text(size / 1e6 / copy_mb_s)}.")
-        out += ["", "| Picture format | Files |", "| --- | ---: |"]
+            out.append(TX.tr("Copying all of it at this machine's {speed} MB/s: about {long}.", speed=f"{copy_mb_s:.0f}", long=duration_text(size / 1e6 / copy_mb_s)))
+        out += ["", TX.tr("| Picture format | Files |"), "| --- | ---: |"]
         for (codec, w, h), n in codecs.most_common():
             out.append(f"| {codec} {w}x{h} | {n} |")
         if sv.offline:
-            out += ["", f"### Not found ({len(sv.offline)})", ""]
+            out += ["", TX.tr("### Not found ({n})", n=len(sv.offline)), ""]
             for fid, name in sorted(sv.offline.items(), key=lambda kv: kv[1])[:200]:
                 out.append(f"- {name} ({fid})")
             if len(sv.offline) > 200:
-                out.append(f"- and {len(sv.offline) - 200} more")
+                out.append(TX.tr("- and {n} more", n=len(sv.offline) - 200))
 
     if bad:
-        out += ["", "## Bins that could not be read", ""]
+        out += ["", TX.tr("## Bins that could not be read"), ""]
         out += [f"- {b.path}: {b.error}" for b in bad]
     return "\n".join(out) + "\n"
 
