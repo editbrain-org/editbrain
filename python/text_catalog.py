@@ -41,10 +41,11 @@ msgstr ""
 
 def sources():
     """Every file of the programs, as text is looked for in it: python/'s, without its
-    checks (python/'s own *_check.py) and what a release leaves out."""
+    checks (python/'s own *_check.py), the recipes (examples a script writer reads, which
+    docs/api-start.md shows line for line) and what a release leaves out."""
     out = []
     for dp, dirs, fs in os.walk(HERE):
-        dirs[:] = sorted(d for d in dirs if d not in ("__pycache__", "tutorials", "examples") and not d.startswith("."))
+        dirs[:] = sorted(d for d in dirs if d not in ("__pycache__", "tutorials", "examples", "recipes") and not d.startswith("."))
         for f in sorted(fs):
             if f.endswith(".py") and not (dp == HERE and (f.endswith("_check.py") or f.startswith("text_"))):
                 out.append(os.path.join(dp, f))

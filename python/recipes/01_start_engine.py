@@ -38,7 +38,7 @@ def start(folder):
         except OSError:  # not listening yet
             time.sleep(0.1)
     process.kill()
-    raise RuntimeError(f"the engine did not start: {os.path.join(folder, 'engine.log')} says why")  # not text: an example for whoever writes a script
+    raise RuntimeError(f"the engine did not start: {os.path.join(folder, 'engine.log')} says why")
 
 
 def stop(process, sock, e):
