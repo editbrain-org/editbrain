@@ -7,6 +7,7 @@ import subprocess
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import runtime
+from editbrain import text as TX
 
 from editbrain_shell import interface as I
 from editbrain_shell.actions import action
@@ -15,9 +16,9 @@ from editbrain_shell.actions import action
 def restart(sh, default):
     """The shell started again, in the default interface or one's own."""
     if sh.playing:
-        raise RuntimeError("playing: stop first (the monitors close and open again)")
+        raise RuntimeError(TX.tr("playing: stop first (the monitors close and open again)"))
     if sh.relaunch is None:
-        raise RuntimeError("this shell can't start itself again (it runs inside something else)")
+        raise RuntimeError(TX.tr("this shell can't start itself again (it runs inside something else)"))
     if default:
         os.environ[I.DEFAULT_ENV] = "1"
         os.environ.pop(I.DEFAULT_ENV + "_STARTED", None)  # fresh, as first installed
@@ -43,11 +44,11 @@ def save_interface(ctx, name=""):
     to load again, keep, or give to someone. Gives its path."""
     sh = ctx.shell
     if not name:
-        name, ok = QtWidgets.QInputDialog.getText(sh.windows[0], "Save the interface", "Name the package:")
+        name, ok = QtWidgets.QInputDialog.getText(sh.windows[0], TX.tr("Save the interface"), TX.tr("Name the package:"))
         if not ok or not name.strip():
             return None
     path = I.save(sh.engine, name.strip())
-    sh.say(f"Interface saved as “{name.strip()}”: {path}")
+    sh.say(TX.tr("Interface saved as “{name}”: {path}", name=name.strip(), path=path))
     return path
 
 
@@ -65,7 +66,7 @@ def load_interface(ctx, name="", path="", panels=None):
         path = next((p for n, p in I.listed() if n == name), "") or I.path_of(name)
     elif not path:
         from editbrain_shell import choosers
-        path = choosers.file(ctx, "Load an interface package", I.packages_dir(), f"Interface packages (*{I.EXT})")
+        path = choosers.file(ctx, TX.tr("Load an interface package"), I.packages_dir(), TX.tr("Interface packages (*{EXT})", EXT=I.EXT))
         if not path:
             return None
     if path:
@@ -73,18 +74,19 @@ def load_interface(ctx, name="", path="", panels=None):
         foreign = I.foreign_panels(info)
         if foreign and panels is None:
             box = QtWidgets.QMessageBox(sh.windows[0])
-            box.setWindowTitle("Panels from another machine")
-            box.setText(f"“{info.get('name')}” brings {len(foreign)} panel{'s' if len(foreign) != 1 else ''}, which are programs that run in "
-                        f"editbrain: {', '.join(foreign)}.\n\nLoad them only if you trust where the package came from.")
-            with_ = box.addButton("Load with the panels", QtWidgets.QMessageBox.ButtonRole.AcceptRole)
-            without = box.addButton("Load without them", QtWidgets.QMessageBox.ButtonRole.DestructiveRole)
+            box.setWindowTitle(TX.tr("Panels from another machine"))
+            box.setText(TX.trn("“{name}” brings {n} panel, which are programs that run in editbrain: {panels}.\n\nLoad them only if you trust where the package came from.",
+                               "“{name}” brings {n} panels, which are programs that run in editbrain: {panels}.\n\nLoad them only if you trust where the package came from.",
+                               len(foreign), name=info.get("name"), panels=", ".join(foreign)))
+            with_ = box.addButton(TX.tr("Load with the panels"), QtWidgets.QMessageBox.ButtonRole.AcceptRole)
+            without = box.addButton(TX.tr("Load without them"), QtWidgets.QMessageBox.ButtonRole.DestructiveRole)
             box.addButton(QtWidgets.QMessageBox.StandardButton.Cancel)
             box.exec()
             if box.clickedButton() not in (with_, without):
                 return None
             panels = box.clickedButton() is with_
     backup = I.load(own_engine(sh), path, panels=panels is not False)
-    sh.say(f"Interface “{name or (os.path.basename(path) if path else I.DEFAULT_NAME)}” loaded; what was there is kept as {os.path.basename(backup)}")
+    sh.say(TX.tr("Interface “{name}” loaded; what was there is kept as {backup}", name=name or (os.path.basename(path) if path else I.DEFAULT_NAME), backup=os.path.basename(backup)))
     if sh.relaunch is not None and not sh.playing:
         restart(sh, default=False)
     return backup
@@ -96,16 +98,16 @@ def default_interface(ctx):
     as it is (Back to my interface returns to it). From a terminal, scripts/editbrain
     --default does the same, even when one's own won't start."""
     restart(ctx.shell, default=True)
-    return "starting the default interface"
+    return TX.tr("starting the default interface")
 
 
 @action("shell.my_interface", "Back to my interface")
 def my_interface(ctx):
     """Leave the default interface: the shell started again on one's own."""
     if ctx.shell.default_view is None:
-        raise RuntimeError("this is your own interface already")
+        raise RuntimeError(TX.tr("this is your own interface already"))
     restart(ctx.shell, default=False)
-    return "starting your interface"
+    return TX.tr("starting your interface")
 
 
 @action("shell.adopt_default_interface", "Make the default interface mine")
@@ -115,9 +117,9 @@ def adopt_default_interface(ctx):
     on it."""
     sh = ctx.shell
     if sh.default_view is None:
-        raise RuntimeError("start the default interface first (Window ▸ Interface)")
+        raise RuntimeError(TX.tr("start the default interface first (Window ▸ Interface)"))
     backup = I.adopt_default(sh.default_view)
-    sh.say(f"The default interface is yours now; your own was kept as {os.path.basename(backup)}")
+    sh.say(TX.tr("The default interface is yours now; your own was kept as {file}", file=os.path.basename(backup)))
     if sh.relaunch is not None:
         restart(sh, default=False)
     return backup
@@ -139,10 +141,10 @@ def fill_load_menu(sh, menu):
     from editbrain_shell import actions as A
     menu.clear()
     for name, path in I.listed():
-        menu.addAction(name + ("  (as installed)" if path is None else ""),
+        menu.addAction((TX.tr("{name}  (as installed)", name=name) if path is None else name),
                        lambda n=name: A.run(A.Context(sh, sh.focused_panel()), {"action": "shell.load_interface", "args": {"name": n}}))
     menu.addSeparator()
-    q = menu.addAction("From a file…", lambda: A.run(A.Context(sh, sh.focused_panel()), "shell.load_interface"))
+    q = menu.addAction(TX.tr("From a file…"), lambda: A.run(A.Context(sh, sh.focused_panel()), "shell.load_interface"))
     q.setData("shell.load_interface")
 
 
@@ -153,8 +155,8 @@ def notice(sh, window):
         return
     from editbrain_shell import controls as C
     # A banner (docs/design-guide.md, rule 7), at the menu bar's right.
-    box = C.Banner(C.ShellCtx(sh), "Default interface", "as installed: yours is kept as it was", tone="info",
-                   buttons=[("Back to my interface", "shell.my_interface", "primary", False), ("Make this mine", "shell.adopt_default_interface", "secondary", False)])
+    box = C.Banner(C.ShellCtx(sh), TX.tr("Default interface"), TX.tr("as installed: yours is kept as it was"), tone="info",
+                   buttons=[(TX.tr("Back to my interface"), "shell.my_interface", "primary", False), (TX.tr("Make this mine"), "shell.adopt_default_interface", "secondary", False)])
     box.title.setObjectName("defaultInterfaceNotice")
     window.menuBar().setCornerWidget(box, QtCore.Qt.Corner.TopRightCorner)
     sh.default_notice = box

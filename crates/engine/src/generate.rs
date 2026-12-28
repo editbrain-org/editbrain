@@ -6,6 +6,7 @@
 //! file is conformed to its sequence, what the clip keeps of what made it, and the mask
 //! of a tracked plane.
 
+use text::tx;
 use std::collections::HashSet;
 
 use anyhow::{Result, anyhow, bail, ensure};
@@ -174,37 +175,37 @@ fn video_range(m: &Value, facts: &Value, snap: &Value, req: &Value) -> Result<Va
     if where_ == "record" {
         let (seq, a, b) = if from_given {
             let g = &snap["given_video"];
-            ensure!(g["sequence"].is_u64(), "the sequence it was made from isn't in the project");
+            ensure!(g["sequence"].is_u64(), tx!("the sequence it was made from isn't in the project"));
             (g, given["in_s"].as_f64(), given["out_s"].as_f64().filter(|b| *b > 0.0))
         } else {
             let rec = &snap["record"];
-            ensure!(rec["sequence"].is_u64(), "put a sequence on the record monitor and mark the piece of it to send");
+            ensure!(rec["sequence"].is_u64(), tx!("put a sequence on the record monitor and mark the piece of it to send"));
             let (mi, mo) = (rec["marks"][0].as_i64(), rec["marks"][1].as_i64());
-            ensure!(mi.is_some() || mo.is_some(), "mark in and out on the record monitor round the piece of the cut to send");
+            ensure!(mi.is_some() || mo.is_some(), tx!("mark in and out on the record monitor round the piece of the cut to send"));
             (rec, mi.map(secs), mo.filter(|o| *o != 0).map(secs))
         };
         let name = seq["name"].as_str().filter(|n| !n.is_empty()).unwrap_or("the sequence");
         let a = a.unwrap_or(0.0).max(0.0);
         let b = b.unwrap_or(a + most).min(a + most);
-        ensure!(b - a >= least, "the marked range of {name} is {:.1} s; {who} needs {least} to {most} s of video: mark a longer piece", b - a);
+        ensure!(b - a >= least, tx!("the marked range of {name} is {secs:.1} s; {who} needs {least} to {most} s of video: mark a longer piece", secs = b - a));
         return Ok(json!({"sequence": seq["sequence"], "name": name, "in_s": round3(a), "out_s": round3(b), "dur_s": round3(b - a), "rate": seq["rate"], "where": "record",
                          "shot": seq["shot_at_in"], "limits": [least, most]}));
     }
     let (src, a, b) = if from_given {
         let g = &snap["given_video"];
-        ensure!(g["clip"].is_u64(), "the clip it was made from isn't in the project");
+        ensure!(g["clip"].is_u64(), tx!("the clip it was made from isn't in the project"));
         (g, given["in_s"].as_f64(), given["out_s"].as_f64().filter(|b| *b > 0.0))
     } else {
         let src = &snap["source"];
-        ensure!(src["clip"].is_u64(), "load a clip in the source monitor (its marked range is what goes)");
+        ensure!(src["clip"].is_u64(), tx!("load a clip in the source monitor (its marked range is what goes)"));
         (src, src["marks"][0].as_i64().map(secs), src["marks"][1].as_i64().filter(|o| *o != 0).map(secs))
     };
-    ensure!(src["media"].is_string(), "the source monitor's clip has no picture or sound to send");
+    ensure!(src["media"].is_string(), tx!("the source monitor's clip has no picture or sound to send"));
     let length = secs(src["length"].as_i64().unwrap_or(0));
     let a = a.unwrap_or(0.0).max(0.0);
     let b = if length > 0.0 { b.unwrap_or(length).min(length) } else { b.unwrap_or(a + most) };
     let b = b.min(a + most);
-    ensure!(b - a >= least, "the marked range is {:.1} s; {who} needs {least} to {most} s of video: mark a longer piece", b - a);
+    ensure!(b - a >= least, tx!("the marked range is {secs:.1} s; {who} needs {least} to {most} s of video: mark a longer piece", secs = b - a));
     Ok(json!({"clip": src["clip"], "name": src["name"].as_str().filter(|n| !n.is_empty()).unwrap_or("the clip"), "media": src["media"], "in_s": round3(a), "out_s": round3(b),
               "dur_s": round3(b - a), "where": "source", "limits": [least, most]}))
 }
@@ -236,9 +237,9 @@ pub fn took_with(took: Option<Value>, model: &str, seconds: f64) -> Value {
 /// answer's "missing".
 pub fn plan(req: &Value, facts: &Value, snap: &Value, names: &HashSet<String>, id: impl FnMut() -> String) -> Result<Value> {
     let model = req["model"].as_str().unwrap_or_default();
-    ensure!(!model.is_empty(), "nothing to make it with on this machine");
+    ensure!(!model.is_empty(), tx!("nothing to make it with on this machine"));
     let m = &facts["models"][model];
-    ensure!(m.is_object(), "no model {model}: GetGenerators lists them");
+    ensure!(m.is_object(), tx!("no model {model}: GetGenerators lists them"));
     let service = m["service"] == true;
     let inside = req["inside"].is_object();
     if inside != (m["inside"] == true) {
@@ -251,8 +252,8 @@ pub fn plan(req: &Value, facts: &Value, snap: &Value, names: &HashSet<String>, i
     let starts = if service {
         m["from_frame"] == true
     } else {
-        ensure!(!asked_frame || m["takes_frame"] == true, "{title} doesn't start from a frame");
-        ensure!(asked_frame || m["needs_frame"] != true, "{title} needs a frame to start from");
+        ensure!(!asked_frame || m["takes_frame"] == true, tx!("{title} doesn't start from a frame"));
+        ensure!(asked_frame || m["needs_frame"] != true, tx!("{title} needs a frame to start from"));
         asked_frame
     };
     let mut missing = String::new();
@@ -276,9 +277,9 @@ pub fn plan(req: &Value, facts: &Value, snap: &Value, names: &HashSet<String>, i
     let video = if inside {
         let x = &req["inside"];
         let (first, mut last) = (x["first"].as_i64().unwrap_or(0), x["last"].as_i64().unwrap_or(0));
-        ensure!(last > first, "made inside a plane needs the frames it is tracked over");
+        ensure!(last > first, tx!("made inside a plane needs the frames it is tracked over"));
         let clip = &snap["inside"];
-        ensure!(clip["media"].is_string(), "the shot's clip has no picture to send");
+        ensure!(clip["media"].is_string(), tx!("the shot's clip has no picture to send"));
         let fps = clip["rate"][0].as_f64().unwrap_or(24000.0) / clip["rate"][1].as_f64().unwrap_or(1001.0).max(1.0);
         // The model makes so many frames at most: the first of the plane's are sent.
         let most = facts["inside"]["frames"][1].as_f64().unwrap_or(241.0) / facts["inside"]["fps"].as_f64().unwrap_or(16.0);
@@ -365,8 +366,8 @@ pub struct Probed {
 }
 
 pub fn probed(ffprobe: &Value) -> Result<Probed> {
-    let streams = ffprobe["streams"].as_array().ok_or_else(|| anyhow!("the made file can't be read"))?;
-    let v = streams.iter().find(|s| s["codec_type"] == "video").ok_or_else(|| anyhow!("the made file has no picture"))?;
+    let streams = ffprobe["streams"].as_array().ok_or_else(|| anyhow!(tx!("the made file can't be read")))?;
+    let v = streams.iter().find(|s| s["codec_type"] == "video").ok_or_else(|| anyhow!(tx!("the made file has no picture")))?;
     let (num, den) = v["r_frame_rate"].as_str().and_then(|r| r.split_once('/')).map_or((0, 1), |(n, d)| (n.parse().unwrap_or(0), d.parse().unwrap_or(1)));
     Ok(Probed {
         width: v["width"].as_u64().unwrap_or(0) as u32,
@@ -537,7 +538,7 @@ pub fn plane_corners(reference: &[[f64; 2]], h: &[f64]) -> Vec<[f64; 2]> {
 /// A plane's corners as a make keeps them ([[[x, y] x 4] or null, ...], a frame each):
 /// None where the plane is not tracked.
 pub fn corners(v: &Value) -> Result<Vec<Option<Vec<(f64, f64)>>>> {
-    let rows = v.as_array().ok_or_else(|| anyhow!("the plane's corners are a list, a frame each"))?;
+    let rows = v.as_array().ok_or_else(|| anyhow!(tx!("the plane's corners are a list, a frame each")))?;
     let mut out = Vec::with_capacity(rows.len());
     for r in rows {
         if r.is_null() {
@@ -546,7 +547,7 @@ pub fn corners(v: &Value) -> Result<Vec<Option<Vec<(f64, f64)>>>> {
         }
         let cs: Vec<(f64, f64)> = r.as_array().into_iter().flatten().filter_map(|c| Some((c[0].as_f64()?, c[1].as_f64()?))).collect();
         if cs.len() != 4 {
-            bail!("a plane has four corners, each [x, y]");
+            bail!(tx!("a plane has four corners, each [x, y]"));
         }
         out.push(Some(cs));
     }

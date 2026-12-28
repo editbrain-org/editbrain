@@ -17,6 +17,7 @@ import os
 import re
 
 from PySide6 import QtCore, QtGui, QtWidgets
+from editbrain import text as TX
 
 WORDS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "words", "en_US.txt")
 OWN = "spelling.words"  # preference: the words added on this machine, a list
@@ -193,10 +194,10 @@ class Spelling(QtCore.QObject):
                 a.triggered.connect(lambda _=False, s=s: self.replace(cursor, s))
                 m.insertAction(first, a)
             if not found:
-                none = QtGui.QAction("No spelling found", m)
+                none = QtGui.QAction(TX.tr("No spelling found"), m)
                 none.setEnabled(False)
                 m.insertAction(first, none)
-            add = QtGui.QAction(f"Add “{word}” to the dictionary", m)
+            add = QtGui.QAction(TX.tr("Add “{word}” to the dictionary", word=word), m)
             add.triggered.connect(lambda: self.add(word))
             m.insertAction(first, add)
             m.insertSeparator(first)

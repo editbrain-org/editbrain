@@ -6,6 +6,7 @@
 //! said to be pending: the client asks again. One kept on disk is read at once; making
 //! new ones waits while a fast-tracked ingest wants the processor (fast_track.rs).
 
+use text::tx;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::{Arc, Condvar, Mutex};
@@ -207,7 +208,7 @@ fn make(job: Job, decoders: &mut cache::pool::Decoders) -> Result<Thumb> {
     }
     let (_, n, width) = job.key;
     let original = (job.clip)()?;
-    let clip = pick(&original, n, width).ok_or_else(|| anyhow!("frame {n} is not in the media (it has {})", original.frames()))?;
+    let clip = pick(&original, n, width).ok_or_else(|| anyhow!(tx!("frame {n} is not in the media (it has {frames})", frames = original.frames())))?;
     let mut packet = Vec::new();
     let mut data = vec![0u8; clip.descriptor.bytes() as usize];
     let d = decoders.decode(&clip, n, 1, &mut packet, &mut data).map_err(|e| anyhow!("{e}"))?;
@@ -284,7 +285,7 @@ fn keep(p: &std::path::Path, t: &Thumb) {
 pub fn shrink(d: &FrameDescriptor, data: &[u8], width: u32) -> Result<Thumb> {
     let (sw, sh) = (d.width as usize, d.height as usize);
     if sw == 0 || sh == 0 {
-        bail!("an empty frame");
+        bail!(tx!("an empty frame"));
     }
     let tw = (width as usize).clamp(1, sw);
     let th = ((sh * tw + sw / 2) / sw).max(1);
@@ -292,7 +293,7 @@ pub fn shrink(d: &FrameDescriptor, data: &[u8], width: u32) -> Result<Thumb> {
     let f = d.format.picture();
     let rgb_planes = matches!(f, PixelFormat::Gbrp10 | PixelFormat::Gbrp12);
     if matches!(f, PixelFormat::RgbaF16 | PixelFormat::RgbaF32 | PixelFormat::Rgba8) {
-        bail!("no thumbnails from {f:?} frames yet");
+        bail!(tx!("no thumbnails from {f:?} frames yet"));
     }
     let bytes = f.sample_bytes() as usize;
     let max = ((1u32 << f.bit_depth()) - 1) as f32;
@@ -304,7 +305,7 @@ pub fn shrink(d: &FrameDescriptor, data: &[u8], width: u32) -> Result<Thumb> {
         at += (sw / dx as usize) * (sh / dy as usize) * bytes;
     }
     if data.len() < at {
-        bail!("the frame is {} bytes, not {at}", data.len());
+        bail!("the frame is {data} bytes, not {at}", data = data.len());  // not text
     }
     let sample = |plane: usize, x: usize, y: usize| -> f32 {
         let (dx, dy) = planes[plane];

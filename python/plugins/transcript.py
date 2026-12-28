@@ -29,6 +29,7 @@ import os
 import re
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain.client import FLICKS_PER_SAMPLE, FLICKS_PER_SECOND, EngineError, frame_flicks
 from editbrain.registry import Span
 from editbrain.sync import LINK, Editor
@@ -69,7 +70,7 @@ def _speech_track(engine, seq, track):
     for t in seq["tracks"]:
         if t["kind"] == "Audio" and any(transcript((i.get("plays") or {}).get("media", ""), engine) for i in t["items"]):
             return t
-    raise LookupError("no audio track in the sequence has media with a transcript")
+    raise LookupError(TX.tr("no audio track in the sequence has media with a transcript"))
 
 
 def words(engine, sequence, track=None, start=0, end=0):
@@ -114,7 +115,7 @@ def find(ws, phrase):
     for k in range(len(have) - len(want) + 1):
         if have[k:k + len(want)] == want:
             return k, k + len(want) - 1
-    raise LookupError(f"{phrase!r} is not in the transcript")
+    raise LookupError(TX.tr("{phrase} is not in the transcript", phrase=repr(phrase)))
 
 
 def _loudness(w, x):
@@ -208,7 +209,7 @@ def _edit(engine, sequence, lift, phrase, words, track, tracks, on_conflict, pre
     precision = precision or props.get("transcript.precision", "fine")
     picture = props.get("transcript.picture", True) if picture is None else picture
     if precision not in ("fine", "coarse"):
-        raise EngineError(f"precision {precision!r} is not fine or coarse")
+        raise EngineError(TX.tr("precision {precision} is not fine or coarse", precision=repr(precision)))
     if precision == "fine":
         a, b, sound, said, seq, t = fine_span(engine, sequence, phrase, words, track)
         if lift:

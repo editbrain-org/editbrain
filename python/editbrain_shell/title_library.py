@@ -15,6 +15,7 @@ import time
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from .actions import FLICKS
 
 TILE = (192, 108)
@@ -144,7 +145,7 @@ class Library(QtWidgets.QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(6)
         self.search = QtWidgets.QLineEdit()
-        self.search.setPlaceholderText("Search presets")
+        self.search.setPlaceholderText(TX.tr("Search presets"))
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.fill)
         lay.addWidget(self.search)
@@ -181,12 +182,12 @@ class Library(QtWidgets.QWidget):
         self.docs = {}
         groups = []
         for p in self.presets:
-            g = "Mine" if p["saved"] else p["group"]
+            g = "Mine" if p["saved"] else p["group"]  # not text
             p["shown_group"] = g
             if g not in groups:
                 groups.append(g)
         for g in [""] + groups:
-            b = QtWidgets.QToolButton(text=g or "All", checkable=True)
+            b = QtWidgets.QToolButton(text=TX.tr("Mine") if g == "Mine" else g or TX.tr("All"), checkable=True)
             b.setChecked(g == self.group)
             b.clicked.connect(lambda _=False, gg=g: self.choose_group(gg))
             self.chip_group.addButton(b)
@@ -301,10 +302,10 @@ class Library(QtWidgets.QWidget):
         name = self.hovered[0]
         doc = self.doc(name)
         try:
-            e.begin("Preview a title preset", preview=True)
+            e.begin(TX.tr("Preview a title preset"), preview=True)
             self.previewing = name
             self.panel.previewing = True
-            e.add_title(doc["preset"]["title"], {"text": ""}, props={T.PROP: doc}, label="Preview a title preset", cut_in=True)
+            e.add_title(doc["preset"]["title"], {"text": ""}, props={T.PROP: doc}, label=TX.tr("Preview a title preset"), cut_in=True)
         except Exception as ex:  # noqa: BLE001
             self.stop_preview()
             self.ctx.say(f"titler: {ex}")

@@ -11,25 +11,29 @@ setting None a banner says automatic masks are off."""
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
 from editbrain_shell import masking as MS
 from editbrain_shell import menus as M
 
-TITLES = {"rectangle": "Rectangle", "ellipse": "Ellipse", "spline": "Spline", "polygon": "Polygon", "track": "Track matte", "auto": "Auto mask", "media": "Frozen matte"}
-KEY_TITLES = {"chroma": "Chroma key", "luma": "Luma key", "difference": "Difference key"}
-REFINE = (("grow", "Grow/shrink", -50, 50, "px", 1, "Grows the matte by this many pixels of the picture, or shrinks it (below 0)"),
-          ("soften", "Soften", 0, 50, "px", 1, "Softens its edge, a blur this many pixels wide"),
-          ("gamma", "Gamma", 0.1, 10, "", 2, "Above 1 lifts its grays (a softer edge kept more), below 1 lowers them"),
-          ("steady", "Steady", 0, 100, "%", 0, "Blends each frame's matte with its neighbors' where the edge flickers"))
-COMBINES = [("intersect", "Intersect"), ("union", "Union"), ("subtract", "Subtract"), ("replace", "Replace")]
+TITLES = {"rectangle": TX.tr_later("Rectangle"), "ellipse": TX.tr_later("Ellipse"), "spline": TX.tr_later("Spline"), "polygon": TX.tr_later("Polygon"), "track": TX.tr_later("Track matte"),
+          "auto": TX.tr_later("Auto mask"), "media": TX.tr_later("Frozen matte")}
+KEY_TITLES = {"chroma": TX.tr_later("Chroma key"), "luma": TX.tr_later("Luma key"), "difference": TX.tr_later("Difference key")}
+REFINE = (("grow", TX.tr_later("Grow/shrink"), -50, 50, "px", 1, TX.tr_later("Grows the matte by this many pixels of the picture, or shrinks it (below 0)")),
+          ("soften", TX.tr_later("Soften"), 0, 50, "px", 1, TX.tr_later("Softens its edge, a blur this many pixels wide")),
+          ("gamma", TX.tr_later("Gamma"), 0.1, 10, "", 2, TX.tr_later("Above 1 lifts its grays (a softer edge kept more), below 1 lowers them")),
+          ("steady", TX.tr_later("Steady"), 0, 100, "%", 0, TX.tr_later("Blends each frame's matte with its neighbors' where the edge flickers")))
+COMBINES = [("intersect", TX.tr_later("Intersect")), ("union", TX.tr_later("Union")), ("subtract", TX.tr_later("Subtract")), ("replace", TX.tr_later("Replace"))]
 TRACK_KINDS = ("track.point", "track.plane")
 
 
 def name_of(s):
     if s["kind"] == "key":
-        return f"{KEY_TITLES.get(s.get('keyer'), 'Key')} {s['id']}"
-    return f"{TITLES.get(s['kind'], s['kind'].title())} {s['id']}"
+        title = KEY_TITLES.get(s.get('keyer'))
+        return f"{TX.tr(title) if title else TX.tr('Key')} {s['id']}"
+    title = TITLES.get(s['kind'])
+    return f"{TX.tr(title) if title else s['kind'].title()} {s['id']}"
 
 
 def key_summary(s):
@@ -38,16 +42,16 @@ def key_summary(s):
     parts = []
     if k == "chroma":
         c = s.get("colour") or [0, 0, 0]
-        parts.append("green screen" if c[1] >= max(c[0], c[2]) else "blue screen" if c[2] >= c[0] else "a color")
+        parts.append(TX.tr("green screen") if c[1] >= max(c[0], c[2]) else TX.tr("blue screen") if c[2] >= c[0] else TX.tr("a color"))
     if k != "luma":
-        parts.append(f"tolerance {round(s.get('tolerance', 0) * 100)}%")
-    parts.append(f"softness {round(s.get('softness', 0) * 100)}%")
+        parts.append(TX.tr("tolerance {percent}%", percent=round(s.get('tolerance', 0) * 100)))
+    parts.append(TX.tr("softness {percent}%", percent=round(s.get('softness', 0) * 100)))
     if s.get("grow"):
-        parts.append(f"{'grown' if s['grow'] > 0 else 'shrunk'} {abs(s['grow']):g} px")
+        parts.append(TX.tr("grown {amount} px", amount=f"{abs(s['grow']):g}") if s['grow'] > 0 else TX.tr("shrunk {amount} px", amount=f"{abs(s['grow']):g}"))
     if s.get("blur"):
-        parts.append(f"blur {s['blur']:g} px")
+        parts.append(TX.tr("blur {amount} px", amount=f"{s['blur']:g}"))
     if k == "difference":
-        parts.append(f"clean plate at frame {s['plate_frame']}" if s.get("plate_frame", -1) >= 0 else "no clean plate yet")
+        parts.append(TX.tr("clean plate at frame {frame}", frame=s['plate_frame']) if s.get("plate_frame", -1) >= 0 else TX.tr("no clean plate yet"))
     return ", ".join(parts).capitalize() + "."
 
 
@@ -68,23 +72,23 @@ class SourceRow(QtWidgets.QWidget):
         lay.addWidget(name, 1)
         if window:
             # The Color panel's window: it grades only, it cuts nothing.
-            tag = CT.dim(QtWidgets.QLabel("color window"))
-            tag.setToolTip("The Color panel keeps its correction inside this shape; it no longer cuts the picture")
+            tag = CT.dim(QtWidgets.QLabel(TX.tr("color window")))
+            tag.setToolTip(TX.tr("The Color panel keeps its correction inside this shape; it no longer cuts the picture"))
             lay.addWidget(tag)
             return
         self.combine = QtWidgets.QComboBox()
         H.tag(self.combine, "panel/inspector")
         self.combine.setFocusPolicy(QtCore.Qt.FocusPolicy.ClickFocus)
         for k, t in COMBINES:
-            self.combine.addItem(t, k)
+            self.combine.addItem(TX.tr(t), k)
         self.combine.setCurrentIndex(max(0, self.combine.findData(s.get("combine", "intersect"))))
-        self.combine.setToolTip("How it meets the sources above it: kept where both keep, where either keeps, above less this, or this alone")
-        self.combine.activated.connect(lambda i: stack.set(self.id, {"combine": self.combine.itemData(i)}, "Mask combine"))
+        self.combine.setToolTip(TX.tr("How it meets the sources above it: kept where both keep, where either keeps, above less this, or this alone"))
+        self.combine.activated.connect(lambda i: stack.set(self.id, {"combine": self.combine.itemData(i)}, TX.tr("Mask combine")))
         lay.addWidget(self.combine)
-        self.invert = CT.Toggle(ctx, "Invert", checked=bool(s.get("invert")), on_change=lambda on: stack.set(self.id, {"invert": on}, "Invert mask" if on else "Mask not inverted"))
+        self.invert = CT.Toggle(ctx, TX.tr("Invert"), checked=bool(s.get("invert")), on_change=lambda on: stack.set(self.id, {"invert": on}, TX.tr("Invert mask") if on else TX.tr("Mask not inverted")))
         lay.addWidget(self.invert)
-        self.opacity = CT.NumberField(ctx, round(s.get("opacity", 1.0) * 100, 1), 0, 100, 0, "%", on_change=lambda v, final: stack.drag(self.id, {"opacity": round(v / 100, 4)}, "Mask opacity", final), width=52)
-        self.opacity.setToolTip("How much of the way it takes the stack")
+        self.opacity = CT.NumberField(ctx, round(s.get("opacity", 1.0) * 100, 1), 0, 100, 0, "%", on_change=lambda v, final: stack.drag(self.id, {"opacity": round(v / 100, 4)}, TX.tr("Mask opacity"), final), width=52)
+        self.opacity.setToolTip(TX.tr("How much of the way it takes the stack"))
         lay.addWidget(self.opacity)
 
     def mousePressEvent(self, e):
@@ -136,14 +140,16 @@ class MaskStack(QtWidgets.QWidget):
         self.title = CT.heading(QtWidgets.QLabel(), t)
         sl.addWidget(self.title)
         self.params = {}
-        for key, name, lo, hi, unit, dec in (("cx", "Center X", -100, 200, "%", 1), ("cy", "Center Y", -100, 200, "%", 1),
-                                             ("w", "Width", 0, 200, "%", 1), ("h", "Height", 0, 200, "%", 1), ("rotation", "Rotation", -180, 180, "°", 1),
-                                             ("roundness", "Corners", 0, 500, "px", 1), ("inner", "Feather inside", 0, 200, "px", 1), ("outer", "Feather outside", 0, 200, "px", 1)):
+        for key, name, lo, hi, unit, dec in (("cx", TX.tr_later("Center X"), -100, 200, "%", 1), ("cy", TX.tr_later("Center Y"), -100, 200, "%", 1),
+                                             ("w", TX.tr_later("Width"), 0, 200, "%", 1), ("h", TX.tr_later("Height"), 0, 200, "%", 1), ("rotation", TX.tr_later("Rotation"), -180, 180, "°", 1),
+                                             ("roundness", TX.tr_later("Corners"), 0, 500, "px", 1), ("inner", TX.tr_later("Feather inside"), 0, 200, "px", 1),
+                                             ("outer", TX.tr_later("Feather outside"), 0, 200, "px", 1)):
             holder = QtWidgets.QWidget()
             hl = QtWidgets.QHBoxLayout(holder)
             hl.setContentsMargins(0, 0, 0, 0)
             hl.setSpacing(0)
-            row = CT.ParamRow(self.ctx, name, lo, hi, 0, unit=unit, decimals=dec, on_change=lambda v, final, k=key: self.param(k, v, final))
+            row = CT.ParamRow(self.ctx, TX.tr(name), lo, hi, 0, unit=unit, decimals=dec, on_change=lambda v, final, k=key: self.param(k, v, final))
+            row.english = name  # for the undo step's name
             hl.addWidget(row, 1)
             row.key_slot = QtWidgets.QHBoxLayout()
             hl.addLayout(row.key_slot)
@@ -153,7 +159,7 @@ class MaskStack(QtWidgets.QWidget):
         self.shape_row = QtWidgets.QWidget()
         srl = QtWidgets.QHBoxLayout(self.shape_row)
         srl.setContentsMargins(0, 0, 0, 0)
-        sn = CT.dim(QtWidgets.QLabel("Shape"))
+        sn = CT.dim(QtWidgets.QLabel(TX.tr("Shape")))
         sn.setMinimumWidth(96)
         srl.addWidget(sn)
         self.shape_note = CT.dim(QtWidgets.QLabel())
@@ -162,13 +168,13 @@ class MaskStack(QtWidgets.QWidget):
         srl.addLayout(self.shape_slot)
         sl.addWidget(self.shape_row)
         fr = QtWidgets.QHBoxLayout()
-        fl = self.follows_label = CT.dim(QtWidgets.QLabel("Follows"))
+        fl = self.follows_label = CT.dim(QtWidgets.QLabel(TX.tr("Follows")))
         fl.setMinimumWidth(96)
         fr.addWidget(fl)
         self.follows = QtWidgets.QComboBox()
         H.tag(self.follows, "panel/inspector")
         self.follows.setFocusPolicy(QtCore.Qt.FocusPolicy.ClickFocus)
-        self.follows.setToolTip("Ride a point or plane tracked in the Tracking panel: it moves with it from the frame it is drawn on; its keyframes ride on top")
+        self.follows.setToolTip(TX.tr("Ride a point or plane tracked in the Tracking panel: it moves with it from the frame it is drawn on; its keyframes ride on top"))
         self.follows.activated.connect(self.chose_follows)
         fr.addWidget(self.follows, 1)
         sl.addLayout(fr)
@@ -181,14 +187,14 @@ class MaskStack(QtWidgets.QWidget):
         self.key_note.setWordWrap(True)
         kl.addWidget(self.key_note)
         kr = QtWidgets.QHBoxLayout()
-        kr.addWidget(CT.Button(self.ctx, "Open in the Keyer", command="keyer.window", key=False))
+        kr.addWidget(CT.Button(self.ctx, TX.tr("Open in the Keyer"), command="keyer.window", key=False))
         kr.addStretch(1)
         kl.addLayout(kr)
         sl.addWidget(self.key_box)
         br = QtWidgets.QHBoxLayout()
         br.addStretch(1)
-        self.edit_b = CT.Button(self.ctx, "Show on the monitor", kind="ghost", on_click=lambda: self.choose(self.chosen), key=False)
-        self.remove_b = CT.Button(self.ctx, "Remove", kind="ghost", on_click=self.remove, key=False)
+        self.edit_b = CT.Button(self.ctx, TX.tr("Show on the monitor"), kind="ghost", on_click=lambda: self.choose(self.chosen), key=False)
+        self.remove_b = CT.Button(self.ctx, TX.tr("Remove"), kind="ghost", on_click=self.remove, key=False)
         H.tag(self.remove_b, "inspector.remove_mask_source")
         br.addWidget(self.edit_b)
         br.addWidget(self.remove_b)
@@ -202,8 +208,8 @@ class MaskStack(QtWidgets.QWidget):
         bl = QtWidgets.QVBoxLayout(box)
         bl.setContentsMargins(0, 0, 0, 0)
         bl.setSpacing(int(t.size("space_1")))
-        self.ai_banner = CT.Banner(ctx, "Automatic masks are off", MS.AI_OFF.split(", so ", 1)[-1].capitalize(), tone="warn",
-                                   buttons=[("Project settings…", "project.ai_policy", "secondary", False)])
+        self.ai_banner = CT.Banner(ctx, TX.tr("Automatic masks are off"), TX.tr("Automatic masks are off. Frozen ones still play."), tone="warn",
+                                   buttons=[(TX.tr("Project settings…"), "project.ai_policy", "secondary", False)])
         self.ai_banner.text.setWordWrap(True)
         bl.addWidget(self.ai_banner)
 
@@ -214,27 +220,27 @@ class MaskStack(QtWidgets.QWidget):
             r.addWidget(lab)
             bl.addLayout(r)
             return r
-        r = row("Propagated")
+        r = row(TX.tr("Propagated"))
         self.auto_bar = CT.SpanBar(ctx)
         r.addWidget(self.auto_bar, 1)
         self.auto_done = CT.dim(QtWidgets.QLabel())
         r.addWidget(self.auto_done)
-        r = row("Clicks")
+        r = row(TX.tr("Clicks"))
         self.auto_clicks = QtWidgets.QLabel()
         self.auto_clicks.setWordWrap(True)
         r.addWidget(self.auto_clicks, 1)
-        self.clear_b = CT.Button(ctx, "Clear", kind="ghost", command="inspector.clear_mask_clicks", key=False)
+        self.clear_b = CT.Button(ctx, TX.tr("Clear"), kind="ghost", command="inspector.clear_mask_clicks", key=False)
         r.addWidget(self.clear_b)
         self.refine = {}
         for key, name, lo, hi, unit, dec, tip in REFINE:
-            pr = CT.ParamRow(ctx, name, lo, hi, 1.0 if key == "gamma" else 0.0, unit=unit, decimals=dec, on_change=lambda v, final, k=key: self.refine_changed(k, v, final))
-            pr.setToolTip(tip)
+            pr = CT.ParamRow(ctx, TX.tr(name), lo, hi, 1.0 if key == "gamma" else 0.0, unit=unit, decimals=dec, on_change=lambda v, final, k=key: self.refine_changed(k, v, final))
+            pr.setToolTip(TX.tr(tip))
             self.refine[key] = pr
             bl.addWidget(pr)
         r = QtWidgets.QHBoxLayout()
-        self.freeze_b = CT.Button(ctx, "Freeze to a matte", command="inspector.freeze_mask", key=False)
+        self.freeze_b = CT.Button(ctx, TX.tr("Freeze to a matte"), command="inspector.freeze_mask", key=False)
         r.addWidget(self.freeze_b)
-        self.freeze_note = CT.dim(QtWidgets.QLabel("plays without the model"))
+        self.freeze_note = CT.dim(QtWidgets.QLabel(TX.tr("plays without the model")))
         r.addWidget(self.freeze_note, 1)
         bl.addLayout(r)
         self.frozen_note = CT.dim(QtWidgets.QLabel())
@@ -260,7 +266,7 @@ class MaskStack(QtWidgets.QWidget):
         if frozen:
             self.auto_clicks.setText("")
         elif not frames:
-            self.auto_clicks.setText("none yet: click the object on the record monitor")
+            self.auto_clicks.setText(TX.tr("none yet: click the object on the record monitor"))
         else:
             words = ", ".join(str(f) for f in frames[:-1]) + (" and " if len(frames) > 1 else "") + str(frames[-1])
             self.auto_clicks.setText(("frame " if len(frames) == 1 else "frames ") + words)
@@ -277,10 +283,10 @@ class MaskStack(QtWidgets.QWidget):
         self.freeze_b.setVisible(not frozen)
         self.freeze_note.setVisible(not frozen)
         self.freeze_b.setEnabled(done > 0 and not going and not self.freezing)
-        self.freeze_b.setText("Freezing…" if self.freezing else "Freeze to a matte")
+        self.freeze_b.setText(TX.tr("Freezing…") if self.freezing else TX.tr("Freeze to a matte"))
         self.frozen_note.setVisible(frozen)
         if frozen:
-            self.frozen_note.setText(f"{done} frames in a matte file in the library's mattes folder: it plays without the model, and with the AI setting None. Undo to make it automatic again.")
+            self.frozen_note.setText(TX.tr("{count} frames in a matte file in the library's mattes folder: it plays without the model, and with the AI setting None. Undo to make it automatic again.", count=done))
         for w in (self.auto_bar, self.auto_done):
             w.setVisible(not frozen)
         if self.freezing or going:
@@ -302,8 +308,8 @@ class MaskStack(QtWidgets.QWidget):
         s = self.source()
         if s is None or s["kind"] != "auto":
             return
-        names = {"grow": "Grow or shrink", "soften": "Soften", "gamma": "Gamma", "steady": "Steady"}
-        self.drag(s["id"], {key: round(v, 3)}, f"Automatic mask: {names[key].lower()}", final)
+        names = {"grow": TX.tr("Grow or shrink"), "soften": TX.tr("Soften"), "gamma": TX.tr("Gamma"), "steady": TX.tr("Steady")}
+        self.drag(s["id"], {key: round(v, 3)}, TX.tr("Automatic mask: {setting}", setting=names[key].lower()), final)
 
     # What it shows.
 
@@ -320,11 +326,11 @@ class MaskStack(QtWidgets.QWidget):
         sources = (self.matte or {}).get("sources") or []
         self.add_b.setEnabled(self.matte is not None and len(sources) < (self.matte or {}).get("most", 8))
         if self.matte is None:
-            self.note.setText("Choose one picture item to see its mask." if len(items) != 1 else "This item has no mask.")
+            self.note.setText(TX.tr("Choose one picture item to see its mask.") if len(items) != 1 else TX.tr("This item has no mask."))
         elif not sources:
-            self.note.setText("No mask: Add ▾ a shape, or draw one with the pen.")
+            self.note.setText(TX.tr("No mask: Add ▾ a shape, or draw one with the pen."))
         else:
-            self.note.setText("Click a row to show it on the record monitor with its tools.")
+            self.note.setText(TX.tr("Click a row to show it on the record monitor with its tools."))
         ids = [s["id"] for s in sources]
         if self.chosen not in ids:
             self.chosen = ids[0] if ids else 0
@@ -386,13 +392,14 @@ class MaskStack(QtWidgets.QWidget):
             self.auto_box.setVisible(made)
             if made:
                 self.show_auto(s)
-            self.title.setText(name_of(s).upper() + (f" · {len(s.get('points') or [])} POINTS" if drawn else ""))
+            self.title.setText(TX.tr("{name} · {count} POINTS", name=name_of(s).upper(), count=len(s.get('points') or [])) if drawn else name_of(s).upper())
             for k in self.params:
                 self.params[k].holder.setVisible(shape and (k != "roundness" or s["kind"] == "rectangle"))
             self.shape_row.setVisible(drawn)
             self.make_keys(s)
-            self.params["w"].name.setText("Scale X" if drawn else "Width")
-            self.params["h"].name.setText("Scale Y" if drawn else "Height")
+            for k, plain, scaled in (("w", TX.tr_later("Width"), TX.tr_later("Scale X")), ("h", TX.tr_later("Height"), TX.tr_later("Scale Y"))):
+                self.params[k].english = scaled if drawn else plain
+                self.params[k].name.setText(TX.tr(self.params[k].english))
             if shape:
                 self.params["cx"].set_value(s["centre"][0] * 100)
                 self.params["cy"].set_value(s["centre"][1] * 100)
@@ -405,9 +412,9 @@ class MaskStack(QtWidgets.QWidget):
             self.follows.setVisible(shape)
             self.follows_label.setVisible(shape)
             self.follows.clear()
-            self.follows.addItem("Nothing", 0)
+            self.follows.addItem(TX.tr("Nothing"), 0)
             for a in self.clip_tracks():
-                self.follows.addItem(a.get("props", {}).get("editbrain.name") or f"Track {a['id']}", a["id"])
+                self.follows.addItem(a.get("props", {}).get("editbrain.name") or TX.tr("Track {id}", id=a['id']), a["id"])
             self.follows.setCurrentIndex(max(0, self.follows.findData(s.get("follows", 0))))
         finally:
             self.filling = False
@@ -514,7 +521,7 @@ class MaskStack(QtWidgets.QWidget):
                   "inner": lambda: {"feather_inner": round(v, 3)}, "outer": lambda: {"feather_outer": round(v, 3)}}[key]()
         for k, x in fields.items():
             s[k] = x
-        self.drag(s["id"], fields, f"Mask {self.params[key].name.text().lower()}", final)
+        self.drag(s["id"], fields, TX.tr("Mask {setting}", setting=TX.tr(self.params[key].english).lower()), final)
 
     def chose_follows(self, i):
         if self.filling:
@@ -529,22 +536,22 @@ class MaskStack(QtWidgets.QWidget):
             from editbrain_shell import tracking_monitor as TR
             shot = TR.shot(self.ctx.engine, "record")
             fields["follow_frame"] = shot["frame"] if shot and shot.get("clip") == (self.matte or {}).get("clip") else -1
-        self.set(s["id"], fields, "Mask follows" if track else "Mask follows nothing")
+        self.set(s["id"], fields, TX.tr("Mask follows") if track else TX.tr("Mask follows nothing"))
 
     def remove(self):
         if self.item and self.chosen:
             self.owner.ctx.run("inspector.remove_mask_source")
 
     def add_menu(self):
-        m = M.Menu(self.ctx, "inspector.mask", "Add a mask")
+        m = M.Menu(self.ctx, "inspector.mask", TX.tr("Add a mask"))
         for k in ("rectangle", "ellipse"):
             m.command(f"inspector.add_mask_{k}")
-        m.command("inspector.draw_mask", "Spline (draw it with the pen)")
-        m.command("inspector.draw_polygon", "Polygon (draw it with the pen)")
-        m.command("inspector.add_mask_track", "Track matte")
-        m.command("inspector.add_mask_auto", "Automatic mask (click the object)")
+        m.command("inspector.draw_mask", TX.tr("Spline (draw it with the pen)"))
+        m.command("inspector.draw_polygon", TX.tr("Polygon (draw it with the pen)"))
+        m.command("inspector.add_mask_track", TX.tr("Track matte"))
+        m.command("inspector.add_mask_auto", TX.tr("Automatic mask (click the object)"))
         m.sep()
-        m.command("keyer.add_chroma", "Chroma key (opens the Keyer)")
-        m.command("keyer.add_luma", "Luma key")
-        m.command("keyer.add_difference", "Difference key")
+        m.command("keyer.add_chroma", TX.tr("Chroma key (opens the Keyer)"))
+        m.command("keyer.add_luma", TX.tr("Luma key"))
+        m.command("keyer.add_difference", TX.tr("Difference key"))
         m.exec(self.add_b.mapToGlobal(QtCore.QPoint(0, self.add_b.height())))

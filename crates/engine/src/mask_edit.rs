@@ -17,6 +17,7 @@
 //! mask tools pointing at it), so the shell can draw the hover and start a session on a
 //! press.
 
+use text::{tx, tx_later};
 use anyhow::{Result, anyhow, bail, ensure};
 use compositor::overlay::Mark;
 use media::matte::{MatteSource, MatteStack, Shape, ShapePoint, SourceKind, shapes};
@@ -374,11 +375,11 @@ impl Controller {
     /// `role`'s canvas.
     pub(super) fn mask_frame(&mut self, item: u64, role: v1::MonitorRole, source: u32) -> Result<([f32; 4], media::composite::Transform, Flicks, Option<[f64; 9]>)> {
         let canvas = if role == self.active { self.session.as_ref() } else { self.parked.session.as_ref() }.map(|s| (s.canvas, s.transport.frame(), s.rate));
-        let Some((canvas, frame, rate)) = canvas else { bail!("nothing is playing on that monitor") };
-        let rect = self.item_placed(item, canvas).ok_or_else(|| anyhow!("item {item} isn't playing on that monitor"))?;
+        let Some((canvas, frame, rate)) = canvas else { bail!(tx!("nothing is playing on that monitor")) };
+        let rect = self.item_placed(item, canvas).ok_or_else(|| anyhow!(tx!("item {item} isn't playing on that monitor")))?;
         let p = self.editing.playing()?;
         let (_, it) = p.item(item)?;
-        let f = timeline::time::frame_flicks(rate.num as i64, rate.den as i64).ok_or_else(|| anyhow!("no frame rate"))?;
+        let f = timeline::time::frame_flicks(rate.num as i64, rate.den as i64).ok_or_else(|| anyhow!(tx!("no frame rate")))?;
         let t = frame * f;
         let src = it.source_at(t.clamp(it.start, it.start + it.dur - 1));
         let keys = timeline::keys::of(&it.props);
@@ -399,7 +400,7 @@ impl Controller {
 
     /// BeginMaskEdit: a session on item `item`'s source (0: a new one of `kind`).
     pub(super) fn begin_mask_edit(&mut self, x: &v1::BeginMaskEdit) -> Result<(u64, String)> {
-        ensure!(self.mask_edit.is_none(), "a mask is being edited already: commit or cancel it first");
+        ensure!(self.mask_edit.is_none(), tx!("a mask is being edited already: commit or cancel it first"));
         let role = self.role(x.monitor);
         let (base_stack, from_mask) = self.stack_of(x.item)?;
         let (_, _, at, _) = self.mask_frame(x.item, role, x.source)?;
@@ -407,13 +408,13 @@ impl Controller {
         let (_, it) = p.item(x.item)?;
         let base_keys = timeline::keys::of(&it.props);
         let (live, new) = if x.source == 0 {
-            ensure!(base_stack.len() < media::matte::MAX_SOURCES, "a matte stack has at most {} sources", media::matte::MAX_SOURCES);
+            ensure!(base_stack.len() < media::matte::MAX_SOURCES, tx!("a matte stack has at most {most} sources", most = media::matte::MAX_SOURCES));
             let kind = match x.kind.as_str() {
                 "" | "spline" => SourceKind::Spline,
                 "polygon" => SourceKind::Polygon,
                 "rectangle" => SourceKind::Rectangle,
                 "ellipse" => SourceKind::Ellipse,
-                k => bail!("a mask drawn is a spline, polygon, rectangle or ellipse, not {k:?}"),
+                k => bail!(tx!("a mask drawn is a spline, polygon, rectangle or ellipse, not {k:?}")),
             };
             let id = M::next_id(&base_stack);
             let mut s = MatteSource { id, kind, ..MatteSource::default() };
@@ -423,8 +424,8 @@ impl Controller {
             }
             (s, true)
         } else {
-            let s = *base_stack.get(x.source).ok_or_else(|| anyhow!("item {} has no matte source {}", x.item, x.source))?;
-            ensure!(s.kind.is_shape(), "matte source {} is a {}: it has no shape to draw", x.source, if s.kind.is_image() { "made matte (clicked with SegmentAt)" } else { "track matte" });
+            let s = *base_stack.get(x.source).ok_or_else(|| anyhow!(tx!("item {item} has no matte source {source}", item = x.item, source = x.source)))?;
+            ensure!(s.kind.is_shape(), if s.kind.is_image() { tx!("matte source {source} is a made matte (clicked with SegmentAt): it has no shape to draw", source = x.source) } else { tx!("matte source {source} is a track matte: it has no shape to draw", source = x.source) });
             // As it is at the playhead: its keys there.
             let mut one = base_stack;
             for (name, c) in &base_keys {
@@ -439,7 +440,7 @@ impl Controller {
         };
         self.edits_made += 1;
         let id = self.edits_made;
-        let label = if x.label.is_empty() { if new { "Draw mask".to_string() } else { "Edit mask".to_string() } } else { x.label.clone() };
+        let label = crate::editing::step_name(&x.label, if new { tx_later!("Draw mask") } else { tx_later!("Edit mask") });
         let begin = v1::BeginTransaction { label: label.clone(), preview: true };
         self.command(v1::Command { id: 0, transaction: 0, kind: Some(v1::command::Kind::Begin(begin)) })?;
         self.mask_edit = Some(MaskEdit {
@@ -467,7 +468,7 @@ impl Controller {
 
     /// The session's reply: its id, the source as drawn now.
     fn mask_reply(&self) -> Result<serde_json::Value> {
-        let e = self.mask_edit.as_ref().ok_or_else(|| anyhow!("no mask is being edited"))?;
+        let e = self.mask_edit.as_ref().ok_or_else(|| anyhow!(tx!("no mask is being edited")))?;
         let mut src = M::source_json(&e.live);
         if e.live.kind.is_drawn() {
             src["points"] = shapes::get(e.live.shape).map_or(json!([]), |s| M::shape_json(&s));
@@ -477,8 +478,8 @@ impl Controller {
 
     /// UpdateMaskEdit: one gesture's step.
     pub(super) fn update_mask_edit(&mut self, x: &v1::UpdateMaskEdit) -> Result<(u64, String)> {
-        let e = self.mask_edit.clone().ok_or_else(|| anyhow!("no mask is being edited"))?;
-        ensure!(x.edit == 0 || x.edit == e.id, "mask edit {} is not the one under way ({})", x.edit, e.id);
+        let e = self.mask_edit.clone().ok_or_else(|| anyhow!(tx!("no mask is being edited")))?;
+        ensure!(x.edit == 0 || x.edit == e.id, tx!("mask edit {edit} is not the one under way ({id})", edit = x.edit, id = e.id));
         let (rect, transform, _, follow) = self.mask_frame(e.item, e.monitor, e.source)?;
         // Where the pointer is on the picture, and (following a track) where that was as drawn.
         let placed = unfollow(follow.as_ref(), rect, transform.mapping(rect).placed([x.x as f32, x.y as f32]));
@@ -488,7 +489,7 @@ impl Controller {
         let n = shape.points.len();
         let index = x.index;
         let point = |i: i32| -> Result<usize> {
-            ensure!(i >= 0 && (i as usize) < n, "the shape has no point {i} (it has {n})");
+            ensure!(i >= 0 && (i as usize) < n, tx!("the shape has no point {i} (it has {n})"));
             Ok(i as usize)
         };
         let kind = match x.gesture.as_str() {
@@ -519,7 +520,7 @@ impl Controller {
             let mut sh = base_shape.clone();
             match kind {
                 Gest::AddPoint => {
-                    ensure!(s.kind.is_drawn(), "only a spline or polygon has points to add");
+                    ensure!(s.kind.is_drawn(), tx!("only a spline or polygon has points to add"));
                     if !restart {
                         // Held after adding: pulls the new point's handles out (the pen).
                         let i = (g.index.max(0) as usize).min(n.saturating_sub(1));
@@ -541,7 +542,7 @@ impl Controller {
                                 i
                             }
                             _ => {
-                                ensure!(n < media::matte::MAX_POINTS, "a shape has at most {} points", media::matte::MAX_POINTS);
+                                ensure!(n < media::matte::MAX_POINTS, tx!("a shape has at most {most} points", most = media::matte::MAX_POINTS));
                                 sh.points.push(ShapePoint { at: here, smooth: s.kind == SourceKind::Spline, ..ShapePoint::default() });
                                 e.structure.push(Structure::Insert { index: n, seg: None });
                                 n
@@ -559,7 +560,7 @@ impl Controller {
                     s.shape = shapes::put(sh);
                 }
                 Gest::MoveHandleIn | Gest::MoveHandleOut => {
-                    ensure!(s.kind == SourceKind::Spline, "only a spline's points have handles");
+                    ensure!(s.kind == SourceKind::Spline, tx!("only a spline's points have handles"));
                     let i = point(index)?;
                     let bp = base_shape.points[i];
                     let p = &mut sh.points[i];
@@ -579,7 +580,7 @@ impl Controller {
                     s.shape = shapes::put(sh);
                 }
                 Gest::DragEdge => {
-                    ensure!(s.kind.is_drawn() && n >= 2, "only a spline or polygon has edges to drag");
+                    ensure!(s.kind.is_drawn() && n >= 2, tx!("only a spline or polygon has edges to drag"));
                     let k = point(index)?;
                     for i in [k, (k + 1) % n] {
                         sh.points[i].at = [base_shape.points[i].at[0] + d[0], base_shape.points[i].at[1] + d[1]];
@@ -603,7 +604,7 @@ impl Controller {
                     s.size = [(b.size[0] * k).clamp(0.0, 10.0), (b.size[1] * k).clamp(0.0, 10.0)];
                 }
                 Gest::Box => {
-                    ensure!(!s.kind.is_drawn(), "a spline or polygon is drawn point by point, not as a box");
+                    ensure!(!s.kind.is_drawn(), tx!("a spline or polygon is drawn point by point, not as a box"));
                     // From where the press was to the pointer: its center between, its sides
                     // along its own axes.
                     s.centre = [((g.from_placed[0] + placed[0]) / 2.0 - rect[0]) / rect[2], ((g.from_placed[1] + placed[1]) / 2.0 - rect[1]) / rect[3]];
@@ -632,7 +633,7 @@ impl Controller {
                     }
                 }
                 Gest::Resize => {
-                    ensure!(!s.kind.is_drawn(), "a spline or polygon is scaled, not resized");
+                    ensure!(!s.kind.is_drawn(), tx!("a spline or polygon is scaled, not resized"));
                     // Its corner under the pointer: twice the pointer's offset on its own axes.
                     let w = [here[0] * b.size[0] * rect[2], here[1] * b.size[1] * rect[3]];
                     s.size = [(2.0 * w[0].abs() / rect[2]).clamp(0.0, 10.0), (2.0 * w[1].abs() / rect[3]).clamp(0.0, 10.0)];
@@ -641,7 +642,7 @@ impl Controller {
         } else {
             match x.gesture.as_str() {
                 "set_feather" if index >= 0 => {
-                    ensure!(s.kind.is_drawn(), "only a spline's or polygon's points have feathers of their own");
+                    ensure!(s.kind.is_drawn(), tx!("only a spline's or polygon's points have feathers of their own"));
                     let mut sh = shape.clone();
                     sh.points[point(index)?].feather = (x.value as f32).clamp(-1000.0, 1000.0);
                     s.shape = shapes::put(sh);
@@ -655,11 +656,11 @@ impl Controller {
                     }
                 }
                 "roundness" => {
-                    ensure!(s.kind == SourceKind::Rectangle, "only a rectangle's corners round");
+                    ensure!(s.kind == SourceKind::Rectangle, tx!("only a rectangle's corners round"));
                     s.roundness = (x.value as f32).clamp(0.0, 10000.0);
                 }
                 "toggle_smooth" => {
-                    ensure!(s.kind == SourceKind::Spline, "only a spline's points are smooth or corners");
+                    ensure!(s.kind == SourceKind::Spline, tx!("only a spline's points are smooth or corners"));
                     let mut sh = shape.clone();
                     let i = point(index)?;
                     let p = &mut sh.points[i];
@@ -678,17 +679,16 @@ impl Controller {
                     s.shape = shapes::put(sh);
                 }
                 "remove_point" => {
-                    ensure!(s.kind.is_drawn(), "only a spline or polygon has points to take out");
+                    ensure!(s.kind.is_drawn(), tx!("only a spline or polygon has points to take out"));
                     let i = point(index)?;
-                    ensure!(n > 3 || e.new, "a shape keeps 3 points at least");
+                    ensure!(n > 3 || e.new, tx!("a shape keeps 3 points at least"));
                     let mut sh = shape.clone();
                     sh.points.remove(i);
                     e.structure.push(Structure::Remove { index: i });
                     s.shape = shapes::put(sh);
                 }
                 g => bail!(
-                    "no mask gesture {g:?}: add_point, move_point, move_handle (which in or out), drag_edge, move_whole, rotate, scale, resize, set_feather, roundness, toggle_smooth, remove_point"
-                ),
+                    tx!("no mask gesture {g:?}: add_point, move_point, move_handle (which in or out), drag_edge, move_whole, rotate, scale, resize, set_feather, roundness, toggle_smooth, remove_point")),
             }
             e.gesture = None;
         }
@@ -710,10 +710,10 @@ impl Controller {
 
     /// CommitMaskEdit: the session one undo step.
     pub(super) fn commit_mask_edit(&mut self, x: &v1::CommitMaskEdit) -> Result<(u64, String)> {
-        let e = self.mask_edit.clone().ok_or_else(|| anyhow!("no mask is being edited"))?;
-        ensure!(x.edit == 0 || x.edit == e.id, "mask edit {} is not the one under way ({})", x.edit, e.id);
+        let e = self.mask_edit.clone().ok_or_else(|| anyhow!(tx!("no mask is being edited")))?;
+        ensure!(x.edit == 0 || x.edit == e.id, tx!("mask edit {edit} is not the one under way ({id})", edit = x.edit, id = e.id));
         if e.live.kind.is_drawn() && shapes::get(e.live.shape).is_none_or(|s| s.points.len() < 3) {
-            bail!("a shape has 3 points at least: add more, or cancel");
+            bail!(tx!("a shape has 3 points at least: add more, or cancel"));
         }
         let r = self.mask_reply()?;
         self.mask_edit = None;
@@ -742,7 +742,7 @@ impl Controller {
             self.mask_shown = None;
         } else {
             let (st, _) = self.stack_of(x.item)?;
-            ensure!(st.get(x.source).is_some_and(|s| s.kind.on_picture() || s.kind == SourceKind::Key), "item {} has no shape, automatic mask or key {}", x.item, x.source);
+            ensure!(st.get(x.source).is_some_and(|s| s.kind.on_picture() || s.kind == SourceKind::Key), tx!("item {item} has no shape, automatic mask or key {source}", item = x.item, source = x.source));
             self.mask_shown = Some((role, x.item, x.source));
         }
         self.mask_onion = x.onion;

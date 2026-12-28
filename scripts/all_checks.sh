@@ -645,6 +645,8 @@ run media_tool python/media_tool_check.py --dir $S/media_tool
 run style python/style_check.py
 run hidden_faces python/hidden_faces_check.py
 run engine_line python/engine_line_check.py
+run text python/text_check.py
+run help_pages python/help_pages_check.py
 run speech_licences python/speech_licences_check.py
 run speech python/speech_check.py --dir $S/speech
 run dialogue python/dialogue_check.py --dir $S/dialogue

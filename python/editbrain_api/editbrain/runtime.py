@@ -50,11 +50,11 @@ def guard_checks(path):
         return
     why = None
     if os.environ.get("EDITBRAIN_CHECKS") != "1" or not os.environ.get("EDITBRAIN_SOCKET"):
-        why = "checks run only from a check runner (scripts/all_checks.sh, or scripts\\windows_checks.py on Windows), on an engine of their own"
+        why = "checks run only from a check runner (scripts/all_checks.sh, or scripts\\windows_checks.py on Windows), on an engine of their own"  # not text
     elif os.path.normcase(os.path.abspath(str(path))) == os.path.normcase(os.path.abspath(users_socket())):
-        why = "that is the user's own engine's socket; checks use the run's own"
+        why = "that is the user's own engine's socket; checks use the run's own"  # not text
     if why:
-        raise SystemExit(f"{script}: not run: {why}")
+        raise SystemExit(f"{script}: not run: {why}")  # not text
 
 
 def monotonic():
@@ -137,7 +137,7 @@ class Pipe:
             if not peek(handle, None, 0, None, ctypes.byref(have), None) or have.value:
                 return  # data, or the pipe ended (the read says which)
             if time.monotonic() >= deadline:
-                raise socket.timeout("timed out")
+                raise socket.timeout("timed out")  # not text
             time.sleep(0.002)
 
     def shutdown(self, how):
@@ -213,7 +213,7 @@ def connect(path):
     if os.name == "nt":
         return connect_pipe(path)
     if not hasattr(socket, "AF_UNIX"):
-        raise OSError("the engine's socket isn't available on this system yet")
+        raise OSError("the engine's socket isn't available on this system yet")  # not text
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     try:
         s.connect(path)
@@ -331,7 +331,7 @@ def config_home():
     the engine's answer, GetFolders, the same.)"""
     if os.name == "nt" and os.environ.get("APPDATA"):
         return os.environ["APPDATA"]
-    return _xdg("XDG_CONFIG_HOME") or os.path.expanduser("~/Library/Application Support" if MAC else "~/.config")
+    return _xdg("XDG_CONFIG_HOME") or os.path.expanduser("~/Library/Application Support" if MAC else "~/.config")  # not text
 
 
 def plain_output(utf8=True):
@@ -388,7 +388,7 @@ def data_home():
     elsewhere. Callers add "editbrain"."""
     if os.name == "nt" and os.environ.get("LOCALAPPDATA"):
         return os.environ["LOCALAPPDATA"]
-    return _xdg("XDG_DATA_HOME") or os.path.expanduser("~/Library/Application Support" if MAC else "~/.local/share")
+    return _xdg("XDG_DATA_HOME") or os.path.expanduser("~/Library/Application Support" if MAC else "~/.local/share")  # not text
 
 
 def memory_bytes():
@@ -472,10 +472,10 @@ def machine_model():
             except OSError:
                 parts.append("")
     elif sys.platform == "darwin":
-        parts = ["Apple", _sysctl("hw.model")]
+        parts = ["Apple", _sysctl("hw.model")]  # not text
     else:
         parts = [_registry(r"HARDWARE\DESCRIPTION\System\BIOS", n) for n in ("SystemManufacturer", "SystemProductName")]
-    filler = ("", "to be filled by o.e.m.", "system manufacturer", "system product name", "default string", "unknown")
+    filler = ("", "to be filled by o.e.m.", "system manufacturer", "system product name", "default string", "unknown")  # not text
     parts = [p for p in parts if p.lower() not in filler]
     return " ".join(parts) if len(parts) > 1 or (parts and parts[0] != "Apple") else ""
 

@@ -12,11 +12,12 @@ import os
 
 from PySide6 import QtWidgets
 
+from editbrain import text as TX
 from .actions import action
 
 PANEL = "output"
 LAST = "shell.output"  # preference: the settings last rendered with
-BIN = "Renders"
+BIN = TX.tr_later("Renders")
 DEFAULTS = {"preset": "H.264", "size": "preset", "reframe": "crop", "offset": 0.0, "range": "auto", "tracks": "all", "captions": "none", "caption_track": ""}
 FLICKS = 705600000
 
@@ -26,7 +27,7 @@ def groups(presets):
     masters = [p for p in presets if p["builtin"] and not p.get("size")]
     uploads = [p for p in presets if p["builtin"] and p.get("size")]
     mine = [p for p in presets if not p["builtin"]]
-    return [("Masters", masters), ("Uploads", uploads), ("Mine", mine)]
+    return [(TX.tr_later("Masters"), masters), (TX.tr_later("Uploads"), uploads), (TX.tr_later("Mine"), mine)]
 
 
 def even(n):
@@ -94,7 +95,7 @@ def plan(seq, preset, settings, name="", folder=""):
     if name.strip():
         n = name.strip()
         if "/" in n or os.sep in n:
-            raise RuntimeError(f"a file name, not a path: {n!r}")
+            raise RuntimeError(TX.tr("a file name, not a path: {n}", n=repr(n)))
         ext = "." + preset["ext"]
         base = n[: -len(ext)] if n.endswith(ext) else n
         path, k = os.path.join(folder, base + ext), 2
@@ -105,15 +106,15 @@ def plan(seq, preset, settings, name="", folder=""):
     warnings = []
     lim = preset.get("limits") or {}
     if lim.get("seconds") and seconds > lim["seconds"]:
-        warnings.append(f"{clock(seconds)} is over {preset['name']}'s {clock(lim['seconds'])} limit")
+        warnings.append(TX.tr("{length} is over {preset}'s {limit} limit", length=clock(seconds), preset=preset['name'], limit=clock(lim['seconds'])))
     if lim.get("bytes"):
         fps = num / den
         v = bitrate(video and (video.get("bitrate_high") if fps > 30 and video.get("bitrate_high") else video.get("bitrate")))
         a = bitrate((preset.get("audio") or {}).get("bitrate"))
         if v and seconds * (v + (a or 0)) / 8 > lim["bytes"]:
-            warnings.append(f"about {seconds * (v + (a or 0)) / 8 / 2**30:.1f} GB, over {preset['name']}'s {lim['bytes'] / 2**30:.1f} GB limit"
+            warnings.append(TX.tr("about {size} GB, over {preset}'s {limit} GB limit", size=f"{seconds * (v + (a or 0)) / 8 / 2**30:.1f}", preset=preset['name'], limit=f"{lim['bytes'] / 2**30:.1f}")
                             if lim["bytes"] >= 2**30 else
-                            f"about {seconds * (v + (a or 0)) / 8 / 2**20:.0f} MB, over {preset['name']}'s {lim['bytes'] / 2**20:.0f} MB limit")
+                            TX.tr("about {size} MB, over {preset}'s {limit} MB limit", size=f"{seconds * (v + (a or 0)) / 8 / 2**20:.0f}", preset=preset['name'], limit=f"{lim['bytes'] / 2**20:.0f}"))
     return {"from": frm, "to": to, "frames": frames, "size": size, "shown_size": shown, "reshape": reshape, "path": path, "warnings": warnings}
 
 
@@ -125,7 +126,7 @@ def show(ctx):
     """The Output panel: a tab beside the Bins panel, opened there if the layout has none."""
     sh = ctx.shell
     if PANEL not in sh.widgets:
-        sh.open_panel({"id": PANEL, "kind": PANEL, "title": "Output"}, next_to="bins" if "bins" in sh.widgets else None)
+        sh.open_panel({"id": PANEL, "kind": PANEL, "title": TX.tr_later("Output")}, next_to="bins" if "bins" in sh.widgets else None)
     sh.show_panel(PANEL)
     h = sh.widgets.get(PANEL)
     if h is not None and h.instance is not None:
@@ -154,40 +155,40 @@ def render(ctx, preset=None, size=None, reframe=None, offset=None, range=None, n
     e = ctx.engine
     seq = sequence or ctx.monitor("record").sequence
     if not seq:
-        raise RuntimeError("load a sequence in the record monitor")
+        raise RuntimeError(TX.tr("load a sequence in the record monitor"))
     given = {k: v for k, v in dict(preset=preset, size=size, reframe=reframe, offset=offset, range=range, tracks=tracks, captions=captions,
                                     caption_track=caption_track).items() if v is not None}
     s = {**last(e), **given}
     presets = {p["name"]: p for p in e.render_presets()}
     p = presets.get(s["preset"])
     if p is None:
-        raise RuntimeError(f"no render preset {s['preset']!r}")
+        raise RuntimeError(TX.tr("no render preset {preset}", preset=repr(s['preset'])))
     info = sequence_info(e, seq)
     pl = plan(info, p, s, name, ctx.status().output_folder)
     if pl["frames"] <= 0:
-        raise RuntimeError(f"{info['name']} has nothing to render")
+        raise RuntimeError(TX.tr("{name} has nothing to render", name=info['name']))
     caps = ""
     if s.get("captions") in ("burn", "beside"):
         tracks_ = [t for t in e.timeline(seq, end=-1)["tracks"] if t["kind"] == "Caption"]
         t = next((t for t in tracks_ if t["label"] == s.get("caption_track")), None) or (max(tracks_, key=lambda t: t["number"]) if tracks_ else None)
         if t is None:
-            pl["warnings"].append("no caption track to " + ("burn in" if s["captions"] == "burn" else "write beside it"))
+            pl["warnings"].append(TX.tr("no caption track to burn in") if s["captions"] == "burn" else TX.tr("no caption track to write beside it"))
         else:
             caps = f"{'burn' if s['captions'] == 'burn' else 'embed'}:{t['id']}"
     from editbrain_shell import dialogue_hooks
 
     def ask(choice=""):
         return e.render(seq, p["name"], pl["from"], pl["to"], path=pl["path"], size=pl["size"],
-                        reframe=s["reframe"] if pl["reshape"] else "", offset=float(s["offset"]) if pl["reshape"] else 0.0, bin=BIN,
+                        reframe=s["reframe"] if pl["reshape"] else "", offset=float(s["offset"]) if pl["reshape"] else 0.0, bin=TX.tr(BIN),
                         as_heard=s.get("tracks") == "as_heard", captions=caps, unagreed_voices=choice)
     job = ask()
-    go = dialogue_hooks.go_anyway(ctx, job, "Render")  # synthetic speech in voices not agreed to: asked about first
+    go = dialogue_hooks.go_anyway(ctx, job, "Render")  # not text: which button; synthetic speech in voices not agreed to: asked about first
     if go is False:
         return None
     if go:
         job = ask("go")
     e.set_preference(LAST, s)
-    ctx.shell.say(f"Rendering {info['name']} through {p['name']}" + "".join(f"; {w}" for w in pl["warnings"]))
+    ctx.shell.say(TX.tr("Rendering {name} through {preset}", name=info['name'], preset=p['name']) + "".join(f"; {w}" for w in pl["warnings"]))
     return job
 
 
@@ -197,7 +198,7 @@ def render_again(ctx):
     with, without opening the Output panel."""
     if not ctx.engine.preferences(LAST).get(LAST):
         show(ctx)
-        raise RuntimeError("nothing rendered yet: choose a preset and Render")
+        raise RuntimeError(TX.tr("nothing rendered yet: choose a preset and Render"))
     return render(ctx)
 
 
@@ -209,19 +210,19 @@ def save_preset(ctx, name=None, preset=None, size=None):
     s = last(e)
     base = {p["name"]: p for p in e.render_presets()}.get(preset or s["preset"])
     if base is None:
-        raise RuntimeError(f"no render preset {preset or s['preset']!r}")
+        raise RuntimeError(TX.tr("no render preset {name}", name=repr(preset or s['preset'])))
     if name is None:
-        name, ok = QtWidgets.QInputDialog.getText(ctx.shell.windows[0], "Save as my preset", "Name:", text=f"{base['name']} mine")
+        name, ok = QtWidgets.QInputDialog.getText(ctx.shell.windows[0], TX.tr("Save as my preset"), TX.tr("Name:"), text=f"{base['name']} mine")
         if not ok:
             return None
     name = name.strip()
     if not name:
-        raise RuntimeError("a preset needs a name")
+        raise RuntimeError(TX.tr("a preset needs a name"))
     json_ = {k: v for k, v in base.items() if k != "builtin"}
     if size:
         json_["size"] = [even(size[0]), even(size[1])]
     e.set_render_preset(name, json_)
-    ctx.shell.say(f"Saved {name}")
+    ctx.shell.say(TX.tr("Saved {name}", name=name))
     return name
 
 
@@ -233,11 +234,11 @@ def delete_preset(ctx, name=None, ask=True):
     name = name or last(e)["preset"]
     p = {p["name"]: p for p in e.render_presets()}.get(name)
     if p is None:
-        raise RuntimeError(f"no render preset {name!r}")
+        raise RuntimeError(TX.tr("no render preset {name}", name=repr(name)))
     if p["builtin"]:
-        raise RuntimeError(f"{name} is built in: it can't be deleted")
+        raise RuntimeError(TX.tr("{name} is built in: it can't be deleted", name=name))
     if ask and ctx.shell.ask(f"Delete your preset {name}?", {"delete": "Delete"}) != "delete":
         return False
     e.set_render_preset(name, remove=True)
-    ctx.shell.say(f"Deleted {name}")
+    ctx.shell.say(TX.tr("Deleted {name}", name=name))
     return True

@@ -22,6 +22,7 @@ import re
 from PySide6 import QtCore, QtGui, QtWidgets
 import shiboken6
 
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 
 from . import pages as P
@@ -36,8 +37,18 @@ HEAD_H = 50  # a setup's heading (its bracket, each take's slate), and the head 
 THUMB_W, THUMB_H = 64, 36  # a setup's picture over its heading, when the Page shows them
 THUMB_BAND = THUMB_H + 6  # the room the pictures take over the headings
 RANK = {"as written": 0, "nearly": 1, "different": 2, "stopped": 3, "skipped": 4}
-SAY = ("as written", "nearly", "different", "stopped")  # the line said, in some way
+SAY = ("as written", "nearly", "different", "stopped")  # the line said, in some way  # not text
+# How a line was said, as the engine names it, in words.
+STATUS = {"as written": TX.tr_later("as written"), "nearly": TX.tr_later("nearly"), "different": TX.tr_later("different"), "stopped": TX.tr_later("stopped"), "skipped": TX.tr_later("skipped")}
 SAID = QtGui.QColor("#4f8fd6")
+
+
+def status_text(status):
+    """How a line was said, in words in the language."""
+    shown = STATUS.get(status, status)
+    return TX.tr(shown)
+
+
 NEARLY_A, NEARLY_B = SAID, SAID.darker(190)  # nearly as written: blue, striped
 DIFF_A, DIFF_B = QtGui.QColor("#e0963e"), QtGui.QColor("#7a4f1f")
 RESTART = QtGui.QColor("#ff8a73")
@@ -76,17 +87,17 @@ def differences(r, most=4):
     52 words as written (85%) · left out “here. We’re playing…”"; "" if it has no counts."""
     if "written" not in r:
         return ""
-    parts = [f"{r['exact']} of {r['written']} words as written ({round(100 * r.get('score', 0))}%)"]
+    parts = [TX.tr("{exact} of {written} words as written ({percent}%)", exact=r['exact'], written=r['written'], percent=round(100 * r.get('score', 0)))]
     ds = r.get("diffs") or []
     for d in ds[:most]:
         if d["kind"] == "left out":
-            parts.append(f"left out “{d['script']}”")
+            parts.append(TX.tr("left out “{words}”", words=d['script']))
         elif d["kind"] == "changed":
-            parts.append(f"“{d['script']}” said “{d['said']}”")
+            parts.append(TX.tr("“{written}” said “{said}”", written=d['script'], said=d['said']))
         else:
-            parts.append(f"added “{d['said']}”")
+            parts.append(TX.tr("added “{words}”", words=d['said']))
     if len(ds) > most:
-        parts.append(f"{len(ds) - most} more")
+        parts.append(TX.tr("{count} more", count=len(ds) - most))
     return " · ".join(parts)
 
 
@@ -285,12 +296,14 @@ class Grid(P.PageColumn):
                 if r["status"] in ("nearly", "different"):
                     # What differs, the words left out and changed marked on the page.
                     got = differences(r)
-                    self.readings[ln] = (r["status"], f"{who}: {got}" if got else f"{who} said: “{said}”", marks)
+                    self.readings[ln] = (r["status"], f"{who}: {got}" if got else TX.tr("{who} said: “{said}”", who=who, said=said), marks)
                 elif r["status"] == "skipped":
-                    self.readings[ln] = ("skipped", f"{who}: skipped", None)
+                    self.readings[ln] = ("skipped", TX.tr("{who}: skipped", who=who), None)
                 elif r["status"] == "stopped":
-                    then = f", pass {p['n'] + 1} starts" if last is not None and p is not last else ""
-                    self.readings[ln] = ("stopped", (f"{who} said: “{said}” · " if said else f"{who}: ") + f"stops here{then}", None)
+                    then = last is not None and p is not last
+                    self.readings[ln] = ("stopped", (TX.tr("{who} said: “{said}” · stops here, pass {next} starts", who=who, said=said, next=p['n'] + 1) if then
+                                                     else TX.tr("{who} said: “{said}” · stops here", who=who, said=said)) if said
+                                         else (TX.tr("{who}: stops here, pass {next} starts", who=who, next=p['n'] + 1) if then else TX.tr("{who}: stops here", who=who)), None)
         anchor = self.place_on_screen()
         self.layout()
         self.relayout_cols()
@@ -1032,9 +1045,9 @@ class Grid(P.PageColumn):
         if take is not None:
             m = M.Menu(self.view.owner.ctx, "page.take", take["name"], help="panel/pages", thing=dict(thing, take=take["clip"]), parent=self)
             self.take_entries(m, take, at, best_reading(take, line) if line is not None else None)
-            m.section(f"Setup {g['id']}")
+            m.section(TX.tr("Setup {setup}", setup=g["id"]))
         else:
-            m = M.Menu(self.view.owner.ctx, "page.setup", f"Setup {g['id']}", help="panel/pages", thing=thing, parent=self)
+            m = M.Menu(self.view.owner.ctx, "page.setup", TX.tr("Setup {setup}", setup=g["id"]), help="panel/pages", thing=thing, parent=self)
         self.setup_entries(m, g, alone=take is None)
         m.exec(at)
 
@@ -1050,30 +1063,30 @@ class Grid(P.PageColumn):
         opened = any(t["clip"] == take["clip"] for t in self.open)
         others = [t for t in self.open if t["clip"] != take["clip"]]
         if opened:
-            m.do("Close", lambda: self.close_take(take["clip"]))
+            m.do(TX.tr("Close"), lambda: self.close_take(take["clip"]))
         else:
-            m.do("Open over the page", lambda: self.open_take(take))
+            m.do(TX.tr("Open over the page"), lambda: self.open_take(take))
             if self.open:
-                m.do("Open beside those open", lambda: self.open_take(take, add=True))
-        m.command("page.close_all", "Close all", why=None if self.open else "no take is open over the page")
+                m.do(TX.tr("Open beside those open"), lambda: self.open_take(take, add=True))
+        m.command("page.close_all", TX.tr("Close all"), why=None if self.open else TX.tr("no take is open over the page"))
         passes = take["passes"] or []
         if passes:
             m.sep()
             noted = v.notes_of_take(take)
-            word = lambda q: f"Note for pass {q['n']}…" + (f"  “{noted[q['n']]}”" if noted.get(q["n"]) else "")  # noqa: E731
+            word = lambda q: TX.tr("Note for pass {number}…", number=q['n']) + (f"  “{noted[q['n']]}”" if noted.get(q["n"]) else "")  # noqa: E731
             if p is not None:
                 m.do(word(p), lambda: v.edit_note(take, p["n"], at))
             rest = [q for q in passes if p is None or q["n"] != p["n"]]
             if rest:
-                into = m if p is None and len(rest) <= self.NOTES_LISTED else m.sub("Note for another pass" if p is not None else "Note for a pass")
+                into = m if p is None and len(rest) <= self.NOTES_LISTED else m.sub(TX.tr("Note for another pass") if p is not None else TX.tr("Note for a pass"))
                 for q in rest:
                     into.do(word(q), lambda q=q: v.edit_note(take, q["n"], at))
         m.sep()
         # The key is beside the entry that does what it does: every take open over the page.
         delete = m.shell.key_text("page.delete_chosen")
-        m.do(f"Remove {take['name']} from scene {key}", lambda: v.remove_takes([take["clip"]]), key=delete if opened and not others else "")
+        m.do(TX.tr("Remove {take} from scene {scene}", take=take["name"], scene=key), lambda: v.remove_takes([take["clip"]]), key=delete if opened and not others else "")
         if others and opened:
-            m.do(f"Remove the {len(others) + 1} takes open over the page from scene {key}", lambda: v.remove_takes([t["clip"] for t in self.open]), key=delete)
+            m.do(TX.tr("Remove the {n} takes open over the page from scene {scene}", n=len(others) + 1, scene=key), lambda: v.remove_takes([t["clip"] for t in self.open]), key=delete)
 
     def setup_entries(self, m, g, alone=True):
         """A setup's entries in a menu. `alone`: the menu is the setup's own (not under a
@@ -1083,26 +1096,26 @@ class Grid(P.PageColumn):
         shown = self.shown_ids()
         k = shown.index(sid) if sid in shown else -1
         if g["mode"] == "open":
-            m.command("page.expand_setup", "Collapse to one column", setup=sid, how="comb")
+            m.command("page.expand_setup", TX.tr("Collapse to one column"), setup=sid, how="comb")
         else:
-            m.command("page.expand_setup", "Expand to its takes", setup=sid, how="open")
-        m.command("page.hide_setup", "Hide", setup=sid)
+            m.command("page.expand_setup", TX.tr("Expand to its takes"), setup=sid, how="open")
+        m.command("page.hide_setup", TX.tr("Hide"), setup=sid)
         m.sep()
-        m.command("page.move_setup_left", "Move left", setup=sid, why=None if k > 0 else "it is the first showing")
-        m.command("page.move_setup_right", "Move right", setup=sid, why=None if 0 <= k < len(shown) - 1 else "it is the last showing")
+        m.command("page.move_setup_left", TX.tr("Move left"), setup=sid, why=None if k > 0 else TX.tr("it is the first showing"))
+        m.command("page.move_setup_right", TX.tr("Move right"), setup=sid, why=None if 0 <= k < len(shown) - 1 else TX.tr("it is the last showing"))
         v.order_menu(m)
         m.sep()
         on = g.get("thumb", True)
-        m.do("Thumbnail", lambda: v.set_thumb(sid, not on), checked=on)
+        m.do(TX.tr("Thumbnail"), lambda: v.set_thumb(sid, not on), checked=on)
         takes = g["takes"]
         if len(takes) > 1 or alone:
             m.sep()
             if len(takes) == 1:
-                m.do(f"Remove {takes[0]['name']} from scene {key}", lambda: v.remove_takes([takes[0]["clip"]]))
+                m.do(TX.tr("Remove {take} from scene {scene}", take=takes[0]["name"], scene=key), lambda: v.remove_takes([takes[0]["clip"]]))
             else:
-                m.do(f"Remove setup {sid}'s {len(takes)} takes from scene {key}", lambda: v.remove_takes([t["clip"] for t in takes]))
+                m.do(TX.tr("Remove setup {setup}'s {n} takes from scene {scene}", setup=sid, n=len(takes), scene=key), lambda: v.remove_takes([t["clip"] for t in takes]))
                 if alone and len(takes) <= self.MENU_TAKES:
-                    one = m.sub("Remove one take")
+                    one = m.sub(TX.tr("Remove one take"))
                     for t in takes:
                         one.do(t["name"], lambda t=t: v.remove_takes([t["clip"]]))
 
@@ -1228,14 +1241,18 @@ class Grid(P.PageColumn):
             counts = differences(bp["lines"][row[0]], most=2) if bp is not None and best in ("nearly", "different", "stopped") else ""
             speech = row[1].get("kind") == "dialogue"
             notes = self.view.notes_of_take(t)
-            return (f"{t['name']}: {(best + ' as written') if best == 'nearly' else best or 'not in this take'}" if speech else t["name"]) \
-                + (", a pass stopped here (a restart)" if stopped else "") \
+            how = TX.tr("nearly as written") if best == "nearly" else status_text(best) if best else TX.tr("not in this take")
+            if speech:
+                first = TX.tr("{take}: {status}, a pass stopped here (a restart)", take=t['name'], status=how) if stopped else f"{t['name']}: {how}"
+            else:
+                first = TX.tr("{take}, a pass stopped here (a restart)", take=t['name']) if stopped else t["name"]
+            return first \
                 + (f"\n{counts}" if counts else "") + (f"\n“{said}”" if said else "") \
-                + "".join(f"\nNote, pass {n}: {note}" for n, note in sorted(notes.items())) \
-                + "\nClick to open it over the page (Ctrl: beside those open)" \
-                + ("; double-click to play it, marked, in the source monitor" if bp is not None else "; double-click to load the take at about this place in the source monitor")
+                + "".join("\n" + TX.tr("Note, pass {number}: {note}", number=n, note=note) for n, note in sorted(notes.items())) \
+                + "\n" + (TX.tr("Click to open it over the page (Ctrl: beside those open); double-click to play it, marked, in the source monitor") if bp is not None
+                          else TX.tr("Click to open it over the page (Ctrl: beside those open); double-click to load the take at about this place in the source monitor"))
         if row is not None:
-            return f"{g['id']}: {self.comb_count(g, row[0])} passes say this line. Right-click to expand the setup to its takes"
+            return TX.tr("{setup}: {passes} passes say this line. Right-click to expand the setup to its takes", setup=g['id'], passes=self.comb_count(g, row[0]))
         return ""
 
     def setup_tip(self, g):
@@ -1244,11 +1261,14 @@ class Grid(P.PageColumn):
         nt = len(g["takes"])
         passes = sum(len(t["passes"] or []) for t in g["takes"])
         said = [ln for t in g["takes"] for p in t["passes"] or [] for ln, r in p["lines"].items() if r["status"] != "skipped"]
-        span = f" · lines {nums.get(min(said), min(said) + 1)}" + (f"–{nums.get(max(said), max(said) + 1)}" if max(said) != min(said) else "") if said else ""
+        span = ""
+        if said:
+            first, last = nums.get(min(said), min(said) + 1), nums.get(max(said), max(said) + 1)
+            span = " · " + (TX.tr("lines {first}–{last}", first=first, last=last) if max(said) != min(said) else TX.tr("lines {first}", first=first))
         angle = next((t.get("angle") for t in g["takes"] if t.get("angle")), "")
-        return (f"{g['id']}{f' · {angle}' if angle else ''}: {nt} take{'s' if nt != 1 else ''} · {passes} pass{'es' if passes != 1 else ''}{span}"
-                f"\nDrag left or right to move it; double-click {'its name ' if g['mode'] == 'open' else ''}to "
-                f"{'collapse it to one column' if g['mode'] == 'open' else 'expand it to its takes'}; right-click to hide it, and for more")
+        return (f"{g['id']}{f' · {angle}' if angle else ''}: {TX.trn('{n} take', '{n} takes', nt)} · {TX.trn('{n} pass', '{n} passes', passes)}{span}\n"
+                + (TX.tr("Drag left or right to move it; double-click its name to collapse it to one column; right-click to hide it, and for more") if g['mode'] == 'open'
+                   else TX.tr("Drag left or right to move it; double-click to expand it to its takes; right-click to hide it, and for more")))
 
     def pass_words(self, take, k):
         """What pass k (from 0) of a take covers, in words: "lines 1–2 · restarts after 2 ·
@@ -1258,12 +1278,12 @@ class Grid(P.PageColumn):
         ps = take["passes"] or []
         pz = ps[k]
         said = [ln for ln, r in pz["lines"].items() if r["status"] != "skipped"]
-        cover = f"lines {num(min(said))}–{num(max(said))}" if said and min(said) != max(said) else f"line {num(said[0])}" if said else "no line"
+        cover = TX.tr("lines {first}–{last}", first=num(min(said)), last=num(max(said))) if said and min(said) != max(said) else TX.tr("line {number}", number=num(said[0])) if said else TX.tr("no line")
         if k < len(ps) - 1:
-            cover += f" · restarts after {num(last_line(pz))}"
+            cover += " · " + TX.tr("restarts after {line}", line=num(last_line(pz)))
         libs = len(pz.get("ad_libs") or [])
         if libs:
-            cover += f" · {libs} ad lib{'s' if libs != 1 else ''}"
+            cover += " · " + TX.trn("{n} ad lib", "{n} ad libs", libs)
         return cover
 
     def take_tip(self, take, p=None):
@@ -1278,7 +1298,7 @@ class Grid(P.PageColumn):
         pic = v.thumb_uri(take["clip"], ps[0]["start"] if ps else 0) if g is None or g.get("thumb", True) else ""
         rows = []
         for k, pz in enumerate(ps):
-            line = f"Pass {pz['n']} · {html.escape(self.pass_words(take, k))}"
+            line = f"{TX.tr('Pass {number}', number=pz['n'])} · {html.escape(self.pass_words(take, k))}"
             if notes.get(pz["n"]):
                 line += f" · <i>{html.escape(notes[pz['n']])}</i>"
             rows.append(f"<b>{line}</b>" if p is not None and p["n"] == pz["n"] else line)
@@ -1406,15 +1426,15 @@ class MiniMap(QtWidgets.QWidget):
         g, ln, page = self.at(pos)
         if g is None:
             return ""
-        words = g["id"] + (" (hidden)" if g["id"] in self.view.grid.hidden else "")
+        words = TX.tr("{setup} (hidden)", setup=g["id"]) if g["id"] in self.view.grid.hidden else g["id"]
         if ln is not None:
             n = self.view.grid.dialogue_numbers().get(ln, ln + 1)
             st = self.marks().get((g["id"], ln))
-            said = "not said" if st is None else "nearly as written" if st == "nearly" else "a pass stops here" if st == "stopped" else st
-            words += f" · line {n}: {said}"
+            said = TX.tr("not said") if st is None else TX.tr("nearly as written") if st == "nearly" else TX.tr("a pass stops here") if st == "stopped" else status_text(st)
+            words += " · " + TX.tr("line {number}: {status}", number=n, status=said)
         elif page is not None:
-            words += f" · page {page}"
-        return words + "\nClick or drag to go there"
+            words += " · " + TX.tr("page {number}", number=page)
+        return words + "\n" + TX.tr("Click or drag to go there")
 
     def go(self, pos):
         """The grid moved so the place at `pos` is in the middle of the view: down the

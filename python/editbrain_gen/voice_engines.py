@@ -33,13 +33,14 @@ import urllib.request
 import uuid
 import wave
 
+from editbrain import text as TX
 from editbrain_gen import services as SV
 
 RATE = 24000  # what each engine is asked for (pcm or WAV), as Chatterbox makes
 ENGINES = {
     "elevenlabs": {"vendor": "elevenlabs", "title": "ElevenLabs", "model": "eleven_multilingual_v2", "sts": "eleven_multilingual_sts_v2",
                    "billing": "credits"},
-    "fal_chatterbox": {"vendor": "fal", "title": "Chatterbox on fal.ai", "endpoint": "fal-ai/chatterbox/text-to-speech", "billing": "usd"},
+    "fal_chatterbox": {"vendor": "fal", "title": "Chatterbox on fal.ai", "endpoint": "fal-ai/chatterbox/text-to-speech", "billing": "usd"},  # not text
 }
 
 
@@ -84,7 +85,7 @@ def multipart(fields, files):
         out.write(data)
         out.write(b"\r\n")
     out.write(f"--{b}--\r\n".encode())
-    return out.getvalue(), f"multipart/form-data; boundary={b}"
+    return out.getvalue(), f"multipart/form-data; boundary={b}"  # not text
 
 
 def raw(v, method, url, key, body=None, ctype="application/json", timeout=180):
@@ -107,7 +108,7 @@ def quote(engine_id, text, n, key=None):
     v = vendor(engine_id)
     key = key or v.key()
     if not key:
-        raise SV.Refused(f"no {v.title} key kept: Settings ▸ Generative AI")
+        raise SV.Refused(TX.tr("no {service} key kept: Settings ▸ Generative AI", service=v.title))
     if e["billing"] == "credits":
         credits = len(text) * n
         left = None
@@ -116,7 +117,7 @@ def quote(engine_id, text, n, key=None):
             left = int(sub.get("character_limit", 0)) - int(sub.get("character_count", 0))
         except Exception:  # noqa: BLE001  (said as not known)
             pass
-        over = f"it needs about {credits} credits and the plan has {left} left" if left is not None and credits > left else ""
+        over = TX.tr("it needs about {credits} credits and the plan has {left} left", credits=credits, left=left) if left is not None and credits > left else ""
         return {"usd": None, "credits": credits, "left": left, "over": over}
     usd = None
     try:
@@ -134,12 +135,12 @@ def quote(engine_id, text, n, key=None):
 def _eleven_clone(v, key, ref, name):
     with open(ref, "rb") as f:
         data = f.read()
-    body, ctype = multipart({"name": name, "description": "editbrain dialogue (deleted after use)", "remove_background_noise": "false"},
+    body, ctype = multipart({"name": name, "description": "editbrain dialogue (deleted after use)", "remove_background_noise": "false"},  # not text
                             {"files": (os.path.basename(ref), data, "audio/wav" if ref.lower().endswith(".wav") else "application/octet-stream")})
     got = json.loads(raw(v, "POST", f"{v.base}/v1/voices/add", key, body, ctype).decode() or "{}")
     vid = got.get("voice_id")
     if not vid:
-        raise SV.Refused(f"{v.title} didn't make the voice")
+        raise SV.Refused(TX.tr("{service} didn't make the voice", service=v.title))
     return vid
 
 
@@ -159,12 +160,12 @@ def speak(engine_id, ref, text, n, seed, out_dir, key=None, on_stage=None):
     v = vendor(engine_id)
     key = key or v.key()
     if not key:
-        raise SV.Refused(f"no {v.title} key kept: Settings ▸ Generative AI")
+        raise SV.Refused(TX.tr("no {service} key kept: Settings ▸ Generative AI", service=v.title))
     say = on_stage or (lambda _x: None)
     os.makedirs(out_dir, exist_ok=True)
     out = []
     if engine_id == "elevenlabs":
-        say(f"sending the voice to {v.title}")
+        say(TX.tr("sending the voice to {service}", service=v.title))
         vid = _eleven_clone(v, key, ref, f"editbrain {uuid.uuid4().hex[:6]}")
         try:
             for k in range(n):
@@ -191,14 +192,14 @@ def speak(engine_id, ref, text, n, seed, out_dir, key=None, on_stage=None):
             if st in ("done", "failed", "refused", "cancelled"):
                 break
             if time.time() - t0 > 600:
-                raise SV.Refused(f"{v.title} was still making it after 10 minutes")
+                raise SV.Refused(TX.tr("{service} was still making it after 10 minutes", service=v.title))
             time.sleep(SV.POLL_S)
         if st != "done":
-            raise SV.Refused(f"{v.title}: the take {st}")
+            raise SV.Refused(TX.tr("{service}: the take {state}", service=v.title, state=st))
         res = v.result(job, ans, key)
         url = ((res.get("audio") or {}).get("url")) or ((res.get("audio_url") or {}).get("url") if isinstance(res.get("audio_url"), dict) else res.get("audio_url"))
         if not url:
-            raise SV.Refused(f"{v.title} gave no sound back")
+            raise SV.Refused(TX.tr("{service} gave no sound back", service=v.title))
         tmp = SV.fetch(url, out_dir, f"take-{seed + k}-got")
         path = os.path.join(out_dir, f"take-{seed + k}.wav")
         import subprocess
@@ -213,12 +214,12 @@ def convert(engine_id, ref, read, out, key=None):
     """A read turned into the voice of `ref` elsewhere (ElevenLabs' speech to speech):
     the 24 kHz WAV written at `out`."""
     if engine_id != "elevenlabs":
-        raise SV.Refused(f"{ENGINES[engine_id]['title']} doesn't turn a read into a voice: use This machine for that")
+        raise SV.Refused(TX.tr("{service} doesn't turn a read into a voice: use This machine for that", service=ENGINES[engine_id]["title"]))
     e = ENGINES[engine_id]
     v = vendor(engine_id)
     key = key or v.key()
     if not key:
-        raise SV.Refused(f"no {v.title} key kept: Settings ▸ Generative AI")
+        raise SV.Refused(TX.tr("no {service} key kept: Settings ▸ Generative AI", service=v.title))
     vid = _eleven_clone(v, key, ref, f"editbrain {uuid.uuid4().hex[:6]}")
     try:
         with open(read, "rb") as f:

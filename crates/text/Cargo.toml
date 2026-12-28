@@ -1,0 +1,9 @@
+[package]
+name = "text"
+version = "0.1.5"
+edition = "2024"
+license.workspace = true
+
+[dependencies]
+anyhow = "1"
+text-macros = { path = "../text-macros" }

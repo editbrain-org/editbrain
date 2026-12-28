@@ -5,6 +5,7 @@ any clip. Bin ▸ New ▸ Particles… makes one from a look (rain, snow, sparks
 lights, dust, muzzle flash), cut in at the record playhead above the cut like a title,
 and opens the Particles panel on it."""
 
+from editbrain import text as TX
 from .actions import action
 
 PROP = "editbrain.particles"
@@ -20,7 +21,7 @@ def particles_new(ctx, look="", name=""):
     sh, e = ctx.shell, ctx.engine
     if not look:
         looks = [k for k in e.particles_looks() if not k["mine"]]
-        picked = sh.pick("New particles", "Which look?", [k["title"] for k in looks])
+        picked = sh.pick(TX.tr("New particles"), TX.tr("Which look?"), [k["title"] for k in looks])
         if not picked:
             return None
         look = next(k["name"] for k in looks if k["title"] == picked)

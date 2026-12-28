@@ -24,6 +24,7 @@ import sys
 from PySide6 import QtCore, QtGui
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import speed as SP
 
 VIEW = "timeline.paint_drawers"  # a sequence's view: {track id: its paint drawer's height}
@@ -33,7 +34,12 @@ ROW, BAR = 16, 12  # a row's height and its bar's, at 100% text
 END_PX = 5  # pixels from a bar's end that take hold of the end
 DRAG_PX = 4
 TICK_W = 3  # a one-frame stroke's tick, at least this wide
-TOOL_TITLES = {"colour": "Color", "clone": "Clone", "blur": "Blur", "smear": "Smear", "heal": "Heal", "matte": "Matte", "erase": "Erase"}
+TOOL_TITLES = {"colour": TX.tr_later("Color"), "clone": TX.tr_later("Clone"), "blur": TX.tr_later("Blur"), "smear": TX.tr_later("Smear"), "heal": TX.tr_later("Heal"), "matte": TX.tr_later("Matte"), "erase": TX.tr_later("Erase")}
+
+
+def tool_title(tool):
+    """A paint tool's title in the language, or its name when it has none."""
+    return TX.tr(TOOL_TITLES[tool]) if tool in TOOL_TITLES else tool
 
 
 def _tl(obj):
@@ -106,7 +112,7 @@ class StrokeDrawers:
         have painted items: opened if any is closed, else closed."""
         tracks = [t for t in self.drawer_tracks(track) if self.painted_items(t)]
         if not tracks:
-            self.ctx.say("Nothing is painted on these tracks: paint on the monitor first (Picture ▸ Paint)")
+            self.ctx.say(TX.tr("Nothing is painted on these tracks: paint on the monitor first (Picture ▸ Paint)"))
             return
         opening = any(not self.stroke_drawer_of(t) for t in tracks)
         for t in tracks:
@@ -129,10 +135,10 @@ class StrokeDrawers:
     def remove_strokes(self):
         """The strokes chosen in the paint drawers taken off their items, as one undo step."""
         if not self.paint_chosen:
-            self.ctx.say("Choose a stroke in a paint drawer first")
+            self.ctx.say(TX.tr("Choose a stroke in a paint drawer first"))
             return False
         (iid, sid), *more = sorted(self.paint_chosen)
-        self.ctx.engine.remove_stroke(iid, sid, label="Remove strokes", also=more)
+        self.ctx.engine.remove_stroke(iid, sid, label=TX.tr("Remove strokes"), also=more)
         self.paint_chosen = set()
         self.tell_inspector()
         return True
@@ -313,7 +319,7 @@ class StrokeDrawerCanvas:
                 if tag is None:
                     tag = (r, thing, it, na, nb, held[4])
             col = t.color(f"paint_{thing['tool']}") if f"paint_{thing['tool']}" in t.colors else t.color("info")
-            name = f"{TOOL_TITLES.get(thing['tool'], thing['tool'])} {thing['id']}" + (" · whole item" if thing.get("whole_item") else "")
+            name = f"{tool_title(thing['tool'])} {thing['id']}" + (" · " + TX.tr("whole item") if thing.get("whole_item") else "")
             if thing.get("hidden"):
                 p.setPen(QtGui.QPen(t.color("text_dim"), 1, QtCore.Qt.PenStyle.DashLine))
                 p.setBrush(QtCore.Qt.BrushStyle.NoBrush)
@@ -336,11 +342,11 @@ class StrokeDrawerCanvas:
             r, s, it, na, nb, part = tag
             f = o.frame_flicks()
             if part == "start":
-                text = f"{TOOL_TITLES.get(s['tool'], s['tool'])} {s['id']}: from {o.timecode(round(na / f))}"
+                text = TX.tr("{stroke}: from {timecode}", stroke=f"{tool_title(s['tool'])} {s['id']}", timecode=o.timecode(round(na / f)))
             elif part == "end":
-                text = f"{TOOL_TITLES.get(s['tool'], s['tool'])} {s['id']}: to {o.timecode(round(nb / f) - 1)}"
+                text = TX.tr("{stroke}: to {timecode}", stroke=f"{tool_title(s['tool'])} {s['id']}", timecode=o.timecode(round(nb / f) - 1))
             else:
-                text = f"{TOOL_TITLES.get(s['tool'], s['tool'])} {s['id']}: {o.timecode(round(na / f))} to {o.timecode(round(nb / f) - 1)}"
+                text = TX.tr("{stroke}: {first} to {last}", stroke=f"{tool_title(s['tool'])} {s['id']}", first=o.timecode(round(na / f)), last=o.timecode(round(nb / f) - 1))
             n = round((nb - na) / f)
             text += f" ({n} frame{'s' if n != 1 else ''})"
             tw = fm.horizontalAdvance(text) + 12
@@ -522,8 +528,8 @@ class StrokeDrawerCanvas:
                 if part in ("end", "body"):
                     fields["to"] = int(round(SP.source_at(it, nb)))
                 changes.append((iid, sid, fields))
-            label = {"start": "Stroke starts earlier" if dt < 0 else "Stroke starts later", "end": "Stroke lengthened" if dt > 0 else "Stroke shortened",
-                     "body": "Move strokes" if kind == "group" or len(moving) > 1 else "Move stroke"}[part]
+            label = {"start": TX.tr("Stroke starts earlier") if dt < 0 else TX.tr("Stroke starts later"), "end": TX.tr("Stroke lengthened") if dt > 0 else TX.tr("Stroke shortened"),
+                     "body": TX.tr("Move strokes") if kind == "group" or len(moving) > 1 else TX.tr("Move stroke")}[part]
             o.set_stroke_frames(changes, label)
         elif kind == "stroke" and not add and o.paint_chosen != {(it["id"], clicked)}:
             o.choose_strokes(it, [clicked])  # a click (no drag) on one of several chosen: that one alone
@@ -579,12 +585,12 @@ class StrokeDrawerCanvas:
         if hit is not None and hit[0] == "stroke" and (hit[1]["id"], hit[2]["id"]) not in o.paint_chosen:
             o.choose_strokes(hit[1], [hit[2]["id"]])
         M = _tl(self).M
-        m = M.Menu(o.ctx, "timeline.paint", "Paint", help="task/paint", thing={"track": track["id"]})
-        none = None if o.paint_chosen else "no strokes are chosen"
-        m.command("paint.extend_here", "Extend the chosen strokes to the playhead", why=none)
+        m = M.Menu(o.ctx, "timeline.paint", TX.tr("Paint"), help="task/paint", thing={"track": track["id"]})
+        none = None if o.paint_chosen else TX.tr("no strokes are chosen")
+        m.command("paint.extend_here", TX.tr("Extend the chosen strokes to the playhead"), why=none)
         m.command("timeline.remove_strokes", why=none)
         m.sep()
-        m.command("paint.window", "Paint on the monitor")
-        m.command("timeline.paint_drawers", "Close this paint drawer", track=track["id"])
-        m.command("timeline.paint_drawers_close", "Close every paint drawer")
+        m.command("paint.window", TX.tr("Paint on the monitor"))
+        m.command("timeline.paint_drawers", TX.tr("Close this paint drawer"), track=track["id"])
+        m.command("timeline.paint_drawers_close", TX.tr("Close every paint drawer"))
         return m

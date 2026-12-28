@@ -8,6 +8,7 @@
 //! their login), kept with the machine and changed with SetUserName: what projects'
 //! people lists and locks say.
 
+use text::tx;
 use std::sync::{Mutex, OnceLock};
 
 use serde_json::{Value, json};
@@ -43,8 +44,8 @@ pub fn this() -> Named {
 /// Name the user `name` (as people lists and locks say them), kept.
 pub fn set_user(name: &str) -> anyhow::Result<()> {
     let name = name.trim();
-    anyhow::ensure!(!name.is_empty(), "a user needs a name");
-    anyhow::ensure!(name.chars().count() <= 64 && !name.chars().any(char::is_control), "a user's name is a line of up to 64 letters");
+    anyhow::ensure!(!name.is_empty(), tx!("a user needs a name"));
+    anyhow::ensure!(name.chars().count() <= 64 && !name.chars().any(char::is_control), tx!("a user's name is a line of up to 64 letters"));
     let m = THIS.get_or_init(|| Mutex::new(first()));
     let mut g = m.lock().unwrap();
     g.user = name.into();
@@ -66,7 +67,7 @@ pub fn set_name(name: &str) -> anyhow::Result<()> {
     if let Some(why) = ingest::names::check(name) {
         anyhow::bail!("{why}");
     }
-    anyhow::ensure!(!name.contains('_'), "a machine's name can't hold _: library folders are named <project>_<id>_<machine>");
+    anyhow::ensure!(!name.contains('_'), tx!("a machine's name can't hold _: library folders are named <project>_<id>_<machine>"));
     let m = THIS.get_or_init(|| Mutex::new(first()));
     let mut g = m.lock().unwrap();
     g.name = name.into();

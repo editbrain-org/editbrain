@@ -35,7 +35,7 @@ fn read(r: &mut impl Read) -> Result<Option<(u8, Vec<u8>)>> {
         Err(e) => return Err(e.into()),
     }
     let len = u64::from_le_bytes(head[1..].try_into().unwrap()) as usize;
-    anyhow::ensure!(len <= 4 << 30, "a message of {len} bytes");
+    anyhow::ensure!(len <= 4 << 30, "a message of {len} bytes");  // not text
     let mut body = vec![0u8; len];
     r.read_exact(&mut body)?;
     Ok(Some((head[0], body)))
@@ -70,18 +70,18 @@ fn probe(path: &Path) -> Json {
 fn serve(mut input: impl Read, mut output: impl Write) -> Result<()> {
     let mut plugin: Option<host::Plugin> = None;
     while let Some((tag, body)) = read(&mut input)? {
-        anyhow::ensure!(tag == b'J', "a request is JSON, not {:?}", tag as char);
+        anyhow::ensure!(tag == b'J', "a request is JSON, not {tag:?}", tag = tag as char);  // not text
         let req: Json = serde_json::from_slice(&body)?;
         let mut picture: Option<Vec<f32>> = None;
         let answer = (|| -> Result<Json> {
             match req["op"].as_str().unwrap_or("") {
-                "probe" => Ok(probe(Path::new(req["path"].as_str().ok_or_else(|| anyhow!("probe needs a path"))?))),
+                "probe" => Ok(probe(Path::new(req["path"].as_str().ok_or_else(|| anyhow!("probe needs a path"))?))),  // not text
                 "load" => {
                     plugin = None;
-                    let path = Path::new(req["path"].as_str().ok_or_else(|| anyhow!("load needs a path"))?);
+                    let path = Path::new(req["path"].as_str().ok_or_else(|| anyhow!("load needs a path"))?);  // not text
                     let mut p = host::Plugin::load(path, req["id"].as_str().unwrap_or(""))?;
                     let (w, h) = (req["width"].as_u64().unwrap_or(0) as usize, req["height"].as_u64().unwrap_or(0) as usize);
-                    anyhow::ensure!(w > 0 && h > 0 && w <= 16384 && h <= 16384, "pictures of {w} by {h}");
+                    anyhow::ensure!(w > 0 && h > 0 && w <= 16384 && h <= 16384, "pictures of {w} by {h}");  // not text
                     p.instantiate(w, h, req["rate"].as_f64().unwrap_or(24.0), req["frames"].as_f64().unwrap_or(1.0).max(1.0))?;
                     let info = p.info();
                     plugin = Some(p);
@@ -89,18 +89,18 @@ fn serve(mut input: impl Read, mut output: impl Write) -> Result<()> {
                 }
                 "render" => {
                     let source = if req["source"].as_bool().unwrap_or(false) {
-                        let Some((b'F', bytes)) = read(&mut input)? else { bail!("the source picture did not follow") };
+                        let Some((b'F', bytes)) = read(&mut input)? else { bail!("the source picture did not follow") };  // not text
                         Some(bytes.chunks_exact(4).map(|b| f32::from_le_bytes(b.try_into().unwrap())).collect::<Vec<f32>>())
                     } else {
                         None
                     };
                     let under = if req["under"].as_bool().unwrap_or(false) {
-                        let Some((b'F', bytes)) = read(&mut input)? else { bail!("the second picture did not follow") };
+                        let Some((b'F', bytes)) = read(&mut input)? else { bail!("the second picture did not follow") };  // not text
                         Some(bytes.chunks_exact(4).map(|b| f32::from_le_bytes(b.try_into().unwrap())).collect::<Vec<f32>>())
                     } else {
                         None
                     };
-                    let p = plugin.as_mut().ok_or_else(|| anyhow!("no plugin is loaded"))?;
+                    let p = plugin.as_mut().ok_or_else(|| anyhow!("no plugin is loaded"))?;  // not text
                     if let Some(values) = req["values"].as_object() {
                         p.set(values)?;
                     }
@@ -108,7 +108,7 @@ fn serve(mut input: impl Read, mut output: impl Write) -> Result<()> {
                     Ok(json!({"ok": true}))
                 }
                 "quit" => Ok(json!({"ok": true, "quit": true})),
-                other => bail!("no op {other:?}"),
+                other => bail!("no op {other:?}"),  // not text
             }
         })();
         let mut reply = answer.unwrap_or_else(|e| json!({"ok": false, "error": format!("{e:#}")}));

@@ -26,6 +26,7 @@ import weakref
 import shiboken6
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import actions as A
 from editbrain_shell import icons as I
 from editbrain_shell import layout as L
@@ -339,7 +340,7 @@ class Bar(QtWidgets.QWidget):
             if q is not None and pm is not None:
                 q.setIcon(QtGui.QIcon(pm))
         if mm.q.isEmpty():
-            mm.none("Nothing more")
+            mm.none(TX.tr("Nothing more"))
         mm.exec(at)
 
     def resizeEvent(self, e):
@@ -499,10 +500,10 @@ class Bar(QtWidgets.QWidget):
     def tip(self, name):
         name = as_shown(name)
         if name == WHICH:
-            return "The active monitor: S for source, R for record. It does nothing; it shows which monitor the buttons act on."
+            return TX.tr("The active monitor: S for source, R for record. It does nothing; it shows which monitor the buttons act on.")
         a = A.ACTIONS.get(name)
         if a is None:
-            return f"{name}: no such action now"
+            return TX.tr("{name}: no such action now", name=name)
         key = self.shell.key_text(name)
         return f"{a.title}" + (f"  ({key})" if key else "")
 
@@ -630,7 +631,7 @@ class Bar(QtWidgets.QWidget):
                 sc["slots"][slot] = swapped
                 source.put(sc)
         if slots is None:
-            self.shell.say("This bar is full: give it more slots (right-click it)")
+            self.shell.say(TX.tr("This bar is full: give it more slots (right-click it)"))
             return False
         self.put({**c, "slots": slots})
         return True
@@ -697,46 +698,46 @@ class Bar(QtWidgets.QWidget):
         m = mm.q
         if a is not None:  # the button's own command first: run it, its key, its help
             mm.section(a.title)
-            mm.command(as_shown(name), "Run it")
-            mm.command("shell.keyboard", "Change its key…", action=as_shown(name))
+            mm.command(as_shown(name), TX.tr("Run it"))
+            mm.command("shell.keyboard", TX.tr("Change its key…"), action=as_shown(name))
             mm.sep()
         if customising(self.shell):
-            mm.do("Done customizing", lambda: done_customising(self.shell))
+            mm.do(TX.tr("Done customizing"), lambda: done_customising(self.shell))
         else:
-            mm.command("shell.buttons", "Customize buttons…")
+            mm.command("shell.buttons", TX.tr("Customize buttons…"))
         mm.sep()
         slots = QtWidgets.QWidgetAction(m)
         row = QtWidgets.QWidget()
         h = QtWidgets.QHBoxLayout(row)
         h.setContentsMargins(24, 4, 12, 4)
-        h.addWidget(QtWidgets.QLabel("Slots"))
+        h.addWidget(QtWidgets.QLabel(TX.tr("Slots")))
         across = QtWidgets.QSpinBox(minimum=1, maximum=MOST, value=c["across"])
         down = QtWidgets.QSpinBox(minimum=1, maximum=MOST, value=c["down"])
-        across.setAccessibleName("Slots across")
-        down.setAccessibleName("Slots down")
+        across.setAccessibleName(TX.tr("Slots across"))
+        down.setAccessibleName(TX.tr("Slots down"))
         h.addWidget(across)
         h.addWidget(QtWidgets.QLabel("×"))
         h.addWidget(down)
         h.addWidget(QtWidgets.QLabel("across × down"))
         slots.setDefaultWidget(row)
         m.addAction(slots)
-        mm.choice("Button size", [(s, s.capitalize()) for s in SIZES], c["size"], lambda s: self.put({**self.c, "size": s}, resizes=True))
-        mm.choice("Under the buttons", list(zip(LABELS, ("Nothing", "Their keys", "Their names"))), c["labels"],
+        mm.choice(TX.tr("Button size"), [("small", TX.tr("Small")), ("medium", TX.tr("Medium")), ("large", TX.tr("Large"))], c["size"], lambda s: self.put({**self.c, "size": s}, resizes=True))
+        mm.choice(TX.tr("Under the buttons"), list(zip(LABELS, (TX.tr("Nothing"), TX.tr("Their keys"), TX.tr("Their names")))), c["labels"],
                   lambda lab: self.put({**self.c, "labels": lab}, resizes=True))
         if i is not None:
             mm.sep()
             if name not in (EMPTY, DIVIDER, WHICH):
                 a = A.ACTIONS.get(name)
-                mm.do(f"Take off {a.title if a else name}", lambda: self.take_off(i))
+                mm.do(TX.tr("Take off {button}", button=a.title if a else name), lambda: self.take_off(i))
             elif name != EMPTY:
-                mm.do("Empty this slot", lambda: self.take_off(i))
+                mm.do(TX.tr("Empty this slot"), lambda: self.take_off(i))
             if name != DIVIDER:
-                mm.do("Put a divider here", lambda: self.put({**self.c, "slots": self.c["slots"][:i] + [DIVIDER] + self.c["slots"][i + 1:]}))
+                mm.do(TX.tr("Put a divider here"), lambda: self.put({**self.c, "slots": self.c["slots"][:i] + [DIVIDER] + self.c["slots"][i + 1:]}))
             if name != WHICH:
-                mm.do("Put the monitor letter here", lambda: self.put({**self.c, "slots": self.c["slots"][:i] + [WHICH] + self.c["slots"][i + 1:]}))
+                mm.do(TX.tr("Put the monitor letter here"), lambda: self.put({**self.c, "slots": self.c["slots"][:i] + [WHICH] + self.c["slots"][i + 1:]}))
         if self.default is not None:
             mm.sep()
-            mm.do("Put back its default buttons", self.put_back)
+            mm.do(TX.tr("Put back its default buttons"), self.put_back)
         if self.owner_menu is not None:
             mm.sep()
             self.owner_menu(mm)
@@ -744,7 +745,7 @@ class Bar(QtWidgets.QWidget):
         if pid and hasattr(self.shell, "move_entries"):
             mm.sep()
             # It has no tab to drag (or Alt-drag it): moved from here instead.
-            self.shell.move_entries(mm.sub("Move this bar").q, pid, e.globalPos())
+            self.shell.move_entries(mm.sub(TX.tr("Move this bar")).q, pid, e.globalPos())
         mm.exec(e.globalPos())
         if (across.value(), down.value()) != (c["across"], c["down"]):
             self.put({**self.c, "across": across.value(), "down": down.value()}, resizes=True)
@@ -836,8 +837,8 @@ class Toolbar(QtWidgets.QToolBar):
     def _menu(self, m):
         """The toolbar's own entries on its bar's menu (`m`, a menus.Menu)."""
         here = "timeline" if self.parked else {v: k for k, v in AREAS.items()}.get(self.window_.toolBarArea(self), "top")
-        m.choice("Put it", list(PLACES.items()), here, lambda area: A.run(A.Context(self.shell, None), {"action": "shell.toolbar_area", "args": {"toolbar": self.tid, "area": area}}))
-        m.do(f"Hide the {self.windowTitle().lower()}", lambda: show_toolbar(self.shell, self.tid, False))
+        m.choice(TX.tr("Put it"), [(k, TX.tr(v)) for k, v in PLACES.items()], here, lambda area: A.run(A.Context(self.shell, None), {"action": "shell.toolbar_area", "args": {"toolbar": self.tid, "area": area}}))
+        m.do(TX.tr("Hide the {toolbar}", toolbar=self.windowTitle().lower()), lambda: show_toolbar(self.shell, self.tid, False))
 
     def moveEvent(self, e):
         super().moveEvent(e)
@@ -854,12 +855,12 @@ class Toolbar(QtWidgets.QToolBar):
         return super().event(e)
 
 
-TITLES = {"top": "Top toolbar", "side": "Side toolbar"}
+TITLES = {"top": TX.tr_later("Top toolbar"), "side": TX.tr_later("Side toolbar")}
 AREAS = {"top": QtCore.Qt.ToolBarArea.TopToolBarArea, "bottom": QtCore.Qt.ToolBarArea.BottomToolBarArea,
          "left": QtCore.Qt.ToolBarArea.LeftToolBarArea, "right": QtCore.Qt.ToolBarArea.RightToolBarArea}
 # Where a toolbar can go: the window's edges, or the band above the timeline.
-PLACES = {"top": "Along the top", "timeline": "Above the timeline", "bottom": "Along the bottom",
-          "left": "Down the left", "right": "Down the right"}
+PLACES = {"top": TX.tr_later("Along the top"), "timeline": TX.tr_later("Above the timeline"), "bottom": TX.tr_later("Along the bottom"),
+          "left": TX.tr_later("Down the left"), "right": TX.tr_later("Down the right")}
 
 
 def band(shell):
@@ -875,7 +876,7 @@ def band(shell):
 def make_toolbars(shell, window):
     window.toolbars = {}
     for tid, title in TITLES.items():
-        tb = Toolbar(shell, window, tid, title)
+        tb = Toolbar(shell, window, tid, TX.tr(title))
         # Parked above the timeline (the side toolbar's default): at the left edge until the
         # timeline's tool row takes it (apply_toolbars, Timeline.take_parked).
         window.addToolBar(AREAS.get(tb.config["area"], AREAS["left"]), tb)
@@ -965,7 +966,7 @@ def buttons_panel(ctx):
     monitor buttons or any bar of buttons. While it shows, the bars are customized: drag
     a button to move it (Ctrl copies), off a bar or its × to take it off."""
     sh = ctx.shell
-    sh.open_panel({"id": "buttons", "kind": "buttons", "title": "Buttons"}, next_to="bins" if "bins" in sh.widgets else ctx.panel["id"] if ctx.panel else None)
+    sh.open_panel({"id": "buttons", "kind": "buttons", "title": TX.tr_later("Buttons")}, next_to="bins" if "bins" in sh.widgets else ctx.panel["id"] if ctx.panel else None)
 
 
 @A.action("shell.toolbar_top", "Top toolbar")
@@ -985,9 +986,9 @@ def toolbar_area(ctx, toolbar="top", area="timeline"):
     win = sh.windows[0] if sh.windows else None
     tb = getattr(win, "toolbars", {}).get(toolbar) if win else None
     if tb is None:
-        raise RuntimeError(f"a toolbar is one of {', '.join(TITLES)}")
+        raise RuntimeError(TX.tr("a toolbar is one of {names}", names=", ".join(TITLES)))
     if area not in PLACES:
-        raise RuntimeError(f"a toolbar goes {', '.join(PLACES)}")
+        raise RuntimeError(TX.tr("a toolbar goes {places}", places=", ".join(PLACES)))
     if sh.playing:
         sh.refused()
         return
@@ -1002,7 +1003,7 @@ def toolbar_area(ctx, toolbar="top", area="timeline"):
     if area != "timeline":
         win.addToolBar(AREAS[area], tb)  # come back from the band: at this edge
     tb.show()
-    sh.say(f"{TITLES[toolbar]}: {PLACES[area].lower()}")
+    sh.say(f"{TX.tr(TITLES[toolbar])}: {TX.tr(PLACES[area]).lower()}")
 
 
 @A.action("shell.toolbar_side", "Side toolbar")
@@ -1023,5 +1024,5 @@ def monitor_buttons(ctx):
     if sh.playing:
         sh.refused()
         return
-    panel = {"id": "monitor_buttons", "kind": "buttonbar", "title": "Monitor buttons", "args": {"bar": default_monitor_bar()}}
+    panel = {"id": "monitor_buttons", "kind": "buttonbar", "title": TX.tr_later("Monitor buttons"), "args": {"bar": default_monitor_bar()}}
     sh.apply(L.under(sh.snapshot(), panel, ["source", "record"]))

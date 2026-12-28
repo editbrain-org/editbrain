@@ -9,6 +9,7 @@
 //! out an item's clip time there, at its speed. Each command is one undo step, or part
 //! of the transaction or preview it is sent in.
 
+use text::{tx, tx_later};
 use std::collections::BTreeMap;
 
 use anyhow::{Result, anyhow, bail, ensure};
@@ -110,18 +111,18 @@ impl Owner {
 }
 
 fn interp_named(name: &str) -> Result<Interp> {
-    Interp::ALL.into_iter().find(|i| i.name() == name).ok_or_else(|| anyhow!("keyframes move {}, not {name:?}", Interp::ALL.map(Interp::name).join(", ")))
+    Interp::ALL.into_iter().find(|i| i.name() == name).ok_or_else(|| anyhow!(tx!("keyframes move {ways}, not {name:?}", ways = Interp::ALL.map(Interp::name).join(", "))))
 }
 
 /// How a way of moving is named in the undo history.
 fn interp_title(i: Interp) -> &'static str {
     match i {
-        Interp::Linear => "Linear",
-        Interp::Hold => "Hold",
-        Interp::Bezier => "Bezier",
-        Interp::Auto => "Auto Bezier",
-        Interp::EaseIn => "Ease in",
-        Interp::EaseOut => "Ease out",
+        Interp::Linear => tx_later!("Linear"),
+        Interp::Hold => tx_later!("Hold"),
+        Interp::Bezier => tx_later!("Bezier"),
+        Interp::Auto => tx_later!("Auto Bezier"),
+        Interp::EaseIn => tx_later!("Ease in"),
+        Interp::EaseOut => tx_later!("Ease out"),
     }
 }
 
@@ -137,7 +138,7 @@ impl Controller {
             return Ok(Owner { props: it.props.clone(), item: Some((it.start, it.dur, it.source_in)), track: false });
         }
         let track = p.track(id).is_ok();
-        let props = p.props(id).map_err(|_| anyhow!("nothing has the id {id}"))?.clone();
+        let props = p.props(id).map_err(|_| anyhow!(tx!("nothing has the id {id}")))?.clone();
         Ok(Owner { props, item: None, track })
     }
 
@@ -191,7 +192,7 @@ impl Controller {
     pub(super) fn set_key(&mut self, k: &v1::SetKey) -> Result<(u64, String)> {
         if !k.also.is_empty() {
             // The same key on several settings: each as one SetKey, the whole one undo step.
-            let label = if k.label.is_empty() { "Add keyframes" } else { &k.label };
+            let label = &crate::editing::step_name(&k.label, tx_later!("Add keyframes"));
             let one = |target: u64, setting: &str| v1::command::Kind::SetKey(v1::SetKey { target, setting: setting.into(), also: Vec::new(), ..k.clone() });
             let mut all = self.one_step(label, |c| {
                 let mut all = vec![c.sub(one(k.target, &k.setting))?.1];
@@ -205,17 +206,17 @@ impl Controller {
             first["also"] = also.into();
             return Ok((0, first.to_string()));
         }
-        ensure!(!k.setting.is_empty(), "name the setting");
+        ensure!(!k.setting.is_empty(), tx!("name the setting"));
         let o = self.key_owner(k.target)?;
-        ensure!(!k.sequence_time || o.covers(k.at), "put the playhead on the item to key it");
+        ensure!(!k.sequence_time || o.covers(k.at), tx!("put the playhead on the item to key it"));
         let at = if k.sequence_time { o.own(k.at) } else { k.at };
         let mut keys = timeline::keys::of(&o.props);
         let curve = keys.entry(k.setting.clone()).or_default();
         let mut value = match k.value.is_empty() {
             false => k.value.clone(),
             true => curve.value_at(at).or_else(|| o.base(&k.setting)).ok_or_else(|| match k.setting.as_str() {
-                "speed" if o.item.is_some() => anyhow!("a ramp goes forwards: take Backwards or the freeze off first"),
-                _ => anyhow!("{} has no keyframes yet: give its first one a value", k.setting),
+                "speed" if o.item.is_some() => anyhow!(tx!("a ramp goes forwards: take Backwards or the freeze off first")),
+                _ => anyhow!(tx!("{setting} has no keyframes yet: give its first one a value", setting = k.setting)),
             })?,
         };
         if let Some(first) = curve.keys.first()
@@ -232,23 +233,19 @@ impl Controller {
             curve.set_interp(at, interp_named(&k.interp)?);
         }
         if !k.slope_in.is_empty() || !k.slope_out.is_empty() {
-            ensure!(curve.keys[i].interp == Interp::Bezier, "a key with slopes of its own is a bezier one");
+            ensure!(curve.keys[i].interp == Interp::Bezier, tx!("a key with slopes of its own is a bezier one"));
             (curve.keys[i].slope_in, curve.keys[i].slope_out) = (k.slope_in.clone(), k.slope_out.clone());
         }
         let key = serde_json::to_value(&curve.keys[i])?;
-        let label = match (k.label.as_str(), added) {
-            ("", true) => "Add keyframe",
-            ("", false) => "Change keyframe",
-            (l, _) => l,
-        };
+        let label = crate::editing::step_name(&k.label, if added { tx_later!("Add keyframe") } else { tx_later!("Change keyframe") });
         let by: BTreeMap<u64, Keys> = [(k.target, keys)].into();
-        self.keep_keys(label, &by)?;
+        self.keep_keys(&label, &by)?;
         Ok((0, json!({"target": k.target, "setting": k.setting, "at": at, "value": value, "added": added, "key": key, "keys": {k.target.to_string(): keys_json(&by[&k.target])}}).to_string()))
     }
 
     /// MoveKeys: keys moved in time and value.
     pub(super) fn move_keys(&mut self, m: &v1::MoveKeys) -> Result<(u64, String)> {
-        ensure!(!m.moves.is_empty(), "name the keys to move");
+        ensure!(!m.moves.is_empty(), tx!("name the keys to move"));
         let mut by: BTreeMap<u64, Keys> = BTreeMap::new();
         let mut trail = Vec::new();
         for mv in &m.moves {
@@ -256,20 +253,20 @@ impl Controller {
                 by.insert(mv.target, timeline::keys::of(&self.key_owner(mv.target)?.props));
             }
             let keys = by.get_mut(&mv.target).expect("the target's keys");
-            let Some(curve) = keys.get(&mv.setting) else { bail!("{} has no keyframes of {}", mv.target, mv.setting) };
+            let Some(curve) = keys.get(&mv.setting) else { bail!(tx!("{target} has no keyframes of {setting}", target = mv.target, setting = mv.setting)) };
             let parts: Vec<usize> = mv.parts.iter().map(|p| *p as usize).collect();
             let (moved, went) = curve.moved(&mv.at, m.dt, mv.dv, &parts, mv.lo, mv.hi);
             trail.extend(went.into_iter().map(|(from, to)| json!({"target": mv.target, "setting": mv.setting, "from": from, "to": to})));
             keys.insert(mv.setting.clone(), moved);
         }
-        self.keep_keys(if m.label.is_empty() { "Move keyframes" } else { &m.label }, &by)?;
+        self.keep_keys(&crate::editing::step_name(&m.label, tx_later!("Move keyframes")), &by)?;
         let keys: serde_json::Map<String, Value> = by.iter().map(|(t, k)| (t.to_string(), keys_json(k))).collect();
         Ok((0, json!({"keys": keys, "moved": trail}).to_string()))
     }
 
     /// DeleteKeys: keys taken off.
     pub(super) fn delete_keys(&mut self, d: &v1::DeleteKeys) -> Result<(u64, String)> {
-        ensure!(!d.keys.is_empty(), "name the keys to delete");
+        ensure!(!d.keys.is_empty(), tx!("name the keys to delete"));
         let mut by: BTreeMap<u64, Keys> = BTreeMap::new();
         let mut n = 0;
         for pick in &d.keys {
@@ -287,12 +284,8 @@ impl Controller {
             }
         }
         if n > 0 {
-            let label = match (d.label.as_str(), n) {
-                ("", 1) => "Delete keyframe",
-                ("", _) => "Delete keyframes",
-                (l, _) => l,
-            };
-            self.keep_keys(label, &by)?;
+            let label = crate::editing::step_name(&d.label, if n == 1 { tx_later!("Delete keyframe") } else { tx_later!("Delete keyframes") });
+            self.keep_keys(&label, &by)?;
         }
         let keys: serde_json::Map<String, Value> = by.iter().map(|(t, k)| (t.to_string(), keys_json(k))).collect();
         Ok((0, json!({"deleted": n, "keys": keys}).to_string()))
@@ -301,7 +294,7 @@ impl Controller {
     /// SetKeyInterp: keys given a way of moving.
     pub(super) fn set_key_interp(&mut self, s: &v1::SetKeyInterp) -> Result<(u64, String)> {
         let interp = interp_named(&s.interp)?;
-        ensure!(!s.keys.is_empty(), "name the keys");
+        ensure!(!s.keys.is_empty(), tx!("name the keys"));
         let mut by: BTreeMap<u64, Keys> = BTreeMap::new();
         let mut n = 0;
         for pick in &s.keys {
@@ -312,8 +305,8 @@ impl Controller {
             let ats: Vec<i64> = if pick.at.is_empty() { curve.keys.iter().map(|k| k.at).collect() } else { pick.at.clone() };
             n += ats.into_iter().filter(|at| curve.set_interp(*at, interp)).count();
         }
-        ensure!(n > 0, "none of those keyframes is there");
-        self.keep_keys(if s.label.is_empty() { interp_title(interp) } else { &s.label }, &by)?;
+        ensure!(n > 0, tx!("none of those keyframes is there"));
+        self.keep_keys(&crate::editing::step_name(&s.label, interp_title(interp)), &by)?;
         let keys: serde_json::Map<String, Value> = by.iter().map(|(t, k)| (t.to_string(), keys_json(k))).collect();
         Ok((0, json!({"changed": n, "keys": keys}).to_string()))
     }
@@ -323,14 +316,14 @@ impl Controller {
         let incoming = match h.side.as_str() {
             "in" => true,
             "out" => false,
-            s => bail!("side is \"in\" or \"out\", not {s:?}"),
+            s => bail!(tx!("side is \"in\" or \"out\", not {s:?}")),
         };
-        ensure!(h.slope.is_finite(), "a slope is a number");
+        ensure!(h.slope.is_finite(), tx!("a slope is a number"));
         let mut keys = timeline::keys::of(&self.key_owner(h.target)?.props);
-        let curve = keys.get_mut(&h.setting).ok_or_else(|| anyhow!("{} has no keyframes of {}", h.target, h.setting))?;
-        ensure!(curve.set_handle(h.at, h.part as usize, incoming, h.slope, h.both), "no such keyframe, or no such part of it");
+        let curve = keys.get_mut(&h.setting).ok_or_else(|| anyhow!(tx!("{target} has no keyframes of {setting}", target = h.target, setting = h.setting)))?;
+        ensure!(curve.set_handle(h.at, h.part as usize, incoming, h.slope, h.both), tx!("no such keyframe, or no such part of it"));
         let by: BTreeMap<u64, Keys> = [(h.target, keys)].into();
-        self.keep_keys(if h.label.is_empty() { "Bezier handle" } else { &h.label }, &by)?;
+        self.keep_keys(&crate::editing::step_name(&h.label, tx_later!("Bezier handle")), &by)?;
         Ok((0, json!({"keys": {h.target.to_string(): keys_json(&by[&h.target])}}).to_string()))
     }
 
@@ -340,8 +333,8 @@ impl Controller {
             "" => self.preference_choice(automation::REDUCE, &["light", "medium", "heavy"], "medium"),
             s => s.to_string(),
         };
-        let k = automation::strength(&strength).ok_or_else(|| anyhow!("strength is \"light\", \"medium\" or \"heavy\", not {strength:?}"))?;
-        ensure!(!r.spans.is_empty(), "name the keys to reduce");
+        let k = automation::strength(&strength).ok_or_else(|| anyhow!(tx!("strength is \"light\", \"medium\" or \"heavy\", not {strength:?}")))?;
+        ensure!(!r.spans.is_empty(), tx!("name the keys to reduce"));
         let mut by: BTreeMap<u64, Keys> = BTreeMap::new();
         let (mut before, mut after) = (0, 0);
         for span in &r.spans {
@@ -358,7 +351,7 @@ impl Controller {
             }
         }
         if before != after {
-            self.keep_keys("Reduce keyframes", &by)?;
+            self.keep_keys(&text::tr(tx_later!("Reduce keyframes")), &by)?;
         }
         let keys: serde_json::Map<String, Value> = by.iter().map(|(t, k)| (t.to_string(), keys_json(k))).collect();
         Ok((0, json!({"before": before, "after": after, "strength": strength, "keys": keys}).to_string()))

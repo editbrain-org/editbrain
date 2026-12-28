@@ -19,6 +19,7 @@ from fractions import Fraction
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain.qt import Monitor as Picture
+from editbrain import text as TX
 
 from . import actions as A
 from .actions import action
@@ -43,13 +44,13 @@ class Screening(QtWidgets.QWidget):
     def __init__(self, shell, which):
         super().__init__(None, QtCore.Qt.WindowType.Window | QtCore.Qt.WindowType.FramelessWindowHint)
         self.shell, self.which = shell, which
-        self.setWindowTitle("editbrain: full-screen playback")
+        self.setWindowTitle(TX.tr("editbrain: full-screen playback"))
         pal = self.palette()
         pal.setColor(QtGui.QPalette.ColorRole.Window, QtGui.QColor("black"))
         self.setPalette(pal)
         self.setAutoFillBackground(True)
         self.picture = Picture()
-        self.picture.said.connect(lambda text: self.shell.say(f"full-screen playback: {text}"))
+        self.picture.said.connect(lambda text: self.shell.say(TX.tr("full-screen playback: {text_}", text_=text)))
         self.picture.installEventFilter(self)
         # The timecode's strip keeps its height shown or not: the picture is never
         # resized by turning it on or off.
@@ -74,7 +75,7 @@ class Screening(QtWidgets.QWidget):
         from . import hyprland as _hyprland
         screen, missing = chosen_screen(self.shell)
         if missing:
-            self.shell.say(f"{missing} isn't plugged in: full-screen playback on editbrain's own screen")
+            self.shell.say(TX.tr("{missing} isn't plugged in: full-screen playback on editbrain's own screen", missing=missing))
         self.screen_name = screen.name()
         own = self.shell.windows[0].screen() if self.shell.windows else None
         self.setGeometry(screen.geometry())
@@ -96,7 +97,7 @@ class Screening(QtWidgets.QWidget):
         try:
             self.picture.attach(self.shell.engine, self.which)
         except Exception as e:  # noqa: BLE001
-            self.shell.say(f"full-screen playback: {e}")
+            self.shell.say(TX.tr("full-screen playback: {problem}", problem=e))
 
     def body(self):
         h = self.shell.widgets.get(self.which)
@@ -134,20 +135,20 @@ class Screening(QtWidgets.QWidget):
 
     def menu(self, at):
         from . import menus as M
-        m = M.Menu(A.Context(self.shell, self.shell.focused_panel()), "screening", "Full-screen playback", help="task/playing-and-marking", parent=self)
+        m = M.Menu(A.Context(self.shell, self.shell.focused_panel()), "screening", TX.tr("Full-screen playback"), help="task/playing-and-marking", parent=self)
         m.command("editbrain.play_stop")
-        m.command("editbrain.go_to_in", "Go to the in")
-        m.command("editbrain.go_to_out", "Go to the out")
+        m.command("editbrain.go_to_in", TX.tr("Go to the in"))
+        m.command("editbrain.go_to_out", TX.tr("Go to the out"))
         m.command("editbrain.match_frame")
         m.sep()
-        on = m.sub("Play on")
+        on = m.sub(TX.tr("Play on"))
         for name, label in screen_choices():
             on.command("shell.screening_screen", label, checked=(self.shell.engine.preferences(SCREEN).get(SCREEN) or "") == name, name=name)
         m.sep()
-        m.command("shell.screening_timecode", "Show timecode", checked=self.showing)
-        m.command("shell.screening_play_state", "Show how it plays (▶ 1×)", checked=self.state_shown)
+        m.command("shell.screening_timecode", TX.tr("Show timecode"), checked=self.showing)
+        m.command("shell.screening_play_state", TX.tr("Show how it plays (▶ 1×)"), checked=self.state_shown)
         m.sep()
-        m.command("shell.screening", "Leave full-screen playback")
+        m.command("shell.screening", TX.tr("Leave full-screen playback"))
         m.exec(at)
 
     def eventFilter(self, obj, e):
@@ -211,7 +212,7 @@ def screening_play_state(ctx, shown=None):
 
 def screen_choices():
     """[(name, label)]: "" for the screen editbrain's window is on, then each screen."""
-    out = [("", "The screen editbrain is on")]
+    out = [("", TX.tr("The screen editbrain is on"))]
     for s in QtGui.QGuiApplication.screens():
         model = " ".join(x for x in (s.manufacturer(), s.model()) if x).strip()
         g = s.geometry()
@@ -240,10 +241,10 @@ def screening_screen(ctx, name=None):
     if name is None:
         name = names[(names.index(now) + 1) % len(names)] if now in names else ""
     if name and name not in names:
-        raise RuntimeError(f"no screen named {name}")
+        raise RuntimeError(TX.tr("no screen named {name}", name=name))
     sh.engine.set_preference(SCREEN, name)
     label = dict(screen_choices()).get(name, name)
-    sh.say(f"Full-screen playback on {label[0].lower() + label[1:] if not name else label}")
+    sh.say(TX.tr("Full-screen playback on {screen}", screen=label[0].lower() + label[1:] if not name else label))
     if sh.screening is not None and getattr(sh.screening, "screen_name", None) != chosen_screen(sh)[0].name():
         toggle(sh)
         toggle(sh)

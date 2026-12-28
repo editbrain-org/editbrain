@@ -144,7 +144,7 @@ def to_screen(window, screen, before, then, state="normal", geometry=None):
                     monitors = _json("monitors") or []
                     want = next((m for m in monitors if m.get("name") == screen), None)
                     if want is None:
-                        done("Hyprland has no such screen")
+                        done("Hyprland has no such screen")  # not text
                         return
                     if found.get("monitor") != want.get("id"):
                         workspace = (want.get("activeWorkspace") or {}).get("id")
@@ -163,7 +163,7 @@ def to_screen(window, screen, before, then, state="normal", geometry=None):
                         QtCore.QTimer.singleShot(150, lambda: window.setGeometry(geometry))
                 return
         if left[0] <= 0:
-            done("not found in time" + ("" if mapped[0] else " (not mapped)"))
+            done("not found in time" + ("" if mapped[0] else " (not mapped)"))  # not text
 
     timer.timeout.connect(poll)
     timer.start(POLL_MS)

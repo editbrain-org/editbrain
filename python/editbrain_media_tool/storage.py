@@ -9,13 +9,14 @@ import os
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 
 from . import drives as D
 from . import libraries as LB
 
-KINDS = (("originals", "originals", "clip_video"), ("proxies", "proxies", "clip_audio"), ("renders", "renders", "warn"),
-         ("side", "waveforms, thumbnails, transcripts, faces", "waveform"), ("other", "not editbrain's", "text_dim"))
+KINDS = (("originals", TX.tr_later("originals"), "clip_video"), ("proxies", TX.tr_later("proxies"), "clip_audio"), ("renders", TX.tr_later("renders"), "warn"),
+         ("side", TX.tr_later("waveforms, thumbnails, transcripts, faces"), "waveform"), ("other", TX.tr_later("not editbrain's"), "text_dim"))
 
 
 def part_kinds(path):
@@ -80,17 +81,17 @@ def measure(e, job):
                 pass
         if not lib["projects"]:
             could.append({"what": lib["name"], "detail": LB.projects_text(lib) + " · " + ", ".join(sorted({p.get("location") or "?" for p in lib["parts"]}))
-                          + " · its folders (originals used in place stay)", "bytes": folders, "library": lib["id"], "show": "library"})
+                          + " · " + TX.tr("its folders (originals used in place stay)"), "bytes": folders, "library": lib["id"], "show": "library"})
         elif unused_n:
-            could.append({"what": f"{unused_n:,} clip{'s' if unused_n != 1 else ''} in {lib['name']} no sequence or bin uses",
-                          "detail": "their files in the library and proxies", "bytes": unused_bytes, "library": lib["id"], "show": "unused"})
+            could.append({"what": TX.trn("{count} clip in {library} no sequence or bin uses", "{count} clips in {library} no sequence or bin uses", unused_n, count=f"{unused_n:,}", library=lib["name"]),
+                          "detail": TX.tr("their files in the library and proxies"), "bytes": unused_bytes, "library": lib["id"], "show": "unused"})
         try:
             hand = e.take_in_media(library=lib["parts"][0]["id"], dry_run=True).get("files") or []
         except Exception:  # noqa: BLE001
             hand = []
         if hand:
-            could.append({"what": f"{len(hand)} file{'s' if len(hand) != 1 else ''} put in {lib['name']}'s folder by hand",
-                          "detail": "its catalog doesn't know them: editbrain's Project media tab takes them in",
+            could.append({"what": TX.trn("{n} file put in {library}'s folder by hand", "{n} files put in {library}'s folder by hand", len(hand), library=lib["name"]),
+                          "detail": TX.tr("its catalog doesn't know them: editbrain's Project media tab takes them in"),
                           "bytes": sum(f.get("bytes") or 0 for f in hand), "library": lib["id"], "show": "library"})
     try:
         rc = e.render_cache()
@@ -102,7 +103,7 @@ def measure(e, job):
         if d is not None:
             d["kinds"]["renders"] += size
         if size:
-            could.append({"what": f"Renders in {path}", "detail": "made again where they are next needed: editbrain's Settings clears them",
+            could.append({"what": TX.tr("Renders in {path}", path=path), "detail": TX.tr("made again where they are next needed: editbrain's Settings clears them"),
                           "bytes": size, "show": ""})
     for d in by.values():
         used_bytes = d["total"] - d["free"]
@@ -118,7 +119,7 @@ class Bar(QtWidgets.QWidget):
         super().__init__()
         self.ctx, self.d = ctx, drive
         self.setFixedHeight(int(ctx.theme.size("control_h")) // 2)
-        self.setToolTip("\n".join(f"{label}: {D.size_text(drive['kinds'][k])}" for k, label, _ in KINDS) + f"\nfree: {D.size_text(drive['free'])}")
+        self.setToolTip("\n".join(f"{TX.tr(label)}: {D.size_text(drive['kinds'][k])}" for k, label, _ in KINDS) + "\n" + TX.tr("free: {size}", size=D.size_text(drive["free"])))
 
     def paintEvent(self, _):
         t = self.ctx.theme
@@ -149,7 +150,7 @@ class StorageTab(QtWidgets.QWidget):
         lay.setContentsMargins(sp * 2, sp * 2, sp * 2, sp * 2)
         lay.setSpacing(sp)
         row = QtWidgets.QHBoxLayout()
-        head = QtWidgets.QLabel("What fills each drive")
+        head = QtWidgets.QLabel(TX.tr("What fills each drive"))
         head.setFont(t.font("heading"))
         row.addWidget(head)
         for k, label, colour in KINDS:
@@ -160,9 +161,9 @@ class StorageTab(QtWidgets.QWidget):
             pal.setColor(QtGui.QPalette.ColorRole.Window, t.color(colour))
             sw.setPalette(pal)
             row.addWidget(sw)
-            row.addWidget(CT.dim(QtWidgets.QLabel(label)))
+            row.addWidget(CT.dim(QtWidgets.QLabel(TX.tr(label))))
         row.addStretch(1)
-        self.again = CT.Button(self.ctx, "Measure again", key=False, on_click=self.measure)
+        self.again = CT.Button(self.ctx, TX.tr("Measure again"), key=False, on_click=self.measure)
         row.addWidget(self.again)
         lay.addLayout(row)
         self.drives_box = QtWidgets.QWidget()
@@ -172,15 +173,15 @@ class StorageTab(QtWidgets.QWidget):
         self.grid.setHorizontalSpacing(sp * 2)
         lay.addWidget(self.drives_box)
         row = QtWidgets.QHBoxLayout()
-        head = QtWidgets.QLabel("What could go")
+        head = QtWidgets.QLabel(TX.tr("What could go"))
         head.setFont(t.font("heading"))
         row.addWidget(head)
-        row.addWidget(CT.dim(QtWidgets.QLabel("Nothing here deletes: each leads to where it can be dealt with.")))
+        row.addWidget(CT.dim(QtWidgets.QLabel(TX.tr("Nothing here deletes: each leads to where it can be dealt with."))))
         row.addStretch(1)
         lay.addLayout(row)
         self.could = QtWidgets.QTreeWidget()
         self.could.setRootIsDecorated(False)
-        self.could.setHeaderLabels(["What", "Size", "", ""])
+        self.could.setHeaderLabels([TX.tr("What"), TX.tr("Size"), "", ""])
         self.could.itemActivated.connect(lambda it, _c: self.show_it(it))
         lay.addWidget(self.could, 1)
         self.line = CT.dim(QtWidgets.QLabel())
@@ -188,9 +189,9 @@ class StorageTab(QtWidgets.QWidget):
 
     def measure(self):
         if not self.tool.job.choices:
-            self.line.setText("No drives chosen for this job: choose them in the Drives tab")
+            self.line.setText(TX.tr("No drives chosen for this job: choose them in the Drives tab"))
             return
-        self.line.setText("Measuring the libraries on the drives allowed…")
+        self.line.setText(TX.tr("Measuring the libraries on the drives allowed…"))
         self.again.setEnabled(False)
         job = self.tool.job
         self.threads.append(self.loader.run(self.tool.engine.path, "storage", lambda e: measure(e, job)))
@@ -214,7 +215,7 @@ class StorageTab(QtWidgets.QWidget):
             self.grid.addWidget(QtWidgets.QLabel(d["name"]), r, 0)
             self.grid.addWidget(Bar(self.ctx, d), r, 1)
             full = 1 - d["free"] / max(1, d["total"])
-            lab = QtWidgets.QLabel(f"{D.size_text(d['free'])} free of {D.size_text(d['total'])}" + (f" · {full:.0%} full" if full > 0.8 else ""))
+            lab = QtWidgets.QLabel(TX.tr("{free} free of {total}", free=D.size_text(d["free"]), total=D.size_text(d["total"])) + (" · " + TX.tr("{percent} full", percent=f"{full:.0%}") if full > 0.8 else ""))
             if full > 0.8:
                 CT.tone(lab, self.ctx.theme, "warn")
             self.grid.addWidget(lab, r, 2)
@@ -224,7 +225,7 @@ class StorageTab(QtWidgets.QWidget):
             it.setData(0, LB.ROLE, c)
             self.could.addTopLevelItem(it)
             if c.get("show"):
-                b = CT.Button(self.ctx, "Show it", key=False, on_click=lambda c=c: self.show_it_for(c))
+                b = CT.Button(self.ctx, TX.tr("Show it"), key=False, on_click=lambda c=c: self.show_it_for(c))
                 self.could.setItemWidget(it, 3, b)
         for col in range(3):
             self.could.resizeColumnToContents(col)
@@ -232,8 +233,8 @@ class StorageTab(QtWidgets.QWidget):
         hd.setStretchLastSection(False)
         hd.setSectionResizeMode(2, QtWidgets.QHeaderView.ResizeMode.Stretch)
         hd.setSectionResizeMode(3, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
-        self.line.setText(f"{len(out['drives'])} drive{'s' if len(out['drives']) != 1 else ''} measured · "
-                          f"{len(out['could_go'])} thing{'s' if len(out['could_go']) != 1 else ''} that could go")
+        self.line.setText(TX.trn("{n} drive measured", "{n} drives measured", len(out["drives"])) + " · "
+                          + TX.trn("{n} thing that could go", "{n} things that could go", len(out["could_go"])))
 
     def show_it(self, it):
         self.show_it_for(it.data(0, LB.ROLE))

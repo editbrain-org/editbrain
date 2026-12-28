@@ -5,6 +5,7 @@
 //! step, or changes nothing and says which overlaps have no room where they land.
 //! Everything is read from the project in memory.
 
+use text::{tx, tx_later};
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Result, anyhow, bail, ensure};
@@ -39,7 +40,7 @@ impl Read {
     }
 
     fn group(&self, key: &str) -> Result<&Group> {
-        self.groups.iter().find(|g| g.key == key).ok_or_else(|| anyhow!("no such scene in this cut"))
+        self.groups.iter().find(|g| g.key == key).ok_or_else(|| anyhow!(tx!("no such scene in this cut")))
     }
 
     /// The picture pieces of a scene, in cut order.
@@ -76,13 +77,13 @@ impl Read {
 fn answers(given: &[v1::SceneAnswer]) -> Result<BTreeMap<(u64, Edge), Answer>> {
     let mut out = BTreeMap::new();
     for a in given {
-        let edge = Edge::named(&a.edge).ok_or_else(|| anyhow!("an answer's edge is \"in\" or \"out\", not \"{}\"", a.edge))?;
+        let edge = Edge::named(&a.edge).ok_or_else(|| anyhow!(tx!("an answer's edge is \"in\" or \"out\", not \"{edge}\"", edge = a.edge)))?;
         let how = match a.how.as_str() {
             "track" => Answer::Track(a.track),
             "over" => Answer::Over,
             "straight" => Answer::Straight,
             "new" => Answer::New,
-            other => bail!("an answer is \"track\", \"over\", \"straight\" or \"new\", not \"{other}\""),
+            other => bail!(tx!("an answer is \"track\", \"over\", \"straight\" or \"new\", not \"{other}\"")),
         };
         out.insert((a.item, edge), how);
     }
@@ -92,7 +93,7 @@ fn answers(given: &[v1::SceneAnswer]) -> Result<BTreeMap<(u64, Edge), Answer>> {
 impl Controller {
     /// A sequence's scenes, from the project as this connection sees it.
     pub(super) fn read_scenes(&mut self, sequence: u64) -> Result<Read> {
-        ensure!(sequence != 0, "name the sequence");
+        ensure!(sequence != 0, tx!("name the sequence"));
         self.editing.ensure_named(&sequence.to_string(), false)?;
         let absorb = scenes::absorb_of(self.preference_json(scenes::ABSORB).as_ref());
         let p = self.editing.model()?;
@@ -153,11 +154,11 @@ impl Controller {
     fn scene_unit(r: &Read, unit: Option<u32>, scene: &str) -> Result<usize> {
         match (unit, scene) {
             (Some(u), _) => {
-                ensure!((u as usize) < r.units.len(), "the cut has {} units, not a unit {u}", r.units.len());
+                ensure!((u as usize) < r.units.len(), tx!("the cut has {units} units, not a unit {u}", units = r.units.len()));
                 Ok(u as usize)
             }
-            (None, "") => bail!("name the scene, or the unit"),
-            (None, key) => r.unit_of_scene(key).ok_or_else(|| anyhow!("no such scene in this cut")),
+            (None, "") => bail!(tx!("name the scene, or the unit")),
+            (None, key) => r.unit_of_scene(key).ok_or_else(|| anyhow!(tx!("no such scene in this cut"))),
         }
     }
 
@@ -201,7 +202,7 @@ impl Controller {
     /// Pieces given a scene by hand; no name: back to what their slates say, and no
     /// longer kept out of the scene around them.
     fn name_pieces(&mut self, sequence: u64, r: &Read, ids: &[u64], name: &str, label: &str) -> Result<(u64, String)> {
-        ensure!(!ids.is_empty(), "name the pieces, or the scene");
+        ensure!(!ids.is_empty(), tx!("name the pieces, or the scene"));
         let (mut hand, mut kept) = (r.cut.hand.clone(), r.cut.kept.clone());
         for i in ids {
             if name.is_empty() {
@@ -220,11 +221,11 @@ impl Controller {
         let r = self.read_scenes(seq)?;
         let name = n.name.trim();
         let (ids, label) = if n.scene.is_empty() {
-            (n.items.clone(), if name.is_empty() { "Back to the slates".to_string() } else { format!("Group as scene {name}") })
+            (n.items.clone(), if name.is_empty() { text::tr(tx_later!("Back to the slates")) } else { tx!("Group as scene {name}").shown() })
         } else {
             let g = r.group(&n.scene)?;
-            ensure!(name != g.name, "the scene is named {name} already");
-            (r.pieces(g), if name.is_empty() { "Back to the slates".to_string() } else { format!("Rename scene {}", g.name) })
+            ensure!(name != g.name, tx!("the scene is named {name} already"));
+            (r.pieces(g), if name.is_empty() { text::tr(tx_later!("Back to the slates")) } else { tx!("Rename scene {name}", name = g.name).shown() })
         };
         self.name_pieces(seq, &r, &ids, name, &label)
     }
@@ -241,7 +242,7 @@ impl Controller {
             parts.push((g.start, g.end, g.name.clone()));
         }
         for id in &j.items {
-            let en = r.entries.iter().find(|e| !e.gap && e.id == *id).ok_or_else(|| anyhow!("{id} is not a piece of the cut's picture"))?;
+            let en = r.entries.iter().find(|e| !e.gap && e.id == *id).ok_or_else(|| anyhow!(tx!("{id} is not a piece of the cut's picture")))?;
             match r.groups.iter().find(|g| g.start <= en.start && en.start < g.end) {
                 Some(g) => parts.push((g.start, g.end, g.name.clone())),
                 None => parts.push((en.start, en.start + en.dur, String::new())),
@@ -250,10 +251,10 @@ impl Controller {
         parts.sort();
         parts.dedup();
         let names: Vec<String> = parts.iter().map(|p| p.2.clone()).filter(|n| !n.is_empty()).collect();
-        ensure!(parts.len() > 1 && !names.is_empty(), "name two scenes side by side, or a scene and a piece beside it");
+        ensure!(parts.len() > 1 && !names.is_empty(), tx!("name two scenes side by side, or a scene and a piece beside it"));
         let (lo, hi) = (parts[0].0, parts.iter().map(|p| p.1).max().unwrap_or(0));
         let ids: Vec<u64> = r.entries.iter().filter(|e| !e.gap && lo <= e.start && e.start < hi).map(|e| e.id).collect();
-        let label = if names.len() > 1 { format!("Join scenes {}", names.join(" and ")) } else { format!("Join with scene {}", names[0]) };
+        let label = if names.len() > 1 { tx!("Join scenes {scenes}", scenes = names.join(" and ")).shown() } else { tx!("Join with scene {scene}", scene = names[0]).shown() };
         self.name_pieces(seq, &r, &ids, &scenes::joined_name(&names), &label)
     }
 
@@ -261,11 +262,11 @@ impl Controller {
     pub(super) fn split_scene(&mut self, s: &v1::SplitScene) -> Result<(u64, String)> {
         let seq = self.sequence_into(s.sequence)?;
         let r = self.read_scenes(seq)?;
-        let g = r.groups.iter().find(|g| r.pieces(g).contains(&s.item)).ok_or_else(|| anyhow!("that piece is in no scene"))?;
+        let g = r.groups.iter().find(|g| r.pieces(g).contains(&s.item)).ok_or_else(|| anyhow!(tx!("that piece is in no scene")))?;
         let ids = r.pieces(g);
         let at = ids.iter().position(|i| *i == s.item).unwrap_or(0);
-        ensure!(at > 0, "split at a piece after the scene's first");
-        self.name_pieces(seq, &r, &ids[at..], &format!("{} (2)", g.name), &format!("Split scene {}", g.name))
+        ensure!(at > 0, tx!("split at a piece after the scene's first"));
+        self.name_pieces(seq, &r, &ids[at..], &format!("{} (2)", g.name), &tx!("Split scene {name}", name = g.name).shown())
     }
 
     /// KeepSceneShots: the pieces a scene took in from another kept as their own scene.
@@ -273,10 +274,10 @@ impl Controller {
         let seq = self.sequence_into(k.sequence)?;
         let r = self.read_scenes(seq)?;
         let g = r.group(&k.scene)?;
-        ensure!(!g.borrowed.is_empty(), "the scene took in no other scene's shots");
+        ensure!(!g.borrowed.is_empty(), tx!("the scene took in no other scene's shots"));
         let mut kept = r.cut.kept.clone();
         kept.extend(g.borrowed.iter().copied());
-        self.keep_by_hand(seq, None, Some(&kept), "Keep as their own scene")
+        self.keep_by_hand(seq, None, Some(&kept), &text::tr(tx_later!("Keep as their own scene")))
     }
 
     /// MoveScene with `cut_through`: an edit added at the scene's first and last picture
@@ -286,14 +287,14 @@ impl Controller {
     fn move_scene_through(&mut self, seq: u64, r: &Read, m: &v1::MoveScene) -> Result<(u64, String)> {
         let g = r.group(&m.scene)?;
         let (s0, s1, at) = (g.start, g.end, m.at.unwrap_or(0));
-        ensure!(at != s0 && at != s1, "it is there in the cut already");
-        ensure!(at < s0 || at > s1, "a scene is not moved into itself");
+        ensure!(at != s0 && at != s1, tx!("it is there in the cut already"));
+        ensure!(at < s0 || at > s1, tx!("a scene is not moved into itself"));
         let by = at - s0 - if at > s0 { s1 - s0 } else { 0 };
-        let label = format!("Move scene {}", g.name);
+        let label = tx!("Move scene {name}", name = g.name).shown();
         let how = match m.sounds.as_str() {
             "" => self.preference_choice(SOUNDS, &["ask", "point", "extend"], "ask"),
             "ask" | "point" | "extend" => m.sounds.clone(),
-            other => bail!("sounds is \"ask\", \"point\" or \"extend\", not \"{other}\""),
+            other => bail!(tx!("sounds is \"ask\", \"point\" or \"extend\", not \"{other}\"")),
         };
         let crosses = |t: &timeline::Track, at: i64| t.items.iter().any(|i| i.start < at && at < i.end());
         // The sound that runs over the scene's edges, where each cut part will meet the cut.
@@ -341,7 +342,7 @@ impl Controller {
     /// where its cut part meets the cut, whether it ran out past it, by how much).
     fn sounds_over(&mut self, seq: u64, sounds: &[(u64, i64, bool, i64)]) -> Result<Value> {
         let (mut done, mut kept) = (Vec::new(), Vec::new());
-        self.one_step("Let them run over again", |c| {
+        self.one_step(&text::tr(tx_later!("Let them run over again")), |c| {
             for (track, now, out, by) in sounds {
                 let (a, b) = if *out { (*now, now + by) } else { (now - by, *now) };
                 let Ok(t) = c.editing.model()?.sequence(seq)?.tracks.iter().find(|t| t.id == *track).ok_or(()) else { continue };
@@ -362,15 +363,15 @@ impl Controller {
     /// RunSoundsOver.
     pub(super) fn run_sounds_over(&mut self, o: &v1::RunSoundsOver) -> Result<(u64, String)> {
         let seq = self.sequence_into(o.sequence)?;
-        ensure!(!o.sounds.is_empty(), "name the sounds that were cut");
+        ensure!(!o.sounds.is_empty(), tx!("name the sounds that were cut"));
         let mut sounds = Vec::new();
         for s in &o.sounds {
             let out = match s.edge.as_str() {
                 "out" => true,
                 "in" => false,
-                other => bail!("a sound's edge is \"in\" or \"out\", not \"{other}\""),
+                other => bail!(tx!("a sound's edge is \"in\" or \"out\", not \"{other}\"")),
             };
-            ensure!(s.by > 0, "a sound ran over by more than nothing");
+            ensure!(s.by > 0, tx!("a sound ran over by more than nothing"));
             sounds.push((s.track, s.at, out, s.by));
         }
         Ok((0, self.sounds_over(seq, &sounds)?.to_string()))
@@ -385,11 +386,11 @@ impl Controller {
         }
         let unit = Self::scene_unit(&r, m.unit, &m.scene)?;
         let order = r.order(unit, m.to as usize);
-        ensure!(order.iter().copied().ne(0..r.units.len()), "it is there in the cut already");
+        ensure!(order.iter().copied().ne(0..r.units.len()), tx!("it is there in the cut already"));
         let plan = r.cut.plan(&r.units, &order, &answers(&m.answers)?, Some(unit));
         let label = match r.units[unit].group {
-            Some(g) => format!("Move scene {}", r.groups[g].name),
-            None => "Move pieces".to_string(),
+            Some(g) => tx!("Move scene {name}", name = r.groups[g].name).shown(),
+            None => text::tr(tx_later!("Move pieces")),
         };
         let ask: Vec<Value> = plan.clashes().map(|t| r.tab_json(t)).collect();
         if !ask.is_empty() {

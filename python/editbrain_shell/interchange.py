@@ -5,6 +5,7 @@ and the Assistant call them as they are."""
 
 import os
 
+from editbrain import text as TX
 from .actions import action
 
 
@@ -18,7 +19,7 @@ def files_text(files):
     names = [os.path.basename(f) for f in files]
     if len(names) <= 3:
         return ", ".join(names)
-    return f"{names[0]} and {len(names) - 1} sound files"
+    return TX.tr("{first} and {count} sound files", first=names[0], count=len(names) - 1)
 
 
 @action("interchange.export", "Send a sequence to another edit system")
@@ -32,23 +33,24 @@ def export(ctx, sequence=0, path="", format="", start_timecode="", drop_frame=Fa
     carry."""
     seq = sequence or ctx.shell.monitor_states["record"].sequence
     if not seq:
-        raise RuntimeError("no sequence to send: put one in the record monitor, or give one")
+        raise RuntimeError(TX.tr("no sequence to send: put one in the record monitor, or give one"))
     if not path:
-        raise RuntimeError("say where to write it")
+        raise RuntimeError(TX.tr("say where to write it"))
     from editbrain_shell import dialogue_hooks
 
     def ask(choice=""):
         return ctx.engine.export_interchange(seq, path, format=format, start_timecode=start_timecode, drop_frame=drop_frame, tracks=tracks,
                                              sound=sound, handles=float(handles or 0), unagreed_voices=choice)
     got = ask()
-    go = dialogue_hooks.go_anyway(ctx, got, "Send it")  # synthetic speech in voices not agreed to: asked about first
+    go = dialogue_hooks.go_anyway(ctx, got, "Send it")  # not text: which button; synthetic speech in voices not agreed to: asked about first
     if go is False:
         return None
     if go:
         got = ask("go")
     notes = len(report_lines(got.get("report")))
     files = got.get("files") or []
-    ctx.shell.say(f"Sent as {got.get('format', '').upper()}: {files_text(files)}" + (f" ({notes} note{'s' if notes != 1 else ''} in the Interchange panel)" if notes else ""))
+    ctx.shell.say(TX.trn("Sent as {format}: {files} ({n} note in the Interchange panel)", "Sent as {format}: {files} ({n} notes in the Interchange panel)", notes, format=got.get('format', '').upper(), files=files_text(files))
+                  if notes else TX.tr("Sent as {format}: {files}", format=got.get('format', '').upper(), files=files_text(files)))
     return got
 
 
@@ -60,7 +62,7 @@ def import_(ctx, path="", format="", rate=None, name="", bin=0, open=True):
     monitor. Returns the engine's answer: the sequence, how many placed, the clips missing
     and the report."""
     if not path:
-        raise RuntimeError("say which file to bring in")
+        raise RuntimeError(TX.tr("say which file to bring in"))
     got = ctx.engine.import_interchange(path, format=format, rate=tuple(rate) if rate else None, name=name, bin=bin)
     seq = got.get("sequence")
     if open and seq:
@@ -68,6 +70,7 @@ def import_(ctx, path="", format="", rate=None, name="", bin=0, open=True):
         ctx.engine.play_sequence(seq)
         ctx.engine.pause()
     missing = len(got.get("missing") or [])
-    ctx.shell.say(f"Brought in {os.path.basename(path)}: {got.get('placed', 0)} placed" + (f", {missing} missing (red markers)" if missing else ""))
+    ctx.shell.say(TX.tr("Brought in {file}: {placed} placed, {missing} missing (red markers)", file=os.path.basename(path), placed=got.get('placed', 0), missing=missing) if missing else
+                  TX.tr("Brought in {file}: {placed} placed", file=os.path.basename(path), placed=got.get('placed', 0)))
     return got
 

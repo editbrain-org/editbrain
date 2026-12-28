@@ -17,6 +17,7 @@ takes saying the chosen words. Set an anchor puts a sequence marker on the first
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 
 from ... import actions as A
 from ... import controls as C
@@ -26,7 +27,7 @@ from ... import wordview as WV
 from . import model as MD
 
 KIND = "paper.cut"
-VIEWS = [("said", "As said"), ("script", "Against the script")]
+VIEWS = [("said", TX.tr_later("As said")), ("script", TX.tr_later("Against the script"))]
 CUT_VIEW = "paper.cut_view"  # preference: which view
 PAD = 8
 
@@ -91,16 +92,16 @@ class Text(QtWidgets.QWidget):
         names = c["names"]
         bits = [f"{k + 1}", self.page.timecode(s["a"]), flicks_text(s["b"] - s["a"])]
         if s["kind"] == "look":
-            bits.append(f"a look · {names.get(MD.clip_of(s['picture'])) or 'picture'}")
+            bits.append(TX.tr("a look") + " · " + (names.get(MD.clip_of(s['picture'])) or TX.tr("picture")))
         elif s["kind"] == "gap":
-            bits.append("nothing said")
+            bits.append(TX.tr("nothing said"))
         elif s["kind"] == "pause":
-            bits.append(f"a pause · {names.get(MD.clip_of(s['sound'] or s['picture'])) or 'nothing said'}")
+            bits.append(TX.tr("a pause") + " · " + (names.get(MD.clip_of(s['sound'] or s['picture'])) or TX.tr("nothing said")))
         if s["kind"] == "said":
             pic = names.get(MD.clip_of(s["picture"])) if s["picture"] else None
             snd = names.get(MD.clip_of(s["sound"])) if s["sound"] else None
             if s["overcut"]:
-                bits.append(f"picture {pic or '—'} over sound {snd or '—'}")
+                bits.append(TX.tr("picture {picture} over sound {sound}", picture=pic or '—', sound=snd or '—'))
             else:
                 bits.append(pic or snd or "")
         return " · ".join(b for b in bits if b)
@@ -202,7 +203,7 @@ class Script(QtWidgets.QWidget):
         w = max(self.width(), 200) - 2 * PAD
         y, self.rows = PAD, []
         for sc in self.page.script or []:
-            self.rows.append((QtCore.QRectF(PAD, y, w, fm.height() + 4), {"heading": f"Scene {sc['scene']}"}))
+            self.rows.append((QtCore.QRectF(PAD, y, w, fm.height() + 4), {"heading": TX.tr("Scene {name}", name=sc['scene'])}))
             y += fm.height() + 8
             for ln in sc["lines"]:
                 text = f"{ln['who']}: {ln['text']}" if ln["who"] else ln["text"]
@@ -223,7 +224,7 @@ class Script(QtWidgets.QWidget):
         if self.page.script is None:
             p.setPen(t.color("text_dim"))
             p.drawText(self.rect().adjusted(PAD, PAD, -PAD, -PAD), int(QtCore.Qt.TextFlag.TextWordWrap),
-                       "No script in this project: load it from the Page (the tool strip's Page), and the cut shows here beside it.")
+                       TX.tr("No script in this project: load it from the Page (the tool strip's Page), and the cut shows here beside it."))
             return
         for r, ln in self.rows:
             if "heading" in ln:
@@ -295,8 +296,8 @@ class CutPage(registry.Panel):
         return w
 
     def header(self):
-        self.views = C.Segmented(self.ctx, VIEWS, self.view_name, on_change=self.set_view)
-        self.views.setToolTip("The cut as said, or against the script: lines not in the cut yet shown hatched")
+        self.views = C.Segmented(self.ctx, [(k, TX.tr(title)) for k, title in VIEWS], self.view_name, on_change=self.set_view)
+        self.views.setToolTip(TX.tr("The cut as said, or against the script: lines not in the cut yet shown hatched"))
         return self.views
 
     def set_view(self, name):
@@ -313,14 +314,14 @@ class CutPage(registry.Panel):
             try:
                 self.script = MD.against_script(self.ctx.engine, self.cut_data)
             except Exception as ex:  # noqa: BLE001
-                self.ctx.say(f"Cut page: {ex}")
+                self.ctx.say(TX.tr("Cut page: {problem}", problem=ex))
                 self.script = []
             self.lines.lay_out()
 
     def empty_text(self):
         if not self.seq:
-            return "Open a sequence in the record monitor: its cut shows here as said."
-        return "Nothing in this sequence is transcribed yet: transcribe its clips (Clip ▸ Transcript and faces), and the cut shows here as said."
+            return TX.tr("Open a sequence in the record monitor: its cut shows here as said.")
+        return TX.tr("Nothing in this sequence is transcribed yet: transcribe its clips (Clip ▸ Transcript and faces), and the cut shows here as said.")
 
     def timecode(self, f):
         st = self.ctx.monitors["record"]
@@ -340,7 +341,7 @@ class CutPage(registry.Panel):
             try:
                 self.cut_data = MD.cut(self.ctx.engine, self.seq, preview=self.tried is not None)
             except Exception as ex:  # noqa: BLE001
-                self.ctx.say(f"Cut page: {ex}")
+                self.ctx.say(TX.tr("Cut page: {problem}", problem=ex))
                 self.cut_data = None
         self.shown_read()
 
@@ -381,7 +382,7 @@ class CutPage(registry.Panel):
             return  # read again since, or a preview began: this one is stale
         self.seq = seq
         if isinstance(got, Exception):
-            self.ctx.say(f"Cut page: {got}")
+            self.ctx.say(TX.tr("Cut page: {got}", got=got))
             got = None
         self.cut_data = got
         self.shown_read()
@@ -433,31 +434,31 @@ class CutPage(registry.Panel):
             e.set_monitor("record")
             e.seek_frame(self.cut_data["rows"][n]["start"] // self.ctx.monitors["record"].frame_flicks())
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"Cut page: {ex}")
+            self.ctx.say(TX.tr("Cut page: {problem}", problem=ex))
 
     def range_of_chosen(self):
         """(in, out) round the chosen words, padded as Mark in and out pad them."""
         if not self.chosen or not self.seq:
-            raise RuntimeError("choose words on the cut page first")
+            raise RuntimeError(TX.tr("choose words on the cut page first"))
         return W.bounds(self.ctx.engine, {"sequence": self.seq}, min(self.chosen), max(self.chosen))
 
     def more_menu(self, at):
         n = len(self.chosen)
-        m = M.Menu(self.ctx, "paper.cut", f"{n} word{'s' if n != 1 else ''} chosen" if n else "Cut page", help="panel/paper.cut", thing={"rows": sorted(self.chosen)})
-        none = None if n else "choose words first"
+        m = M.Menu(self.ctx, "paper.cut", TX.trn("{n} word chosen", "{n} words chosen", n) if n else TX.tr("Cut page"), help="panel/paper.cut", thing={"rows": sorted(self.chosen)})
+        none = None if n else TX.tr("choose words first")
         m.command("paper.take_out", why=none)
         m.command("paper.lift", why=none)
         m.command("paper.mark", why=none)
         m.command("paper.find_readings", why=none)
         m.command("paper.anchor", why=none)
         src = next((h.instance for h in self.ctx._shell.widgets.values() if h.panel["kind"] == "paper.source" and h.instance), None)
-        trying = None if self.preview is not None or (src is not None and src.trying is not None) else "nothing is being tried"
+        trying = None if self.preview is not None or (src is not None and src.trying is not None) else TX.tr("nothing is being tried")
         m.sep()
         for name in ("paper.start_earlier", "paper.start_later", "paper.end_earlier", "paper.end_later"):
             m.command(name, why=trying)
         m.sep()
         for k, title in VIEWS:
-            m.do(title, lambda k=k: (self.views.set_value(k), self.set_view(k)), checked=self.view_name == k)
+            m.do(TX.tr(title), lambda k=k: (self.views.set_value(k), self.set_view(k)), checked=self.view_name == k)
         m.exec(at)
         return True
 
@@ -490,7 +491,7 @@ class CutPage(registry.Panel):
 
     def try_removing(self, close):
         if self.preview is not None:
-            raise RuntimeError("keep or drop the change being tried first")
+            raise RuntimeError(TX.tr("keep or drop the change being tried first"))
         i, o = self.range_of_chosen()
         self.before = self.cut_data["timeline"]
         self.preview = {"in": i, "out": o, "close": close}
@@ -503,9 +504,8 @@ class CutPage(registry.Panel):
         i, o, close = pv["in"], pv["out"], pv["close"]
         tracks = [t["id"] for t in self.before.get("tracks") or [] if t.get("kind") in ("Video", "Audio")
                   and not (t.get("props") or {}).get("editbrain.locked")]
-        what = "Take out" if close else "Lift"
         if first:
-            e.begin(label=f"{what} {len(self.chosen)} words", preview=True)
+            e.begin(label=TX.tr("Take out {n} words", n=len(self.chosen)) if close else TX.tr("Lift {n} words", n=len(self.chosen)), preview=True)
         else:
             e.abort(reopen=True)
         try:
@@ -516,11 +516,15 @@ class CutPage(registry.Panel):
             self.preview = None
             self.close_banner()
             self.text.update()
-            raise RuntimeError(f"couldn't {what.lower()} that: {ex}") from ex
+            raise RuntimeError(TX.tr("couldn't take out that: {problem}", problem=ex) if close else TX.tr("couldn't lift that: {problem}", problem=ex)) from ex
         frame = self.ctx.monitors["record"].frame_flicks()
         said = MD.join_report(self.before, after, i, o - i, self.cut_data["names"], frame) if close else []
-        title = f"{what}: tried" if not said else f"{what}: {said[0].split(':')[0].rstrip('.')}"
-        text = (" ".join(said) if said else "The picture cuts where the words do.") + f" {(o - i) / MD.F:.2f} s out; the record monitor plays across it."
+        if not said:
+            title = TX.tr("Take out: tried") if close else TX.tr("Lift: tried")
+        else:
+            did = said[0].split(':')[0].rstrip('.')
+            title = TX.tr("Take out: {what}", what=did) if close else TX.tr("Lift: {what}", what=did)
+        text = (" ".join(said) if said else TX.tr("The picture cuts where the words do.")) + " " + TX.tr("{seconds} s out; the record monitor plays across it.", seconds=f"{(o - i) / MD.F:.2f}")
         self.show_banner(title, text, "warn" if said else "info")
         self.text.update()
         self.play_again()
@@ -541,7 +545,7 @@ class CutPage(registry.Panel):
         if src is not None and src.trying is not None:
             src.nudge(edge, frames)
             return
-        raise RuntimeError("nothing is being tried: Take out, Lift or Try a reading first")
+        raise RuntimeError(TX.tr("nothing is being tried: Take out, Lift or Try a reading first"))
 
     @registry.panel_action("paper.start_earlier", "Start the change tried a frame earlier")
     def start_earlier(self):
@@ -592,7 +596,7 @@ class CutPage(registry.Panel):
     def show_banner(self, title, text, tone):
         self.close_banner()
         self.banner = C.Banner(self.ctx, title, text, tone=tone,
-                               buttons=[("Keep", self.keep, "primary"), ("Play again", self.play_again), ("Drop", self.drop)])
+                               buttons=[(TX.tr("Keep"), self.keep, "primary"), (TX.tr("Play again"), self.play_again), (TX.tr("Drop"), self.drop)])
         self.banner_box.addWidget(self.banner)
 
     def close_banner(self):
@@ -651,7 +655,7 @@ class CutPage(registry.Panel):
         self.mark()
         src = next((h.instance for h in self.ctx._shell.widgets.values() if h.panel["kind"] == "paper.source" and h.instance), None)
         if src is None:
-            raise RuntimeError("Paper's source page isn't open")
+            raise RuntimeError(TX.tr("Paper's source page isn't open"))
         src.find_readings()
 
     @registry.panel_action("paper.anchor", "Set an anchor at the chosen words")
@@ -659,8 +663,8 @@ class CutPage(registry.Panel):
         """A sequence marker on the first chosen word: it moves along as material goes in
         before it, and is found again like any marker (Mark ▸ Go to)."""
         if not self.chosen:
-            raise RuntimeError("choose words first")
+            raise RuntimeError(TX.tr("choose words first"))
         n = min(self.chosen)
         r = self.cut_data["rows"][n]
-        self.ctx.engine.add_marker(self.seq, r["start"], colour="cyan", name=f"Anchor: {MD.text_of(self.cut_data, n)}", label="Set an anchor")
-        self.ctx.tip("Anchor set")
+        self.ctx.engine.add_marker(self.seq, r["start"], colour="cyan", name=f"Anchor: {MD.text_of(self.cut_data, n)}", label=TX.tr("Set an anchor"))
+        self.ctx.tip(TX.tr("Anchor set"))

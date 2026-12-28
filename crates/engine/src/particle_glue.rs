@@ -12,6 +12,7 @@
 //! clip's frames are made into a sprite's pictures on a thread too, the command answered
 //! once the engine's loop has set the clip's document.
 
+use text::{tx, tx_later};
 use std::collections::HashSet;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -42,7 +43,7 @@ const SPRITE_FRAMES: u32 = 48;
 /// length rounded at another rate would cut in a frame short ("3 seconds" in a 24 fps
 /// cut is 72 frames, its document's and its item's).
 fn whole_frames(seconds: f64, rate: (i64, i64)) -> Result<(i64, i64)> {
-    let frame = timeline::time::frame_flicks(rate.0, rate.1).ok_or_else(|| anyhow!("{}/{} is not a supported frame rate", rate.0, rate.1))?;
+    let frame = timeline::time::frame_flicks(rate.0, rate.1).ok_or_else(|| anyhow!(tx!("{num}/{den} is not a supported frame rate", num = rate.0, den = rate.1)))?;
     let frames = ((seconds * rate.0 as f64 / rate.1 as f64).round() as i64).max(1);
     Ok((frames, frames * frame))
 }
@@ -227,7 +228,7 @@ impl ParticleJobs {
                 row
             })
             .collect();
-        ensure!(job == 0 || !rows.is_empty(), "no particle job {job}");
+        ensure!(job == 0 || !rows.is_empty(), tx!("no particle job {job}"));
         Ok(Value::Array(rows))
     }
 }
@@ -242,8 +243,8 @@ fn digest16(text: &str) -> String {
 /// A short clip's first frames as PNG files for a sprite, in this machine's data folder
 /// (made once for a file as it is now): (their paths in order, the clip's frames a second).
 fn sprite_frames(path: &Path, size: u32, most: u32) -> Result<(Vec<PathBuf>, f64)> {
-    let meta = std::fs::metadata(path).with_context(|| format!("reading {}", path.display()))?;
-    ensure!(meta.is_file(), "{} is not a file", path.display());
+    let meta = std::fs::metadata(path).with_context(|| tx!("reading {path}", path = path.display()))?;
+    ensure!(meta.is_file(), tx!("{path} is not a file", path = path.display()));
     let changed = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_nanos());
     let base = platform::paths::data_home().join("editbrain").join("sprites").join(digest16(&format!("{}:{changed}", path.display())));
     let listed = || -> Vec<PathBuf> {
@@ -252,7 +253,7 @@ fn sprite_frames(path: &Path, size: u32, most: u32) -> Result<(Vec<PathBuf>, f64
         found
     };
     if listed().is_empty() {
-        std::fs::create_dir_all(&base).with_context(|| format!("making {}", base.display()))?;
+        std::fs::create_dir_all(&base).with_context(|| tx!("making {base}", base = base.display()))?;
         let out = Command::new("ffmpeg")
             .args(["-hide_banner", "-loglevel", "error", "-y", "-i"])
             .arg(path)
@@ -260,13 +261,13 @@ fn sprite_frames(path: &Path, size: u32, most: u32) -> Result<(Vec<PathBuf>, f64
             .arg(base.join("f%03d.png"))
             .stdin(Stdio::null())
             .output()
-            .context("starting ffmpeg")?;
+            .context(tx!("starting ffmpeg"))?;
         if !out.status.success() || listed().is_empty() {
             let _ = std::fs::remove_dir_all(&base);
-            bail!("{} has no picture to make a sprite of: {}", path.display(), String::from_utf8_lossy(&out.stderr).trim().lines().last().unwrap_or("ffmpeg made no frames"));
+            bail!(match String::from_utf8_lossy(&out.stderr).trim().lines().last() { Some(last) => tx!("{path} has no picture to make a sprite of: {last}", path = path.display()), None => tx!("{path} has no picture to make a sprite of: ffmpeg made no frames", path = path.display()) });
         }
     }
-    let said = Command::new("ffprobe").args(["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0"]).arg(path).stdin(Stdio::null()).output().context("starting ffprobe")?;
+    let said = Command::new("ffprobe").args(["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0"]).arg(path).stdin(Stdio::null()).output().context(tx!("starting ffprobe"))?;
     let said = String::from_utf8_lossy(&said.stdout).into_owned();
     // The rate can be said twice: the first line that is one.
     let fps = said.lines().find_map(|l| l.trim().split_once('/')).and_then(|(n, d)| Some(n.parse::<f64>().ok()? / d.trim_end_matches(',').parse::<f64>().ok().filter(|d| *d > 0.0).unwrap_or(1.0)));
@@ -286,7 +287,7 @@ fn encoder(out: &Path, pixels: &str, size: (u32, u32), rate: (i32, i32), codec: 
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
         .spawn()
-        .context("starting ffmpeg")
+        .context(tx!("starting ffmpeg"))
 }
 
 /// What a bake's thread is given.
@@ -310,7 +311,7 @@ struct BakeAsk {
 /// with its alpha, or DNxHR HQ over black with its matte in a second file.
 fn bake(ask: &BakeAsk, done: &AtomicI64, stop: &AtomicBool) -> Result<Made> {
     let (folder, (w, h)) = (&ask.folder, ask.size);
-    std::fs::create_dir_all(folder).with_context(|| format!("making {}", folder.display()))?;
+    std::fs::create_dir_all(folder).with_context(|| tx!("making {folder}", folder = folder.display()))?;
     // A name of its own: a clip brought in from an earlier bake keeps its media.
     let name = P::free_name(&ask.base, &|n| ask.taken.contains(n) || [".mov", " matte.mov", ".recipe.json"].iter().any(|end| folder.join(format!("{n}{end}")).exists()));
     let picture = folder.join(format!("{name}.mov"));
@@ -331,7 +332,7 @@ fn bake(ask: &BakeAsk, done: &AtomicI64, stop: &AtomicBool) -> Result<Made> {
     let drawn = started.and_then(|_| {
         let mut pipes: Vec<_> = encoders.iter_mut().map(|(_, e)| e.stdin.take().expect("piped")).collect();
         for k in 0..ask.frames {
-            ensure!(!stop.load(Ordering::Relaxed), "canceled");
+            ensure!(!stop.load(Ordering::Relaxed), tx!("canceled"));
             let mut f = particles::render(&ask.draw, k, fps, w, h);
             let wrote = if matte.is_none() {
                 crate::titles::straight(&mut f.rgba);
@@ -353,8 +354,8 @@ fn bake(ask: &BakeAsk, done: &AtomicI64, stop: &AtomicBool) -> Result<Made> {
             .drain(..)
             .map(|(out, enc)| {
                 let said = enc.wait_with_output()?;
-                ensure!(said.status.success(), "ffmpeg: {}", String::from_utf8_lossy(&said.stderr).trim().lines().last().unwrap_or("it stopped with an error"));
-                std::fs::rename(beside(out, ".part.mov"), out).with_context(|| format!("writing {}", out.display()))
+                ensure!(said.status.success(), match String::from_utf8_lossy(&said.stderr).trim().lines().last() { Some(last) => tx!("ffmpeg: {last}"), None => tx!("ffmpeg: it stopped with an error") });
+                std::fs::rename(beside(out, ".part.mov"), out).with_context(|| tx!("writing {file}", file = out.display()))
             })
             .collect::<Vec<Result<()>>>()
             .into_iter()
@@ -409,7 +410,7 @@ impl Controller {
 
     pub(super) fn particles_doc(&mut self, clip: u64) -> Result<Value> {
         let mut props = self.object_props(clip)?;
-        ensure!(props[particles::PROP].is_object(), "clip {clip} is not a particle clip");
+        ensure!(props[particles::PROP].is_object(), tx!("clip {clip} is not a particle clip"));
         Ok(props[particles::PROP].take())
     }
 
@@ -425,7 +426,7 @@ impl Controller {
     /// one under the record playhead.
     pub(super) fn particle_item(&mut self, item: u64) -> Result<Found> {
         let rec = self.monitor_of(v1::MonitorRole::Record);
-        ensure!(rec.sequence != 0, "load the sequence the particle clip is cut into in the record monitor");
+        ensure!(rec.sequence != 0, tx!("load the sequence the particle clip is cut into in the record monitor"));
         let frame = rec.frame_flicks.max(1);
         let at = rec.frame * frame;
         let tl = if item == 0 { self.timeline_json(rec.sequence, at, at + 1, &[])? } else { self.timeline_json(rec.sequence, 0, 0, &[])? };
@@ -448,9 +449,9 @@ impl Controller {
             }
         }
         if item == 0 {
-            bail!("no particle clip under the record playhead")
+            bail!(tx!("no particle clip under the record playhead"))
         }
-        bail!("item {item} is no particle clip's in the record monitor's sequence")
+        bail!(tx!("item {item} is no particle clip's in the record monitor's sequence"))
     }
 
     /// The names of the clips in the bin baked clips go in.
@@ -469,9 +470,9 @@ impl Controller {
 
     /// MakeParticles.
     pub(super) fn make_particles(&mut self, x: &v1::MakeParticles) -> Result<(u64, String)> {
-        ensure!(self.editing.uid().is_some(), "no project is open");
-        ensure!(x.seconds >= 0.0 && x.seconds.is_finite() && x.seconds <= 3600.0, "a particle clip is up to an hour long");
-        ensure!((x.rate_num == 0) == (x.rate_den == 0) && x.rate_num >= 0 && x.rate_den >= 0, "a rate is rate_num over rate_den, or neither");
+        ensure!(self.editing.uid().is_some(), tx!("no project is open"));
+        ensure!(x.seconds >= 0.0 && x.seconds.is_finite() && x.seconds <= 3600.0, tx!("a particle clip is up to an hour long"));
+        ensure!((x.rate_num == 0) == (x.rate_den == 0) && x.rate_num >= 0 && x.rate_den >= 0, tx!("a rate is rate_num over rate_den, or neither"));
         let look = if x.look.is_empty() { "snow" } else { x.look.as_str() };
         let seconds = if x.seconds > 0.0 { x.seconds } else { 10.0 };
         let rate = if x.rate_num > 0 { (x.rate_num, x.rate_den) } else { self.record_format().1 };
@@ -482,9 +483,9 @@ impl Controller {
             n => n.to_string(),
         };
         if x.bin != 0 {
-            ensure!(self.object_props(x.bin)?.is_object(), "no bin {}", x.bin);
+            ensure!(self.object_props(x.bin)?.is_object(), tx!("no bin {bin}", bin = x.bin));
         }
-        let label = format!("New particles {name}");
+        let label = tx!("New particles {name}").shown();
         let cut = x.cut_in && self.monitor_of(v1::MonitorRole::Record).sequence != 0 && !self.record_moving();
         let bin = x.bin;
         let clip = self.one_step(&label, |s| {
@@ -515,9 +516,9 @@ impl Controller {
     /// SetParticlesSprite started: what its thread will hand back (the sprite's settings
     /// and those to take out), and what the loop does then.
     pub(super) fn start_particles(&mut self, kind: &K) -> Result<(Receiver<Result<Value>>, Then)> {
-        let K::SetParticlesSprite(x) = kind else { bail!("not a command of this kind") };
-        ensure!(self.editing.uid().is_some(), "no project is open");
-        ensure!(!self.editing.in_transaction() && !self.editing.sees_preview(), "not inside a transaction or a preview: it is answered once its thread has made the sprite's pictures");
+        let K::SetParticlesSprite(x) = kind else { bail!(tx!("not a command of this kind")) };
+        ensure!(self.editing.uid().is_some(), tx!("no project is open"));
+        ensure!(!self.editing.in_transaction() && !self.editing.sees_preview(), tx!("not inside a transaction or a preview: it is answered once its thread has made the sprite's pictures"));
         self.editing.ensure_named(&format!("{:?}", [x.clip]), false)?;
         self.particles_doc(x.clip)?;
         let (clip, project, path) = (x.clip, self.editing.uid(), PathBuf::from(&x.path));
@@ -529,25 +530,25 @@ impl Controller {
                 aside("particle sprite", move || Ok(json!({"sprite": {"kind": k}, "drop": ["frames", "src"]})))?
             }
             "file" => {
-                ensure!(!x.path.is_empty(), "name a picture (a PNG with alpha)");
+                ensure!(!x.path.is_empty(), tx!("name a picture (a PNG with alpha)"));
                 aside("particle sprite", move || {
-                    ensure!(path.is_file(), "{} is not a file", path.display());
+                    ensure!(path.is_file(), tx!("{path} is not a file", path = path.display()));
                     Ok(json!({"sprite": {"kind": "file", "src": path}, "drop": ["frames"]}))
                 })?
             }
             "clip" => {
-                ensure!(!x.path.is_empty(), "name a short clip's file");
+                ensure!(!x.path.is_empty(), tx!("name a short clip's file"));
                 aside("particle sprite", move || {
                     let (frames, fps) = sprite_frames(&path, size, most)?;
                     Ok(json!({"sprite": {"kind": "file", "frames": frames, "fps": fps, "from": path}, "drop": []}))
                 })?
             }
-            k => bail!("no sprite {k:?}: dot, {}, file or clip", particles::sprites::BUILT_IN.join(", ")),
+            k => bail!(tx!("no sprite {k:?}: dot, {sprites}, file or clip", sprites = particles::sprites::BUILT_IN.join(", "))),
         };
         Ok((
             rx,
             Box::new(move |s: &mut Controller, out: Value| {
-                ensure!(project == s.editing.uid(), "another project is open");
+                ensure!(project == s.editing.uid(), tx!("another project is open"));
                 let mut doc = s.particles_doc(clip)?;
                 let drop: Vec<&str> = out["drop"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
                 P::with_sprite(&mut doc, Some(out["sprite"].clone()).filter(Value::is_object), &drop);
@@ -566,8 +567,8 @@ impl Controller {
 
     /// SaveParticlesLook.
     pub(super) fn save_particles_look(&mut self, x: &v1::SaveParticlesLook) -> Result<(u64, String)> {
-        let doc: Value = if x.doc_json.trim().is_empty() { self.particles_doc(x.clip)? } else { serde_json::from_str(&x.doc_json).context("doc_json must be JSON")? };
-        ensure!(doc.is_object(), "a particle document is a JSON object");
+        let doc: Value = if x.doc_json.trim().is_empty() { self.particles_doc(x.clip)? } else { serde_json::from_str(&x.doc_json).context(tx!("doc_json must be JSON"))? };
+        ensure!(doc.is_object(), tx!("a particle document is a JSON object"));
         let name = ingest::names::file_name(x.name.trim(), "My look");
         let path = looks_folder().join(format!("{name}.json"));
         write_text(&path, &serde_json::to_string_pretty(&P::as_look(&doc, &name))?)?;
@@ -576,29 +577,29 @@ impl Controller {
 
     /// RemoveParticlesLook.
     pub(super) fn remove_particles_look(&mut self, x: &v1::RemoveParticlesLook) -> Result<(u64, String)> {
-        let name = x.name.strip_prefix(P::MINE).ok_or_else(|| anyhow!("{:?} is a built-in look: only a saved one (\"mine:<name>\") is removed", x.name))?;
-        ensure!(!name.is_empty() && ingest::names::check(name).is_none(), "no saved look {:?}", x.name);
+        let name = x.name.strip_prefix(P::MINE).ok_or_else(|| anyhow!(tx!("{name:?} is a built-in look: only a saved one (\"mine:<name>\") is removed", name = x.name)))?;
+        ensure!(!name.is_empty() && ingest::names::check(name).is_none(), tx!("no saved look {name:?}", name = x.name));
         let path = looks_folder().join(format!("{name}.json"));
-        ensure!(path.is_file(), "no saved look {:?}", x.name);
-        std::fs::remove_file(&path).with_context(|| format!("removing {}", path.display()))?;
+        ensure!(path.is_file(), tx!("no saved look {name:?}", name = x.name));
+        std::fs::remove_file(&path).with_context(|| tx!("removing {path}", path = path.display()))?;
         Ok((0, json!({"removed": x.name}).to_string()))
     }
 
     /// ListenParticles.
     pub(super) fn listen_particles(&mut self, x: &v1::ListenParticles) -> Result<(u64, String)> {
-        ensure!(self.editing.uid().is_some(), "no project is open");
+        ensure!(self.editing.uid().is_some(), tx!("no project is open"));
         let source = match x.source.as_str() {
             "" | "heard" => "heard",
             "all" => "all",
-            s => bail!("source is \"heard\" or \"all\", not {s:?}"),
+            s => bail!(tx!("source is \"heard\" or \"all\", not {s:?}")),
         };
         let found = self.particle_item(x.item)?;
         let frames_of = |t: i64| (t as f64 / found.frame as f64).round() as i64;
         let (first, n, source_in) = (frames_of(found.start), frames_of(found.dur), frames_of(found.source_in).max(0));
-        ensure!(n > 0, "the particle clip's item is shorter than a frame");
+        ensure!(n > 0, tx!("the particle clip's item is shorter than a frame"));
         let (_, rate) = self.record_format();
         let folder = shared::cache_root().join("particles").join(hex(12));
-        std::fs::create_dir_all(&folder).with_context(|| format!("making {}", folder.display()))?;
+        std::fs::create_dir_all(&folder).with_context(|| tx!("making {folder}", folder = folder.display()))?;
         let wav = folder.join("under.wav");
         // A working file, not a delivery: its voices are not asked about.
         let queued = self.queue_render(&v1::Render { sequence: found.sequence, from: first, to: first + n, preset: "WAV stereo".into(), path: wav.display().to_string(), as_heard: source == "heard", unagreed_voices: "go".into(), ..Default::default() });
@@ -606,7 +607,7 @@ impl Controller {
             Ok(id) => id,
             Err(e) => {
                 let _ = std::fs::remove_dir_all(&folder);
-                return Err(e.context("the sound couldn't be rendered"));
+                return Err(e.context(tx!("the sound couldn't be rendered")));
             }
         };
         let listen = Listen { render, wav, source, fps: rate.0 as f64 / rate.1 as f64, frames: n as usize, source_in: source_in as usize, rows: None, heard: None };
@@ -617,7 +618,7 @@ impl Controller {
 
     /// BakeParticles.
     pub(super) fn bake_particles(&mut self, x: &v1::BakeParticles) -> Result<(u64, String)> {
-        ensure!(self.editing.uid().is_some(), "no project is open");
+        ensure!(self.editing.uid().is_some(), tx!("no project is open"));
         let found = self.particle_item(x.item)?;
         let form = match x.form.as_str() {
             "" => {
@@ -626,9 +627,9 @@ impl Controller {
             }
             "prores" => "prores",
             "dnxhr" => "dnxhr",
-            f => bail!("form is \"prores\" or \"dnxhr\", not {f:?}"),
+            f => bail!(tx!("form is \"prores\" or \"dnxhr\", not {f:?}")),
         };
-        ensure!(!x.cut_in || form == "prores", "only a ProRes bake has its alpha to be cut in with");
+        ensure!(!x.cut_in || form == "prores", tx!("only a ProRes bake has its alpha to be cut in with"));
         // What is drawn: a tracked emitter's samples as they are now put in.
         let mut draw = found.doc.clone();
         let track = draw.pointer("/emitter/track").and_then(Value::as_u64).unwrap_or(0);
@@ -672,7 +673,7 @@ impl Controller {
             j.stop.store(true, Ordering::Relaxed);
             told += 1;
         }
-        ensure!(x.job == 0 || told > 0 || self.particle_jobs.jobs.iter().any(|j| j.id == x.job), "no particle job {}", x.job);
+        ensure!(x.job == 0 || told > 0 || self.particle_jobs.jobs.iter().any(|j| j.id == x.job), tx!("no particle job {job}", job = x.job));
         Ok((0, json!({"cancelled": told}).to_string()))
     }
 
@@ -688,8 +689,8 @@ impl Controller {
     /// A bake written: its files ingested into the Baked bin.
     fn bake_in(&mut self, id: u64) -> Result<()> {
         let Some(j) = self.particle_jobs.job(id) else { return Ok(()) };
-        ensure!(j.project == self.editing.uid(), "another project is open");
-        let b = j.bake.as_ref().ok_or_else(|| anyhow!("not a bake"))?;
+        ensure!(j.project == self.editing.uid(), tx!("another project is open"));
+        let b = j.bake.as_ref().ok_or_else(|| anyhow!(tx!("not a bake")))?;
         let paths: Vec<String> = [b.picture.as_ref(), b.matte.as_ref()].into_iter().flatten().map(|p| p.display().to_string()).collect();
         let (_, reply) = self.sub(K::Ingest(v1::Ingest { paths, bin: P::BAKED_BIN.into(), ..Default::default() }))?;
         let jobs: Value = serde_json::from_str(&reply)?;
@@ -697,16 +698,16 @@ impl Controller {
         let mut waits = Vec::new();
         for row in jobs.as_array().into_iter().flatten() {
             let (library, n) = (row["library"].as_str().unwrap_or_default().to_string(), row["job"].as_i64().unwrap_or(0));
-            ensure!(!matches!(row["state"].as_str(), Some("rejected" | "failed")), "it didn't come into the library: {}: {}", row["state"].as_str().unwrap_or(""), row["note"].as_str().unwrap_or_default());
+            ensure!(!matches!(row["state"].as_str(), Some("rejected" | "failed")), tx!("it didn't come into the library: {state}: {note}", state = row["state"].as_str().unwrap_or(""), note = row["note"].as_str().unwrap_or_default()));
             self.dialogue.token += 1;
             let token = self.dialogue.token;
             match self.into_bins.iter_mut().rev().find(|b| b.made.is_none() && b.ingest.as_ref().is_some_and(|(l, j)| *l == library && *j == n)) {
                 Some(b) => b.made = Some(token),
-                None => bail!("it didn't come into the library: its ingest was not queued"),
+                None => bail!("it didn't come into the library: its ingest was not queued"),  // not text
             }
             waits.push(((library, n), token));
         }
-        ensure!(!waits.is_empty(), "it didn't come into the library: its ingest was not queued");
+        ensure!(!waits.is_empty(), "it didn't come into the library: its ingest was not queued");  // not text
         if let Some(j) = self.particle_jobs.job(id) {
             j.phase = Phase::Ingest;
             if let Some(b) = j.bake.as_mut() {
@@ -722,12 +723,12 @@ impl Controller {
     /// cut did.
     fn baked_in(&mut self, id: u64, clip: u64) -> Result<String> {
         let Some(j) = self.particle_jobs.job(id) else { return Ok(String::new()) };
-        ensure!(j.project == self.editing.uid(), "another project is open");
+        ensure!(j.project == self.editing.uid(), tx!("another project is open"));
         let from = j.particles;
-        let b = j.bake.as_mut().ok_or_else(|| anyhow!("not a bake"))?;
+        let b = j.bake.as_mut().ok_or_else(|| anyhow!(tx!("not a bake")))?;
         b.clip = Some(clip);
         let (doc, sequence, item, cut_in) = (b.doc.clone(), b.sequence, b.item, b.cut_in);
-        self.one_step("Bake to media", |s| {
+        self.one_step(&text::tr(tx_later!("Bake to media")), |s| {
             for (key, value) in [(P::RECIPE_PROP, &doc), (P::FROM_PROP, &json!(from))] {
                 s.sub(K::SetProperty(v1::SetProperty { target: clip, key: key.into(), value_json: value.to_string(), remove: false }))?;
             }
@@ -744,7 +745,7 @@ impl Controller {
             if doc["blend"].as_str().unwrap_or("add") != "over" {
                 // Glowing: added to the picture under it, as the particle clip was.
                 let placed: Value = serde_json::from_str(&placed)?;
-                let new = placed["source"]["placed"][0]["item"].as_u64().ok_or_else(|| anyhow!("the baked clip was not placed"))?;
+                let new = placed["source"]["placed"][0]["item"].as_u64().ok_or_else(|| anyhow!(tx!("the baked clip was not placed")))?;
                 s.sub(K::SetCompositing(v1::SetCompositing { targets: vec![new], compositing_json: json!({"blend": "Add"}).to_string(), ..Default::default() }))?;
             }
             Ok("in the cut".into())
@@ -754,9 +755,9 @@ impl Controller {
     /// What a listen heard kept on its clip, as the clip's document is now.
     fn keep_heard(&mut self, id: u64) -> Result<()> {
         let Some(j) = self.particle_jobs.job(id) else { return Ok(()) };
-        ensure!(j.project == self.editing.uid(), "another project is open");
+        ensure!(j.project == self.editing.uid(), tx!("another project is open"));
         let clip = j.particles;
-        let l = j.listen.as_mut().ok_or_else(|| anyhow!("not a listen"))?;
+        let l = j.listen.as_mut().ok_or_else(|| anyhow!(tx!("not a listen")))?;
         let (rows, source, source_in) = (l.rows.take().unwrap_or_default(), l.source, l.source_in);
         let mut doc = self.particles_doc(clip)?;
         P::with_sound(&mut doc, source, source_in, rows);
@@ -819,7 +820,7 @@ impl Controller {
                         let (wav, fps, frames, tx) = (l.wav.clone(), l.fps, l.frames, self.particle_jobs.tx.clone());
                         let back = tx.clone();
                         let started = std::thread::Builder::new().name("listen for particles".into()).spawn(move || {
-                            let heard = std::fs::read(&wav).with_context(|| format!("reading {}", wav.display())).and_then(|bytes| crate::particle_sound::read_wav(&bytes)).map(|(x, rate)| crate::particle_sound::analyse(&x, rate, fps, Some(frames)));
+                            let heard = std::fs::read(&wav).with_context(|| tx!("reading {wav}", wav = wav.display())).and_then(|bytes| crate::particle_sound::read_wav(&bytes)).map(|(x, rate)| crate::particle_sound::analyse(&x, rate, fps, Some(frames)));
                             let _ = tx.send((id, heard.map(Made::Heard)));
                         });
                         if let Err(e) = started {

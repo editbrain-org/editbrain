@@ -9,20 +9,26 @@ from fractions import Fraction
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 from editbrain_shell import correction as COR
 from editbrain_shell import help as H
 from editbrain_shell import speed as SP
 from editbrain_shell.actions import action
 
-FRAMES = [("nearest", "Nearest frame"), ("blend", "Blended"), ("flow", "Optical flow"), ("flow_large", "Optical flow, large motion")]
-SOUNDS = [("left_out", "Left out"), ("varispeed", "Varispeed"), ("pitch_kept", "Pitch kept")]
+FRAMES = [("nearest", TX.tr_later("Nearest frame")), ("blend", TX.tr_later("Blended")), ("flow", TX.tr_later("Optical flow")), ("flow_large", TX.tr_later("Optical flow, large motion"))]
+SOUNDS = [("left_out", TX.tr_later("Left out")), ("varispeed", TX.tr_later("Varispeed")), ("pitch_kept", TX.tr_later("Pitch kept"))]
 PRESETS = (25, 50, 75, 200)
 MOST = 10000.0  # percent: the engine's rates go to 10000% (and to 1/100 of a percent)
 # What isn't built yet plays as something that is (docs/speed-spec.md, steps 3 to 5).
+def shown(choices):
+    """A list of choices [(key, title)] with its titles in the language chosen."""
+    return [(k, TX.tr(title)) for k, title in choices]
+
+
 NOT_YET = {
-    "flow": "Optical flow is made in the background (the activity at the foot says how far); meanwhile the nearest frame plays. Played backwards, it plays the same frames the other way round.",
-    "flow_large": "Optical flow is made in the background (the activity at the foot says how far); meanwhile the nearest frame plays. Played backwards, it plays the same frames the other way round.",
+    "flow": TX.tr_later("Optical flow is made in the background (the activity at the foot says how far); meanwhile the nearest frame plays. Played backwards, it plays the same frames the other way round."),
+    "flow_large": TX.tr_later("Optical flow is made in the background (the activity at the foot says how far); meanwhile the nearest frame plays. Played backwards, it plays the same frames the other way round."),
 }
 FREEZE_HOLD = "speed.freeze_hold"  # preference: a freeze's length, seconds (2 unless set)
 FREEZE_HOW = "speed.freeze_how"  # preference: a freeze "overwrite" (over what follows) or "insert" (spliced in)
@@ -60,7 +66,7 @@ def targets(ctx):
 def need(ctx):
     items = targets(ctx)
     if not items:
-        raise RuntimeError("choose items in the timeline, or park the record monitor on a picture in the sequence")
+        raise RuntimeError(TX.tr("choose items in the timeline, or park the record monitor on a picture in the sequence"))
     return items
 
 
@@ -76,8 +82,8 @@ def fraction(percent):
     return f.numerator, f.denominator
 
 
-def set_speed(ctx, items, num, den, label="Speed", **kw):
-    ctx.engine.set_speed([it["id"] for it in items], num, den, label=label, **kw)
+def set_speed(ctx, items, num, den, label=None, **kw):
+    ctx.engine.set_speed([it["id"] for it in items], num, den, label=label or TX.tr("Speed"), **kw)
 
 
 def length_text(flicks, frame):
@@ -97,7 +103,7 @@ class SpeedBox(QtWidgets.QDialog):
         self.ctx, self.items = ctx, items
         self.ui = ui = CT.ShellCtx(shell_of(ctx))
         t = ui.theme
-        self.setWindowTitle("Speed")
+        self.setWindowTitle(TX.tr("Speed"))
         H.tag(self, "speed.box")
         tl = timeline(ctx)
         self.frame = round(tl.frame_flicks()) if tl is not None else 705_600_000 // 25
@@ -107,7 +113,7 @@ class SpeedBox(QtWidgets.QDialog):
         lay.setContentsMargins(pad, pad, pad, pad)
         lay.setSpacing(int(t.size("space_4")))
 
-        names = sorted({tl.name_of(it) or "the item" for it in items}) if tl is not None else ["the item"]
+        names = sorted({tl.name_of(it) or TX.tr("the item") for it in items}) if tl is not None else [TX.tr("the item")]
         head = QtWidgets.QLabel(f"<b>{', '.join(names[:2])}{'…' if len(names) > 2 else ''}</b>")
         self.about = CT.dim(QtWidgets.QLabel())
         self.about.setWordWrap(True)
@@ -116,7 +122,7 @@ class SpeedBox(QtWidgets.QDialog):
 
         row = QtWidgets.QHBoxLayout()
         row.setSpacing(int(t.size("space_2")))
-        row.addWidget(QtWidgets.QLabel("Speed"))
+        row.addWidget(QtWidgets.QLabel(TX.tr("Speed")))
         self.speed = CT.NumberField(ui, abs(pct) if pct else 100.0, 0.01, MOST, 2, "%", on_change=lambda v, final: self.show_about(), width=96)
         H.tag(self.speed, "speed.box")
         row.addWidget(self.speed)
@@ -127,34 +133,34 @@ class SpeedBox(QtWidgets.QDialog):
         # A high-frame-rate clip (step 7): its every frame, as a speed.
         ev = next((r for r in (every_frame_rate(ctx, it) for it in items) if r), None)
         if ev:
-            b = CT.Button(ui, f"Every frame ({float(Fraction(*ev)) * 100:.4g}%)", kind="ghost", key=False)
-            b.setToolTip("Play every frame of the clip: true slow motion, no frames made")
+            b = CT.Button(ui, TX.tr("Every frame ({percent}%)", percent=f"{float(Fraction(*ev)) * 100:.4g}"), kind="ghost", key=False)
+            b.setToolTip(TX.tr("Play every frame of the clip: true slow motion, no frames made"))
             b.clicked.connect(lambda _=False, ev=ev: self.preset(float(Fraction(*ev)) * 100))
             row.addWidget(b)
         row.addStretch(1)
         lay.addLayout(row)
-        self.backwards = CT.Toggle(ui, "Backwards", pct < 0)
+        self.backwards = CT.Toggle(ui, TX.tr("Backwards"), pct < 0)
         self.backwards.toggled.connect(lambda _: self.show_about())
         self.freeze = pct == 0
         lay.addWidget(self.backwards)
 
-        lay.addWidget(CT.heading(QtWidgets.QLabel("What stays the same"), t))
-        self.keep = CT.Segmented(ui, [("length", "The item's length"), ("content", "What plays")], "length", on_change=lambda _: self.show_about())
+        lay.addWidget(CT.heading(QtWidgets.QLabel(TX.tr("What stays the same")), t))
+        self.keep = CT.Segmented(ui, [("length", TX.tr("The item's length")), ("content", TX.tr("What plays"))], "length", on_change=lambda _: self.show_about())
         lay.addWidget(self.keep)
-        self.ripple = CT.Toggle(ui, "Move what follows", True)
+        self.ripple = CT.Toggle(ui, TX.tr("Move what follows"), True)
         self.ripple.toggled.connect(lambda _: self.show_about())
         lay.addWidget(self.ripple)
 
-        lay.addWidget(CT.heading(QtWidgets.QLabel("Frames between the clip's"), t))
-        self.frames = CT.Segmented(ui, FRAMES[:2], None, on_change=lambda v: self.pick_frames(v))
-        self.frames2 = CT.Segmented(ui, FRAMES[2:], None, on_change=lambda v: self.pick_frames(v))
+        lay.addWidget(CT.heading(QtWidgets.QLabel(TX.tr("Frames between the clip's")), t))
+        self.frames = CT.Segmented(ui, shown(FRAMES[:2]), None, on_change=lambda v: self.pick_frames(v))
+        self.frames2 = CT.Segmented(ui, shown(FRAMES[2:]), None, on_change=lambda v: self.pick_frames(v))
         lay.addWidget(self.frames)
         lay.addWidget(self.frames2)
         self.frames_value = setting(items, "frames", "nearest")
         self.pick_frames(self.frames_value)
 
-        lay.addWidget(CT.heading(QtWidgets.QLabel("Sound"), t))
-        self.sound = CT.Segmented(ui, SOUNDS, setting(items, "sound", "left_out"), on_change=lambda _: self.show_about())
+        lay.addWidget(CT.heading(QtWidgets.QLabel(TX.tr("Sound")), t))
+        self.sound = CT.Segmented(ui, shown(SOUNDS), setting(items, "sound", "left_out"), on_change=lambda _: self.show_about())
         lay.addWidget(self.sound)
         self.note = CT.dim(QtWidgets.QLabel())
         self.note.setWordWrap(True)
@@ -162,14 +168,14 @@ class SpeedBox(QtWidgets.QDialog):
 
         foot = QtWidgets.QHBoxLayout()
         foot.setSpacing(int(t.size("space_2")))
-        normal = CT.Button(ui, "Remove speed effect", kind="ghost", key=False)
+        normal = CT.Button(ui, TX.tr("Remove speed effect"), kind="ghost", key=False)
         normal.clicked.connect(self.normal)
         foot.addWidget(normal)
         foot.addStretch(1)
-        cancel = CT.Button(ui, "Cancel", key=False)
+        cancel = CT.Button(ui, TX.tr("Cancel"), key=False)
         cancel.clicked.connect(self.reject)
         foot.addWidget(cancel)
-        apply = CT.Button(ui, "Apply", kind="primary", key="Enter")
+        apply = CT.Button(ui, TX.tr("Apply"), kind="primary", key="Enter")
         apply.setDefault(True)
         apply.clicked.connect(self.apply)
         foot.addWidget(apply)
@@ -207,23 +213,25 @@ class SpeedBox(QtWidgets.QDialog):
         used = used[1] - used[0] if SP.rate(it) is not None else it["dur"]
         r = abs(Fraction(num, den)) if num else Fraction(0)
         if num == 0:
-            said = f"A freeze: the item holds its first frame, {length_text(it['dur'], self.frame)} long."
+            said = TX.tr("A freeze: the item holds its first frame, {length} long.", length=length_text(it["dur"], self.frame))
         elif content:
             dur = round(used / r / self.frame) * self.frame
-            said = (f"The item becomes {length_text(dur, self.frame)} long, playing the same {length_text(used, self.frame)} of the clip; "
-                    + ("what follows moves with its end." if self.ripple.isChecked() else "it overwrites what follows as it grows, and leaves filler as it shrinks."))
+            v = {"length": length_text(dur, self.frame), "used": length_text(used, self.frame)}
+            said = (TX.tr("The item becomes {length} long, playing the same {used} of the clip; what follows moves with its end.", **v) if self.ripple.isChecked()
+                    else TX.tr("The item becomes {length} long, playing the same {used} of the clip; it overwrites what follows as it grows, and leaves filler as it shrinks.", **v))
         else:
-            said = (f"The item stays {length_text(it['dur'], self.frame)} long and plays {length_text(int(it['dur'] * r), self.frame)} of the clip"
-                    + (", backwards." if num < 0 else ". Nothing else in the sequence moves."))
+            v = {"length": length_text(it["dur"], self.frame), "used": length_text(int(it["dur"] * r), self.frame)}
+            said = (TX.tr("The item stays {length} long and plays {used} of the clip, backwards.", **v) if num < 0
+                    else TX.tr("The item stays {length} long and plays {used} of the clip. Nothing else in the sequence moves.", **v))
         if len(self.items) > 1:
-            said += f" ({len(self.items)} pieces.)"
+            said += " " + TX.tr("({pieces} pieces.)", pieces=len(self.items))
         self.about.setText(said)
-        notes = [NOT_YET[k] for k in (self.frames_value, self.sound.value()) if k in NOT_YET]
+        notes = [TX.tr(NOT_YET[k]) for k in (self.frames_value, self.sound.value()) if k in NOT_YET]
         self.note.setText(" ".join(notes))
         self.note.setVisible(bool(notes))
 
     def normal(self):
-        set_speed(self.ctx, self.items, 1, 1, label="Remove speed effect")
+        set_speed(self.ctx, self.items, 1, 1, label=TX.tr("Remove speed effect"))
         self.accept()
 
     def apply(self):
@@ -233,7 +241,7 @@ class SpeedBox(QtWidgets.QDialog):
             set_speed(self.ctx, self.items, num, den, keep_content=content, ripple=content and self.ripple.isChecked(),
                       frames=self.frames_value or "", sound=self.sound.value() or "")
         except Exception as e:  # noqa: BLE001  (refused: said, the box stays)
-            self.note.setText(str(e).split(": ", 1)[-1] if "would run" in str(e) else str(e))
+            self.note.setText(str(e).split(": ", 1)[-1] if "would run" in TX.english(e) else str(e))
             self.note.setVisible(True)
             return
         self.accept()
@@ -278,9 +286,9 @@ def every_frame(ctx):
     items = need(ctx)
     pic = next((it for it in items if every_frame_rate(ctx, it)), None)
     if pic is None:
-        raise RuntimeError("its clip runs at the sequence's rate (or slower): every frame is played already")
+        raise RuntimeError(TX.tr("its clip runs at the sequence's rate (or slower): every frame is played already"))
     num, den = every_frame_rate(ctx, pic)
-    set_speed(ctx, items, num, den, label="Play every frame")
+    set_speed(ctx, items, num, den, label=TX.tr("Play every frame"))
 
 
 @action("speed.add_key", "Add a speed keyframe")
@@ -304,15 +312,15 @@ def backwards(ctx):
     items = need(ctx)
     r = SP.rate(items[0]) or (1, 1)
     if r[0] == 0:
-        raise RuntimeError("a freeze holds one frame: it has no way round")
-    set_speed(ctx, items, -r[0], r[1], label="Backwards" if r[0] > 0 else "Forwards")
+        raise RuntimeError(TX.tr("a freeze holds one frame: it has no way round"))
+    set_speed(ctx, items, -r[0], r[1], label=TX.tr("Backwards") if r[0] > 0 else TX.tr("Forwards"))
 
 
 @action("speed.normal", "Remove speed effect")
 def normal(ctx):
     """Take the speed change off the chosen pieces: they play at their own speed again,
     from the frame they start on."""
-    set_speed(ctx, need(ctx), 1, 1, label="Remove speed effect")
+    set_speed(ctx, need(ctx), 1, 1, label=TX.tr("Remove speed effect"))
 
 
 @action("speed.frames", "Frames at a speed")
@@ -322,7 +330,7 @@ def frames(ctx, frames="nearest"):
     following the motion; rendered) or "flow_large" (the same, for large motion)."""
     items = need(ctx)
     r = SP.rate(items[0]) or (1, 1)
-    set_speed(ctx, items, r[0], r[1], frames=frames, label="Frames at a speed")
+    set_speed(ctx, items, r[0], r[1], frames=frames, label=TX.tr("Frames at a speed"))
 
 
 @action("speed.sound", "Sound at a speed")
@@ -332,7 +340,7 @@ def sound(ctx, sound="left_out"):
     stretched)."""
     items = need(ctx)
     r = SP.rate(items[0]) or (1, 1)
-    set_speed(ctx, items, r[0], r[1], sound=sound, label="Sound at a speed")
+    set_speed(ctx, items, r[0], r[1], sound=sound, label=TX.tr("Sound at a speed"))
 
 
 class FreezeBox(QtWidgets.QDialog):
@@ -343,7 +351,7 @@ class FreezeBox(QtWidgets.QDialog):
         self.ctx = ctx
         self.ui = ui = CT.ShellCtx(shell_of(ctx))
         t = ui.theme
-        self.setWindowTitle("Freeze frame")
+        self.setWindowTitle(TX.tr("Freeze frame"))
         H.tag(self, "speed.freeze_frame")
         lay = QtWidgets.QVBoxLayout(self)
         pad = int(t.size("space_5"))
@@ -357,23 +365,23 @@ class FreezeBox(QtWidgets.QDialog):
         except Exception:  # noqa: BLE001
             prefs = {}
         row = QtWidgets.QHBoxLayout()
-        row.addWidget(QtWidgets.QLabel("Hold for"))
+        row.addWidget(QtWidgets.QLabel(TX.tr("Hold for")))
         hold = prefs.get(FREEZE_HOLD)
         self.hold = CT.NumberField(ui, hold if isinstance(hold, (int, float)) and hold > 0 else 2.0, 0.04, 3600, 2, "s", width=96)
         row.addWidget(self.hold)
         row.addStretch(1)
         lay.addLayout(row)
-        lay.addWidget(CT.heading(QtWidgets.QLabel("Cut in"), t))
+        lay.addWidget(CT.heading(QtWidgets.QLabel(TX.tr("Cut in")), t))
         how = prefs.get(FREEZE_HOW)
-        self.how = CT.Segmented(ui, [("overwrite", "Over what follows"), ("insert", "Spliced in")], how if how in ("overwrite", "insert") else "overwrite")
+        self.how = CT.Segmented(ui, [("overwrite", TX.tr("Over what follows")), ("insert", TX.tr("Spliced in"))], how if how in ("overwrite", "insert") else "overwrite")
         lay.addWidget(self.how)
-        note = CT.dim(QtWidgets.QLabel("Its sound is left out: a freeze is silent."))
+        note = CT.dim(QtWidgets.QLabel(TX.tr("Its sound is left out: a freeze is silent.")))
         lay.addWidget(note)
         foot = QtWidgets.QHBoxLayout()
         foot.addStretch(1)
-        cancel = CT.Button(ui, "Cancel", key=False)
+        cancel = CT.Button(ui, TX.tr("Cancel"), key=False)
         cancel.clicked.connect(self.reject)
-        ok = CT.Button(ui, "Freeze", kind="primary", key="Enter")
+        ok = CT.Button(ui, TX.tr("Freeze"), kind="primary", key="Enter")
         ok.setDefault(True)
         ok.clicked.connect(self.accept)
         foot.addWidget(cancel)
@@ -392,11 +400,11 @@ def freeze_frame(ctx, seconds=None, how=None):
     p = COR.place(sh)
     tl = timeline(ctx)
     if p is None or tl is None:
-        raise RuntimeError("park the record monitor on a picture in the sequence")
+        raise RuntimeError(TX.tr("park the record monitor on a picture in the sequence"))
     if not p["clip"]:
-        raise RuntimeError("only a clip's picture can be frozen")
+        raise RuntimeError(TX.tr("only a clip's picture can be frozen"))
     if seconds is None or how is None:
-        box = FreezeBox(ctx, f"Holds the frame at the playhead: {p['name']} on {p['track_name']}.")
+        box = FreezeBox(ctx, TX.tr("Holds the frame at the playhead: {name} on {track}.", name=p["name"], track=p["track_name"]))
         if not box.exec():
             return
         seconds, how = box.hold.value(), box.how.value()
@@ -421,4 +429,4 @@ def fit_to_fill(ctx):
         return
     rf = A.sequence_frame(ctx.engine, r["sequence"])
     num, den = r["speed"]
-    shell_of(ctx).say(f"Fit to fill: {length_text(r['source_length'], rf)} into {length_text(r['record_length'], rf)}, at {num / den * 100:.2f}%")
+    shell_of(ctx).say(TX.tr("Fit to fill: {source} into {record}, at {percent}%", source=length_text(r["source_length"], rf), record=length_text(r["record_length"], rf), percent=f"{num / den * 100:.2f}"))

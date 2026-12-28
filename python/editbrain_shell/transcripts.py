@@ -25,6 +25,8 @@ import queue
 import threading
 import time
 
+from editbrain import text as TX
+
 FRESH_S = 1.0  # a transcript glanced at is looked at again no sooner
 
 _lock = threading.Lock()
@@ -134,7 +136,7 @@ def said(w):
 
 def speakers(tr):
     """The names of the voices found in a transcript, by index ([] if none were)."""
-    return [s.get("name") or f"Speaker {k + 1}" for k, s in enumerate((tr or {}).get("speakers") or [])]
+    return [s.get("name") or TX.tr("Speaker {n}", n=k + 1) for k, s in enumerate((tr or {}).get("speakers") or [])]
 
 
 def speaker(tr, i):

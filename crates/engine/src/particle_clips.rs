@@ -3,6 +3,7 @@
 //! sprite, a look kept, and what a bake is called and says of itself. The engine draws
 //! a clip's document (crates/particles); particle_glue.rs makes the edits.
 
+use text::{tx, tx_later};
 use std::path::Path;
 
 use anyhow::{Result, anyhow, ensure};
@@ -11,17 +12,17 @@ use serde_json::{Value, json};
 /// The built-in looks in the order they are offered, each with its title; the last four
 /// are drawn from a sound (the music looks).
 pub const LOOKS: [(&str, &str); 11] = [
-    ("snow", "Snow"),
-    ("rain", "Rain"),
-    ("sparks", "Sparks"),
-    ("embers", "Embers"),
-    ("lights", "Lights"),
-    ("dust", "Dust"),
-    ("muzzle_flash", "Muzzle flash"),
-    ("burst", "Burst (music)"),
-    ("ring", "Ring (music)"),
-    ("flow", "Flow (music)"),
-    ("drift", "Drift (music)"),
+    ("snow", tx_later!("Snow")),
+    ("rain", tx_later!("Rain")),
+    ("sparks", tx_later!("Sparks")),
+    ("embers", tx_later!("Embers")),
+    ("lights", tx_later!("Lights")),
+    ("dust", tx_later!("Dust")),
+    ("muzzle_flash", tx_later!("Muzzle flash")),
+    ("burst", tx_later!("Burst (music)")),
+    ("ring", tx_later!("Ring (music)")),
+    ("flow", tx_later!("Flow (music)")),
+    ("drift", tx_later!("Drift (music)")),
 ];
 pub const MUSIC: [&str; 4] = ["burst", "ring", "flow", "drift"];
 /// A look of the person's own is named "mine:<name>", kept as "<name>.json" in the
@@ -37,11 +38,11 @@ pub const BAKED_BIN: &str = "Baked";
 pub const RECIPE_PROP: &str = "bake.recipe";
 pub const FROM_PROP: &str = "bake.from";
 
-/// A look's title: a built-in one's, or a saved one's name.
+/// A look's title: a built-in one's in the engine's language, or a saved one's name.
 pub fn title(look: &str) -> Option<String> {
     match look.strip_prefix(MINE) {
         Some(name) => Some(name.to_string()),
-        None => LOOKS.iter().find(|(k, _)| *k == look).map(|(_, t)| t.to_string()),
+        None => LOOKS.iter().find(|(k, _)| *k == look).map(|(_, t)| text::tr(t)),
     }
 }
 
@@ -60,7 +61,7 @@ pub fn saved(folder: &Path) -> Vec<(String, Value)> {
 
 /// The looks there are: [{"name", "title", "music", "mine"}], built-in then saved.
 pub fn list(folder: &Path) -> Value {
-    let built = LOOKS.iter().map(|(k, t)| json!({"name": k, "title": t, "music": MUSIC.contains(k), "mine": false}));
+    let built = LOOKS.iter().map(|(k, t)| json!({"name": k, "title": text::tr(t), "music": MUSIC.contains(k), "mine": false}));
     let mine = saved(folder).into_iter().map(|(n, d)| json!({"name": format!("{MINE}{n}"), "title": n, "music": d["music"].as_str().is_some_and(|m| MUSIC.contains(&m)), "mine": true}));
     built.chain(mine).collect()
 }
@@ -70,10 +71,10 @@ pub fn list(folder: &Path) -> Value {
 pub fn look_doc(look: &str, frames: i64, seed: i64, folder: &Path) -> Result<Value> {
     let mut doc = match look.strip_prefix(MINE) {
         Some(name) => {
-            ensure!(!name.is_empty() && ingest::names::check(name).is_none(), "no saved look {look:?}");
-            std::fs::read_to_string(folder.join(format!("{name}.json"))).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).filter(Value::is_object).ok_or_else(|| anyhow!("no saved look {look:?}"))?
+            ensure!(!name.is_empty() && ingest::names::check(name).is_none(), tx!("no saved look {look:?}"));
+            std::fs::read_to_string(folder.join(format!("{name}.json"))).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).filter(Value::is_object).ok_or_else(|| anyhow!(tx!("no saved look {look:?}")))?
         }
-        None => particles::look(look).filter(|_| LOOKS.iter().any(|(k, _)| *k == look)).ok_or_else(|| anyhow!("no look {look:?}: {}", LOOKS.map(|(k, _)| k).join(", ")))?,
+        None => particles::look(look).filter(|_| LOOKS.iter().any(|(k, _)| *k == look)).ok_or_else(|| anyhow!(tx!("no look {look:?}: {looks}", looks = LOOKS.map(|(k, _)| k).join(", "))))?,
     };
     doc["look"] = look.into();
     doc["seed"] = seed.into();

@@ -11,6 +11,7 @@ import os
 
 from PySide6 import QtWidgets
 
+from editbrain import text as TX
 from . import choosers
 from .actions import action
 
@@ -32,7 +33,7 @@ def _what(ctx, monitor):
         return m, {"sequence": m.sequence}
     if m.clip:
         return m, {"clip": m.clip}
-    raise RuntimeError(f"the {role} monitor has nothing loaded")
+    raise RuntimeError(TX.tr("the {role} monitor has nothing loaded", role=role))
 
 
 class ExportBox(QtWidgets.QDialog):
@@ -51,17 +52,17 @@ class ExportBox(QtWidgets.QDialog):
         for k, label in FORMATS.items():
             self.format.addItem(label, k)
         self.format.setCurrentIndex(max(0, self.format.findData(settings["format"])))
-        form.addRow("Format", self.format)
+        form.addRow(TX.tr("Format"), self.format)
         row = QtWidgets.QHBoxLayout()
         self.folder = QtWidgets.QLineEdit(settings["folder"])
-        self.folder.setPlaceholderText("The output folder")
-        choose = QtWidgets.QPushButton("Choose…")
+        self.folder.setPlaceholderText(TX.tr("The output folder"))
+        choose = QtWidgets.QPushButton(TX.tr("Choose…"))
         choose.clicked.connect(self.choose)
         row.addWidget(self.folder, 1)
         row.addWidget(choose)
-        form.addRow("Folder", row)
+        form.addRow(TX.tr("Folder"), row)
         sizes = QtWidgets.QHBoxLayout()
-        self.own = QtWidgets.QCheckBox(f"Its own ({own_size[0]}×{own_size[1]})" if own_size else "Its own")
+        self.own = QtWidgets.QCheckBox(TX.tr("Its own ({width}×{height})", width=own_size[0], height=own_size[1]) if own_size else TX.tr("Its own"))
         self.width, self.height = QtWidgets.QSpinBox(), QtWidgets.QSpinBox()
         for b, v in ((self.width, 0), (self.height, 1)):
             b.setRange(2, 16384)
@@ -74,13 +75,13 @@ class ExportBox(QtWidgets.QDialog):
         sizes.addWidget(QtWidgets.QLabel("×"))
         sizes.addWidget(self.height)
         sizes.addStretch(1)
-        form.addRow("Size", sizes)
+        form.addRow(TX.tr("Size"), sizes)
         self.problem = QtWidgets.QLabel()
         self.problem.setWordWrap(True)
         form.addRow(self.problem)
         buttons = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.StandardButton.Ok | QtWidgets.QDialogButtonBox.StandardButton.Cancel)
         self.ok = buttons.button(QtWidgets.QDialogButtonBox.StandardButton.Ok)
-        self.ok.setText("Export")
+        self.ok.setText(TX.tr("Export"))
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         form.addRow(buttons)
@@ -90,7 +91,7 @@ class ExportBox(QtWidgets.QDialog):
         self.check()
 
     def choose(self):
-        got = choosers.folder(self.ctx, "Save frames in", self.folder.text() or self.ctx.status().output_folder, over=self)
+        got = choosers.folder(self.ctx, TX.tr("Save frames in"), self.folder.text() or self.ctx.status().output_folder, over=self)
         if got:
             self.folder.setText(got)
 
@@ -98,8 +99,8 @@ class ExportBox(QtWidgets.QDialog):
         for b in (self.width, self.height):
             b.setEnabled(not self.own.isChecked())
         f = self.folder.text().strip()
-        bad = ("The size is whole pairs of pixels: even on both sides." if not self.own.isChecked() and (self.width.value() % 2 or self.height.value() % 2)
-               else f"{f} is not a folder that is there." if f and not os.path.isdir(f) else "")
+        bad = (TX.tr("The size is whole pairs of pixels: even on both sides.") if not self.own.isChecked() and (self.width.value() % 2 or self.height.value() % 2)
+               else TX.tr("{f} is not a folder that is there.", f=f) if f and not os.path.isdir(f) else "")
         self.problem.setText(bad)
         self.problem.setVisible(bool(bad))
         self.ok.setEnabled(not bad)
@@ -109,7 +110,7 @@ class ExportBox(QtWidgets.QDialog):
                 "size": "own" if self.own.isChecked() else [self.width.value(), self.height.value()]}
 
 
-def _export(ctx, title, said, monitor, frames, markers, marks, format, folder, size, ask):
+def _export(ctx, title, said, saving, monitor, frames, markers, marks, format, folder, size, ask):
     e = ctx.engine
     m, target = _what(ctx, monitor)
     given = {k: v for k, v in dict(format=format, folder=folder, size=size).items() if v is not None}
@@ -129,7 +130,7 @@ def _export(ctx, title, said, monitor, frames, markers, marks, format, folder, s
     size = tuple(s["size"]) if isinstance(s["size"], (list, tuple)) else None
     job = e.export_frames(**target, frames=frames, markers=markers, marks=marks, folder=s["folder"], format=s["format"], size=size)
     e.set_preference(LAST, s)
-    ctx.shell.say(f"Saving {said[0].lower() + said[1:].rstrip('.')} in {s['folder'] or ctx.status().output_folder} (the Output panel's queue shows it)")
+    ctx.shell.say(saving(s["folder"] or ctx.status().output_folder))
     return job
 
 
@@ -147,7 +148,9 @@ def export_frame(ctx, monitor=None, format=None, folder=None, size=None, ask=Tru
     size [w, h] to fit it in, or "own". The box asks first, offering what was used last,
     unless ask is false. Named "<name> <timecode>"; returns the job's id."""
     m, _ = _what(ctx, monitor)
-    return _export(ctx, "Export frame", f"The frame at {_timecode(m, m.frame)}.", monitor, [m.frame], False, False, format, folder, size, ask)
+    at = _timecode(m, m.frame)
+    return _export(ctx, TX.tr("Export frame"), TX.tr("The frame at {timecode}.", timecode=at),
+                   lambda folder: TX.tr("Saving the frame at {timecode} in {folder} (the Output panel's queue shows it)", timecode=at, folder=folder), monitor, [m.frame], False, False, format, folder, size, ask)
 
 
 @action("frames.export_marked", "Export marked frames…")
@@ -161,6 +164,8 @@ def export_marked(ctx, monitor=None, format=None, folder=None, size=None, ask=Tr
     mi, mo = e.marks(target.get("sequence") or target.get("clip"))
     marks = [x for x in (mi, mo) if x is not None]
     if not count and not marks:
-        raise RuntimeError("no markers or marks to save frames at")
-    parts = ([f"{count} marker{'s' if count != 1 else ''}"] if count else []) + (["the marked in and out" if len(marks) == 2 else "the mark"] if marks else [])
-    return _export(ctx, "Export marked frames", f"The frames at {' and '.join(parts)}.", monitor, [], True, True, format, folder, size, ask)
+        raise RuntimeError(TX.tr("no markers or marks to save frames at"))
+    parts = ([TX.trn("{n} marker", "{n} markers", count)] if count else []) + ([TX.tr("the marked in and out") if len(marks) == 2 else TX.tr("the mark")] if marks else [])
+    where = TX.tr("{first} and {second}", first=parts[0], second=parts[1]) if len(parts) == 2 else parts[0]
+    return _export(ctx, TX.tr("Export marked frames"), TX.tr("The frames at {where}.", where=where),
+                   lambda folder: TX.tr("Saving the frames at {where} in {folder} (the Output panel's queue shows it)", where=where, folder=folder), monitor, [], True, True, format, folder, size, ask)

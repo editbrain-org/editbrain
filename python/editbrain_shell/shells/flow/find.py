@@ -5,6 +5,7 @@ drags onto the canvas as a loose card (FLOW_TAKE)."""
 import json
 
 from PySide6 import QtCore, QtWidgets
+from editbrain import text as TX
 
 F = 705600000
 FLOW_TAKE = "application/x-editbrain-flow-take"  # a stretch of a clip: {"clip", "in", "dur"}
@@ -36,7 +37,7 @@ class Results(QtWidgets.QTreeWidget):
                 g.addChild(it)
             g.setExpanded(True)
         if not groups:
-            self.addTopLevelItem(QtWidgets.QTreeWidgetItem(["Nothing found"]))
+            self.addTopLevelItem(QtWidgets.QTreeWidgetItem([TX.tr("Nothing found")]))
 
     def mimeData(self, items):
         md = QtCore.QMimeData()

@@ -14,6 +14,7 @@
 //! and removes the working folder. One at a time is made on this machine, the editing
 //! held meanwhile; a service's are made side by side.
 
+use text::{tx, tx_later};
 use std::collections::HashSet;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -96,7 +97,7 @@ impl Facts {
             *self.worker.lock().unwrap() = None;
         }
         let v = Arc::new(self.ask(&json!({"op": "facts", "floor": floor}))?);
-        ensure!(v["models"].is_object(), "the generation worker gave no models");
+        ensure!(v["models"].is_object(), tx!("the generation worker gave no models"));
         *self.cache.lock().unwrap() = Some((Instant::now(), floor.clone(), v.clone()));
         Ok(v)
     }
@@ -270,7 +271,7 @@ impl Generation {
                 r["about_s"] = about.into();
             }
         }
-        ensure!(job == 0 || !rows.is_empty(), "no generation job {job}");
+        ensure!(job == 0 || !rows.is_empty(), tx!("no generation job {job}"));
         Ok(Value::Array(rows))
     }
 
@@ -288,7 +289,7 @@ impl Generation {
 // A make's thread.
 
 fn ffmpeg(args: &[String], what: &str) -> Result<()> {
-    let out = Command::new("ffmpeg").args(args).stdin(Stdio::null()).output().context("starting ffmpeg")?;
+    let out = Command::new("ffmpeg").args(args).stdin(Stdio::null()).output().context(tx!("starting ffmpeg"))?;
     ensure!(out.status.success(), "{what}: {}", String::from_utf8_lossy(&out.stderr).trim().chars().rev().take(300).collect::<String>().chars().rev().collect::<String>());
     Ok(())
 }
@@ -298,8 +299,8 @@ fn strs(args: &[&str]) -> Vec<String> {
 }
 
 fn probe(path: &str) -> Result<G::Probed> {
-    let out = Command::new("ffprobe").args(["-v", "error", "-show_streams", "-print_format", "json", path]).output().context("starting ffprobe")?;
-    ensure!(out.status.success(), "the made file can't be read: {}", String::from_utf8_lossy(&out.stderr).trim());
+    let out = Command::new("ffprobe").args(["-v", "error", "-show_streams", "-print_format", "json", path]).output().context(tx!("starting ffprobe"))?;
+    ensure!(out.status.success(), tx!("the made file can't be read: {stderr}", stderr = String::from_utf8_lossy(&out.stderr).trim()));
     G::probed(&serde_json::from_slice(&out.stdout)?)
 }
 
@@ -312,7 +313,7 @@ fn reference(video: &Value, folder: &Path) -> Result<PathBuf> {
     let o = out.display().to_string();
     if video["sequence"].is_u64() {
         let rendered = folder.join("rendered.mp4");
-        ensure!(rendered.exists(), "the piece of the cut wasn't rendered");
+        ensure!(rendered.exists(), tx!("the piece of the cut wasn't rendered"));
         ffmpeg(
             &[strs(&["-v", "error", "-y", "-i"]), vec![rendered.display().to_string()], strs(&["-map", "0:v:0", "-c:v", "copy", "-an", "-dn", "-write_tmcd", "0", "-movflags", "+faststart"]), vec![o]].concat(),
             "the piece of the cut couldn't be made ready",
@@ -356,7 +357,7 @@ fn inside_files(video: &Value, facts: &Value, folder: &Path) -> Result<(PathBuf,
     };
     let (w, h) = G::inside_size(src.0, src.1);
     let corners = G::corners(&video["corners"])?;
-    ensure!(corners.iter().take(n as usize).any(Option::is_some), "the plane isn't tracked over these frames: track it first");
+    ensure!(corners.iter().take(n as usize).any(Option::is_some), tx!("the plane isn't tracked over these frames: track it first"));
     let (shot, mask) = (folder.join("shot.mp4"), folder.join("mask.mp4"));
     ffmpeg(
         &[
@@ -375,7 +376,7 @@ fn inside_files(video: &Value, facts: &Value, folder: &Path) -> Result<(PathBuf,
         .stdin(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .context("starting ffmpeg")?;
+        .context(tx!("starting ffmpeg"))?;
     {
         let mut pipe = enc.stdin.take().expect("piped");
         for k in 0..n as usize {
@@ -386,7 +387,7 @@ fn inside_files(video: &Value, facts: &Value, folder: &Path) -> Result<(PathBuf,
         }
     }
     let done = enc.wait_with_output()?;
-    ensure!(done.status.success(), "the mask couldn't be made: {}", String::from_utf8_lossy(&done.stderr).trim());
+    ensure!(done.status.success(), tx!("the mask couldn't be made: {stderr}", stderr = String::from_utf8_lossy(&done.stderr).trim()));
     Ok((shot, mask))
 }
 
@@ -400,7 +401,7 @@ fn make(x: &Value, job: u64, stop: &AtomicBool, tx: &Sender<(u64, Msg)>) -> Resu
     let stage = |what: &str| {
         let _ = tx.send((job, Msg::Stage(what.to_string())));
     };
-    let stopped = || if stop.load(Ordering::Relaxed) { Err(anyhow!("canceled")) } else { Ok(()) };
+    let stopped = || if stop.load(Ordering::Relaxed) { Err(anyhow!(tx!("canceled"))) } else { Ok(()) };
     let (mut video, mut mask) = (None, None);
     if plan["video"]["where"] == "inside" {
         stage("preparing the shot and its mask");
@@ -416,7 +417,7 @@ fn make(x: &Value, job: u64, stop: &AtomicBool, tx: &Sender<(u64, Msg)>) -> Resu
         Some(p) => Some(PathBuf::from(p)),
         None if plan["frame"]["at"].is_i64() => {
             let saved = std::fs::read_dir(folder.join("frame")).ok().into_iter().flatten().flatten().map(|e| e.path()).find(|p| p.extension().is_some_and(|e| e == "png"));
-            Some(saved.ok_or_else(|| anyhow!("the frame wasn't saved"))?)
+            Some(saved.ok_or_else(|| anyhow!(tx!("the frame wasn't saved")))?)
         }
         None => None,
     };
@@ -432,7 +433,7 @@ fn make(x: &Value, job: u64, stop: &AtomicBool, tx: &Sender<(u64, Msg)>) -> Resu
         let q = w.call(&json!({"op": "quote", "model": plan["model"], "size": size, "seconds": seconds, "prompt": req["prompt"], "sound": sound}), &mut |_| {}, stop)?;
         usd = q["usd"].as_f64();
         let over = G::over(x["limit"].as_f64(), x["spent"].as_f64().unwrap_or(0.0), usd);
-        ensure!(over.is_empty(), "not sent: {over}");
+        ensure!(over.is_empty(), tx!("not sent: {over}"));
         if let Some(why) = G::risen(usd, req["agreed_usd"].as_f64()) {
             bail!("{why}");
         }
@@ -451,7 +452,7 @@ fn make(x: &Value, job: u64, stop: &AtomicBool, tx: &Sender<(u64, Msg)>) -> Resu
     }
     let paid = service.then_some(usd.unwrap_or(0.0));
     let rest = || -> Result<Made> {
-        let made = out["path"].as_str().ok_or_else(|| anyhow!("the worker made no file"))?.to_string();
+        let made = out["path"].as_str().ok_or_else(|| anyhow!(tx!("the worker made no file")))?.to_string();
         let (path, format) = if target {
             stage("bringing it in");
             let p = probe(&made)?;
@@ -470,7 +471,7 @@ fn make(x: &Value, job: u64, stop: &AtomicBool, tx: &Sender<(u64, Msg)>) -> Resu
         };
         // The frame a service's shot started from is kept with its clip.
         let frame = match &image {
-            Some(i) if service && plan["started_from"].is_object() => Some(std::fs::read(i).with_context(|| format!("reading {}", i.display()))?),
+            Some(i) if service && plan["started_from"].is_object() => Some(std::fs::read(i).with_context(|| tx!("reading {index}", index = i.display()))?),
             _ => None,
         };
         Ok(Made {
@@ -523,10 +524,10 @@ impl Controller {
                 t => serde_json::from_str(t).map_err(|e| anyhow!("{what}: {e}")),
             }
         };
-        ensure!((x.width == 0) == (x.height == 0), "a size is a width and a height, or neither");
-        ensure!(matches!(x.sound.as_str(), "" | "no_music" | "music" | "silent"), "sound is \"no_music\", \"music\" or \"silent\", not {:?}", x.sound);
-        ensure!(matches!(x.video_where.as_str(), "" | "record" | "source"), "video_where is \"record\" or \"source\", not {:?}", x.video_where);
-        ensure!(matches!(x.offsite.as_str(), "" | "send" | "always"), "offsite is \"send\" or \"always\", not {:?}", x.offsite);
+        ensure!((x.width == 0) == (x.height == 0), tx!("a size is a width and a height, or neither"));
+        ensure!(matches!(x.sound.as_str(), "" | "no_music" | "music" | "silent"), tx!("sound is \"no_music\", \"music\" or \"silent\", not {sound:?}", sound = x.sound));
+        ensure!(matches!(x.video_where.as_str(), "" | "record" | "source"), tx!("video_where is \"record\" or \"source\", not {video_where:?}", video_where = x.video_where));
+        ensure!(matches!(x.offsite.as_str(), "" | "send" | "always"), tx!("offsite is \"send\" or \"always\", not {offsite:?}", offsite = x.offsite));
         let size = |v: u32| if v == 0 { Value::Null } else { v.into() };
         let mut req = json!({"model": x.model, "prompt": x.prompt.trim(), "seconds": x.seconds, "seed": x.seed, "sequence": x.sequence, "title": x.title.trim(), "sound": x.sound,
                              "agreed_usd": x.agreed_usd, "from_frame": x.from_frame, "image": x.image, "start_frame_file": x.start_frame_file,
@@ -594,12 +595,12 @@ impl Controller {
     /// it is not tracked), from its track.
     fn gen_plane(&mut self, plane: u64, clip: u64, first: i64, last: i64) -> Result<(String, Value)> {
         let p = self.editing.playing()?;
-        let a = p.annotations.get(&plane).ok_or_else(|| anyhow!("no track {plane}"))?;
-        ensure!(a.kind == timeline::tracks::PLANE && a.target == clip, "track {plane} isn't a plane on clip {clip}");
+        let a = p.annotations.get(&plane).ok_or_else(|| anyhow!(tx!("no track {plane}")))?;
+        ensure!(a.kind == timeline::tracks::PLANE && a.target == clip, tx!("track {plane} isn't a plane on clip {clip}"));
         let props = serde_json::to_value(&a.props)?;
-        let reference: Vec<[f64; 2]> = serde_json::from_value(props["track.corners"].clone()).map_err(|_| anyhow!("the plane has no corners"))?;
-        ensure!(reference.len() == 4, "the plane has no corners");
-        ensure!(last >= first && last - first < 100_000, "made inside a plane needs the frames it is tracked over");
+        let reference: Vec<[f64; 2]> = serde_json::from_value(props["track.corners"].clone()).map_err(|_| anyhow!(tx!("the plane has no corners")))?;
+        ensure!(reference.len() == 4, tx!("the plane has no corners"));
+        ensure!(last >= first && last - first < 100_000, tx!("made inside a plane needs the frames it is tracked over"));
         let samples = timeline::tracks::parse(&props[timeline::tracks::SAMPLES]);
         let corners: Vec<Value> = (first..=last).map(|f| timeline::tracks::at(&samples, f as f64).filter(|h| h.len() >= 9).map_or(Value::Null, |h| json!(G::plane_corners(&reference, &h)))).collect();
         Ok((props[timeline::tracks::NAME].as_str().unwrap_or("the plane").to_string(), corners.into()))
@@ -608,7 +609,7 @@ impl Controller {
     /// The project as a make finds it (generate.rs's plan reads it), and every clip's
     /// name in lower case.
     fn gen_snap(&mut self, req: &Value) -> Result<(Value, HashSet<String>)> {
-        ensure!(self.editing.uid().is_some(), "no project is open");
+        ensure!(self.editing.uid().is_some(), tx!("no project is open"));
         let target = self.gen_target(req["sequence"].as_u64().unwrap_or(0))?;
         let rec = self.monitor_of(v1::MonitorRole::Record);
         let record = if rec.sequence != 0 {
@@ -720,7 +721,7 @@ impl Controller {
 
     /// Generate.
     pub(super) fn generate(&mut self, x: &v1::Generate) -> Result<(u64, String)> {
-        ensure!(self.editing.uid().is_some(), "no project is open");
+        ensure!(self.editing.uid().is_some(), tx!("no project is open"));
         let Some(facts) = self.generation.facts.known() else {
             let why = self.generation.cold.take();
             bail!("{}", why.unwrap_or_else(|| "the models aren't known yet: ask again outside a transaction".into()));
@@ -735,9 +736,9 @@ impl Controller {
             if !fits["workflows"].as_array().is_some_and(|w| w.iter().any(|n| *n == x.model.as_str())) {
                 bail!("{}", fits["why"].as_str().filter(|w| !w.is_empty()).map_or_else(|| format!("this machine doesn't make {} itself", x.model), str::to_owned));
             }
-            ensure!(fits["ready"] == true, "no ComfyUI on this machine: set it up first (AI ▸ Set up ComfyUI)");
+            ensure!(fits["ready"] == true, tx!("no ComfyUI on this machine: set it up first (AI ▸ Set up ComfyUI)"));
         }
-        ensure!(!x.prompt.trim().is_empty() || facts["models"][x.model.as_str()]["needs_prompt"] == false, "say what to make");
+        ensure!(!x.prompt.trim().is_empty() || facts["models"][x.model.as_str()]["needs_prompt"] == false, tx!("say what to make"));
         if let Some(missing) = plan["missing"].as_str().filter(|m| !m.is_empty()) {
             bail!("{missing}");
         }
@@ -750,19 +751,19 @@ impl Controller {
         }
         if !service {
             let other = self.preference_json(G::MAKING).filter(|m| m.is_object()).is_some_and(|m| m["pid"].as_u64().is_none_or(|p| platform::process::alive(p as u32)));
-            ensure!(!self.generation.making_here() && !other, "a shot is being made on this machine already: one at a time");
+            ensure!(!self.generation.making_here() && !other, tx!("a shot is being made on this machine already: one at a time"));
         }
         if let Some(last) = plan["video"]["last"].as_i64() {
             req["inside"]["last"] = last.into();
         }
         let name = plan["name"].as_str().unwrap_or("Gen").to_string();
         let folder = work().join(hex(12));
-        std::fs::create_dir_all(&folder).with_context(|| format!("making {}", folder.display()))?;
+        std::fs::create_dir_all(&folder).with_context(|| tx!("making {folder}", folder = folder.display()))?;
         let started = (|| -> Result<(Vec<u64>, Option<PathBuf>)> {
             let (mut renders, mut image) = (Vec::new(), None);
             let frame = &plan["frame"];
             if let Some(path) = frame["image"].as_str() {
-                ensure!(Path::new(path).is_file(), "the picture {path} isn't a file");
+                ensure!(Path::new(path).is_file(), tx!("the picture {path} isn't a file"));
                 image = Some(PathBuf::from(path));
             } else if let Some(file) = frame["file"].as_u64() {
                 let to = folder.join("start.png");
@@ -916,7 +917,7 @@ impl Controller {
                 ended.push(j.id);
             }
         }
-        ensure!(x.job == 0 || told > 0 || self.generation.jobs.iter().any(|j| j.id == x.job), "no generation job {}", x.job);
+        ensure!(x.job == 0 || told > 0 || self.generation.jobs.iter().any(|j| j.id == x.job), tx!("no generation job {job}", job = x.job));
         for id in ended {
             self.gen_fail(id, "canceled".into());
         }
@@ -1039,7 +1040,7 @@ impl Controller {
             bail!("{e}");
         }
         let Some(j) = self.generation.job(id) else { return Ok(()) };
-        ensure!(j.project == self.editing.uid(), "another project is open");
+        ensure!(j.project == self.editing.uid(), tx!("another project is open"));
         let out = &made.out;
         let (took, format) = (out["took"].as_f64().unwrap_or(0.0), out["format"].as_str().unwrap_or_default().to_string());
         let usd = made.usd.filter(|_| j.service);
@@ -1071,7 +1072,7 @@ impl Controller {
                 j.kept = Some(j.folder.clone());
                 j.folder.display().to_string()
             });
-            anyhow!("made, but it didn't come into the library: {why} (kept in {})", kept.unwrap_or_default())
+            anyhow!(tx!("made, but it didn't come into the library: {why} (kept in {kept})", kept = kept.unwrap_or_default()))
         };
         if matches!(jobs[0]["state"].as_str(), Some("rejected" | "failed")) {
             return Err(keep(self, format!("{}: {}", jobs[0]["state"].as_str().unwrap_or(""), jobs[0]["note"].as_str().unwrap_or_default())));
@@ -1109,7 +1110,7 @@ impl Controller {
                 start: 0,
                 dur: 0,
                 props_json: json!({"editbrain.file": file, "editbrain.name": label}).to_string(),
-                label: "Keep the frame it started from".into(),
+                label: text::tr(tx_later!("Keep the frame it started from")),
                 replaces: 0,
             }));
             if let Err(e) = r {
@@ -1140,14 +1141,14 @@ impl Controller {
         let length = self.clips_info(&[clip])?.first().and_then(|c| c["length"].as_i64()).unwrap_or(0);
         let inside = &req["inside"];
         let (seq, at, dur) = if inside.is_object() {
-            let seq = inside["sequence"].as_u64().filter(|s| *s != 0).ok_or_else(|| anyhow!("the shot is in no sequence"))?;
+            let seq = inside["sequence"].as_u64().filter(|s| *s != 0).ok_or_else(|| anyhow!(tx!("the shot is in no sequence")))?;
             (seq, inside["at"].as_i64().unwrap_or(0), length)
         } else {
             let rec = self.monitor_of(v1::MonitorRole::Record);
-            ensure!(rec.sequence != 0, "no sequence on the record monitor");
+            ensure!(rec.sequence != 0, tx!("no sequence on the record monitor"));
             (rec.sequence, rec.frame * rec.frame_flicks, if length > 0 { length } else { 5 * FLICKS })
         };
-        self.one_step("Cut in the made shot", |s| {
+        self.one_step(&text::tr(tx_later!("Cut in the made shot")), |s| {
             let tl = s.timeline_json(seq, 0, -1, &[])?;
             let mut video: Vec<&Value> = tl["tracks"].as_array().into_iter().flatten().filter(|t| t["kind"].as_str().is_some_and(|k| k.eq_ignore_ascii_case("video"))).collect();
             video.sort_by_key(|t| t["number"].as_u64().unwrap_or(0));
@@ -1181,7 +1182,7 @@ impl Controller {
                               "props": {}, "unpatched": null});
             s.sub(K::EditSource(v1::EditSource {
                 edit_json: edit.to_string(),
-                label: "Cut in the made shot".into(),
+                label: text::tr(tx_later!("Cut in the made shot")),
                 rules: Some(v1::EditRules::default()),
             }))?;
             Ok(said)
@@ -1225,7 +1226,7 @@ impl Controller {
     /// QuoteGenerate: asked of the service on a thread of its own.
     pub(super) fn quote_generate_job(&mut self, q: &v1::QuoteGenerate) -> Result<impl FnOnce() -> Result<Value> + Send + 'static> {
         crate::ai_policy::check("service", "Asking a service for a price")?;
-        ensure!(self.editing.uid().is_some(), "no project is open");
+        ensure!(self.editing.uid().is_some(), tx!("no project is open"));
         let to = self.gen_target(q.sequence)?;
         let (limit, spent) = self.gen_money();
         let facts = self.generation.facts.clone();
@@ -1233,7 +1234,7 @@ impl Controller {
         let job = json!({"op": "quote", "model": q.model, "size": to["size"], "seconds": q.seconds, "prompt": q.prompt, "sound": q.sound});
         let model = q.model.clone();
         Ok(move || {
-            ensure!(facts.get(&floor, false)?["models"][model.as_str()]["service"] == true, "no service's model {model}: GetGenerators lists them");
+            ensure!(facts.get(&floor, false)?["models"][model.as_str()]["service"] == true, tx!("no service's model {model}: GetGenerators lists them"));
             // A worker of its own: the service takes its time, and other questions are not kept waiting.
             let mut w = Worker::start(&speech::command(Which::Generation, None)?)?;
             let got = w.call(&job, &mut |_| {}, &AtomicBool::new(false))?;

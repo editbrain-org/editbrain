@@ -10,6 +10,7 @@ them at once, unasked (Settings ▸ General)."""
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as C
 
 PREVIEW, ANSWER, KEEP = "ai.preview", "ai.preview_answer.", "ai.keep_previews"
@@ -24,7 +25,7 @@ class Bar(C.Banner):
 
     def __init__(self, shell):
         super().__init__(C.ShellCtx(shell), "", "", tone="info",
-                         buttons=[("Keep", lambda: answer(self.shell, "keep"), "primary", "Enter"), ("Drop", lambda: answer(self.shell, "drop"), "secondary", "Esc")])
+                         buttons=[(TX.tr("Keep"), lambda: answer(self.shell, "keep"), "primary", TX.tr("Enter")), (TX.tr("Drop"), lambda: answer(self.shell, "drop"), "secondary", TX.tr("Esc"))])
         self.shell = shell
         self.setObjectName("aiPreviewBar")
         self.keep, self.drop = self.buttons
@@ -38,8 +39,9 @@ class Bar(C.Banner):
         who = value.get("from") or "AI"
         self.title.setText(f"{who} preview")
         self.title.show()
-        self.text.setText(f"“{value.get('label') or 'edits'}”" + (f" ({n} edit{'s' if n != 1 else ''})" if n else "")
-                          + " — playing on the record monitor, not kept yet")
+        label = value.get('label') or TX.tr("edits")
+        self.text.setText(TX.trn("“{label}” ({n} edit) — playing on the record monitor, not kept yet", "“{label}” ({n} edits) — playing on the record monitor, not kept yet", n, label=label) if n
+                          else TX.tr("“{label}” — playing on the record monitor, not kept yet", label=label))
         self.show()
 
 
@@ -65,7 +67,7 @@ def answer(shell, choice):
     if not p:
         return False
     shell.engine.set_preference(ANSWER + str(p.get("id")), choice)
-    shell.say(("Keeping" if choice == "keep" else "Dropping") + f" the AI's “{p.get('label') or 'edits'}”")
+    shell.say(TX.tr("Keeping the AI's “{label}”", label=p.get('label') or TX.tr("edits")) if choice == "keep" else TX.tr("Dropping the AI's “{label}”", label=p.get('label') or TX.tr("edits")))
     return True
 
 

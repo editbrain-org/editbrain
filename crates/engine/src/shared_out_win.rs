@@ -16,6 +16,7 @@
 //! into itself.
 #![allow(dead_code)]
 
+use text::tx;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, TryRecvError, channel};
@@ -122,9 +123,9 @@ impl SharedOut {
     /// viewer waits on the pool's fence, which a Windows viewer must.
     pub(crate) fn new(gpu: &Arc<Gpu>, stream: Pipe, window: u32, size: (u32, u32), own: bool, sync: bool) -> Result<SharedOut> {
         ensure_sync(sync)?;
-        let pid = stream.client_pid().context("the viewer's process")?;
-        let viewer = Process::open(pid).with_context(|| format!("opening the viewer's process {pid} to give it handles"))?;
-        let d3d = D3d::on(gpu).context("a D3D11 device on the GPU")?;
+        let pid = stream.client_pid().context("the viewer's process")?;  // not text
+        let viewer = Process::open(pid).with_context(|| format!("opening the viewer's process {pid} to give it handles"))?;  // not text
+        let d3d = D3d::on(gpu).context("a D3D11 device on the GPU")?;  // not text
         let reader = stream.try_clone()?;
         let (tx, from_viewer) = channel();
         std::thread::Builder::new().name("viewer-in".into()).spawn(move || {
@@ -182,20 +183,20 @@ impl SharedOut {
     /// given to the viewer and sent, and a handoff thread for it.
     pub(crate) fn again(&mut self, gpu: &Arc<Gpu>) -> Result<()> {
         if !std::ptr::eq(self.d3d_gpu.as_ptr(), Arc::as_ptr(gpu)) {
-            self.d3d = D3d::on(gpu).context("a D3D11 device on the new GPU device")?;
+            self.d3d = D3d::on(gpu).context("a D3D11 device on the new GPU device")?;  // not text
             self.d3d_gpu = Arc::downgrade(gpu);
         }
-        let pool = SharedPool::new(gpu, &self.d3d, self.size, frameshare::POOL).context("shared images")?;
+        let pool = SharedPool::new(gpu, &self.d3d, self.size, frameshare::POOL).context("shared images")?;  // not text
         self.generation += 1;
         {
             let w = self.writer.lock().unwrap();
             let uuid = compositor::shared_win::luid_bytes(self.d3d.luid);
             frameshare::send(&w, &Msg::Pool { generation: self.generation, size: self.size, count: frameshare::POOL, format: frameshare::FORMAT_RGBA8, uuid, kind: frameshare::KIND_D3D11 })?;
             // The fence before the images, so the pool is whole with its last image.
-            let fence = self.viewer.give(pool.export_fence()?).context("giving the viewer the pool's fence")?;
+            let fence = self.viewer.give(pool.export_fence()?).context("giving the viewer the pool's fence")?;  // not text
             frameshare::send(&w, &Msg::Fence { generation: self.generation, handle: fence })?;
             for (i, img) in pool.images.iter().enumerate() {
-                let handle = self.viewer.give(img.export()?).context("giving the viewer an image")?;
+                let handle = self.viewer.give(img.export()?).context("giving the viewer an image")?;  // not text
                 frameshare::send(&w, &Msg::Image { generation: self.generation, index: i as u32, bytes: img.bytes, handle })?;
             }
         }
@@ -355,7 +356,7 @@ impl SharedOut {
 /// can't is refused (its window falls back to window display).
 fn ensure_sync(sync: bool) -> Result<()> {
     if !sync {
-        bail!("the viewer can't wait on the pool's fence, which the shared display on Windows needs");
+        bail!("the viewer can't wait on the pool's fence, which the shared display on Windows needs");  // not text
     }
     Ok(())
 }
@@ -442,7 +443,7 @@ pub(crate) fn listen(path: &Path, record: Sender<RenderMsg>, source: Sender<Rend
         loop {
             match Listener::bind(path) {
                 Err(e) if e.kind() == std::io::ErrorKind::AddrInUse && Instant::now() < until => std::thread::sleep(Duration::from_millis(50)),
-                r => break r.with_context(|| format!("making the viewer pipe for {}", path.display()))?,
+                r => break r.with_context(|| format!("making the viewer pipe for {path}", path = path.display()))?,  // not text
             }
         }
     };
@@ -481,23 +482,23 @@ fn hello(pipe: Pipe, record: &Sender<RenderMsg>, source: &Sender<RenderMsg>, clo
             }
         })?;
     }
-    let msg = frameshare::recv(&pipe).context("no hello")?;
+    let msg = frameshare::recv(&pipe).context("no hello")?;  // not text
     said.store(true, Ordering::SeqCst);
-    let Msg::Hello { version, role, window, size, sync, pid } = msg else { bail!("a viewer must say hello first, not {msg:?}") };
+    let Msg::Hello { version, role, window, size, sync, pid } = msg else { bail!("a viewer must say hello first, not {msg:?}") };  // not text
     if version != frameshare::VERSION {
-        bail!("a viewer of protocol {version}; this engine speaks {}", frameshare::VERSION);
+        bail!("a viewer of protocol {version}; this engine speaks {version2}", version2 = frameshare::VERSION);  // not text
     }
-    let theirs = pipe.client_pid().context("the viewer pipe's process")?;
+    let theirs = pipe.client_pid().context("the viewer pipe's process")?;  // not text
     if pid != theirs {
-        bail!("the viewer says it is process {pid}; the pipe says {theirs}");
+        bail!("the viewer says it is process {pid}; the pipe says {theirs}");  // not text
     }
     if role == Role::Scope {
-        bail!("a scope's viewer: on this system a scope is put into the client's own window (SetScopes)");
+        bail!(tx!("a scope's viewer: on this system a scope is put into the client's own window (SetScopes)"));
     }
     // The engine's own window, drawn by a viewer of the engine's own.
     let own = role == Role::Record && window != 0 && window == OWN_WINDOW.load(Ordering::SeqCst);
     let to = if role == Role::Source { source } else { record };
-    to.send(RenderMsg::Shared { stream: pipe, window, size, own, sync }).map_err(|_| anyhow!("the monitor's render thread has stopped"))?;
+    to.send(RenderMsg::Shared { stream: pipe, window, size, own, sync }).map_err(|_| anyhow!("the monitor's render thread has stopped"))?;  // not text
     if role == Role::Record
         && !own
         && let Some(close) = close_own

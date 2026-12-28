@@ -15,6 +15,7 @@
 //! the output too; the rest of the graph takes any of them, so surround is a layout to
 //! add, not a rebuild.
 
+use text::tx;
 use std::sync::{Arc, Mutex};
 
 use anyhow::{Result, bail};
@@ -258,7 +259,7 @@ impl Chain {
     /// `left_out`: one plugin mustn't silence the rest of its chain.
     pub fn new(inserts: Vec<Insert>, channels: usize) -> Result<Chain> {
         if inserts.len() > MAX_INSERTS {
-            bail!("a chain has at most {MAX_INSERTS} inserts");
+            bail!(tx!("a chain has at most {most} inserts", most = MAX_INSERTS));
         }
         let mut kept = Vec::new();
         let mut fx = Vec::new();
@@ -275,7 +276,7 @@ impl Chain {
                 }
             } else {
                 let Some(e) = audio_dsp::effects::create_effect(&i.kind, media::time::SAMPLE_RATE as f32, channels) else {
-                    bail!("no audio effect {:?}", i.kind)
+                    bail!(tx!("no audio effect {kind:?}", kind = i.kind))
                 };
                 e
             };
@@ -285,13 +286,13 @@ impl Chain {
                         left_out.push(format!("{} no longer has the setting {id:?}: it is left as the plugin has it", plugins::catalogue::name_of(&i.kind)));
                         continue;
                     }
-                    bail!("{} has no setting {id:?}", i.kind);
+                    bail!(tx!("{kind} has no setting {id:?}", kind = i.kind));
                 }
             }
             let keyed: Vec<(String, ParamAt)> = i.keyed.iter().filter(|(id, _)| e.param(id).is_some()).cloned().collect();
             if keyed.len() != i.keyed.len() && !plugin {
                 let (id, _) = i.keyed.iter().find(|(id, _)| e.param(id).is_none()).expect("one");
-                bail!("{} has no setting {id:?}", i.kind);
+                bail!(tx!("{kind} has no setting {id:?}", kind = i.kind));
             }
             if let Some(st) = &i.state
                 && !e.set_state(st)
@@ -299,7 +300,7 @@ impl Chain {
                 if plugin {
                     left_out.push(format!("{} refused the state kept with it: it starts as new", plugins::catalogue::name_of(&i.kind)));
                 } else {
-                    bail!("{} can't use the state kept with it", i.kind);
+                    bail!(tx!("{kind} can't use the state kept with it", kind = i.kind));
                 }
             }
             e.reset();

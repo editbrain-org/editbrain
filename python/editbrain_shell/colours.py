@@ -11,14 +11,16 @@ import os
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
+
 from . import theme as T
 
 # The colors offered for tracks and clips, the rainbow then gray: (name, "#rrggbb").
-SWATCHES = (("Red", "#b85450"), ("Orange", "#c07a3a"), ("Yellow", "#b8a23a"), ("Green", "#5a8a4a"),
-            ("Teal", "#3f8a86"), ("Blue", "#4a6a9c"), ("Purple", "#7a5a9c"), ("Pink", "#a85a8a"), ("Gray", "#6a6a6a"))
+SWATCHES = ((TX.tr_later("Red"), "#b85450"), (TX.tr_later("Orange"), "#c07a3a"), (TX.tr_later("Yellow"), "#b8a23a"), (TX.tr_later("Green"), "#5a8a4a"),
+            (TX.tr_later("Teal"), "#3f8a86"), (TX.tr_later("Blue"), "#4a6a9c"), (TX.tr_later("Purple"), "#7a5a9c"), (TX.tr_later("Pink"), "#a85a8a"), (TX.tr_later("Gray"), "#6a6a6a"))
 
 CUSTOM_COLOURS = "shell.custom_colours"  # preference: the color picker's custom colors, ["#rrggbb", ...]
-MINE = "My colors"
+MINE = TX.tr_later("My colors")  # the name a theme of your own is first given
 
 
 def pretty(name):
@@ -74,14 +76,14 @@ def set_colour(shell, name, value):
     user's own theme (made, as "My colors", if the one in use is not theirs). Returns the
     theme's name."""
     if name not in T.COLORS:
-        raise ValueError(f"no color {name!r}")
+        raise ValueError(TX.tr("no color {name}", name=repr(name)))
     theme = current(shell)
     colors = dict(theme.get("colors") or {})
     if value is None or value.lower() == T.COLORS[name][0].lower():
         colors.pop(name, None)
     else:
         if not QtGui.QColor.isValidColorName(value):
-            raise ValueError(f"{value!r} is not a color")
+            raise ValueError(TX.tr("{value} is not a color", value=repr(value)))
         colors[name] = QtGui.QColor(value).name()
     theme["colors"] = colors
     path = own_file(shell)
@@ -90,7 +92,7 @@ def set_colour(shell, name, value):
         write(theme_name, theme)
         shell.load_theme()
     else:
-        theme_name = free_name(MINE)
+        theme_name = free_name(TX.tr(MINE))
         theme["name"] = theme_name
         write(theme_name, theme)
         shell.engine.set_preference(T.THEME, theme_name)  # the shell loads it on the preference's event
@@ -101,11 +103,11 @@ def set_colour(shell, name, value):
 def save_as(shell, name):
     """The theme in use kept as a new theme of the user's own called `name`, and used."""
     name = name.strip()
-    why = shell.engine.check_file_name(name)["refused"] if name else "a theme's name can't be empty"
+    why = shell.engine.check_file_name(name)["refused"] if name else TX.tr("a theme's name can't be empty")
     if why:
         raise ValueError(why)
     if name == "dark" or name in theme_names():
-        raise ValueError(f"there is a theme {name!r} already")
+        raise ValueError(TX.tr("there is a theme {name} already", name=repr(name)))
     theme = current(shell)
     theme["name"] = name
     write(name, theme)
@@ -139,14 +141,14 @@ class Editor(QtWidgets.QWidget):
         top = QtWidgets.QHBoxLayout()
         self.kept = QtWidgets.QLabel()
         top.addWidget(self.kept, 1)
-        self.save_button = QtWidgets.QPushButton("Save as a new theme…")
+        self.save_button = QtWidgets.QPushButton(TX.tr("Save as a new theme…"))
         self.save_button.clicked.connect(lambda: self.save_as())
         top.addWidget(self.save_button)
-        self.usual_button = QtWidgets.QPushButton("All back to the usual")
+        self.usual_button = QtWidgets.QPushButton(TX.tr("All back to the usual"))
         self.usual_button.clicked.connect(lambda: self.run(all_usual, self.shell))
         top.addWidget(self.usual_button)
         lay.addLayout(top)
-        self.filter = QtWidgets.QLineEdit(placeholderText="Find a color (level, pan, waveform…)")
+        self.filter = QtWidgets.QLineEdit(placeholderText=TX.tr("Find a color (level, pan, waveform…)"))
         self.filter.textChanged.connect(self.show_matching)
         lay.addWidget(self.filter)
         grid_host = QtWidgets.QWidget()
@@ -157,14 +159,14 @@ class Editor(QtWidgets.QWidget):
         for i, (name, (_, doc)) in enumerate(T.COLORS.items()):
             sw = QtWidgets.QToolButton()
             sw.setFixedSize(QtCore.QSize(44, 22))
-            sw.setToolTip(f"Pick the color for: {doc}")
+            sw.setToolTip(TX.tr("Pick the color for: {what}", what=TX.tr(doc)))
             sw.clicked.connect(lambda _=False, name=name: self.pick(name))
-            label = QtWidgets.QLabel(f"<b>{pretty(name)}</b> — {doc}")
+            label = QtWidgets.QLabel(f"<b>{pretty(name)}</b> — {TX.tr(doc)}")
             label.setWordWrap(True)
             value = QtWidgets.QLabel()
             value.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
-            back = QtWidgets.QPushButton("Usual")
-            back.setToolTip("Back to the usual color")
+            back = QtWidgets.QPushButton(TX.trc("the usual color", "Usual"))
+            back.setToolTip(TX.tr("Back to the usual color"))
             back.clicked.connect(lambda _=False, name=name: self.run(set_colour, self.shell, name, None))
             for c, w in enumerate((sw, label, value, back)):
                 self.grid.addWidget(w, i, c)
@@ -182,8 +184,8 @@ class Editor(QtWidgets.QWidget):
     def refresh(self):
         th = self.shell.theme
         own = own_file(self.shell)
-        self.kept.setText(f"Kept in your theme “{os.path.basename(own)[:-5]}”" if own
-                          else f"The theme in use is “{th.name}”; a change makes a theme of your own, “{free_name(MINE)}”")
+        self.kept.setText(TX.tr("Kept in your theme “{name}”", name=os.path.basename(own)[:-5]) if own
+                          else TX.tr("The theme in use is “{name}”; a change makes a theme of your own, “{mine}”", name=th.name, mine=free_name(TX.tr(MINE))))
         self.usual_button.setEnabled(bool(own))
         for name, (sw, _, value, back) in self.lines.items():
             c = th.color(name)
@@ -194,7 +196,7 @@ class Editor(QtWidgets.QWidget):
     def show_matching(self, text):
         words = text.lower().split()
         for name, ws in self.lines.items():
-            on = all(w in f"{name} {pretty(name)} {T.COLORS[name][1]}".lower() for w in words)
+            on = all(w in f"{name} {pretty(name)} {T.COLORS[name][1]} {TX.tr(T.COLORS[name][1])}".lower() for w in words)
             for w in ws:
                 w.setVisible(on)
 
@@ -204,7 +206,7 @@ class Editor(QtWidgets.QWidget):
         was = self.shell.theme.color(name)
         d = QtWidgets.QColorDialog(was, self)
         d.setOption(QtWidgets.QColorDialog.ColorDialogOption.DontUseNativeDialog)
-        d.setWindowTitle(f"{pretty(name)}: {T.COLORS[name][1]}")
+        d.setWindowTitle(f"{pretty(name)}: {TX.tr(T.COLORS[name][1])}")
         for i, c in enumerate((self.shell.engine.preferences(CUSTOM_COLOURS).get(CUSTOM_COLOURS) or [])[:QtWidgets.QColorDialog.customCount()]):
             QtWidgets.QColorDialog.setCustomColor(i, QtGui.QColor(c))
         d.currentColorChanged.connect(lambda c: self.preview(name, c))
@@ -230,7 +232,7 @@ class Editor(QtWidgets.QWidget):
 
     def save_as(self, name=None):
         if name is None:
-            name, ok = QtWidgets.QInputDialog.getText(self, "Save as a new theme", "Its name:", text=free_name(MINE))
+            name, ok = QtWidgets.QInputDialog.getText(self, TX.tr("Save as a new theme"), TX.tr("Its name:"), text=free_name(TX.tr(MINE)))
             if not ok:
                 return
         self.run(save_as, self.shell, name)

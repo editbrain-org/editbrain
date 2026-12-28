@@ -16,6 +16,7 @@
 //! playback stops. With In and Out marked on the sequence, writing stays between them.
 //! Stopped, a control moved on a track that has keys sets the one key at the playhead.
 
+use text::tx;
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Instant;
 
@@ -315,17 +316,17 @@ impl Controller {
         if let Some(p) = self.automation.as_ref().filter(|p| p.client != self.editing.client) {
             // Another connection's pass: one with keys in a preview is theirs to finish; one
             // left held with nothing playing is over.
-            ensure!(!p.open, "another connection is recording an automation pass");
+            ensure!(!p.open, tx!("another connection is recording an automation pass"));
             self.automation = None;
         }
-        ensure!(self.automation.as_ref().is_none_or(|p| p.sequence == seq), "a pass is being recorded on another sequence");
+        ensure!(self.automation.as_ref().is_none_or(|p| p.sequence == seq), tx!("a pass is being recorded on another sequence"));
         let mut refused: Vec<Value> = Vec::new();
         for c in &r.controls {
-            ensure!(SETTINGS.contains(&c.setting.as_str()), "automation writes a track's {}, not {:?}", SETTINGS.join(", "), c.setting);
+            ensure!(SETTINGS.contains(&c.setting.as_str()), tx!("automation writes a track's {settings}, not {setting:?}", settings = SETTINGS.join(", "), setting = c.setting));
             let p = self.editing.model()?;
-            let t = p.track(c.track).map_err(|_| anyhow!("{} is not a track", c.track))?;
-            ensure!(p.track_sequence(c.track)? == seq && t.kind == timeline::TrackKind::Audio, "{} is not a sound track of the sequence", c.track);
-            ensure!(c.value.is_none_or(f64::is_finite), "a control's value is a number");
+            let t = p.track(c.track).map_err(|_| anyhow!(tx!("{track} is not a track", track = c.track)))?;
+            ensure!(p.track_sequence(c.track)? == seq && t.kind == timeline::TrackKind::Audio, tx!("{track} is not a sound track of the sequence", track = c.track));
+            ensure!(c.value.is_none_or(f64::is_finite), tx!("a control's value is a number"));
         }
         let playhead = self.record_playhead(seq);
         let out = match r.step.as_str() {
@@ -336,7 +337,7 @@ impl Controller {
                 let at = self.automation.as_ref().map(|p| r.at.unwrap_or(if p.timed { p.at } else { playhead }));
                 at.map_or(Ok(()), |at| self.automation_end(at))
             }
-            s => bail!("step is \"touch\", \"values\", \"release\" or \"end\", not {s:?}"),
+            s => bail!(tx!("step is \"touch\", \"values\", \"release\" or \"end\", not {s:?}")),
         };
         if let Err(e) = out {
             self.automation_drop();
@@ -396,7 +397,7 @@ impl Controller {
 
     fn automation_touch(&mut self, seq: u64, r: &v1::RecordAutomation, playhead: i64, refused: &mut Vec<Value>) -> Result<()> {
         for c in &r.controls {
-            let value = c.value.ok_or_else(|| anyhow!("a control held says where it is: its value"))?;
+            let value = c.value.ok_or_else(|| anyhow!(tx!("a control held says where it is: its value")))?;
             let moving = self.automation.as_ref().map_or(r.at.is_some() || self.record_plays(seq), |p| p.moving);
             if let Err(why) = self.automating(seq, c.track, moving)? {
                 refused.push(json!({"track": c.track, "setting": c.setting, "why": why}));
@@ -436,7 +437,7 @@ impl Controller {
 
     fn automation_values(&mut self, seq: u64, r: &v1::RecordAutomation, playhead: i64, refused: &mut Vec<Value>) -> Result<()> {
         for c in &r.controls {
-            let value = c.value.ok_or_else(|| anyhow!("a control's value is missing"))?;
+            let value = c.value.ok_or_else(|| anyhow!(tx!("a control's value is missing")))?;
             let control = (c.track, c.setting.clone());
             let known = self.automation.as_ref().is_some_and(|p| p.held.contains(&control) || p.latched.contains(&control) || p.write.contains(&control) || p.writing(&control));
             if !known {
@@ -605,7 +606,7 @@ impl Controller {
                 .filter_map(|t| p.track(*t).ok())
                 .map(|t| if t.name == t.label() || t.name.is_empty() { t.label() } else { format!("{} {}", t.label(), t.name) })
                 .collect();
-            let label = format!("Automation {}", names.join(", ")).trim().to_string();
+            let label = tx!("Automation {tracks}", tracks = names.join(", ")).shown().trim().to_string();
             self.sub(K::Begin(v1::BeginTransaction { label, preview: true }))?;
             if let Some(p) = self.automation.as_mut() {
                 p.open = true;

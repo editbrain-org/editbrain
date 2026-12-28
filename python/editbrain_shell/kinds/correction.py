@@ -14,6 +14,7 @@ import math
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import correction as C
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
@@ -93,7 +94,7 @@ class Wheel(QtWidgets.QWidget):
         if e.button() != QtCore.Qt.MouseButton.LeftButton or not self.isEnabled():
             return
         self.start = (e.position(), self.chroma)
-        self.owner.begin(f"Color {self.name}")
+        self.owner.begin(TX.tr("Color {what}", what=self.name))
 
     def mouseMoveEvent(self, e):
         if self.start is None:
@@ -116,7 +117,7 @@ class Wheel(QtWidgets.QWidget):
             self.owner.finish()
 
     def mouseDoubleClickEvent(self, e):
-        self.owner.set_wheel(self.name, chroma=(0.0, 0.0), label=f"Reset {self.name} balance")
+        self.owner.set_wheel(self.name, chroma=(0.0, 0.0), label=TX.tr("Reset {what} balance", what=self.name))
 
 
 class Slider(CT.Slider):
@@ -130,9 +131,9 @@ class Slider(CT.Slider):
             if self.start is not None:
                 on_change(v, None)  # within the drag (its transaction is open)
             else:
-                on_change(v, f"Reset {label}" if final and v == default else f"Color {label}")
+                on_change(v, TX.tr("Reset {what}", what=label) if final and v == default else TX.tr("Color {what}", what=label))
         super().__init__(owner.ctx, lo, hi, default, default=default, on_change=changed,
-                         on_begin=lambda: owner.begin(f"Color {label}"), on_end=owner.finish, decimals=4)
+                         on_begin=lambda: owner.begin(TX.tr("Color {what}", what=label)), on_end=owner.finish, decimals=4)
         H.tag(self, tag)
 
 
@@ -153,30 +154,30 @@ class Colour(registry.Panel):
 
     def panel_menu(self, at):
         """The tab's right-click: what it corrects, and the correction's commands."""
-        m = M.Menu(self.ctx, "colour", "Color", help="task/colour", parent=self.ctx._host)
+        m = M.Menu(self.ctx, "colour", TX.tr("Color"), help="task/colour", parent=self.ctx._host)
         track = self.ctx.args.get("target") == "track"
-        m.command("colour.target_item", "Correct this use", checked=not track)
-        m.command("colour.target_track", "Correct the whole track", checked=track)
+        m.command("colour.target_item", TX.tr("Correct this use"), checked=not track)
+        m.command("colour.target_track", TX.tr("Correct the whole track"), checked=track)
         m.sep()
         m.command("colour.bypass")
         m.command("colour.reset")
         m.command("colour.copy")
-        m.command("colour.paste", why=None if getattr(self.ctx._shell, "copied_correction", None) else "no correction is copied")
+        m.command("colour.paste", why=None if getattr(self.ctx._shell, "copied_correction", None) else TX.tr("no correction is copied"))
         m.command("colour.copy_to_uses")
-        looks = m.sub("Looks and LUTs")
+        looks = m.sub(TX.tr("Looks and LUTs"))
         looks.command("colour.import_look")
         looks.command("colour.look_purpose")
         looks.command("colour.viewing_lut")
         m.command("colour.isolate")
-        sec = m.sub("Secondaries")
+        sec = m.sub(TX.tr("Secondaries"))
         sec.command("colour.pick_secondary")
         sec.command("colour.add_secondary")
         sec.command("colour.remove_secondary")
-        solo = m.sub("Solo")
+        solo = m.sub(TX.tr("Solo"))
         now = self.soloed() if self.info else None
-        for part, title in (("shadows", "The shadows"), ("midtones", "The midtones"), ("highlights", "The highlights"), ("secondary", "The secondary shown")):
+        for part, title in (("shadows", TX.tr("The shadows")), ("midtones", TX.tr("The midtones")), ("highlights", TX.tr("The highlights")), ("secondary", TX.tr("The secondary shown"))):
             solo.command("colour.solo_" + part, title, checked=bool(now) and now[0] == part)
-        solo.command("colour.solo_off", "Nothing")
+        solo.command("colour.solo_off", TX.tr("Nothing"))
         m.command("colour.reset_curve")
         m.sep()
         m.command("colour.layout")
@@ -209,7 +210,7 @@ class Colour(registry.Panel):
         self.what.setWordWrap(True)
         outer.addWidget(self.what)
         # This use / Track in the header (docs/design-guide.md).
-        self.target_seg = CT.Segmented(self.ctx, [("item", "This use"), ("track", "Track")], self.mode(),
+        self.target_seg = CT.Segmented(self.ctx, [("item", TX.tr("This use")), ("track", TX.tr("Track"))], self.mode(),
                                        on_change=lambda m: self.ctx.run("colour.target_" + m))
         self.modes = dict(self.target_seg.buttons)
         for m, b in self.modes.items():
@@ -221,16 +222,16 @@ class Colour(registry.Panel):
         self.window_row = QtWidgets.QWidget()
         wr = QtWidgets.QHBoxLayout(self.window_row)
         wr.setContentsMargins(0, 0, 0, 0)
-        wr.addWidget(CT.dim(QtWidgets.QLabel("Window")))
+        wr.addWidget(CT.dim(QtWidgets.QLabel(TX.tr("Window"))))
         self.window = H.tag(QtWidgets.QComboBox(), "colour.window_shape")
         self.window.setFocusPolicy(QtCore.Qt.FocusPolicy.ClickFocus)
-        self.window.setToolTip("Keep this correction inside one of the item's mask shapes (the Inspector's Mask), another outside it; that shape then grades only")
+        self.window.setToolTip(TX.tr("Keep this correction inside one of the item's mask shapes (the Inspector's Mask), another outside it; that shape then grades only"))
         self.window.activated.connect(self.chose_window)
         wr.addWidget(self.window, 1)
-        self.side_seg = CT.Segmented(self.ctx, [("inside", "Inside"), ("outside", "Outside")], "inside", on_change=self.chose_side)
-        self.side_seg.setToolTip("Which correction the wheels are on: inside the window, or outside it (no look of its own)")
+        self.side_seg = CT.Segmented(self.ctx, [("inside", TX.tr("Inside")), ("outside", TX.tr("Outside"))], "inside", on_change=self.chose_side)
+        self.side_seg.setToolTip(TX.tr("Which correction the wheels are on: inside the window, or outside it (no look of its own)"))
         wr.addWidget(self.side_seg)
-        self.isolate_b = CT.Button(self.ctx, "Isolate", command="colour.isolate", key=False)
+        self.isolate_b = CT.Button(self.ctx, TX.tr("Isolate"), command="colour.isolate", key=False)
         wr.addWidget(self.isolate_b)
         outer.addWidget(self.window_row)
 
@@ -243,7 +244,7 @@ class Colour(registry.Panel):
         self.wheels, self.masters, self.numbers = {}, {}, {}
         for name, spec in C.WHEELS.items():
             col = QtWidgets.QVBoxLayout()
-            title = QtWidgets.QLabel(spec["title"])
+            title = QtWidgets.QLabel(TX.tr(spec["title"]))
             title.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
             col.addWidget(title)
             w = Wheel(self, name)
@@ -270,9 +271,9 @@ class Colour(registry.Panel):
         self.sliders = {}
         for i, (name, title, (lo, hi), default, (tlo, thi), dec) in enumerate(C.SLIDERS):
             r, c = i % 3, i // 3 * 3
-            grid.addWidget(QtWidgets.QLabel(title), r, c)
-            s = Slider(self, name, lo, hi, default, lambda v, label, n=name: self.change({n: round(v, 4)}, label or f"Color {n}"))
-            n = spin(self.ctx, tlo, thi, dec, 0.01, on_change=lambda v, nm=name: self.change({nm: v}, f"Color {nm}"))
+            grid.addWidget(QtWidgets.QLabel(TX.tr(title)), r, c)
+            s = Slider(self, name, lo, hi, default, lambda v, label, n=name: self.change({n: round(v, 4)}, label or TX.tr("Color {what}", what=n)))
+            n = spin(self.ctx, tlo, thi, dec, 0.01, on_change=lambda v, nm=name: self.change({nm: v}, TX.tr("Color {what}", what=nm)))
             self.sliders[name] = (s, n)
             grid.addWidget(s, r, c + 1)
             grid.addWidget(n, r, c + 2)
@@ -281,16 +282,16 @@ class Colour(registry.Panel):
         self.sections.add_to(lay)
 
         bottom = QtWidgets.QHBoxLayout()
-        bottom.addWidget(QtWidgets.QLabel("Look"))
+        bottom.addWidget(QtWidgets.QLabel(TX.tr("Look")))
         self.look = H.tag(QtWidgets.QComboBox(), "colour.import_look")
         self.look.setFocusPolicy(QtCore.Qt.FocusPolicy.ClickFocus)
         self.look.activated.connect(self.chose_look)
         bottom.addWidget(self.look, 1)
-        self.bypass = H.tag(CT.Toggle(self.ctx, "Bypass"), "colour.bypass")
+        self.bypass = H.tag(CT.Toggle(self.ctx, TX.tr("Bypass")), "colour.bypass")
         self.bypass.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
         self.bypass.clicked.connect(lambda: self.ctx.run("colour.bypass"))
         bottom.addWidget(self.bypass)
-        for name, text in (("colour.copy", "Copy"), ("colour.paste", "Paste"), ("colour.copy_to_uses", "Copy to other uses"), ("colour.reset", "Reset all")):
+        for name, text in (("colour.copy", TX.tr("Copy")), ("colour.paste", TX.tr("Paste")), ("colour.copy_to_uses", TX.tr("Copy to other uses")), ("colour.reset", TX.tr("Reset all"))):
             b = H.tag(QtWidgets.QPushButton(text), name)
             b.setProperty("kind", "ghost" if name == "colour.reset" else "")
             b.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
@@ -299,7 +300,7 @@ class Colour(registry.Panel):
             if name == "colour.copy_to_uses":
                 self.copy_b = b
         lay.addLayout(bottom)
-        self.look_note = CT.Banner(self.ctx, "Look made for Rec. 709", "In this ACES project it is applied to the picture as shown: what is brighter than white is lost.")
+        self.look_note = CT.Banner(self.ctx, TX.tr("Look made for Rec. 709"), TX.tr("In this ACES project it is applied to the picture as shown: what is brighter than white is lost."))
         self.look_note.hide()
         lay.addWidget(self.look_note)
         self.refresh()
@@ -401,7 +402,7 @@ class Colour(registry.Panel):
         if self.filling or self.info is None or not self.target() or self.side != "inside":
             return
         local(self.info["correction"])
-        self.pending = (fields, label or "Color")
+        self.pending = (fields, label or TX.tr("Color"))
         if self.open:
             self.send_timer.start()
         else:
@@ -417,13 +418,14 @@ class Colour(registry.Panel):
             self.target_seg.setEnabled(self.place is not None)
             self.sections.show()
             if self.place is None:
-                self.what.setText("Park the record monitor on a picture in the sequence, or choose one in the timeline.")
+                self.what.setText(TX.tr("Park the record monitor on a picture in the sequence, or choose one in the timeline."))
                 return
             p = self.place
             if self.mode() == "item":
-                self.what.setText(f"<b>{p['name']}</b> on {p['track_name']}, this use" + (" (the track has its own too)" if self.info and self.info.get("track_set") else ""))
+                self.what.setText(TX.tr("<b>{name}</b> on {track}, this use (the track has its own too)", name=p['name'], track=p['track_name']) if self.info and self.info.get("track_set")
+                                  else TX.tr("<b>{name}</b> on {track}, this use", name=p['name'], track=p['track_name']))
             else:
-                self.what.setText(f"Track <b>{p['track_name']}</b>: everything on it, after each item's own")
+                self.what.setText(TX.tr("Track <b>{track_name}</b>: everything on it, after each item's own", track_name=p['track_name']))
             self.copy_b.setEnabled(self.mode() == "item")
             if not on:
                 return
@@ -442,14 +444,14 @@ class Colour(registry.Panel):
                 s.update()
                 n.setValue(v[name])
             self.look.clear()
-            self.look.addItem("None", None)
+            self.look.addItem(TX.tr("None"), None)
             for lut in self.info.get("luts", []):
                 self.look.addItem(lut, lut)
             if v.get("look") and self.look.findData(v["look"]) < 0:
                 self.look.addItem(f"{v['look']} (missing)", v["look"])
-            self.look.addItem("Import a LUT file…", C.IMPORT)
+            self.look.addItem(TX.tr("Import a LUT file…"), C.IMPORT)
             if v.get("look"):
-                self.look.addItem("What this look is for…", C.PURPOSE)
+                self.look.addItem(TX.tr("What this look is for…"), C.PURPOSE)
             self.look.setCurrentIndex(max(0, self.look.findData(v.get("look"))))
             # In an ACES project a look made for a screen's picture costs its highlights.
             made_for = (self.info.get("lut_purposes") or {}).get(v.get("look") or "", {}).get("takes", "")
@@ -539,14 +541,14 @@ class Colour(registry.Panel):
         c = c0 if chroma is None else chroma
         self.wheels[name].chroma = c
         self.masters[name].set_value(m)
-        self.change({name: C.join(name, m, c)}, label or f"Color {name}")
+        self.change({name: C.join(name, m, c)}, label or TX.tr("Color {what}", what=name))
 
     def typed(self, name, k, v):
         if self.filling or self.info is None:
             return
         rgb = list(self.values()[name])
         rgb[k] = v
-        self.change({name: rgb}, f"Color {name}")
+        self.change({name: rgb}, TX.tr("Color {what}", what=name))
 
     def chose_look(self, i):
         if self.filling:
@@ -556,7 +558,7 @@ class Colour(registry.Panel):
             self.ctx.run("colour.import_look" if data == C.IMPORT else "colour.look_purpose")
             self.refresh()
             return
-        self.change({"look": data}, "Color look")
+        self.change({"look": data}, TX.tr("Color look"))
 
     # The window.
 
@@ -596,7 +598,7 @@ class Colour(registry.Panel):
             return
         sid = self.window.itemData(i) or 0
         try:
-            self.ctx.engine.set_correction(self.place["item"], {"inside": sid}, label="Color window" if sid else "Color everywhere")
+            self.ctx.engine.set_correction(self.place["item"], {"inside": sid}, label=TX.tr("Color window") if sid else TX.tr("Color everywhere"))
         except Exception as ex:  # noqa: BLE001  (refused: said)
             self.ctx.say(f"color: {ex}")
         self.refresh()

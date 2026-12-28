@@ -11,12 +11,13 @@ is one undo step. Done (or Esc) stops editing."""
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import generated as GE
 from editbrain_shell import help as H
 from editbrain_shell import menus as M
 from editbrain_shell import titles as TI
 
-ALIGNS = [("left", "Left"), ("centre", "Center"), ("right", "Right")]
+ALIGNS = [("left", TX.tr_later("Left")), ("centre", TX.tr_later("Center")), ("right", TX.tr_later("Right"))]
 
 
 def nested(path, value):
@@ -107,7 +108,7 @@ class Swatch(QtWidgets.QPushButton):
         self.setToolTip(value)
 
     def choose(self):
-        c = QtWidgets.QColorDialog.getColor(QtGui.QColor(self.value), self, "Color")
+        c = QtWidgets.QColorDialog.getColor(QtGui.QColor(self.value), self, TX.tr("Color"))
         if c.isValid():
             self.owner.change(self.path, c.name())
 
@@ -125,9 +126,9 @@ class Title(registry.Panel):
 
     def panel_menu(self, at):
         """The tab's right-click: done with the title, or a new one."""
-        m = M.Menu(self.ctx, "title", "Title", help="task/titles", parent=self.ctx._host)
+        m = M.Menu(self.ctx, "title", TX.tr("Title"), help="task/titles", parent=self.ctx._host)
         editing = getattr(self.ctx._shell, "title_edit", None) is not None
-        m.command("title.done", "Done", why=None if editing else "no title is being edited")
+        m.command("title.done", TX.tr("Done"), why=None if editing else TX.tr("no title is being edited"))
         m.command("title.new")
         m.exec(at)
 
@@ -141,7 +142,7 @@ class Title(registry.Panel):
         self.what = QtWidgets.QLabel()
         self.what.setWordWrap(True)
         top.addWidget(self.what, 1)
-        self.done_b = H.tag(QtWidgets.QPushButton("Done"), "title.done")
+        self.done_b = H.tag(QtWidgets.QPushButton(TX.tr("Done")), "title.done")
         self.done_b.setProperty("kind", "primary")  # the one primary here (docs/design-guide.md)
         self.done_b.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
         self.done_b.clicked.connect(lambda: self.ctx.run("title.done"))
@@ -174,7 +175,7 @@ class Title(registry.Panel):
         self.text = TextBox(self)
         lay.addWidget(self.text)
 
-        f = self.group(lay, "Text")
+        f = self.group(lay, TX.tr("Text"))
         self.font = QtWidgets.QComboBox()
         self.font.setFocusPolicy(QtCore.Qt.FocusPolicy.ClickFocus)
         self.font.setMaxVisibleItems(24)
@@ -194,17 +195,17 @@ class Title(registry.Panel):
             b.toggled.connect(lambda on, p=path: self.change(p, on))
             self.fields[path] = b
             row.addWidget(b)
-        f.addRow("Font", row)
+        f.addRow(TX.tr("Font"), row)
         row = QtWidgets.QHBoxLayout()
-        row.addWidget(self.number("size", 1, 2000, 1, 0, " px", tip="On a frame 1080 lines high; it scales with the frame"), 1)
+        row.addWidget(self.number("size", 1, 2000, 1, 0, " px", tip=TX.tr("On a frame 1080 lines high; it scales with the frame")), 1)
         row.addWidget(self.swatch("colour"))
-        f.addRow("Size", row)
-        f.addRow("Opacity", self.number("text_opacity", 0, 100, 5, 0, " %", scale=100))
+        f.addRow(TX.tr("Size"), row)
+        f.addRow(TX.tr("Opacity"), self.number("text_opacity", 0, 100, 5, 0, " %", scale=100))
         row = QtWidgets.QHBoxLayout()
         self.align = QtWidgets.QButtonGroup(root)
         for value, label in ALIGNS:
             b = QtWidgets.QToolButton()
-            b.setText(label)
+            b.setText(TX.tr(label))
             b.setCheckable(True)
             b.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
             self.align.addButton(b)
@@ -212,40 +213,40 @@ class Title(registry.Panel):
             self.fields[f"align:{value}"] = b
             row.addWidget(b)
         row.addStretch(1)
-        f.addRow("Align", row)
-        f.addRow("Line spacing", self.number("line_spacing", 0.25, 10, 0.1, 2, "×"))
+        f.addRow(TX.tr("Align"), row)
+        f.addRow(TX.tr("Line spacing"), self.number("line_spacing", 0.25, 10, 0.1, 2, "×"))
 
-        f = self.group(lay, "Place")
-        f.addRow("Position", self.pair(("transform.x", -1000, 1000, 1, 1, " %", 100), ("transform.y", -1000, 1000, 1, 1, " %", 100)))
-        f.addRow("Scale", self.pair(("transform.scale_x", 1, 10000, 5, 1, " %", 100), ("transform.scale_y", 1, 10000, 5, 1, " %", 100)))
-        f.addRow("Rotation", self.number("transform.rotation", -3600, 3600, 1, 1, "°"))
-        f.addRow("Anchor", self.pair(("transform.anchor_x", -1000, 1000, 5, 1, " %", 100), ("transform.anchor_y", -1000, 1000, 5, 1, " %", 100)))
+        f = self.group(lay, TX.tr("Place"))
+        f.addRow(TX.tr("Position"), self.pair(("transform.x", -1000, 1000, 1, 1, " %", 100), ("transform.y", -1000, 1000, 1, 1, " %", 100)))
+        f.addRow(TX.tr("Scale"), self.pair(("transform.scale_x", 1, 10000, 5, 1, " %", 100), ("transform.scale_y", 1, 10000, 5, 1, " %", 100)))
+        f.addRow(TX.tr("Rotation"), self.number("transform.rotation", -3600, 3600, 1, 1, "°"))
+        f.addRow(TX.tr("Anchor"), self.pair(("transform.anchor_x", -1000, 1000, 5, 1, " %", 100), ("transform.anchor_y", -1000, 1000, 5, 1, " %", 100)))
 
-        f = self.group(lay, "Drop shadow", "shadow.on")
+        f = self.group(lay, TX.tr("Drop shadow"), "shadow.on")
         row = QtWidgets.QHBoxLayout()
         row.addWidget(self.swatch("shadow.colour"))
         row.addWidget(self.number("shadow.opacity", 0, 100, 5, 0, " %", scale=100), 1)
-        f.addRow("Color", row)
-        f.addRow("Distance", self.number("shadow.distance", 0, 500, 1, 1, " px"))
-        f.addRow("Angle", self.number("shadow.angle", -360, 360, 15, 0, "°", tip="0 to the right, 90 down"))
-        f.addRow("Softness", self.number("shadow.softness", 0, 200, 1, 1, " px"))
+        f.addRow(TX.tr("Color"), row)
+        f.addRow(TX.tr("Distance"), self.number("shadow.distance", 0, 500, 1, 1, " px"))
+        f.addRow(TX.tr("Angle"), self.number("shadow.angle", -360, 360, 15, 0, "°", tip=TX.tr("0 to the right, 90 down")))
+        f.addRow(TX.tr("Softness"), self.number("shadow.softness", 0, 200, 1, 1, " px"))
 
-        f = self.group(lay, "Outline", "outline.on")
+        f = self.group(lay, TX.tr("Outline"), "outline.on")
         row = QtWidgets.QHBoxLayout()
         row.addWidget(self.swatch("outline.colour"))
         row.addWidget(self.number("outline.opacity", 0, 100, 5, 0, " %", scale=100), 1)
-        f.addRow("Color", row)
-        f.addRow("Width", self.number("outline.width", 0, 100, 0.5, 1, " px"))
+        f.addRow(TX.tr("Color"), row)
+        f.addRow(TX.tr("Width"), self.number("outline.width", 0, 100, 0.5, 1, " px"))
 
-        f = self.group(lay, "Box behind", "box.on")
+        f = self.group(lay, TX.tr("Box behind"), "box.on")
         row = QtWidgets.QHBoxLayout()
         row.addWidget(self.swatch("box.colour"))
         row.addWidget(self.number("box.opacity", 0, 100, 5, 0, " %", scale=100), 1)
-        f.addRow("Color", row)
-        f.addRow("Padding", self.number("box.padding", 0, 1000, 2, 0, " px"))
+        f.addRow(TX.tr("Color"), row)
+        f.addRow(TX.tr("Padding"), self.number("box.padding", 0, 1000, 2, 0, " px"))
 
-        f = self.group(lay, "Whole title")
-        f.addRow("Opacity", self.number("opacity", 0, 100, 5, 0, " %", scale=100))
+        f = self.group(lay, TX.tr("Whole title"))
+        f.addRow(TX.tr("Opacity"), self.number("opacity", 0, 100, 5, 0, " %", scale=100))
         lay.addStretch(1)
         self.follow(self.editing())
         self.root = root
@@ -311,12 +312,12 @@ class Title(registry.Panel):
             self.form.setEnabled(ed is not None)
             self.done_b.setEnabled(ed is not None)
             if ed is None:
-                self.what.setText("Double-click a title in the timeline or a bin to edit it, or press Ctrl+T for a new one.")
+                self.what.setText(TX.tr("Double-click a title in the timeline or a bin to edit it, or press Ctrl+T for a new one."))
                 return
             t = ed.title
-            where = "on the record monitor" if ed.role == "record" else "the clip, on the source monitor"
-            name = next((o["props"].get("editbrain.name") for o in self.ctx.engine.objects(ids=[ed.info["clip"]])), "Title")
-            self.what.setText(f"<b>{name}</b>, {where}" + (". Typing: Enter to finish" if ed.typing else ""))
+            where = TX.tr("on the record monitor") if ed.role == "record" else TX.tr("the clip, on the source monitor")
+            name = next((o["props"].get("editbrain.name") for o in self.ctx.engine.objects(ids=[ed.info["clip"]])), TX.tr("Title"))
+            self.what.setText(TX.tr("<b>{name}</b>, {where}. Typing: Enter to finish", name=name, where=where) if ed.typing else f"<b>{name}</b>, {where}")
             if not self.text.hasFocus() and self.text.toPlainText() != t["text"]:
                 self.text.setPlainText(t["text"])
             i = self.font.findText(t["font"])
@@ -324,7 +325,7 @@ class Title(registry.Panel):
                 self.font.addItem(t["font"])
                 i = self.font.count() - 1
             self.font.setCurrentIndex(i)
-            self.font.setToolTip("" if ed.layout["family"] == t["font"] else f"Not on this machine: drawn in {ed.layout['family']}")
+            self.font.setToolTip("" if ed.layout["family"] == t["font"] else TX.tr("Not on this machine: drawn in {family}", family=ed.layout['family']))
             for path, w in self.fields.items():
                 if path.startswith("align:"):
                     w.setChecked(t["align"] == path.split(":")[1])
@@ -344,7 +345,7 @@ class Title(registry.Panel):
         if ed is None or self.filling:
             return
         try:
-            ed.change(nested(path, value), label=f"Title {path.split('.')[0].replace('_', ' ')}")
+            ed.change(nested(path, value), label=TX.tr("Title {what}", what=path.split('.')[0].replace('_', ' ')))
         except Exception as ex:  # noqa: BLE001  (out of range, playing: said, and shown as it is)
             self.ctx.say(f"title: {ex}")
             self.follow(ed)
@@ -381,7 +382,7 @@ class Title(registry.Panel):
         if self.colour_on is None or self.colour_open:
             return
         try:
-            self.ctx.engine.begin("Color", preview=True)
+            self.ctx.engine.begin(TX.tr("Color"), preview=True)
             self.colour_open = True
         except Exception as ex:  # noqa: BLE001
             self.ctx.say(f"color: {ex}")

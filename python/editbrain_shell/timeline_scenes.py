@@ -30,11 +30,12 @@ Preferences: `timeline.scene_grouping` (on or off) and `timeline.scene_size` ("l
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as C
 
 ON = "timeline.scene_grouping"
 SIZE = "timeline.scene_size"
-SIZES = [("length", "By length"), ("same", "Same size")]
+SIZES = [("length", TX.tr_later("By length")), ("same", TX.tr_later("Same size"))]
 LOOSE_W = 24  # pieces in no scene, Same size
 PAD = 4  # between blocks, Same size
 FLICKS = 705_600_000
@@ -102,7 +103,7 @@ class View:
             try:
                 self.cache = {"key": key, **adopted(o.ctx.engine.scenes(o.sequence))}
             except Exception as ex:  # noqa: BLE001  (the sequence gone)
-                o.ctx.say(f"Scene grouping: {ex}")
+                o.ctx.say(TX.tr("Scene grouping: {problem}", problem=ex))
                 self.cache = {"key": key, **NONE}
         return self.cache
 
@@ -211,14 +212,14 @@ class View:
             r = QtCore.QRectF(self.owner.canvas.header_w(), 0, w, self.owner.canvas.ruler_h())
             p.fillRect(r, t.color("window"))
             p.setPen(t.color("text_dim"))
-            p.drawText(r.adjusted(8, 0, 0, 0), int(QtCore.Qt.AlignmentFlag.AlignVCenter), "Scene grouping, same size: the scenes' order, no times")
+            p.drawText(r.adjusted(8, 0, 0, 0), int(QtCore.Qt.AlignmentFlag.AlignVCenter), TX.tr("Scene grouping, same size: the scenes' order, no times"))
             for tr, top, lh in o.canvas.lanes():
                 if locked(tr) and lh > 0:
                     lr = QtCore.QRectF(self.owner.canvas.header_w(), top, w, lh)
                     p.fillRect(lr, t.color("lane"))
                     p.fillRect(lr, QtGui.QBrush(t.color("text_dim", 40), QtCore.Qt.BrushStyle.BDiagPattern))
                     p.setPen(t.color("text_dim"))
-                    p.drawText(lr.adjusted(8, 0, 0, 0), int(QtCore.Qt.AlignmentFlag.AlignVCenter), "Locked: stays where it is")
+                    p.drawText(lr.adjusted(8, 0, 0, 0), int(QtCore.Qt.AlignmentFlag.AlignVCenter), TX.tr("Locked: stays where it is"))
         lane_of = {tr["id"]: (top, lh) for tr, top, lh in lanes}
         for tr, top, lh in lanes:
             p.fillRect(QtCore.QRectF(self.owner.canvas.header_w(), top, w, lh), t.color("lane"))
@@ -268,8 +269,8 @@ class View:
             p.setBrush(QtGui.QBrush(QtGui.QColor(ink.red(), ink.green(), ink.blue(), 120), QtCore.Qt.BrushStyle.BDiagPattern))
             p.setPen(QtGui.QPen(ink, 2 if (tb["item"], tb["edge"]) == asking else 1.2, QtCore.Qt.PenStyle.DashLine))
             p.drawRoundedRect(r, 3, 3)
-            label = {"ok": "leads in" if tb["edge"] == "in" else "runs on", "track": f"from {self.label(tb['home'])}",
-                     "over": "overwrites", "new": "new track",
+            label = {"ok": TX.tr("leads in") if tb["edge"] == "in" else TX.tr("runs on"), "track": TX.tr("from {track}", track=self.label(tb['home'])),
+                     "over": TX.tr("overwrites"), "new": TX.tr("new track"),
                      "clash": f"? {self.label(tb['free'][0])}" if tb.get("free") else "?"}[tb["state"]]
             if r.width() > 26:
                 p.setPen(t.color("text"))
@@ -309,13 +310,13 @@ class View:
         r = self.tag_rect(i, {i: span})
         if r is None or r.width() < 24:
             return
-        bits = f"Scene {g['name']}"
+        bits = TX.tr("Scene {name}", name=g['name'])
         more = []
         if g["by_hand"]:
-            more.append("grouped")
+            more.append(TX.tr("grouped"))
         elif g["borrowed"]:
-            more.append(f"{len(g['borrowed'])} shot{'s' if len(g['borrowed']) != 1 else ''} taken in")
-        more += [f"{g['takes']} take{'s' if g['takes'] != 1 else ''}", length_text(u["end"] - u["start"])]
+            more.append(TX.trn("{n} shot taken in", "{n} shots taken in", len(g['borrowed'])))
+        more += [TX.trn("{n} take", "{n} takes", g['takes']), length_text(u["end"] - u["start"])]
         text = bits + " · " + " · ".join(more)
         tw = min(fm.horizontalAdvance(text) + 12, r.width())
         r.setWidth(tw)
@@ -361,7 +362,7 @@ class View:
                 d["order"], d["plan"] = self.planned(d["unit"], to)
                 d["to"] = to
             except Exception as ex:  # noqa: BLE001
-                self.owner.ctx.say(f"Scene grouping: {ex}")
+                self.owner.ctx.say(TX.tr("Scene grouping: {problem}", problem=ex))
         self.owner.canvas.update()
         return True
 
@@ -412,7 +413,7 @@ class View:
         try:
             order, p = self.planned(unit, to)
         except Exception as ex:  # noqa: BLE001
-            self.owner.say_notice("Couldn't move the scene", str(ex), tone="warn")
+            self.owner.say_notice(TX.tr("Couldn't move the scene"), str(ex), tone="warn")
             return
         self.asking = {"unit": unit, "to": to, "order": order, "answers": {}, "plan": p, "clash": None}
         self.next_question()
@@ -428,19 +429,22 @@ class View:
         tb = cl[0]
         a["clash"] = (tb["item"], tb["edge"])
         g = self.data()["units"][tb["unit"]]["group"]
-        whose = f"Scene {g['name']}'s" if g else "The"
-        what = "lead-in" if tb["edge"] == "in" else "run-out"
-        home = self.label(tb["home"])
-        buttons = [("Put the scene back", self.put_back)]
-        if tb["free"]:
-            text = f"There's no room for it on {home} there. Put it on:"
-            for k, tid in enumerate(tb["free"]):
-                buttons.append((f"{self.label(tid)}{' (nearest)' if k == 0 else ''}", lambda tid=tid: self.answer(("track", tid)), "primary" if k == 0 else "secondary"))
+        length = length_text(tb['b'] - tb['a'])
+        if g:
+            title = TX.tr("Scene {name}'s lead-in ({length})", name=g['name'], length=length) if tb["edge"] == "in" else TX.tr("Scene {name}'s run-out ({length})", name=g['name'], length=length)
         else:
-            text = f"No track of its kind has room there. Overwrite what's on {home}, end it at the scene's edge, or add a track for it."
-            buttons += [(f"Overwrite on {home}", lambda: self.answer(("over",))), ("Straight cut", lambda: self.answer(("straight",))),
-                        ("Add a track", lambda: self.answer(("new",)), "primary")]
-        self.show_banner("ask", f"{whose} {what} ({length_text(tb['b'] - tb['a'])})", text, "warn", buttons, closable=False)
+            title = TX.tr("The lead-in ({length})", length=length) if tb["edge"] == "in" else TX.tr("The run-out ({length})", length=length)
+        home = self.label(tb["home"])
+        buttons = [(TX.tr("Put the scene back"), self.put_back)]
+        if tb["free"]:
+            text = TX.tr("There's no room for it on {home} there. Put it on:", home=home)
+            for k, tid in enumerate(tb["free"]):
+                buttons.append((TX.tr("{track} (nearest)", track=self.label(tid)) if k == 0 else self.label(tid), lambda tid=tid: self.answer(("track", tid)), "primary" if k == 0 else "secondary"))
+        else:
+            text = TX.tr("No track of its kind has room there. Overwrite what's on {home}, end it at the scene's edge, or add a track for it.", home=home)
+            buttons += [(TX.tr("Overwrite on {home}", home=home), lambda: self.answer(("over",))), (TX.tr("Straight cut"), lambda: self.answer(("straight",))),
+                        (TX.tr("Add a track"), lambda: self.answer(("new",)), "primary")]
+        self.show_banner("ask", title, text, "warn", buttons, closable=False)
         self.owner.canvas.update()
 
     def answer(self, ans):
@@ -452,7 +456,7 @@ class View:
             a["order"], a["plan"] = self.planned(a["unit"], a["to"], a["answers"])
         except Exception as ex:  # noqa: BLE001
             self.put_back()
-            self.owner.say_notice("Couldn't move the scene", str(ex), tone="warn")
+            self.owner.say_notice(TX.tr("Couldn't move the scene"), str(ex), tone="warn")
             return
         self.next_question()
 
@@ -468,7 +472,7 @@ class View:
             given = [(item, edge, *ans) for (item, edge), ans in a["answers"].items()]
             o.ctx.engine.move_scene(a["to"], unit=a["unit"], answers=given, sequence=o.sequence)
         except Exception as ex:  # noqa: BLE001
-            o.say_notice("Couldn't move the scene", str(ex), tone="warn")
+            o.say_notice(TX.tr("Couldn't move the scene"), str(ex), tone="warn")
         self.chosen = {a["order"].index(a["unit"])}
         self.forget()
         o.canvas.update()
@@ -482,7 +486,7 @@ class View:
         try:
             o.ctx.engine.name_scene(name, scene=g["key"], sequence=o.sequence)
         except Exception as ex:  # noqa: BLE001
-            o.say_notice("Couldn't group the scene", str(ex), tone="warn")
+            o.say_notice(TX.tr("Couldn't group the scene"), str(ex), tone="warn")
         self.chosen.clear()
 
     def join(self, units):
@@ -494,7 +498,7 @@ class View:
         try:
             o.ctx.engine.join_scenes(keys, sequence=o.sequence)
         except Exception as ex:  # noqa: BLE001
-            o.say_notice("Couldn't group the scene", str(ex), tone="warn")
+            o.say_notice(TX.tr("Couldn't group the scene"), str(ex), tone="warn")
         self.chosen.clear()
 
     def split(self, unit, piece):
@@ -503,7 +507,7 @@ class View:
         try:
             o.ctx.engine.split_scene(piece, sequence=o.sequence)
         except Exception as ex:  # noqa: BLE001
-            o.say_notice("Couldn't split the scene", str(ex), tone="warn")
+            o.say_notice(TX.tr("Couldn't split the scene"), str(ex), tone="warn")
 
     def keep_own(self, unit):
         o = self.owner
@@ -555,32 +559,32 @@ class View:
             at = scenes.index(i)
             prev = scenes[at - 1] if at > 0 and scenes[at - 1] == i - 1 else None
             nxt = scenes[at + 1] if at + 1 < len(scenes) and scenes[at + 1] == i + 1 else None
-            m.section(f"Scene {g['name']}")
-            m.do(f"Join with the previous scene ({us[prev]['group']['name']})" if prev is not None else "Join with the previous scene",
-                   (lambda: self.join([prev, i])) if prev is not None else None, why=None if prev is not None else "no scene right before it")
-            m.do(f"Join with the next scene ({us[nxt]['group']['name']})" if nxt is not None else "Join with the next scene",
-                   (lambda: self.join([i, nxt])) if nxt is not None else None, why=None if nxt is not None else "no scene right after it")
+            m.section(TX.tr("Scene {scene}", scene=g["name"]))
+            m.do(TX.tr("Join with the previous scene ({scene})", scene=us[prev]["group"]["name"]) if prev is not None else TX.tr("Join with the previous scene"),
+                   (lambda: self.join([prev, i])) if prev is not None else None, why=None if prev is not None else TX.tr("no scene right before it"))
+            m.do(TX.tr("Join with the next scene ({scene})", scene=us[nxt]["group"]["name"]) if nxt is not None else TX.tr("Join with the next scene"),
+                   (lambda: self.join([i, nxt])) if nxt is not None else None, why=None if nxt is not None else TX.tr("no scene right after it"))
             picked = sorted(self.chosen)
             run = len(picked) > 1 and all(us[k]["group"] for k in picked) and picked == list(range(picked[0], picked[-1] + 1))
-            m.do(f"Join the {len(picked)} chosen scenes" if len(picked) > 1 else "Join the chosen scenes",
-                   (lambda: self.join(picked)) if run else None, why=None if run else "choose scenes side by side (Shift-click)")
+            m.do(TX.tr("Join the {n} chosen scenes", n=len(picked)) if len(picked) > 1 else TX.tr("Join the chosen scenes"),
+                   (lambda: self.join(picked)) if run else None, why=None if run else TX.tr("choose scenes side by side (Shift-click)"))
             m.sep()
             if g["borrowed"] and not g["by_hand"]:
-                m.do("Keep the shots taken in as their own scene", lambda: self.keep_own(i))
+                m.do(TX.tr("Keep the shots taken in as their own scene"), lambda: self.keep_own(i))
             sx = self.spans(list(range(len(us))))[i]
             t = us[i]["start"] + (pos.x() - sx[0]) / max(sx[1] - sx[0], 1) * (us[i]["end"] - us[i]["start"])
             ids = self.pieces(i)
             piece = next((en["id"] for en in reversed(d["entries"]) if en["kind"] == "item" and en["id"] in ids and en["start"] <= t), None)
-            m.do("Split the scene here", (lambda: self.split(i, piece)) if piece is not None and piece != ids[0] else None,
-                   why=None if piece is not None and piece != ids[0] else "at its first piece")
-            m.do("Rename the scene…", lambda: self.rename(i))
-            m.do("Back to what the slates say", (lambda: self.name_unit(i, "")) if g["by_hand"] else None,
-                   why=None if g["by_hand"] else "not grouped by hand")
+            m.do(TX.tr("Split the scene here"), (lambda: self.split(i, piece)) if piece is not None and piece != ids[0] else None,
+                   why=None if piece is not None and piece != ids[0] else TX.tr("at its first piece"))
+            m.do(TX.tr("Rename the scene…"), lambda: self.rename(i))
+            m.do(TX.tr("Back to what the slates say"), (lambda: self.name_unit(i, "")) if g["by_hand"] else None,
+                   why=None if g["by_hand"] else TX.tr("not grouped by hand"))
             m.sep()
-        m.command("timeline.scene_grouping", "Scene grouping", checked=self.on)
+        m.command("timeline.scene_grouping", TX.tr("Scene grouping"), checked=self.on)
         for k, title in SIZES:
-            m.command("timeline.scene_size", title, checked=self.size == k, size=k)
-        m.command("shell.settings", "Scene grouping settings…", area="Editing", find="Scene grouping")
+            m.command("timeline.scene_size", TX.tr(title), checked=self.size == k, size=k)
+        m.command("shell.settings", TX.tr("Scene grouping settings…"), area="Editing", find="Scene grouping")
         return m
 
     # The notice over the foot of the tracks: a question, a suggestion.
@@ -640,8 +644,8 @@ class View:
             if self.banner_for == "suggest" and getattr(self, "suggested", None) == pair:
                 return
             self.suggested = pair
-            self.show_banner("suggest", f"{a['name']} and {b['name']} may be one scene", "Join them to move them as one; they stay apart until you do.", "info",
-                             [("Join them", lambda: (self.close_banner(), self.join([ia, ib])), "primary")])
+            self.show_banner("suggest", TX.tr("{first} and {second} may be one scene", first=a['name'], second=b['name']), TX.tr("Join them to move them as one; they stay apart until you do."), "info",
+                             [(TX.tr("Join them"), lambda: (self.close_banner(), self.join([ia, ib])), "primary")])
             return
         if self.banner_for == "suggest":
             self.close_banner()

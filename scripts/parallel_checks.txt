@@ -100,3 +100,5 @@ user_icons
 versions
 volumes
 word_search
+text
+help_pages

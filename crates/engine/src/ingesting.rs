@@ -14,6 +14,7 @@
 //! decoded on the graphics card, and more of them at once while the processor has
 //! cores idle.
 
+use text::tx;
 use std::collections::{BTreeSet, HashMap};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -120,7 +121,7 @@ impl Ingester {
     /// say: the same file, by its name and its contents' hash) is the job done there,
     /// unless `again`.
     pub fn add(&self, library: &Path, paths: &[String], again: bool, others: &[PathBuf], copy: bool) -> Result<Vec<JobView>> {
-        std::fs::create_dir_all(library).with_context(|| format!("library {}", library.display()))?;
+        std::fs::create_dir_all(library).with_context(|| tx!("library {library}", library = library.display()))?;
         let library = platform::paths::canonical(library)?;
         let cat = Catalog::open(&library)?;
         self.recover(&library, &cat)?;
@@ -213,7 +214,7 @@ impl Ingester {
                 out.push(v);
                 continue;
             }
-            let j = after.get(f.to_string_lossy().as_ref()).context("a job just queued")?;
+            let j = after.get(f.to_string_lossy().as_ref()).context("a job just queued")?;  // not text
             let done = j.state == "done"; // in the library already: not ingested again
             out.push(JobView {
                 library: lib.clone(),

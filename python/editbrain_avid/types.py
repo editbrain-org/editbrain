@@ -17,9 +17,9 @@ ClipId = NewType("ClipId", str)
 # A piece of media: Avid's file source mob, which is the MXF's file package.
 FileId = NewType("FileId", str)
 # A count of edit units at some track's edit rate: meaningless without the rate.
-Units = NewType("Units", int)
+Units = NewType("Units", int)  # not text
 # Sound samples at a file's sample rate.
-Samples = NewType("Samples", int)
+Samples = NewType("Samples", int)  # not text
 
 
 class Kind(Enum):

@@ -5,6 +5,7 @@ way into Settings bring it forward, at the area asked for; Escape goes back to w
 were, its page kept; closing its tab closes it. The settings themselves are settings.py's."""
 
 from editbrain import registry
+from editbrain import text as TX
 
 
 @registry.panel("settings", "Settings")
@@ -14,8 +15,8 @@ class SettingsPanel(registry.Panel):
     def more_menu(self, at):
         """⋯: the panel's menu."""
         from editbrain_shell import menus as M
-        m = M.Menu(self.ctx, "settings", "Settings", help="panel/settings", parent=self.ctx._host)
-        m.command("settings.back", "Back to where you were")
+        m = M.Menu(self.ctx, "settings", TX.tr("Settings"), help="panel/settings", parent=self.ctx._host)
+        m.command("settings.back", TX.tr("Back to where you were"))
         m.exec(at)
         return True
 

@@ -19,6 +19,7 @@ import time
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from . import controls as C
 from . import errors
 from . import trail
@@ -38,12 +39,12 @@ def follow(p):
     the project opened, closed or read again."""
     try:
         if p.reload or not p.updates_json:
-            trail.did("step", f"project read whole: {p.path} (version {p.version})" if p.open else "no project open")
+            trail.did("step", f"project read whole: {p.path} (version {p.version})" if p.open else "no project open")  # not text
             return
         for u in json.loads(p.updates_json):
             trail.did("step", f"{u.get('label') or 'edit'} (version {u.get('version')})")
     except Exception as e:  # noqa: BLE001  (the trail is never why an event fails)
-        trail.did("step", f"a project event not read: {e}")
+        trail.did("step", f"a project event not read: {e}")  # not text
 
 
 def _tail(path, n=LOG_LINES):
@@ -53,7 +54,7 @@ def _tail(path, n=LOG_LINES):
             f.seek(max(0, f.tell() - 200_000))
             return f.read().decode("utf-8", "replace").splitlines()[-n:]
     except OSError as e:
-        return [f"(not read: {e})"]
+        return [f"(not read: {e})"]  # not text
 
 
 def gather(shell):
@@ -102,12 +103,12 @@ def hardware(shell):
     try:
         model = runtime.machine_model()
         if model:
-            out.append(("Computer", model))
+            out.append(("Computer", model))  # not text
         cpu = runtime.processor()
-        out.append(("Processor", (cpu or "not named") + f" ({os.cpu_count() or '?'} threads)"))
+        out.append(("Processor", (cpu or "not named") + f" ({os.cpu_count() or '?'} threads)"))  # not text
         mem = runtime.memory_bytes()
         if mem:
-            out.append(("Memory", f"{round(mem / 1024 ** 3)} GB"))
+            out.append(("Memory", f"{round(mem / 1024 ** 3)} GB"))  # not text
     except Exception:  # noqa: BLE001
         pass
     try:
@@ -117,7 +118,7 @@ def hardware(shell):
                 video = ((shell.engine.analytics().get("results") or {}).get("gpu_memory")) or 0
             except Exception:  # noqa: BLE001
                 video = 0
-            out.append(("Graphics", gpu + (f"; {video / 1024 ** 3:.0f} GB video memory" if video else "")))
+            out.append(("Graphics", gpu + (f"; {video / 1024 ** 3:.0f} GB video memory" if video else "")))  # not text
     except Exception:  # noqa: BLE001
         pass
     try:
@@ -126,7 +127,7 @@ def hardware(shell):
             px = sc.size() * sc.devicePixelRatio()
             screens.append(f"{px.width()} × {px.height()} at {sc.refreshRate():.0f} Hz" + (f", scale {sc.devicePixelRatio() * 100:.0f}%" if sc.devicePixelRatio() != 1 else ""))
         if screens:
-            out.append(("Screens", "; ".join(screens)))
+            out.append(("Screens", "; ".join(screens)))  # not text
     except Exception:  # noqa: BLE001
         pass
     return out
@@ -134,19 +135,19 @@ def hardware(shell):
 
 def text_of(note, got):
     """note.md's text."""
-    first = (note.strip().splitlines() or ["(nothing typed)"])[0]
+    first = (note.strip().splitlines() or ["(nothing typed)"])[0]  # not text
     p = got.get("project") or {}
     if p.get("error"):
-        project = f"not read ({p['error']})"
+        project = f"not read ({p['error']})"  # not text
     elif not p.get("open"):
-        project = "none open"
+        project = "none open"  # not text
     else:
-        project = (f"{p['path']} (version {p['version']}, history step {p['head']}; Undo would take back "
+        project = (f"{p['path']} (version {p['version']}, history step {p['head']}; Undo would take back "  # not text
                    f"{json.dumps(p['undo']) if p['undo'] else 'nothing'}, Redo would make {json.dumps(p['redo']) if p['redo'] else 'nothing'}"
                    + ("; a transaction open" if p.get("in_transaction") else "") + ")")
     sel = got.get("selection") or {}
     focused = sel.get("focused") if isinstance(sel, dict) else None
-    out = [f"# Bug note: {first}", "", note.strip() or "(nothing typed)", "",
+    out = [f"# Bug note: {first}", "", note.strip() or "(nothing typed)", "",  # not text
            f"- When: {time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(got['when']))}",
            f"- editbrain: {got.get('version', '?')}",
            f"- System: {platform.platform()}; Python {platform.python_version()}; Qt {QtCore.qVersion()}",
@@ -200,34 +201,34 @@ class NoteBox(QtWidgets.QDialog):
         from . import help as H
         ctx = self.ctx = C.ShellCtx(shell)
         t = ctx.theme
-        self.setWindowTitle("Note a bug")
+        self.setWindowTitle(TX.tr("Note a bug"))
         pad = int(t.size("space_5"))
         v = QtWidgets.QVBoxLayout(self)
         v.setContentsMargins(pad, pad, pad, pad)
         v.setSpacing(int(t.size("space_3")))
-        head = QtWidgets.QLabel("What went wrong?")
+        head = QtWidgets.QLabel(TX.tr("What went wrong?"))
         head.setFont(t.font("heading"))
         v.addWidget(head)
         self.text = QtWidgets.QPlainTextEdit()
-        self.text.setPlaceholderText("What you did, what you expected, and what happened instead")
+        self.text.setPlaceholderText(TX.tr("What you did, what you expected, and what happened instead"))
         self.text.setTabChangesFocus(True)
         self.text.setMinimumHeight(int(t.size("row_h")) * 5)
         H.tag(self.text, "help.note_bug")
         v.addWidget(self.text, 1)
-        self.kept = QtWidgets.QLabel("Kept with it, on this machine: a picture of the window as it was, the last commands and edits, what is chosen, and the ends of both logs.")
+        self.kept = QtWidgets.QLabel(TX.tr("Kept with it, on this machine: a picture of the window as it was, the last commands and edits, what is chosen, and the ends of both logs."))
         self.kept.setWordWrap(True)
         C.dim(self.kept)
         v.addWidget(self.kept)
         row = QtWidgets.QHBoxLayout()
         row.setSpacing(int(t.size("space_2")))
         row.addStretch(1)
-        self.cancel = C.Button(ctx, "Cancel", kind="secondary", on_click=self.reject, key=False)
+        self.cancel = C.Button(ctx, TX.tr("Cancel"), kind="secondary", on_click=self.reject, key=False)
         row.addWidget(self.cancel)
-        self.and_send = C.Button(ctx, "Save and send…", kind="secondary", on_click=self.save_and_send, key=False)
-        self.and_send.setToolTip("Save the note, then see it as it would be sent: nothing goes until you say so there")
+        self.and_send = C.Button(ctx, TX.tr("Save and send…"), kind="secondary", on_click=self.save_and_send, key=False)
+        self.and_send.setToolTip(TX.tr("Save the note, then see it as it would be sent: nothing goes until you say so there"))
         row.addWidget(self.and_send)
-        self.save = C.Button(ctx, "Save note", kind="primary", on_click=self.accept, key=False)
-        self.save.setToolTip("Save the note (Ctrl+Enter)")
+        self.save = C.Button(ctx, TX.tr("Save note"), kind="primary", on_click=self.accept, key=False)
+        self.save.setToolTip(TX.tr("Save the note (Ctrl+Enter)"))
         H.tag(self.save, "help.note_bug")
         self.save.setDefault(True)
         row.addWidget(self.save)
@@ -272,7 +273,7 @@ def note_bug(ctx, text=None):
     sh.note_saving = got.get("saving")  # the picture being written (checks wait for it here)
     if scripted and sh.note_saving is not None:
         sh.note_saving.join()  # a script finds the picture there when this returns
-    sh.say(f"Bug note saved: {path}")
+    sh.say(TX.tr("Bug note saved: {path}", path=path))
     if not scripted and send_after:
         _send_when_saved(sh, path)
     return path

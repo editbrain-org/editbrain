@@ -318,6 +318,7 @@ pub fn follow(moving: bool, background: bool) -> Followed {
     let job = serde_json::json!({"path": w.path, "at": w.at, "out": out, "rate": [w.rate.0, w.rate.1], "method": w.method});
     let h = platform::process::Helper { die_with_parent: true, ..Default::default() };
     let mut c = Command::new(&cmd[0]);
+    c.env(text::LANGUAGE_ENV, text::language());  // it says its stages and what goes wrong in the engine's language
     c.args(&cmd[1..]);
     platform::process::helper(&mut c, h);
     c.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::inherit());

@@ -13,6 +13,7 @@
 //! Audio Pan effects on the clip, the track's mixed in. Picture is referred to, its
 //! files by path and reel and timecode, for the other system to link to its own copies.
 
+use text::tx;
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::{BufWriter, Write};
@@ -893,7 +894,7 @@ fn write_sound(path: &Path, ti: usize, ci: usize, s0: i64, n: i64, raw: bool, ti
     }
     header.extend_from_slice(b"data");
     header.extend_from_slice(&data_len.to_le_bytes());
-    let mut out = BufWriter::new(File::create(path).with_context(|| format!("creating {}", path.display()))?);
+    let mut out = BufWriter::new(File::create(path).with_context(|| tx!("creating {path}", path = path.display()))?);
     if !raw {
         out.write_all(&header)?;
     }
@@ -945,10 +946,10 @@ pub fn write(tl: &Timeline, path: &Path, opts: &Options, mut sound: Option<&mut 
     if carry {
         let stem = path.file_stem().map_or_else(|| "cut".into(), |s| s.to_string_lossy().into_owned());
         let dir = path.with_file_name(format!(".{} sound being written", (opts.file_stem)(&stem)));
-        std::fs::create_dir_all(&dir).with_context(|| format!("making {}", dir.display()))?;
+        std::fs::create_dir_all(&dir).with_context(|| tx!("making {dir}", dir = dir.display()))?;
         w.temps.push(dir);
         if let SoundMedia::Beside(d) = &opts.sound {
-            std::fs::create_dir_all(d).with_context(|| format!("making {}", d.display()))?;
+            std::fs::create_dir_all(d).with_context(|| tx!("making {dir}", dir = d.display()))?;
         }
     }
     let result = (|| -> Result<()> {

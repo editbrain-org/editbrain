@@ -9,6 +9,7 @@
 //! the swapchain rather than asked of the screen, so moving the window to a screen of
 //! another rate, or changing the screen's mode, is followed within a second.
 
+use text::tx;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -159,7 +160,7 @@ impl Viewer {
                 Some(e) => last = Some(e),
             }
         }
-        Err(anyhow::anyhow!("its swapchain could not be set up: {}", last.unwrap()))
+        Err(anyhow::anyhow!("its swapchain could not be set up: {why}", why = last.unwrap()))  // not text
     }
 
     /// Whether the window's new size has held long enough to make a swapchain for it.
@@ -224,8 +225,8 @@ pub(crate) fn surface_for(gpu: &Gpu, target: Target, size: (u32, u32), usage: wg
         }
     };
     let caps = surface.get_capabilities(&gpu.adapter);
-    anyhow::ensure!(!caps.formats.is_empty(), "the GPU cannot present into that window");
-    anyhow::ensure!(caps.usages.contains(usage), "the GPU cannot use that window's images as {usage:?}");
+    anyhow::ensure!(!caps.formats.is_empty(), "the GPU cannot present into that window");  // not text
+    anyhow::ensure!(caps.usages.contains(usage), "the GPU cannot use that window's images as {usage:?}");  // not text
     // Values are already display-encoded, so write them to a plain UNORM target.
     let format = [wgpu::TextureFormat::Bgra8Unorm, wgpu::TextureFormat::Rgba8Unorm]
         .into_iter()
@@ -444,7 +445,7 @@ fn upload_loop(i: usize, stager: &Stager, feed: &StageFeed, stop: &AtomicBool, p
     }
     while !stop.load(Ordering::Relaxed) {
         pass.store(epoch.elapsed().as_micros() as u64, Ordering::Relaxed);
-        stager.poll();
+        stager.poll_for(i);
         let keep: Vec<(i64, i64)> = feed.upcoming.lock().unwrap().get(i).map(|v| v.iter().take(STAGE_SLOTS).copied().collect()).unwrap_or_default();
         {
             let mut l = list.lock().unwrap();
@@ -706,7 +707,7 @@ pub fn run(gpu: Arc<Gpu>, space: WorkingSpace, rx: Receiver<RenderMsg>, status: 
                     }
                     let made = (|| {
                         let conn = Display::connect()?;
-                        let size = client_size(&conn, window).map_err(|e| anyhow::anyhow!("no window {window:#x} on the display: {e}"))?;
+                        let size = client_size(&conn, window).map_err(|e| anyhow::anyhow!(tx!("no window {window:#x} on the display: {e}")))?;
                         surface_for(&gpu, Target::Client { conn: Arc::new(conn), window }, size, wgpu::TextureUsages::empty())
                     })();
                     let ok = made.as_ref().map(|_| ()).map_err(|e| anyhow::anyhow!("{e:#}"));
@@ -1252,6 +1253,7 @@ pub fn run(gpu: Arc<Gpu>, space: WorkingSpace, rx: Receiver<RenderMsg>, status: 
                                 comp.upload(i, (f.clip, f.n), &f.descriptor, &f.data)?
                             }
                         };
+                        marks.push(("layer", Instant::now()));
                     }
                     None => {
                         if comp.shown()[i].is_some() {

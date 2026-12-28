@@ -14,6 +14,7 @@ import json
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import characters as CH
 from editbrain_shell import controls as CT
 from editbrain_shell import faces as FC
@@ -76,11 +77,11 @@ class Found(registry.Panel):
         lay = QtWidgets.QVBoxLayout(root)
         lay.setContentsMargins(sp, sp, sp, sp)
         lay.setSpacing(sp)
-        self.banner = CT.Banner(self.ctx, "", "These takes are here only while this panel is open. Keep as a bin makes a bin of them.", "info", closable=True)
+        self.banner = CT.Banner(self.ctx, "", TX.tr("These takes are here only while this panel is open. Keep as a bin makes a bin of them."), "info", closable=True)
         lay.addWidget(self.banner)
         self.views = QtWidgets.QStackedWidget()
         self.list = Takes()
-        self.list.setHeaderLabels(["Take", "Shot", "Who", "In", "Length", "Matches"])
+        self.list.setHeaderLabels([TX.tr("Take"), TX.tr("Shot"), TX.tr("Who"), "In", TX.tr("Length"), TX.tr("Matches")])
         self.list.setRootIsDecorated(False)
         self.list.setUniformRowHeights(True)
         self.list.setAlternatingRowColors(True)
@@ -114,9 +115,9 @@ class Found(registry.Panel):
         self.count = CT.dim(QtWidgets.QLabel(""))
         self.count.setMinimumWidth(1)
         foot.addWidget(self.count, 1)
-        self.lay_button = CT.Button(self.ctx, "Lay out in a sequence", command="found.lay_out", key=False)
+        self.lay_button = CT.Button(self.ctx, TX.tr("Lay out in a sequence"), command="found.lay_out", key=False)
         foot.addWidget(self.lay_button)
-        self.keep_button = CT.Button(self.ctx, "Keep as a bin", kind="primary", command="found.keep", key=False)
+        self.keep_button = CT.Button(self.ctx, TX.tr("Keep as a bin"), kind="primary", command="found.keep", key=False)
         foot.addWidget(self.keep_button)
         lay.addLayout(foot)
         self.pictures = QtCore.QTimer(singleShot=True, interval=400)
@@ -126,7 +127,7 @@ class Found(registry.Panel):
         return root
 
     def header(self):
-        self.view_seg = CT.Segmented(self.ctx, [("list", "List"), ("frames", "Frames")], self.view, self.set_view)
+        self.view_seg = CT.Segmented(self.ctx, [("list", TX.tr("List")), ("frames", TX.tr("Frames"))], self.view, self.set_view)
         return self.view_seg
 
     def set_view(self, v):
@@ -151,11 +152,11 @@ class Found(registry.Panel):
         self.frames.clear()
         for t in self.got["takes"]:
             m = t["matches"][self.at.get(t["clip"], 0) % len(t["matches"])]
-            shot = " · ".join(x for x in (CH.SHOT_NAMES[m["size"]] if m["size"] else "", CH.SHOT_NAMES[m["count"]] if m["count"] != "single" or not m["size"] else "") if x)
+            shot = " · ".join(x for x in (TX.tr(CH.SHOT_NAMES[m["size"]]) if m["size"] else "", TX.tr(CH.SHOT_NAMES[m["count"]]) if m["count"] != "single" or not m["size"] else "") if x)
             who = ", ".join(names.get(p, f"Person {p}") for p in m["people"])
             more = len(t["matches"])
-            notes = (f"{more} matches" if more > 1 else "") + ("  reframes" + (", likely a camera move" if t.get("move") else "") if t.get("reframes") else "")
-            it = QtWidgets.QTreeWidgetItem([t["name"], shot, who, clock(m["t0"]), f"{max(1, int(round(m['t1'] - m['t0'])))} s", notes.strip()])
+            notes = (TX.tr("{count} matches", count=more) if more > 1 else "") + ("  " + (TX.tr("reframes, likely a camera move") if t.get("move") else TX.tr("reframes")) if t.get("reframes") else "")
+            it = QtWidgets.QTreeWidgetItem([t["name"], shot, who, clock(m["t0"]), TX.tr("{seconds} s", seconds=max(1, int(round(m['t1'] - m['t0'])))), notes.strip()])
             it.setData(0, ROW, t)
             it.setToolTip(0, "\n".join(x["label"] for x in t["matches"]))
             self.list.addTopLevelItem(it)
@@ -168,7 +169,7 @@ class Found(registry.Panel):
             self.list.resizeColumnToContents(c)
         n = len(self.got["takes"])
         unread = self.got.get("unread") or 0
-        self.count.setText(f"{n:,} take{'s' if n != 1 else ''}" + (f" · {unread:,} not yet read for faces" if unread else ""))
+        self.count.setText(TX.trn("{n:,} take", "{n:,} takes", n) + (" · " + TX.tr("{count} not yet read for faces", count=f"{unread:,}") if unread else ""))
         self.keep_button.setEnabled(bool(n))
         self.lay_button.setEnabled(bool(n))
         self.have = set()
@@ -239,7 +240,7 @@ class Found(registry.Panel):
         round the match, parked at the in."""
         t = self.current()
         if t is None:
-            self.ctx.tip("Choose a take in the list first", self.views)
+            self.ctx.tip(TX.tr("Choose a take in the list first"), self.views)
             return False
         return self.load_take(t)
 
@@ -248,17 +249,17 @@ class Found(registry.Panel):
         """The take chosen in the results played in the source monitor from its match's in."""
         t = self.current()
         if t is None:
-            self.ctx.tip("Choose a take in the list first", self.views)
+            self.ctx.tip(TX.tr("Choose a take in the list first"), self.views)
             return False
         return self.load_take(t, play=True)
 
     def step(self, by):
         t = self.current()
         if t is None:
-            self.ctx.tip("Choose a take in the list first", self.views)
+            self.ctx.tip(TX.tr("Choose a take in the list first"), self.views)
             return False
         if len(t["matches"]) < 2:
-            self.ctx.tip(f"{t['name']} matches in one place only", self.views)
+            self.ctx.tip(TX.tr("{name} matches in one place only", name=t['name']), self.views)
             return False
         ok = self.load_take(t, k=self.at.get(t["clip"], 0) + by)
         keep = t["clip"]
@@ -295,12 +296,12 @@ class Found(registry.Panel):
         try:
             bin_ = CH.keep_as_bin(self.ctx.engine, self.got, name)
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"Keep as a bin: {ex}")
+            self.ctx.say(TX.tr("Keep as a bin: {problem}", problem=ex))
             return None
         sh, mine = self.ctx._shell, self.ctx.panel["id"]
-        label = (name or self.got["label"]).strip() or "Found"
+        label = (name or self.got["label"]).strip() or TX.tr("Found")
         sh.open_panel({"id": f"bin-{bin_}", "kind": "bin", "title": label, "args": {"bin": bin_}}, next_to=mine)
-        self.ctx.say(f"{label} kept as a bin")
+        self.ctx.say(TX.tr("{label} kept as a bin", label=label))
         QtCore.QTimer.singleShot(0, lambda: sh.close_in_place([mine]))
         return bin_
 
@@ -316,7 +317,7 @@ class Found(registry.Panel):
         host = sh.widgets.get(sh.last_focused.get("bin")) or next((h for p, h in sh.widgets.items() if p.startswith("bin-")), None)
         try:
             if host is None or host.instance is None:
-                raise RuntimeError("open a bin to make the sequence in")
+                raise RuntimeError(TX.tr("open a bin to make the sequence in"))
             made = A.asked(A.Context(sh, self.ctx.panel), lambda **choices: e.lay_out_shots(takes, self.got["label"], bin=host.instance.bin, **choices))
             if made is None:
                 return None
@@ -326,7 +327,7 @@ class Found(registry.Panel):
             e.seek_frame(made["end"] * num // (705_600_000 * den))
             sh.say(f"{made['name']}: {made['format']}, in {host.panel['title']}")
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"Lay out in a sequence: {ex}")
+            self.ctx.say(TX.tr("Lay out in a sequence: {problem}", problem=ex))
             return None
         return made["sequence"]
 
@@ -339,7 +340,7 @@ class Found(registry.Panel):
         keep = t["clip"]
         self.fill()
         self.choose(keep)
-        self.ctx.say(f"{t['name']} at {clock(m['t0'])} is a {CH.SHOT_NAMES[shot].lower()}: kept")
+        self.ctx.say(TX.tr("{name} at {when} is a {shot}: kept", name=t['name'], when=clock(m['t0']), shot=TX.tr(CH.SHOT_NAMES[shot]).lower()))
 
     def more_menu(self, at):
         self.menu(at)
@@ -347,19 +348,19 @@ class Found(registry.Panel):
 
     def menu(self, at):
         t = self.current()
-        m = M.Menu(self.ctx, "found.take", t["name"] if t else "Found", help="panel/found", parent=self.views, own=True)
-        none = None if t else "choose a take first"
+        m = M.Menu(self.ctx, "found.take", t["name"] if t else TX.tr("Found"), help="panel/found", parent=self.views, own=True)
+        none = None if t else TX.tr("choose a take first")
         m.command("found.load", why=none)
         m.command("found.play", why=none)
-        one = none or (None if len(t["matches"]) > 1 else "it matches in one place only")
+        one = none or (None if len(t["matches"]) > 1 else TX.tr("it matches in one place only"))
         m.command("found.next_match", why=one)
         m.command("found.previous_match", why=one)
         m.sep()
-        is_a = m.sub("It is a…")
+        is_a = m.sub(TX.tr("It is a…"))
         if t:
             cur = t["matches"][self.at.get(t["clip"], 0) % len(t["matches"])]
             for k in CH.LIST + ["single"]:
-                is_a.do(CH.SHOT_NAMES[k], lambda k=k: self.fix(t, k), checked=k in (cur["size"], cur["count"]))
+                is_a.do(TX.tr(CH.SHOT_NAMES[k]), lambda k=k: self.fix(t, k), checked=k in (cur["size"], cur["count"]))
         else:
             is_a.none()
         m.sep()

@@ -3,6 +3,7 @@ media.md, Project media): Bin ▸ Project media opens it as a tab beside the bin
 only when asked; the panel is kinds/project_media.py. Its files and summary are the
 engine's GetProjectMedia."""
 
+from editbrain import text as TX
 from .actions import action
 
 PANEL = "project_media"
@@ -31,7 +32,7 @@ def library(ctx):
     t = tab(ctx)
     lib = (t.summary.get("library") if t is not None else None) or own_library(ctx.engine)
     if not lib:
-        raise RuntimeError("this project has no library yet: ingest something first")
+        raise RuntimeError(TX.tr("this project has no library yet: ingest something first"))
     return lib
 
 
@@ -51,7 +52,7 @@ def show(ctx):
     a bin's tab; it shows again only when asked."""
     sh = ctx.shell
     if PANEL not in sh.widgets:
-        sh.open_panel({"id": PANEL, "kind": PANEL, "title": "Project media"}, next_to="bins" if "bins" in sh.widgets else None)
+        sh.open_panel({"id": PANEL, "kind": PANEL, "title": TX.tr_later("Project media")}, next_to="bins" if "bins" in sh.widgets else None)
     h = sh.widgets.get(PANEL)
     if h is not None:
         sh.bring_forward(h)

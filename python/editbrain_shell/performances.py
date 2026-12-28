@@ -14,14 +14,16 @@ up with the cut's reading by its sound. Here are the calls the panels make and t
 scopes' names as they show them.
 """
 
+from editbrain import text as TX
+
 F = 705_600_000  # flicks a second
 SCOPES = ("setup", "scene", "project")
-AS_WRITTEN = "as written"
+AS_WRITTEN = "as written"  # not text
 HANDLES = (3, 3)  # frames before the first word and after the last, until the panel's are set
 
 
 def scope_label(scope, scene, setup):
-    return {"setup": f"This setup · {setup}", "scene": f"This scene · {scene}", "project": "Whole project"}[scope]
+    return {"setup": lambda: TX.tr("This setup · {setup}", setup=setup), "scene": lambda: TX.tr("This scene · {scene}", scene=scene), "project": lambda: TX.tr("Whole project")}[scope]()
 
 
 def scope_short(scope, scene, setup):
@@ -30,7 +32,7 @@ def scope_short(scope, scene, setup):
     menu say it whole, scope_label)."""
     def cut(name):
         return name if len(name) <= 8 else name[:7] + "…"
-    return {"setup": f"Setup {cut(setup)}", "scene": f"Scene {cut(scene)}", "project": "Project"}[scope]
+    return {"setup": lambda: TX.tr("Setup {setup}", setup=cut(setup)), "scene": lambda: TX.tr("Scene {scene}", scene=cut(scene)), "project": lambda: TX.tr("Project")}[scope]()
 
 
 def marked(engine, sequence):
@@ -56,7 +58,7 @@ def search(engine, got, scope="scene", close=True, camera="both", shots=(), who=
     return r["readings"], (r["unread"], r.get("unread_speaker", 0))
 
 
-CAMERA_TIP = ("On camera: the character who says the line is seen saying it. Off camera: they are not, or no character is seen at all. "
+CAMERA_TIP = TX.tr_later("On camera: the character who says the line is seen saying it. Off camera: they are not, or no character is seen at all. "
               "Who says a line comes from the script, in a take lined up with its scene (the Page panel), the script's character being the face "
               "of the same name; else from a voice named as its character is (the Characters panel: Name their voice). "
               "With neither, a reading with a character in the shot is not known, and neither filter shows it.")
@@ -66,9 +68,9 @@ def camera_words(rd):
     """A reading's "on camera", "off camera" or why it is not known, in words; "" when
     its take was not read for faces."""
     if rd.get("camera") is not None:
-        return "on camera" if rd["camera"] else "off camera"
+        return TX.tr("on camera") if rd["camera"] else TX.tr("off camera")
     if rd.get("camera_why") == "speaker":
-        return f"on or off camera not known (not lined up with the script, and {rd.get('speaker') or 'the speaker'} is not named)"
+        return TX.tr("on or off camera not known (not lined up with the script, and {speaker} is not named)", speaker=rd.get("speaker") or TX.tr("the speaker"))
     return ""
 
 
@@ -77,9 +79,10 @@ def unread_words(unread):
     n, unsaid = unread if isinstance(unread, tuple) else (unread, 0)
     said = []
     if unsaid:
-        said.append(f"{unsaid} not shown: who speaks {'them' if unsaid != 1 else 'it'} isn't known (add the takes to their scene on the Page, or name the voice in the Characters panel)")
+        said.append(TX.trn("{n} not shown: who speaks it isn't known (add the takes to their scene on the Page, or name the voice in the Characters panel)",
+                           "{n} not shown: who speaks them isn't known (add the takes to their scene on the Page, or name the voice in the Characters panel)", unsaid))
     if n - unsaid:
-        said.append(f"{n - unsaid} not shown: their takes weren't read for faces yet (the Characters panel)")
+        said.append(TX.tr("{count} not shown: their takes weren't read for faces yet (the Characters panel)", count=n - unsaid))
     return "".join(" · " + t for t in said)
 
 
@@ -87,7 +90,7 @@ def left_out_words(found, unread):
     """How many readings the camera, shot and character filters leave out, in words
     (those unread_words speaks of apart); "" when none."""
     n = sum(1 for rd in found if not rd.get("kept")) - (unread[0] if isinstance(unread, tuple) else unread)
-    return f" · {n} more not shown by the filters (On or Off camera, Shot, the character)" if n > 0 else ""
+    return " · " + TX.tr("{count} more not shown by the filters (On or Off camera, Shot, the character)", count=n) if n > 0 else ""
 
 
 def by_setup(found):
@@ -106,7 +109,7 @@ def cut_in(engine, sequence, got, chosen, what="both", waveforms=True, head=HAND
     (CutReadings). One undo step; gives [{"name", "tracks", "by": "waveform" | "words",
     "match", "head", "tail"}]."""
     if not chosen:
-        raise ValueError("Choose the takes to cut in")
+        raise ValueError(TX.tr("Choose the takes to cut in"))
     return engine.cut_readings(chosen, sequence, what=what, waveforms=waveforms, head=int(head), tail=int(tail), marked=got)
 
 

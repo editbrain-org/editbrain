@@ -17,6 +17,7 @@ was. The switch keeps the main window where it is, and waits for play to stop.
 
 import os
 
+from editbrain import text as TX
 from .. import actions as A
 from .. import icons as I
 from .. import layout as L
@@ -32,7 +33,7 @@ class Face:
     """One face of the shell. The base is Classic's: today's factory layout, nothing
     added to the window, the theme as chosen."""
 
-    name, title = CLASSIC, "Classic"
+    name, title = CLASSIC, TX.tr_later("Classic")
     theme = {}  # its changes to the theme's values ({"colors", "sizes"}), laid over the theme chosen in Settings
 
     def default(self, shell):
@@ -168,7 +169,7 @@ def with_bin_column(layout, closed=False):
         return layout
     out = copy.deepcopy(layout)
     page = out["windows"][0]["pages"][0]
-    column = L.stack(L.bin_area(L.panel("bins", "bins", "Bins")))
+    column = L.stack(L.bin_area(L.panel("bins", "bins", TX.tr_later("Bins"))))
     if closed:
         column["closed"] = True
     page["root"] = L.split("h", [page["root"], column], [2300, 560])
@@ -184,7 +185,7 @@ def use(shell, name):
     (else its factory layout). The main window stays where it is; while playing, the
     switch waits for play to stop."""
     if name not in FACES:
-        raise RuntimeError(f"no shell {name!r} (Window ▸ Layouts lists them)")
+        raise RuntimeError(TX.tr("no shell {name} (Window ▸ Layouts lists them)", name=repr(name)))
     now = getattr(shell, "face", CLASSIC)
     if name == now:
         return
@@ -201,7 +202,7 @@ def use(shell, name):
         layout = with_bins(layout, bins)
     chosen = FACES[now].chosen(shell)
     if shell.playing:
-        shell.say(f"{FACES[name].title} once play stops")
+        shell.say(TX.tr("{title} once play stops", title=TX.tr(FACES[name].title)))
     shell.apply(stamped(layout, name), wait=True)
     if chosen:
         from PySide6 import QtCore
@@ -252,7 +253,7 @@ def fill_menu(shell, menu):
     now = getattr(shell, "face", CLASSIC)
     first = menu.actions()[0] if menu.actions() else None
     for name, f in FACES.items():
-        q = menu.addAction(f.title)
+        q = menu.addAction(TX.tr(f.title))
         q.triggered.connect(lambda _=False, n=name: A.run(A.Context(shell, shell.focused_panel()),
                                                            {"action": "shell.use_face", "args": {"name": n}}))
         q.setCheckable(True)
@@ -272,8 +273,8 @@ def use_face(ctx, name):
     use(ctx.shell, name)
 
 
-A.NOT_IN_BAR["shell.use_face"] = ("args", "", "takes a name; Window ▸ Layouts lists each")
-I.NOT_BUTTONS["shell.use_face"] = "takes a name; switched from the menu only"
+A.NOT_IN_BAR["shell.use_face"] = ("args", "", "takes a name; Window ▸ Layouts lists each")  # not text
+I.NOT_BUTTONS["shell.use_face"] = "takes a name; switched from the menu only"  # not text
 
 
 from . import modern  # noqa: E402,F401  (registers Modern)

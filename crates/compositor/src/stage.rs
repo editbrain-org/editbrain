@@ -283,6 +283,18 @@ impl Stager {
         remap(&self.inner, i, buffer);
     }
 
+    /// `poll`, when layer `i` has a buffer it is waiting to get back; nothing otherwise.
+    /// A poll takes the device's locks, which the render thread's submit and its asking
+    /// for a buffer back wait for: eight upload threads polling each millisecond, one of
+    /// them now and then taken off its CPU with a lock held, kept the render thread
+    /// milliseconds at a time, and a refresh was missed.
+    pub fn poll_for(&self, i: usize) {
+        let waiting = self.inner.lock().unwrap().layers.get(i).is_some_and(|l| l.slots.iter().any(|s| s.state == SlotState::InFlight));
+        if waiting {
+            self.poll();
+        }
+    }
+
     /// Let wgpu run finished map callbacks. Call regularly from the upload thread.
     pub fn poll(&self) {
         // wgpu panics on polling a lost device, and the poll that finds the loss panics

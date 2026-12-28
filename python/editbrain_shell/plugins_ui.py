@@ -12,14 +12,16 @@ import weakref
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
 from editbrain_shell import inserts_ui as IU
 from editbrain_shell import menus as M
 from editbrain_shell.actions import action
 
-FORMATS = [("all", "All"), ("native", "Built in"), ("clap", "CLAP"), ("lv2", "LV2"), ("vst3", "VST3")]
-FORMAT_NAMES = {"clap": "CLAP", "lv2": "LV2", "vst3": "VST3", "native": "built in"}
+FORMATS = [("all", TX.tr_later("All")), ("native", TX.tr_later("Built in")), ("clap", "CLAP"), ("lv2", "LV2"), ("vst3", "VST3")]
+FORMAT_NAMES = {"clap": "CLAP", "lv2": "LV2", "vst3": "VST3", "native": TX.tr_later("built in")}
+PRESETS, BUILT_IN, PLUGINS = TX.tr_later("Chain presets"), TX.tr_later("Built in"), TX.tr_later("Plugins")  # the browser's groups
 
 # Plugin inserts that stopped, by slot ("<owner>/<insert id>"): from status.
 _stopped = {}
@@ -43,10 +45,10 @@ def plain_why(why):
     """Why a plugin stopped, in words: it crashed, or stopped answering."""
     w = (why or "").lower()
     if "signal" in w or "ended" in w:
-        return "It crashed"
+        return TX.tr("It crashed")
     if "timed out" in w or "would block" in w or "temporarily" in w:
-        return "It stopped answering"
-    return "It stopped"
+        return TX.tr("It stopped answering")
+    return TX.tr("It stopped")
 
 
 def stopped(target, bus, insert):
@@ -89,7 +91,7 @@ def follow(shell, st):
     for line in getattr(st, "plugins_stopped", []):
         slot, kind, why = (line.split("|", 2) + ["", ""])[:3]
         if slot in new:
-            shell.say(f"{IU.kind_title(shell.engine, kind)} stopped working: {plain_why(why).lower()}. It is bypassed; Reload it in its insert")
+            shell.say(TX.tr("{name} stopped working: {why}. It is bypassed; Reload it in its insert", name=IU.kind_title(shell.engine, kind), why=plain_why(why).lower()))
     refresh_lists()
 
 
@@ -128,7 +130,7 @@ def scan(ctx):
     background: each is tried in a process of its own, so one that crashes is listed as
     failed and skipped. Settings ▸ Plugins has the folders."""
     ctx.engine.scan_plugins()
-    IU.shell_of(ctx).say("Looking for plugins…")
+    IU.shell_of(ctx).say(TX.tr("Looking for plugins…"))
     _after_scan(ctx)
 
 
@@ -136,7 +138,7 @@ def scan(ctx):
 def scan_all(ctx):
     """Try every plugin file again, not only the new and changed ones."""
     ctx.engine.scan_plugins(all=True)
-    IU.shell_of(ctx).say("Looking at every plugin again…")
+    IU.shell_of(ctx).say(TX.tr("Looking at every plugin again…"))
     _after_scan(ctx)
 
 
@@ -145,7 +147,7 @@ def retry_failed(ctx):
     """Scan again each plugin file that failed (after updating it, say)."""
     failed = ctx.engine.plugins(brief=True)["failed"]
     if not failed:
-        IU.shell_of(ctx).say("No plugin failed its scan")
+        IU.shell_of(ctx).say(TX.tr("No plugin failed its scan"))
         return
     # One at a time: the engine runs one scan at once.
     todo = [f["path"] for f in failed]
@@ -166,7 +168,7 @@ def reload_insert(ctx, target=0, bus="", insert=""):
         _stopped.pop(slot_of(target, bus, insert), None)
         refresh_lists()
         if got.get("stopped"):
-            IU.shell_of(ctx).say(f"It stopped again: {got['stopped']}")
+            IU.shell_of(ctx).say(TX.tr("It stopped again: {stopped}", stopped=got['stopped']))
 
 
 @action("audio.plugin_window", "Plugin window")
@@ -204,7 +206,7 @@ def replace_insert(ctx, target=0, bus="", insert=""):
 def replace(ctx, target, bus, insert, kind):
     """`insert` swapped for a new `kind` at its place, one undo step (AddInsert's replace)."""
     e = ctx.engine
-    new = e.add_insert(target, kind, bus=bus, replace=insert, label=f"Replace with {IU.kind_title(e, kind)}")
+    new = e.add_insert(target, kind, bus=bus, replace=insert, label=TX.tr("Replace with {what}", what=IU.kind_title(e, kind)))
     IU.edit_insert(ctx, target=target, bus=bus, insert=new)
 
 
@@ -212,7 +214,7 @@ def replace(ctx, target, bus, insert, kind):
 def plugin_settings(ctx):
     """Settings ▸ Plugins: what was found, the folders looked through, those that failed."""
     from editbrain_shell import settings as ST
-    ST.open_settings(ctx, area="Plugins")
+    ST.open_settings(ctx, area="Plugins")  # not text
 
 
 _read = {"at": 0.0, "v": None}
@@ -239,13 +241,13 @@ def summary(ctx):
         by[x["format"]] = by.get(x["format"], 0) + 1
     n = len(p["plugins"])
     parts = [f"{by[f]} {FORMAT_NAMES[f]}" for f in ("clap", "lv2", "vst3") if by.get(f)]
-    head = f"{n} plugin{'s' if n != 1 else ''}" + (f": {', '.join(parts)}" if parts else "")
+    head = TX.trn("{n} plugin: {formats}", "{n} plugins: {formats}", n, formats=", ".join(parts)) if parts else TX.trn("{n} plugin", "{n} plugins", n)
     if p["scanning"]:
-        return head + " · looking now…"
+        return head + " · " + TX.tr("looking now…")
     if not p["scanned"]:
-        return head + " · not scanned yet"
-    when = QtCore.QDateTime.fromSecsSinceEpoch(int(p["scanned"])).toString("d MMM, hh:mm")
-    return head + f" · last scanned {when}" + (f" · {len(p['failed'])} failed" if p["failed"] else "")
+        return head + " · " + TX.tr("not scanned yet")
+    when = QtCore.QDateTime.fromSecsSinceEpoch(int(p["scanned"])).toString("d MMM, hh:mm")  # not text
+    return head + " · " + TX.tr("last scanned {when}", when=when) + (" · " + TX.tr("{count} failed", count=len(p["failed"])) if p["failed"] else "")
 
 
 def failed_summary(ctx):
@@ -255,8 +257,11 @@ def failed_summary(ctx):
     except Exception:  # noqa: BLE001
         return ""
     if not failed:
-        return "None"
-    return "\n".join(f"{os.path.basename(f['path'])} ({FORMAT_NAMES.get(f['format'], f['format'])}): {f['error']}" for f in failed)
+        return TX.tr("None")
+    def name(key):
+        word = FORMAT_NAMES.get(key, key)
+        return TX.tr(word)
+    return "\n".join(f"{os.path.basename(f['path'])} ({name(f['format'])}): {f['error']}" for f in failed)
 
 
 def user_folders(ctx, fmt):
@@ -343,7 +348,7 @@ class Rows(QtWidgets.QStyledItemDelegate):
             p.setPen(t.color("warn"))
             below = QtCore.QRect(line.left() + pad * 2, line.bottom(), r.width() - pad * 3, line.height())
             p.drawText(below, QtCore.Qt.AlignmentFlag.AlignLeft | QtCore.Qt.AlignmentFlag.AlignVCenter,
-                       fm.elidedText(f"Failed its scan: {e['failed']}", QtCore.Qt.TextElideMode.ElideRight, below.width()))
+                       fm.elidedText(TX.tr("Failed its scan: {why}", why=e["failed"]), QtCore.Qt.TextElideMode.ElideRight, below.width()))
         p.restore()
 
 
@@ -370,16 +375,16 @@ class Chooser(QtWidgets.QFrame):
         m = int(t.size("space_3"))
         lay.setContentsMargins(m, m, m, m)
         lay.setSpacing(int(t.size("space_2")))
-        self.edit = QtWidgets.QLineEdit(placeholderText="Search effects and plugins")
+        self.edit = QtWidgets.QLineEdit(placeholderText=TX.tr("Search effects and plugins"))
         H.tag(self.edit, "audio.add_insert")
         lay.addWidget(self.edit)
         bar = QtWidgets.QHBoxLayout()
-        self.formats = CT.Segmented(ctx, FORMATS, "all", on_change=self.set_format)
-        self.formats.setToolTip("Built-in effects, or plugins of one format")
+        self.formats = CT.Segmented(ctx, [(k, TX.tr(t)) for k, t in FORMATS], "all", on_change=self.set_format)
+        self.formats.setToolTip(TX.tr("Built-in effects, or plugins of one format"))
         bar.addWidget(self.formats)
         bar.addStretch(1)
-        self.kind_b = CT.Button(ctx, "Every kind", kind="ghost", key=False)
-        self.kind_b.setToolTip("Only one kind of effect: EQ and filters, dynamics, reverb…")
+        self.kind_b = CT.Button(ctx, TX.tr("Every kind"), kind="ghost", key=False)
+        self.kind_b.setToolTip(TX.tr("Only one kind of effect: EQ and filters, dynamics, reverb…"))
         self.kind_b.clicked.connect(self.kind_menu)
         bar.addWidget(self.kind_b)
         lay.addLayout(bar)
@@ -405,18 +410,19 @@ class Chooser(QtWidgets.QFrame):
         if not self.replace:
             try:
                 for p in e.chain_presets():
-                    out.append({"group": "Chain presets", "title": p["name"], "preset": p["name"], "format": "preset",
+                    out.append({"group": PRESETS, "title": p["name"], "preset": p["name"], "format": "preset",
                                 "kind_text": ", ".join(IU.kind_title(e, i["kind"]) for i in p["inserts"])[:60], "category": ""})
             except Exception:  # noqa: BLE001
                 pass
         for k in IU.kinds(e):
             plugin = is_plugin(k["kind"])
-            out.append({"group": "Plugins" if plugin else "Built in", "title": k["name"], "kind": k["kind"], "format": k.get("format", "native"),
-                        "vendor": k.get("vendor", ""), "category": k.get("category", ""), "kind_text": IU.CATEGORY_TITLES.get(k.get("category", ""), ""),
-                        "latency_text": f"{k['latency']} samples" if k.get("latency") else "", "badge": FORMAT_NAMES.get(k.get("format", "native"), "").upper() if plugin else "built in"})
+            out.append({"group": PLUGINS if plugin else BUILT_IN, "title": k["name"], "kind": k["kind"], "format": k.get("format", "native"),
+                        "vendor": k.get("vendor", ""), "category": k.get("category", ""), "kind_text": TX.tr(IU.CATEGORY_TITLES[k["category"]]) if k.get("category") in IU.CATEGORY_TITLES else "",
+                        "latency_text": TX.trn("{n} sample", "{n} samples", k["latency"]) if k.get("latency") else "",
+                        "badge": FORMAT_NAMES.get(k.get("format", "native"), "").upper() if plugin else TX.tr("built in")})
         try:
             for f in e.plugins(brief=True)["failed"]:
-                out.append({"group": "Plugins", "title": os.path.basename(f["path"]), "format": f["format"], "failed": f["error"], "category": "",
+                out.append({"group": PLUGINS, "title": os.path.basename(f["path"]), "format": f["format"], "failed": f["error"], "category": "",
                             "badge": FORMAT_NAMES.get(f["format"], "").upper(), "vendor": ""})
         except Exception:  # noqa: BLE001
             pass
@@ -427,15 +433,15 @@ class Chooser(QtWidgets.QFrame):
         self.fill()
 
     def kind_menu(self):
-        m = M.Menu(self.ctx, "inserts", "Kind of effect", help="task/plugins", parent=self)
-        m.do("Every kind", lambda: self.set_cat(""), checked=not self.cat)
+        m = M.Menu(self.ctx, "inserts", TX.tr("Kind of effect"), help="task/plugins", parent=self)
+        m.do(TX.tr("Every kind"), lambda: self.set_cat(""), checked=not self.cat)
         for c, title in IU.CATEGORY_TITLES.items():
-            m.do(title, lambda c=c: self.set_cat(c), checked=self.cat == c)
+            m.do(TX.tr(title), lambda c=c: self.set_cat(c), checked=self.cat == c)
         m.exec(self.kind_b.mapToGlobal(QtCore.QPoint(0, self.kind_b.height())))
 
     def set_cat(self, c):
         self.cat = c
-        self.kind_b.setText(IU.CATEGORY_TITLES.get(c, "Every kind"))
+        self.kind_b.setText(TX.tr(IU.CATEGORY_TITLES[c]) if c in IU.CATEGORY_TITLES else TX.tr("Every kind"))
         self.fill()
 
     def matches(self, x):
@@ -452,14 +458,14 @@ class Chooser(QtWidgets.QFrame):
     def fill(self):
         self.list.clear()
         self.shown = []
-        groups = ["Chain presets", "Built in", "Plugins"]
+        groups = [PRESETS, BUILT_IN, PLUGINS]
         found = [x for x in self.entries if self.matches(x)]
         for g in groups:
             rows = [x for x in found if x["group"] == g]
             if not rows:
                 continue
             h = QtWidgets.QListWidgetItem()
-            h.setData(HEAD, g)
+            h.setData(HEAD, TX.tr(g))
             h.setFlags(QtCore.Qt.ItemFlag.NoItemFlags)
             self.list.addItem(h)
             for x in sorted(rows, key=lambda x: (bool(x.get("failed")), x["title"].lower())):
@@ -472,7 +478,7 @@ class Chooser(QtWidgets.QFrame):
                 self.shown.append(x)
         effects = [x for x in self.entries if x["format"] != "preset" and not x.get("failed")]
         n = len([x for x in self.shown if x["format"] != "preset" and not x.get("failed")])
-        self.foot.setText(f"{n} of {len(effects)} · plugins run in a process of their own")
+        self.foot.setText(TX.tr("{n} of {total} · plugins run in a process of their own", n=n, total=len(effects)))
         self.select(0, 1)
 
     def selectable(self, row):
@@ -517,7 +523,7 @@ class Chooser(QtWidgets.QFrame):
             else:
                 self.ctx.run("audio.add_insert", **{"target": self.target, "bus": self.bus, "kind": x["kind"]})
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"Add insert: {ex}")
+            self.ctx.say(TX.tr("Add insert: {problem}", problem=ex))
         self.deleteLater()
 
 

@@ -11,6 +11,7 @@
 //! `.Trash-<user>` (the login's name, the folder hidden), with the same `files` and `info`
 //! and the same `.trashinfo` records, so Linux's file managers read it too.
 
+use text::tx;
 use anyhow::{Context, Result, anyhow, bail};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -24,14 +25,14 @@ fn put_here(path: &Path) -> Result<PathBuf> {
         Err(e) if e.kind() == std::io::ErrorKind::Unsupported => {
             let path = std::path::absolute(path)?;
             fs::symlink_metadata(&path).with_context(|| format!("{}", path.display()))?;
-            let top = platform::fs::volume_root(&path).ok_or_else(|| anyhow!("{}: the volume it is on can't be told", path.display()))?;
+            let top = platform::fs::volume_root(&path).ok_or_else(|| anyhow!(tx!("{path}: the volume it is on can't be told", path = path.display())))?;
             let user = ingest::names::file_name(&platform::user::name().unwrap_or_default(), "user");
             let trash = top.join(format!(".Trash-{user}"));
-            fs::create_dir_all(&trash).with_context(|| format!("making the Trash folder {}", trash.display()))?;
+            fs::create_dir_all(&trash).with_context(|| tx!("making the Trash folder {trash}", trash = trash.display()))?;
             platform::fs::set_hidden(&trash);
             put_in(&trash, Some(&top), &path)
         }
-        Err(e) => Err(e).with_context(|| format!("moving {} to the Recycle Bin", path.display())),
+        Err(e) => Err(e).with_context(|| tx!("moving {path} to the Recycle Bin", path = path.display())),
     }
 }
 
@@ -87,7 +88,7 @@ pub(crate) fn put_in(trash: &Path, top: Option<&Path>, path: &Path) -> Result<Pa
     let (files, info) = (trash.join("files"), trash.join("info"));
     fs::create_dir_all(&files)?;
     fs::create_dir_all(&info)?;
-    let name = path.file_name().ok_or_else(|| anyhow!("{} has no name", path.display()))?.to_string_lossy().into_owned();
+    let name = path.file_name().ok_or_else(|| anyhow!(tx!("{path} has no name", path = path.display())))?.to_string_lossy().into_owned();
     // A name not used in the Trash yet, claimed by making its info file.
     let mut n = 1;
     let (to, info_file) = loop {
@@ -107,7 +108,7 @@ pub(crate) fn put_in(trash: &Path, top: Option<&Path>, path: &Path) -> Result<Pa
     };
     if let Err(e) = fs::rename(&path, &to) {
         let _ = fs::remove_file(&info_file);
-        bail!("moving {} to the Trash: {e}", path.display());
+        bail!(tx!("moving {path} to the Trash: {e}", path = path.display()));
     }
     Ok(to)
 }
@@ -115,14 +116,14 @@ pub(crate) fn put_in(trash: &Path, top: Option<&Path>, path: &Path) -> Result<Pa
 /// The freedesktop home Trash (Linux): on Windows and macOS the system's own takes things.
 #[cfg(not(any(windows, target_os = "macos")))]
 pub(crate) fn home_trash() -> Result<PathBuf> {
-    anyhow::ensure!(!platform::paths::home().as_os_str().is_empty() || std::env::var_os("XDG_DATA_HOME").is_some(), "no HOME");
+    anyhow::ensure!(!platform::paths::home().as_os_str().is_empty() || std::env::var_os("XDG_DATA_HOME").is_some(), tx!("no HOME"));
     Ok(platform::paths::data_home().join("Trash"))
 }
 
 #[cfg(not(windows))]
 /// The drive a file is on (the freedesktop.org Trash, which this is, goes by drives).
 fn dev(m: &fs::Metadata) -> Result<u64> {
-    platform::fs::device(m).ok_or_else(|| anyhow!("the Trash isn't available on this system yet"))
+    platform::fs::device(m).ok_or_else(|| anyhow!(tx!("the Trash isn't available on this system yet")))
 }
 
 #[cfg(not(any(windows, target_os = "macos")))]

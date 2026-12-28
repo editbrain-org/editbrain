@@ -9,6 +9,7 @@ import json
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import actions as A
 from editbrain_shell import buttons as B
 from editbrain_shell import icons as I
@@ -17,8 +18,8 @@ from editbrain_shell import controls as CT
 from editbrain_shell.overflow import FlowLayout
 
 TILE_W, TILE_H, GAP = 96, 78, 6
-BITS = "Dividers and the letter"
-BIT_TITLES = {B.DIVIDER: "Divider", B.WHICH: "Monitor letter (S or R)"}
+BITS = TX.tr_later("Dividers and the letter")
+BIT_TITLES = {B.DIVIDER: TX.tr_later("Divider"), B.WHICH: TX.tr_later("Monitor letter (S or R)")}
 
 
 def places(shell):
@@ -107,7 +108,7 @@ class Tiles(QtWidgets.QWidget):
                     p.setFont(f)
                     p.setPen(t.color("record_monitor"))
                     p.drawText(QtCore.QRectF(r.left(), top, r.width(), 26), QtCore.Qt.AlignmentFlag.AlignCenter, "R")
-                title, key = BIT_TITLES[name], ""
+                title, key = TX.tr(BIT_TITLES[name]), ""
             else:
                 pm = I.pixmap(name, 26, t, self.devicePixelRatioF())
                 if pm is not None:
@@ -119,7 +120,7 @@ class Tiles(QtWidgets.QWidget):
                        fm.elidedText(title, QtCore.Qt.TextElideMode.ElideRight, int(r.width() - 6)))
             p.setPen(t.color("text_dim"))
             p.drawText(QtCore.QRectF(r.left() + 3, top + 28 + fm.height(), r.width() - 6, fm.height()), QtCore.Qt.AlignmentFlag.AlignCenter,
-                       key or ("no key" if name not in BIT_TITLES else ""))
+                       key or (TX.tr("no key") if name not in BIT_TITLES else ""))
             x = r.right() - 4
             p.setFont(tag)
             for tg in reversed(where.get(name, []) if name not in BIT_TITLES else []):
@@ -175,17 +176,17 @@ class Tiles(QtWidgets.QWidget):
         self.update()
         self.owner.chose(n)
         a = A.ACTIONS.get(n)
-        m = M.Menu(self.owner.ctx, "buttons.button", a.title if a else BIT_TITLES.get(n, n), help=f"action/{n}" if a else "panel/buttons",
+        m = M.Menu(self.owner.ctx, "buttons.button", a.title if a else TX.tr(BIT_TITLES[n]) if n in BIT_TITLES else n, help=f"action/{n}" if a else "panel/buttons",
                    thing={"action": n}, parent=self)
         if a is not None:
-            m.command(n, "Run it")
+            m.command(n, TX.tr("Run it"))
             m.sep()
-        m.command("buttons.add_top", "Add to the top toolbar")
-        m.command("buttons.add_side", "Add to the side toolbar")
-        m.command("buttons.add_monitors", "Add to the monitor buttons")
+        m.command("buttons.add_top", TX.tr("Add to the top toolbar"))
+        m.command("buttons.add_side", TX.tr("Add to the side toolbar"))
+        m.command("buttons.add_monitors", TX.tr("Add to the monitor buttons"))
         if a is not None:
             m.sep()
-            m.command("shell.keyboard", "Change its key…", action=n)
+            m.command("shell.keyboard", TX.tr("Change its key…"), action=n)
         m.exec(e.globalPos())
 
 
@@ -202,7 +203,7 @@ class Buttons(registry.Panel):
         left.setFixedWidth(190)
         lv = QtWidgets.QVBoxLayout(left)
         lv.setContentsMargins(8, 8, 8, 8)
-        self.find = QtWidgets.QLineEdit(placeholderText="Find")
+        self.find = QtWidgets.QLineEdit(placeholderText=TX.tr("Find"))
         self.find.setClearButtonEnabled(True)
         self.find.textChanged.connect(lambda _: self.fill())
         lv.addWidget(self.find)
@@ -240,10 +241,10 @@ class Buttons(registry.Panel):
         fh.addWidget(self.about, 1)
         # Add it to a bar: under what it does, going on to more lines when narrow.
         col = FlowLayout(spacing=4)
-        col.addWidget(CT.dim(QtWidgets.QLabel("Add it to")))
+        col.addWidget(CT.dim(QtWidgets.QLabel(TX.tr("Add it to"))))
         self.add_buttons = []
-        for text, tip, fn in (("The top toolbar", "Add to the top toolbar", self.add_top), ("The side toolbar", "Add to the side toolbar", self.add_side),
-                              ("The monitor buttons", "Add to the monitor buttons", self.add_monitors)):
+        for text, tip, fn in ((TX.tr("The top toolbar"), TX.tr("Add to the top toolbar"), self.add_top), (TX.tr("The side toolbar"), TX.tr("Add to the side toolbar"), self.add_side),
+                              (TX.tr("The monitor buttons"), TX.tr("Add to the monitor buttons"), self.add_monitors)):
             b = QtWidgets.QPushButton(text)
             b.setToolTip(tip)
             b.clicked.connect(fn)
@@ -287,10 +288,10 @@ class Buttons(registry.Panel):
     def fill_groups(self):
         self.groups.blockSignals(True)
         self.groups.clear()
-        self.groups.addItem(f"All  ·  {len(self.all_names())}")
+        self.groups.addItem(TX.tr("All  ·  {n}", n=len(self.all_names())))
         for g, members in I.GROUPS:
-            self.groups.addItem(f"{g}  ·  {len([a for a, _ in members if a in A.ACTIONS])}")
-        self.groups.addItem(BITS)
+            self.groups.addItem(f"{TX.tr(g)}  ·  {len([a for a, _ in members if a in A.ACTIONS])}")
+        self.groups.addItem(TX.tr(BITS))
         self.groups.setCurrentRow(0)
         self.groups.blockSignals(False)
         self.fill()
@@ -310,7 +311,7 @@ class Buttons(registry.Panel):
 
     def title(self, name):
         if name in BIT_TITLES:
-            return BIT_TITLES[name]
+            return TX.tr(BIT_TITLES[name])
         a = A.ACTIONS.get(name)
         return a.title if a else name
 
@@ -319,11 +320,11 @@ class Buttons(registry.Panel):
         pm = I.pixmap(name, 36, self.ctx.theme, self.big.devicePixelRatioF()) if name and name not in BIT_TITLES else None
         self.big.setPixmap(pm if pm is not None else QtGui.QPixmap())
         if name is None:
-            self.about.setText("Nothing matches.")
+            self.about.setText(TX.tr("Nothing matches."))
             return
         a = A.ACTIONS.get(name)
         key = shell.key_text(name)
-        where = {"T": "the top toolbar", "L": "the side toolbar", "M": "the monitor buttons"}
+        where = {"T": TX.tr("the top toolbar"), "L": TX.tr("the side toolbar"), "M": TX.tr("the monitor buttons")}
         on = ", ".join(where[t] for t in places(shell).get(name, [])) if name not in BIT_TITLES else ""
         doc = (a.doc.split("\n\n")[0].replace("\n", " ") if a and a.doc else "")
         self.about.setText(f"{self.title(name)}" + (f"  ·  {key}" if key else "") + (f"  ·  {name}" if a else "")

@@ -3,6 +3,7 @@
 //! cut outlines the tiles again (and makes a new grid when the runs it was made from
 //! changed), and the outline is drawn over the source monitor's picture.
 
+use text::tx;
 use anyhow::{Result, anyhow, ensure};
 use api::v1;
 use serde_json::{Value, json};
@@ -73,13 +74,13 @@ impl Controller {
             Some(timeline::Value::Text(t)) => Some(t.clone()),
             _ => None,
         };
-        Ok(angles.iter().find(|a| Some(&a.name) == wanted.as_ref()).or_else(|| angles.first()).ok_or_else(|| anyhow!("multicam {mc} has no angles"))?.name.clone())
+        Ok(angles.iter().find(|a| Some(&a.name) == wanted.as_ref()).or_else(|| angles.first()).ok_or_else(|| anyhow!(tx!("multicam {mc} has no angles")))?.name.clone())
     }
 
     /// OpenMulticamGrid.clip: the group the source monitor holds shown as tiles there.
     fn open_clip_grid(&mut self, clip: u64, layout: u32, page: u32) -> Result<(u64, String)> {
-        ensure!(self.editing.model()?.is_multicam(clip), "clip {clip} is not a multicam group");
-        ensure!(self.source_clip() == Some(clip), "load the group in the source monitor first");
+        ensure!(self.editing.model()?.is_multicam(clip), tx!("clip {clip} is not a multicam group"));
+        ensure!(self.source_clip() == Some(clip), tx!("load the group in the source monitor first"));
         if self.grid_shown().is_some_and(|g| g.clip.is_none()) {
             self.set_gang(false)?;
         }
@@ -96,7 +97,7 @@ impl Controller {
     /// The clip this monitor plays opened again at its frame (as a grid or not, as
     /// clip_program now makes it).
     pub(super) fn replay_clip(&mut self, clip: u64) -> Result<()> {
-        let s = self.session.as_ref().ok_or_else(|| anyhow!("no session"))?;
+        let s = self.session.as_ref().ok_or_else(|| anyhow!("no session"))?;  // not text
         let (asked, decode, start, frame) = (s.asked, s.decode, s.timecode_start, s.transport.frame());
         let program = self.clip_program(clip, asked, decode)?;
         self.start(program, frame)?;
@@ -131,7 +132,7 @@ impl Controller {
                 len = len.max(pc.end);
             }
         }
-        ensure!(len > 0, "no angle of this group has picture");
+        ensure!(len > 0, tx!("no angle of this group has picture"));
         let mut q = p.clone();
         let (whole, _) = q.add_sequence("multicam group", rate)?;
         let (v1, _) = q.add_track(whole, timeline::TrackKind::Video, "V1")?;
@@ -177,8 +178,8 @@ impl Controller {
         if o.clip != 0 {
             return self.open_clip_grid(o.clip, if o.layout == 0 { 9 } else { o.layout }, o.page);
         }
-        let seq = if o.sequence != 0 { o.sequence } else { self.record_sequence().ok_or_else(|| anyhow!("the record monitor plays no sequence: open one first"))? };
-        ensure!(self.record_sequence() == Some(seq), "the record monitor must have sequence {seq} open to gang the grid to it");
+        let seq = if o.sequence != 0 { o.sequence } else { self.record_sequence().ok_or_else(|| anyhow!(tx!("the record monitor plays no sequence: open one first")))? };
+        ensure!(self.record_sequence() == Some(seq), tx!("the record monitor must have sequence {seq} open to gang the grid to it"));
         let layout = if o.layout == 0 { 9 } else { o.layout };
         self.show_grid(seq, layout, o.page)?;
         Ok((0, self.grid_json(None)?.to_string()))
@@ -284,7 +285,7 @@ impl Controller {
         let canvas = p.sequence(seq)?.format().size.unwrap_or((1920, 1080));
         let frame = p.sequence(seq)?.frame();
         let runs = mg::runs(p, seq)?;
-        let group = runs.first().map(|r| r.group).ok_or_else(|| anyhow!("sequence {seq} plays no multicam group"))?;
+        let group = runs.first().map(|r| r.group).ok_or_else(|| anyhow!(tx!("sequence {seq} plays no multicam group")))?;
         let angles: Vec<String> = p.angles(group)?.into_iter().map(|a| a.name).collect();
         let pages = (angles.len() as u32).div_ceil(layout).max(1);
         let page = page.min(pages - 1);

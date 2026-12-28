@@ -12,6 +12,7 @@
 //! then scaled and moved into its tile by its Transform, so an upright (9:16) angle sits
 //! whole inside its 16:9 tile. Each tile's number and name are a title over it.
 
+use text::tx;
 use anyhow::{Result, anyhow};
 use serde_json::json;
 use timeline::{Change, Flicks, Id, Item, Project, Source, TrackKind, Value};
@@ -100,10 +101,10 @@ fn margin(canvas: (u32, u32), cols: u32) -> f32 {
 /// of `canvas`. `length(clip)` is a clip's picture length in flicks (None: no picture).
 pub fn build(p: &Project, seq: Id, layout: u32, page: u32, canvas: (u32, u32), mut length: impl FnMut(&Project, Id) -> Option<(String, Flicks)>) -> Result<Grid> {
     if !LAYOUTS.contains(&layout) {
-        return Err(anyhow!("a grid is 1, 4, 9 or 16 tiles, not {layout}"));
+        return Err(anyhow!(tx!("a grid is 1, 4, 9 or 16 tiles, not {layout}")));
     }
     let runs = runs(p, seq)?;
-    let group = runs.first().map(|r| r.group).ok_or_else(|| anyhow!("sequence {seq} plays no multicam group"))?;
+    let group = runs.first().map(|r| r.group).ok_or_else(|| anyhow!(tx!("sequence {seq} plays no multicam group")))?;
     let angles = p.angles(group)?;
     let names: Vec<String> = angles.iter().map(|a| a.name.clone()).collect();
     let pages = (names.len() as u32).div_ceil(layout).max(1);

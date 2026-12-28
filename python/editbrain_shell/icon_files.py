@@ -7,6 +7,7 @@ import os
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from . import icons as I
 from .actions import action
 
@@ -48,7 +49,7 @@ def save_builtin(ctx):
     for icons): copy one up into the icons folder and change it there. Returns the
     folder."""
     out = I.save_builtin(ctx.shell.theme)
-    ctx.shell.say(f"The built-in icons are in {out}: copy one into {I.icons_dir()} to change it")
+    ctx.shell.say(TX.tr("The built-in icons are in {folder}: copy one into {mine} to change it", folder=out, mine=I.icons_dir()))
     return out
 
 
@@ -88,36 +89,36 @@ class IconsWindow(QtWidgets.QDialog):
     def __init__(self, ctx):
         super().__init__(QtWidgets.QApplication.activeWindow())
         self.ctx = ctx
-        self.setWindowTitle("Icons")
+        self.setWindowTitle(TX.tr("Icons"))
         self.resize(640, 620)
         lay = QtWidgets.QVBoxLayout(self)
         head = QtWidgets.QLabel(
-            f"A file in <b>{I.icons_dir()}</b> named as an icon is (<i>mark_in.svg</i> or <i>mark_in.png</i>) is drawn instead of it, "
-            "everywhere. In an SVG, currentColor is the theme's icon color. Delete your file and the built-in icon is back; "
-            "one that can't be read is drawn built in too.")
+            TX.tr("A file in <b>{folder}</b> named as an icon is (<i>mark_in.svg</i> or <i>mark_in.png</i>) is drawn instead of it, "
+                  "everywhere. In an SVG, currentColor is the theme's icon color. Delete your file and the built-in icon is back; "
+                  "one that can't be read is drawn built in too.", folder=I.icons_dir()))
         head.setWordWrap(True)
         head.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
         lay.addWidget(head)
-        self.find = QtWidgets.QLineEdit(placeholderText="Find an icon")
+        self.find = QtWidgets.QLineEdit(placeholderText=TX.tr("Find an icon"))
         self.find.textChanged.connect(self.fill)
         lay.addWidget(self.find)
         self.list = QtWidgets.QTreeWidget()
-        self.list.setHeaderLabels(["Icon", "Name", "Yours or built in", "Used by"])
+        self.list.setHeaderLabels([TX.tr("Icon"), TX.tr("Name"), TX.tr("Yours or built in"), TX.tr("Used by")])
         self.list.setRootIsDecorated(False)
         self.list.setIconSize(QtCore.QSize(24, 24))
         self.list.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.ExtendedSelection)
         self.list.itemSelectionChanged.connect(self.chosen)
         lay.addWidget(self.list, 1)
         row = QtWidgets.QHBoxLayout()
-        for text, fn in (("Open the icons folder", lambda: open_folder(ctx)), ("Save the built-in icons to copy", lambda: save_builtin(ctx))):
+        for text, fn in ((TX.tr("Open the icons folder"), lambda: open_folder(ctx)), (TX.tr("Save the built-in icons to copy"), lambda: save_builtin(ctx))):
             b = QtWidgets.QPushButton(text)
             b.clicked.connect(fn)
             row.addWidget(b)
-        self.back = QtWidgets.QPushButton("Use the built-in icon")
+        self.back = QtWidgets.QPushButton(TX.tr("Use the built-in icon"))
         self.back.clicked.connect(self.use_builtin)
         row.addWidget(self.back)
         row.addStretch(1)
-        close = QtWidgets.QPushButton("Close")
+        close = QtWidgets.QPushButton(TX.tr("Close"))
         close.clicked.connect(self.accept)
         row.addWidget(close)
         lay.addLayout(row)
@@ -140,7 +141,7 @@ class IconsWindow(QtWidgets.QDialog):
             if word and word not in d.lower() and not any(word in u.lower() for u in users):
                 continue
             own = I.mine().get(d)
-            state = (f"yours can't be read ({bad[own]}): built in" if own in bad else f"yours: {os.path.basename(own)}") if own else "built in"
+            state = (TX.tr("yours can't be read ({problem}): built in", problem=bad[own]) if own in bad else TX.tr("yours: {file}", file=os.path.basename(own))) if own else TX.tr("built in")
             it = QtWidgets.QTreeWidgetItem(["", d, state, ", ".join(users)])
             pm = I.pixmap(_action_of(d), 24, self.ctx.shell.theme, self.devicePixelRatioF())
             if pm is not None:

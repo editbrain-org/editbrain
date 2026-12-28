@@ -7,6 +7,7 @@
 //! library parts moved (MoveLibraryPart with parts), and ingest carried on or tried
 //! again (Ingest with waiting or retry).
 
+use text::{tx, tx_later};
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Result, anyhow, bail, ensure};
@@ -54,16 +55,16 @@ pub fn under(tree: &BTreeMap<u64, Node>, folder: u64) -> BTreeSet<u64> {
 /// that is not a bin or a folder.
 pub fn moving(tree: &BTreeMap<u64, Node>, ids: &[u64], folder: Option<u64>) -> Result<Vec<u64>> {
     if let Some(f) = folder.filter(|f| *f != 0) {
-        ensure!(tree.get(&f).is_some_and(|n| n.folder), "{f} is not a folder");
+        ensure!(tree.get(&f).is_some_and(|n| n.folder), tx!("{f} is not a folder"));
     }
     let mut out = Vec::new();
     for id in ids {
-        let n = tree.get(id).ok_or_else(|| anyhow!("{id} is not a bin or a folder"))?;
+        let n = tree.get(id).ok_or_else(|| anyhow!(tx!("{id} is not a bin or a folder")))?;
         if n.trash || out.contains(id) {
             continue;
         }
         if n.folder && folder.is_some_and(|f| *id == f || under(tree, *id).contains(&f)) {
-            bail!("{} cannot go inside itself", n.name);
+            bail!(tx!("{name} cannot go inside itself", name = n.name));
         }
         if Some(n.parent) != folder {
             out.push(*id);
@@ -170,8 +171,8 @@ impl Controller {
     /// MoveBins.
     pub(super) fn move_bins(&mut self, m: &v1::MoveBins) -> Result<(u64, String)> {
         self.editing.model()?;
-        ensure!(!m.ids.is_empty(), "name the bins and folders to move");
-        ensure!(!m.trash || m.folder == 0, "into the Trash, or into a folder: not both");
+        ensure!(!m.ids.is_empty(), tx!("name the bins and folders to move"));
+        ensure!(!m.trash || m.folder == 0, tx!("into the Trash, or into a folder: not both"));
         let tree = self.bins_tree()?;
         let trash = tree.iter().find(|(_, n)| n.trash).map(|(id, _)| *id);
         let to = if m.trash { trash.unwrap_or(0) } else { m.folder };
@@ -181,14 +182,15 @@ impl Controller {
             return Ok((0, json!({"moved": [], "folder": to, "inside": 0}).to_string()));
         }
         let label = match (m.trash, ids.len()) {
-            (true, 1) => format!("Delete {}", tree[&ids[0]].name),
-            (true, _) => "Delete".to_string(),
-            (false, _) => format!("Move into {}", if to == 0 { "the top".to_string() } else { tree[&to].name.clone() }),
+            (true, 1) => tx!("Delete {name}", name = tree[&ids[0]].name).shown(),
+            (true, _) => text::tr(tx_later!("Delete")),
+            (false, _) if to == 0 => text::tr(tx_later!("Move into the top")),
+            (false, _) => tx!("Move into {folder}", folder = tree[&to].name).shown(),
         };
         let make_trash = m.trash && trash.is_none();
         let moved = ids.clone();
         let folder = self.one_step(&label, |c| {
-            let to = if make_trash { c.sub(K::AddObject(v1::AddObject { kind: FOLDER.into(), props_json: json!({NAME: "Trash", TRASH: true}).to_string(), label: "Trash".into() }))?.0 } else { to };
+            let to = if make_trash { c.sub(K::AddObject(v1::AddObject { kind: FOLDER.into(), props_json: json!({NAME: text::tr(tx_later!("Trash")), TRASH: true}).to_string(), label: text::tr(tx_later!("Trash")) }))?.0 } else { to };
             for id in ids {
                 c.sub(K::SetProperty(v1::SetProperty { target: id, key: PARENT.into(), value_json: if to == 0 { String::new() } else { to.to_string() }, remove: to == 0 }))?;
             }
@@ -199,18 +201,18 @@ impl Controller {
 
     /// Attach.
     pub(super) fn attach(&mut self, a: &v1::Attach) -> Result<(u64, String)> {
-        ensure!(!a.items.is_empty(), "name what to attach");
+        ensure!(!a.items.is_empty(), tx!("name what to attach"));
         self.editing.ensure_named(&a.target.to_string(), false)?;
         let got: Vec<Value> = serde_json::from_str(&self.editing.objects(&[], &[a.target])?.json)?;
-        let clip = got.first().ok_or_else(|| anyhow!("{} is not a clip of the project", a.target))?;
+        let clip = got.first().ok_or_else(|| anyhow!(tx!("{target} is not a clip of the project", target = a.target)))?;
         let name = clip["props"][NAME].as_str().unwrap_or("the clip").to_string();
         for i in &a.items {
-            ensure!(!i.data.is_empty() || !i.url.is_empty(), "each thing attached is a picture (name and data) or a document (url)");
-            ensure!(i.data.len() <= PICTURE_MOST, "{} is over 64 MB: link it as a document instead", i.name);
-            ensure!(i.data.is_empty() || !i.name.is_empty(), "a picture has its file's name");
+            ensure!(!i.data.is_empty() || !i.url.is_empty(), tx!("each thing attached is a picture (name and data) or a document (url)"));
+            ensure!(i.data.len() <= PICTURE_MOST, tx!("{name} is over 64 MB: link it as a document instead", name = i.name));
+            ensure!(i.data.is_empty() || !i.name.is_empty(), tx!("a picture has its file's name"));
         }
         let (target, items) = (a.target, a.items.clone());
-        let added = self.one_step(&format!("Attach {} to {name}", items.len()), |c| {
+        let added = self.one_step(&tx!("Attach {items} to {name}", items = items.len()).shown(), |c| {
             let mut added = Vec::new();
             for i in items {
                 let (kind, props) = if i.data.is_empty() {
@@ -229,16 +231,16 @@ impl Controller {
     /// NewVersion with sequences, a bin, a new bin or no name.
     pub(super) fn new_versions(&mut self, v: &v1::NewVersion) -> Result<(u64, String)> {
         self.editing.model()?;
-        ensure!(v.sequence == 0 || v.sequences.is_empty(), "sequence, or sequences: not both");
-        ensure!(v.bin == 0 || v.new_bin.trim().is_empty(), "bin, or new_bin: not both");
+        ensure!(v.sequence == 0 || v.sequences.is_empty(), tx!("sequence, or sequences: not both"));
+        ensure!(v.bin == 0 || v.new_bin.trim().is_empty(), tx!("bin, or new_bin: not both"));
         let of: Vec<u64> = if v.sequences.is_empty() { vec![v.sequence] } else { v.sequences.clone() };
-        ensure!(v.sequences.is_empty() || (v.name.trim().is_empty() && v.at == 0 && v.as_of.is_empty()), "several versions are each named with the next version number, of the sequences as they are");
+        ensure!(v.sequences.is_empty() || (v.name.trim().is_empty() && v.at == 0 && v.as_of.is_empty()), tx!("several versions are each named with the next version number, of the sequences as they are"));
         let ids: BTreeSet<u64> = self.editing.sequence_ids().into_iter().collect();
         let name_of = |c: &Self, id: u64| c.editing.unit_name(timeline::units::Unit::Sequence(id));
         let mut taken: BTreeSet<String> = ids.iter().map(|id| name_of(self, *id)).collect();
         let mut names = Vec::new();
         for s in &of {
-            ensure!(ids.contains(s), "no sequence {s}");
+            ensure!(ids.contains(s), tx!("no sequence {s}"));
             let name = match v.name.trim() {
                 "" => next_version_name(&name_of(self, *s), &taken),
                 n => n.to_string(),
@@ -250,9 +252,9 @@ impl Controller {
             self.bin_must_be(v.bin)?;
         }
         let label = match (v.label.as_str(), v.sequences.len()) {
-            ("", 0) => format!("new version {}", names[0]),
-            ("", 1) => format!("Duplicate {}", name_of(self, of[0])),
-            ("", n) => format!("Duplicate {n} sequences"),
+            ("", 0) => tx!("new version {name}", name = names[0]).shown(),
+            ("", 1) => tx!("Duplicate {name}", name = name_of(self, of[0])).shown(),
+            ("", n) => tx!("Duplicate {n} sequences").shown(),
             (l, _) => l.to_string(),
         };
         let (bin, new_bin, at, as_of, called) = (v.bin, v.new_bin.trim().to_string(), v.at, v.as_of.clone(), names.clone());
@@ -269,7 +271,7 @@ impl Controller {
                 }
                 bin
             } else {
-                c.sub(K::AddObject(v1::AddObject { kind: BIN.into(), props_json: json!({NAME: new_bin, CONTENTS: made}).to_string(), label: "new bin".into() }))?.0
+                c.sub(K::AddObject(v1::AddObject { kind: BIN.into(), props_json: json!({NAME: new_bin, CONTENTS: made}).to_string(), label: text::tr(tx_later!("new bin")) }))?.0
             };
             Ok((made, bin))
         })?;
@@ -278,8 +280,8 @@ impl Controller {
 
     /// TakeChanges with make_of: the result made, and the changes taken into it.
     pub(super) fn take_into_new(&mut self, t: &v1::TakeChanges) -> Result<(u64, String)> {
-        ensure!(t.into.is_empty(), "into, or make_of for a result made now: not both");
-        let label = if t.label.is_empty() { "take changes" } else { &t.label };
+        ensure!(t.into.is_empty(), tx!("into, or make_of for a result made now: not both"));
+        let label = &crate::editing::step_name(&t.label, tx_later!("take changes"));
         let (make_of, bin, take) = (t.make_of.clone(), t.bin, t.clone());
         self.one_step(label, |c| {
             let made: Value = serde_json::from_str(&c.new_versions(&v1::NewVersion { sequences: make_of, bin, ..Default::default() })?.1)?;
@@ -292,8 +294,8 @@ impl Controller {
 
     /// RemoveAnnotation with ids.
     pub(super) fn remove_annotations(&mut self, r: &v1::RemoveAnnotation) -> Result<(u64, String)> {
-        ensure!(r.id == 0, "id, or ids: not both");
-        let label = if r.label.is_empty() { "remove annotations" } else { &r.label };
+        ensure!(r.id == 0, tx!("id, or ids: not both"));
+        let label = &crate::editing::step_name(&r.label, tx_later!("remove annotations"));
         let ids = r.ids.clone();
         self.one_step(label, |c| {
             for id in ids {
@@ -306,7 +308,7 @@ impl Controller {
 
     /// AddAnnotation with replaces: the other taken off, this one put on.
     pub(super) fn replace_annotation(&mut self, a: &v1::AddAnnotation) -> Result<(u64, String)> {
-        let label = if a.label.is_empty() { format!("add {}", a.kind) } else { a.label.clone() };
+        let label = if a.label.is_empty() { tx!("add {kind}", kind = a.kind).shown() } else { a.label.clone() };
         let add = v1::AddAnnotation { replaces: 0, label: String::new(), ..a.clone() };
         let gone = a.replaces;
         self.one_step(&label, |c| {
@@ -317,7 +319,7 @@ impl Controller {
 
     /// SetClipColour with also: each set of clips its input.
     pub(super) fn set_clip_colours(&mut self, s: &v1::SetClipColour) -> Result<(u64, String)> {
-        let label = if s.label.is_empty() { "color" } else { &s.label };
+        let label = &crate::editing::step_name(&s.label, tx_later!("color"));
         let first = v1::SetClipColour { also: Vec::new(), label: String::new(), ..s.clone() };
         let also = s.also.clone();
         self.one_step(label, |c| {
@@ -332,9 +334,9 @@ impl Controller {
     /// SetSequenceFormat with name.
     pub(super) fn sequence_settings(&mut self, s: &v1::SetSequenceFormat) -> Result<(u64, String)> {
         let name = s.name.trim().to_string();
-        ensure!(!name.is_empty(), "a sequence has a name");
+        ensure!(!name.is_empty(), tx!("a sequence has a name"));
         let (sequence, format) = (s.sequence, s.format.clone());
-        self.one_step("Sequence settings", |c| {
+        self.one_step(&text::tr(tx_later!("Sequence settings")), |c| {
             c.sub(K::SetProperty(v1::SetProperty { target: sequence, key: NAME.into(), value_json: json!(name).to_string(), remove: false }))?;
             if format.is_some() {
                 c.sub(K::SetSequenceFormat(v1::SetSequenceFormat { sequence, format, name: String::new() }))?;
@@ -346,7 +348,7 @@ impl Controller {
 
     /// MoveLibraryPart with parts.
     pub(super) fn move_library_parts(&mut self, m: &v1::MoveLibraryPart) -> Result<(u64, String)> {
-        ensure!(m.part.is_empty(), "part, or parts: not both");
+        ensure!(m.part.is_empty(), tx!("part, or parts: not both"));
         let one = |part: &String, dry_run: bool| K::MoveLibraryPart(v1::MoveLibraryPart { part: part.clone(), location: m.location.clone(), dry_run, parts: Vec::new() });
         let mut plans = Vec::new();
         for part in &m.parts {
@@ -387,8 +389,8 @@ impl Controller {
         #[allow(clippy::type_complexity)]
         let mut asks: Vec<(String, bool, u64, Vec<String>, Vec<(String, i64)>)> = Vec::new();
         for r in &i.retry {
-            let j = jobs.iter().find(|j| j.library == r.library && j.job == r.job).ok_or_else(|| anyhow!("no ingest job {} in {}", r.job, r.library))?;
-            ensure!(j.state == "failed" || j.state == "cancelled", "{} is {}: only a failed or canceled job is tried again", j.source, j.state);
+            let j = jobs.iter().find(|j| j.library == r.library && j.job == r.job).ok_or_else(|| anyhow!(tx!("no ingest job {job} in {library}", job = r.job, library = r.library)))?;
+            ensure!(j.state == "failed" || j.state == "cancelled", tx!("{source} is {state}: only a failed or canceled job is tried again", source = j.source, state = j.state));
             let again = j.media > 0;
             // Into the bin it was going into, which its row is shown in.
             let bin = self.shown_bins.get(&(j.library.clone(), j.job)).copied().unwrap_or(0);

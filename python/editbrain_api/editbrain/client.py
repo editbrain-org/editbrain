@@ -23,6 +23,7 @@ import threading
 import time
 import queue
 
+from editbrain import text as TX
 from editbrain.v1 import commands_pb2 as cmd
 from editbrain.v1 import control_pb2 as ctl
 from editbrain.v1 import state_pb2 as st
@@ -54,7 +55,18 @@ SPACE = {"half": ctl.HALF, "full": ctl.FULL, None: ctl.WORKING_SPACE_UNSPECIFIED
 
 
 class EngineError(RuntimeError):
-    pass
+    """What the engine said went wrong. `english` is the message as the engine writes it,
+    the same whatever the language: what a script reads, and what str() gives one.
+    `shown` is the message in the engine's language, for a person; str() gives it in a
+    program that has set its language (text.set_language), as the interface has."""
+
+    def __init__(self, english="", shown=None):
+        super().__init__(english)
+        self.english = str(english)
+        self.shown = shown or self.english
+
+    def __str__(self):
+        return self.shown if TX.chosen() else self.english
 
 
 class Refused(EngineError):
@@ -69,7 +81,7 @@ def _read_exact(sock, n):
     while len(buf) < n:
         chunk = sock.recv(n - len(buf))
         if not chunk:
-            raise EngineError("engine closed the connection")
+            raise EngineError("engine closed the connection")  # not text
         buf += chunk
     return bytes(buf)
 
@@ -93,7 +105,7 @@ class Stream:
         threading.Thread(target=self._read, daemon=True, name="editbrain-stream").start()
         if not self.subscribed.wait(timeout):
             self.close()
-            raise EngineError(f"the engine didn't subscribe the stream within {timeout} s")
+            raise EngineError(f"the engine didn't subscribe the stream within {timeout} s")  # not text
 
     def _read(self):
         try:
@@ -191,7 +203,7 @@ class Engine:
         self.next_id += 1
         r = self._exchange(wire.ClientMessage(command=c)).reply
         if not r.ok:
-            raise (Refused if r.refused else EngineError)(r.error)
+            raise (Refused if r.refused else EngineError)(r.error, r.error_shown)
         return r
 
     def query(self, **kind):
@@ -199,7 +211,7 @@ class Engine:
         self.next_id += 1
         r = self._exchange(wire.ClientMessage(query=q)).query_reply
         if r.error:
-            raise EngineError(r.error)
+            raise EngineError(r.error, r.error_shown)
         return getattr(r, r.WhichOneof("kind"))
 
     # Session
@@ -495,7 +507,7 @@ class Engine:
             if all(j is not None and j.state in ("done", "rejected", "failed", "cancelled", "full") for j in rows):
                 return [{"library": j.library, "job": j.job, "source": j.source, "state": j.state, "note": j.note, "seconds": j.seconds, "media": j.media, "key": j.key} for j in rows]
             if timeout is not None and time.monotonic() - t0 > timeout:
-                raise TimeoutError(f"ingest not finished after {timeout} s: {sum(1 for j in rows if j is None or j.state in ('queued', 'running'))} of {len(rows)} still going")
+                raise TimeoutError(f"ingest not finished after {timeout} s: {sum(1 for j in rows if j is None or j.state in ('queued', 'running'))} of {len(rows)} still going")  # not text
             time.sleep(every)
 
     def wait_render(self, job, timeout=None, every=0.2):
@@ -507,11 +519,11 @@ class Engine:
         while True:
             j = next((r for r in self.status().renders if r.id == job), None)
             if j is None:
-                raise LookupError(f"no render {job}")
+                raise LookupError(f"no render {job}")  # not text
             if j.state in ("done", "failed", "cancelled"):
                 return {"id": j.id, "sequence": j.sequence, "preset": j.preset, "path": j.path, "state": j.state, "seconds": j.seconds, "note": j.note}
             if timeout is not None and time.monotonic() - t0 > timeout:
-                raise TimeoutError(f"render {job} not finished after {timeout} s: {j.state}, {j.done:.0%}")
+                raise TimeoutError(f"render {job} not finished after {timeout} s: {j.state}, {j.done:.0%}")  # not text
             time.sleep(every)
 
     def wait_transcribe(self, media, timeout=None, every=0.2):
@@ -526,7 +538,7 @@ class Engine:
             if all(j is None or j.state in ("done", "failed", "cancelled") for j in rows):
                 return [{"key": k, "state": j.state if j else "", "note": j.note if j else ""} for k, j in zip(media, rows)]
             if timeout is not None and time.monotonic() - t0 > timeout:
-                raise TimeoutError(f"transcription not finished after {timeout} s")
+                raise TimeoutError(f"transcription not finished after {timeout} s")  # not text
             time.sleep(every)
 
     def put_in_bin(self, bin, ids=(), after=0, media=()):
@@ -785,7 +797,7 @@ class Engine:
         "tracks"}), read for itself: not the whole project's."""
         got = self.project(sequences=[sequence]).get("sequences") or []
         if not got:
-            raise EngineError(f"no sequence {sequence}")
+            raise EngineError(f"no sequence {sequence}")  # not text
         return got[0]
 
     def sequence_format(self, sequence):
@@ -995,7 +1007,7 @@ class Engine:
         """Where media location `name` is on this machine."""
         locs = self.status().media_locations
         if name not in locs:
-            raise EngineError(f"no media location {name!r} on this machine: set it with set_media_location")
+            raise EngineError(f"no media location {name!r} on this machine: set it with set_media_location")  # not text
         return locs[name]
 
     def set_sync_rules(self, enabled, save_as_default=False):
@@ -1351,7 +1363,7 @@ class Engine:
             if not (f.queued or f.running or f.listing) and not self.faces_jobs()["naming"]:
                 return f
             if timeout is not None and time.monotonic() - t0 > timeout:
-                raise TimeoutError(f"faces still being found after {timeout} s: {f.queued} waiting, {len(f.running)} being read")
+                raise TimeoutError(f"faces still being found after {timeout} s: {f.queued} waiting, {len(f.running)} being read")  # not text
             time.sleep(every)
 
     def faces_people(self):
@@ -1502,7 +1514,7 @@ class Engine:
             if on_progress:
                 on_progress(j["stage"], j["progress"])
             if timeout is not None and time.monotonic() - t0 > timeout:
-                raise TimeoutError(f"dialogue job {job} still {j['state']} after {timeout} s ({j['stage']})")
+                raise TimeoutError(f"dialogue job {job} still {j['state']} after {timeout} s ({j['stage']})")  # not text
             time.sleep(every)
 
     def synthetic_speech(self, sequence):
@@ -2563,7 +2575,7 @@ class Engine:
             if not st.HasField("line_up"):
                 return
             if timeout is not None and time.monotonic() - t0 > timeout:
-                raise TimeoutError(f"takes still being lined up after {timeout} s: {st.line_up.left} left")
+                raise TimeoutError(f"takes still being lined up after {timeout} s: {st.line_up.left} left")  # not text
             time.sleep(every)
 
     def scene_takes(self, scene):
@@ -3702,7 +3714,7 @@ class Engine:
     def object(self, id):
         found = self.objects(ids=[id])
         if not found:
-            raise EngineError(f"no object {id}")
+            raise EngineError(f"no object {id}")  # not text
         return found[0]
 
     def set_view(self, target, key, value=None, remove=False):
@@ -3888,7 +3900,7 @@ class Engine:
         clip's). Raises if it has none."""
         s = self.shot(clip=clip)
         if s is None:
-            raise EngineError(f"clip {clip} has no picture")
+            raise EngineError(f"clip {clip} has no picture")  # not text
         import types
         return s["path"], types.SimpleNamespace(path=s["path"], width=s["size"][0], height=s["size"][1], rate_num=s["rate"][0], rate_den=s["rate"][1], frames=s["frames"])
 
@@ -4118,7 +4130,7 @@ class Engine:
             if not got["waiting"]:
                 return got["ended"]
             if timeout is not None and time.monotonic() - t0 > timeout:
-                raise TimeoutError(f"{len(got['waiting'])} files still being gathered after {timeout} s")
+                raise TimeoutError(f"{len(got['waiting'])} files still being gathered after {timeout} s")  # not text
             time.sleep(every)
 
     def check_files(self, libraries=(), stop=False):
@@ -4145,7 +4157,7 @@ class Engine:
             if got["going"] is None:
                 return got["ended"]
             if timeout is not None and time.monotonic() - t0 > timeout:
-                raise TimeoutError(f"the check of files not finished after {timeout} s")
+                raise TimeoutError(f"the check of files not finished after {timeout} s")  # not text
             time.sleep(every)
 
     def find_footage(self, text, sequence=0):

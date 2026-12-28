@@ -9,6 +9,7 @@ import os
 
 from PySide6 import QtWidgets
 
+from editbrain import text as TX
 from .actions import action
 
 AUTO = "auto"
@@ -31,14 +32,14 @@ class ColourDialog(QtWidgets.QDialog):
         info = engine.clip_colour(clips[0])
         self.labels = {s["id"]: s["label"] for s in info["spaces"]}
         n = len(clips)
-        self.setWindowTitle("Input color" + (f" of {n} clips" if n > 1 else ""))
+        self.setWindowTitle(TX.tr("Input color of {clips} clips", clips=n) if n > 1 else TX.tr("Input color"))
         self.setMinimumWidth(420)
         form = QtWidgets.QFormLayout(self)
         said = self.labels.get(info["detected"], info["detected"])
         cam = camera_text(info)
-        form.addRow("The file says", QtWidgets.QLabel(said + (f"  ({cam})" if cam else "")))
+        form.addRow(TX.tr("The file says"), QtWidgets.QLabel(said + (f"  ({cam})" if cam else "")))
         self.input = QtWidgets.QComboBox()
-        self.input.addItem(f"Automatic: {said}", AUTO)
+        self.input.addItem(TX.tr("Automatic: {said}", said=said), AUTO)
         self.input.insertSeparator(self.input.count())
         for kind, pick in (("display", lambda s: not s["log"]), ("log", lambda s: s["log"])):
             for s in info["spaces"]:
@@ -47,25 +48,25 @@ class ColourDialog(QtWidgets.QDialog):
             self.input.insertSeparator(self.input.count())
         for name in info["luts"]:
             self.input.addItem(f"LUT {name}", "lut:" + name)
-        self.input.addItem("Choose a LUT file…", CHOOSE)
+        self.input.addItem(TX.tr("Choose a LUT file…"), CHOOSE)
         now = info["input"]
         mixed = n > 1 and any(engine.clip_colour(c)["input"] != now for c in clips[1:])
         self.input.setCurrentIndex(max(0, self.input.findData(now)))
         self.input.activated.connect(self.chosen)
-        form.addRow("Recorded as", self.input)
+        form.addRow(TX.tr("Recorded as"), self.input)
         # What a LUT gives: asked of one chosen, kept beside it in the library.
         self.said = {name: (said_of or {}).get("gives") or "rec709" for name, said_of in ((n, (info.get("lut_purposes") or {}).get(n)) for n in info["luts"])}
         self.gives = QtWidgets.QComboBox()
         for key, label in GIVES:
             self.gives.addItem(label, key)
-        self.gives.setToolTip("The picture this LUT makes of the camera's: Rec. 709, as most camera LUTs do, or ACEScct, for an ACES project")
-        self.gives_label = QtWidgets.QLabel("The LUT gives")
+        self.gives.setToolTip(TX.tr("The picture this LUT makes of the camera's: Rec. 709, as most camera LUTs do, or ACEScct, for an ACES project"))
+        self.gives_label = QtWidgets.QLabel(TX.tr("The LUT gives"))
         form.addRow(self.gives_label, self.gives)
         self.show_gives()
         # In an ACES project a camera LUT's picture has lost what the LUT clipped.
         clipped = next((r.get("colour_note") for r in engine.clips([clips[0]]) if r.get("colour_note")), "")
-        self.note = QtWidgets.QLabel("The clips chosen are set differently now: OK sets them all to this." if mixed else
-                                     clipped or "Converted to the sequence's working color wherever it is cut in.")
+        self.note = QtWidgets.QLabel(TX.tr("The clips chosen are set differently now: OK sets them all to this.") if mixed else
+                                     clipped or TX.tr("Converted to the sequence's working color wherever it is cut in."))
         self.note.setWordWrap(True)
         form.addRow(self.note)
         buttons = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.StandardButton.Ok | QtWidgets.QDialogButtonBox.StandardButton.Cancel)
@@ -88,12 +89,12 @@ class ColourDialog(QtWidgets.QDialog):
             self.lut_file = None
             return
         from . import choosers as CH
-        path = CH.file(getattr(self, "shell", None), "A LUT file", None, "LUTs (*.cube *.3dl);;All files (*)", over=self)
+        path = CH.file(getattr(self, "shell", None), TX.tr("A LUT file"), None, TX.tr("LUTs (*.cube *.3dl);;All files (*)"), over=self)
         if not path:
             self.input.setCurrentIndex(0)
             return
         self.lut_file = path
-        self.input.setItemText(self.input.currentIndex(), f"LUT {path.rsplit('/', 1)[-1]} (copied into the library)")
+        self.input.setItemText(self.input.currentIndex(), TX.tr("LUT {file} (copied into the library)", file=path.rsplit("/", 1)[-1]))
 
     def value(self):
         """What to set: a space's id, "lut:NAME", "auto"; or ("file", path) to copy in."""
@@ -129,7 +130,7 @@ def clips_here(ctx):
     src = ctx.monitor("source")
     if src is not None and src.clip:
         return [src.clip]
-    raise RuntimeError("choose clips in a bin, or items in the timeline")
+    raise RuntimeError(TX.tr("choose clips in a bin, or items in the timeline"))
 
 
 @action("clip.colour", "Input color…")

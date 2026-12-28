@@ -6,21 +6,23 @@ record monitor's playhead on the selected tracks (as the Color panel finds it). 
 setting the items differ on is shown blank; setting it gives them all that value
 (SetCompositing, GetCompositing)."""
 
+from editbrain import text as TX
+
 from . import correction as C
 from .actions import action
 
 PANEL = "inspector"
 # The engine's blend modes (media::composite::BlendMode), as the menu shows them.
 BLENDS = [
-    ("normal", "Normal"), ("dissolve", "Dissolve"), None,
-    ("darken", "Darken"), ("multiply", "Multiply"), ("colour_burn", "Color Burn"), ("linear_burn", "Linear Burn"), ("darker_colour", "Darker Color"), None,
-    ("lighten", "Lighten"), ("screen", "Screen"), ("colour_dodge", "Color Dodge"), ("add", "Add (Linear Dodge)"), ("lighter_colour", "Lighter Color"), None,
-    ("overlay", "Overlay"), ("soft_light", "Soft Light"), ("hard_light", "Hard Light"), ("vivid_light", "Vivid Light"), ("linear_light", "Linear Light"), ("pin_light", "Pin Light"), ("hard_mix", "Hard Mix"), None,
-    ("difference", "Difference"), ("exclusion", "Exclusion"), ("subtract", "Subtract"), ("divide", "Divide"), None,
-    ("hue", "Hue"), ("saturation", "Saturation"), ("colour", "Color"), ("luminosity", "Luminosity"),
+    ("normal", TX.tr_later("Normal")), ("dissolve", TX.tr_later("Dissolve")), None,
+    ("darken", TX.tr_later("Darken")), ("multiply", TX.tr_later("Multiply")), ("colour_burn", TX.tr_later("Color Burn")), ("linear_burn", TX.tr_later("Linear Burn")), ("darker_colour", TX.tr_later("Darker Color")), None,
+    ("lighten", TX.tr_later("Lighten")), ("screen", TX.tr_later("Screen")), ("colour_dodge", TX.tr_later("Color Dodge")), ("add", TX.tr_later("Add (Linear Dodge)")), ("lighter_colour", TX.tr_later("Lighter Color")), None,
+    ("overlay", TX.tr_later("Overlay")), ("soft_light", TX.tr_later("Soft Light")), ("hard_light", TX.tr_later("Hard Light")), ("vivid_light", TX.tr_later("Vivid Light")), ("linear_light", TX.tr_later("Linear Light")), ("pin_light", TX.tr_later("Pin Light")), ("hard_mix", TX.tr_later("Hard Mix")), None,
+    ("difference", TX.tr_later("Difference")), ("exclusion", TX.tr_later("Exclusion")), ("subtract", TX.tr_later("Subtract")), ("divide", TX.tr_later("Divide")), None,
+    ("hue", TX.tr_later("Hue")), ("saturation", TX.tr_later("Saturation")), ("colour", TX.tr_later("Color")), ("luminosity", TX.tr_later("Luminosity")),
 ]
-ALPHAS = [("use", "Use it"), ("ignore", "Ignore it"), ("invert", "Invert it")]
-PLACES = [("outside", "Outside"), ("centre", "Center"), ("inside", "Inside")]
+ALPHAS = [("use", TX.tr_later("Use it")), ("ignore", TX.tr_later("Ignore it")), ("invert", TX.tr_later("Invert it"))]
+PLACES = [("outside", TX.tr_later("Outside")), ("centre", TX.tr_later("Center")), ("inside", TX.tr_later("Inside"))]
 DEFAULTS = {"position": [0.0, 0.0], "scale": [1.0, 1.0], "rotation": 0.0, "anchor": [0.0, 0.0], "flip": [False, False],
             "crop": [0.0, 0.0, 0.0, 0.0], "opacity": 1.0, "blend": "normal", "alpha": "use",
             "corner_radius": 0.0, "border": False, "border_width": 4.0, "border_colour": [1.0, 1.0, 1.0], "border_opacity": 1.0,
@@ -32,23 +34,23 @@ TRANSFORM = ("position", "scale", "rotation", "anchor", "flip", "crop")
 COMPOSITING = ("opacity", "blend", "alpha")
 EFFECTS = ("effects",)
 MASK = ("mask_shape", "mask_centre", "mask_size", "mask_feather", "mask_invert")
-MASKS = [("none", "None"), ("rectangle", "Rectangle"), ("ellipse", "Ellipse")]
+MASKS = [("none", TX.tr_later("None")), ("rectangle", TX.tr_later("Rectangle")), ("ellipse", TX.tr_later("Ellipse"))]
 MATTE = ("matte_track", "matte")
-MATTES = [("alpha", "Alpha"), ("alpha_inverted", "Alpha inverted"), ("luma", "Luma"), ("luma_inverted", "Luma inverted")]
+MATTES = [("alpha", TX.tr_later("Alpha")), ("alpha_inverted", TX.tr_later("Alpha inverted")), ("luma", TX.tr_later("Luma")), ("luma_inverted", TX.tr_later("Luma inverted"))]
 # Each effect (media::effects), as the Inspector shows it: its title, then each setting:
 # (name, title, lowest, highest, the slider's ends, shown times, unit, notch, decimals).
 # A blur's direction is a choice.
 EFFECT_KINDS = {
-    "blur": ("Blur", [("radius", "Radius", 0, 250, (0, 100), 1, "px", 1.0, 1)]),
-    "sharpen": ("Sharpen", [("amount", "Amount", 0, 5, (0, 300), 100, "%", 1.0, 0), ("radius", "Radius", 0.1, 50, (0.1, 10), 1, "px", 0.1, 1)]),
-    "vignette": ("Vignette", [("amount", "Amount", -1, 1, (-100, 100), 100, "%", 1.0, 0), ("size", "Size", 0, 1, (0, 100), 100, "%", 1.0, 0),
-                              ("feather", "Feather", 0, 1, (0, 100), 100, "%", 1.0, 0), ("roundness", "Roundness", 0, 1, (0, 100), 100, "%", 1.0, 0)]),
-    "mosaic": ("Mosaic", [("size", "Cell size", 2, 500, (2, 100), 1, "px", 1.0, 0)]),
+    "blur": (TX.tr_later("Blur"), [("radius", TX.tr_later("Radius"), 0, 250, (0, 100), 1, "px", 1.0, 1)]),
+    "sharpen": (TX.tr_later("Sharpen"), [("amount", TX.tr_later("Amount"), 0, 5, (0, 300), 100, "%", 1.0, 0), ("radius", TX.tr_later("Radius"), 0.1, 50, (0.1, 10), 1, "px", 0.1, 1)]),
+    "vignette": (TX.tr_later("Vignette"), [("amount", TX.tr_later("Amount"), -1, 1, (-100, 100), 100, "%", 1.0, 0), ("size", TX.tr_later("Size"), 0, 1, (0, 100), 100, "%", 1.0, 0),
+                              ("feather", TX.tr_later("Feather"), 0, 1, (0, 100), 100, "%", 1.0, 0), ("roundness", TX.tr_later("Roundness"), 0, 1, (0, 100), 100, "%", 1.0, 0)]),
+    "mosaic": (TX.tr_later("Mosaic"), [("size", TX.tr_later("Cell size"), 2, 500, (2, 100), 1, "px", 1.0, 0)]),
     # Brought by a chroma key (the Keyer sets it): the screen's channel held down.
-    "despill": ("Despill", [("amount", "Amount", 0, 1, (0, 100), 100, "%", 1.0, 0), ("channel", "Screen channel (R, G, B)", 0, 2, (0, 2), 1, "", 1.0, 0),
-                            ("method", "Clamp (0 average)", 0, 1, (0, 1), 1, "", 1.0, 0)]),
+    "despill": (TX.tr_later("Despill"), [("amount", TX.tr_later("Amount"), 0, 1, (0, 100), 100, "%", 1.0, 0), ("channel", TX.tr_later("Screen channel (R, G, B)"), 0, 2, (0, 2), 1, "", 1.0, 0),
+                            ("method", TX.tr_later("Clamp (0 average)"), 0, 1, (0, 1), 1, "", 1.0, 0)]),
 }
-DIRECTIONS = [("both", "Both ways"), ("horizontal", "Across"), ("vertical", "Down")]
+DIRECTIONS = [("both", TX.tr_later("Both ways")), ("horizontal", TX.tr_later("Across")), ("vertical", TX.tr_later("Down"))]
 EFFECT_DEFAULTS = {"blur": {"radius": 10.0, "direction": "both"}, "sharpen": {"amount": 1.0, "radius": 1.5},
                    "vignette": {"amount": -0.5, "size": 0.5, "feather": 0.5, "roundness": 0.0}, "mosaic": {"size": 24.0},
                    "despill": {"channel": 1.0, "amount": 1.0, "method": 0.0}}
@@ -98,8 +100,8 @@ def item_name(shell, it):
     if isinstance(src, dict) and "Clip" in src:
         ob = shell.engine.objects(ids=[src["Clip"]["clip"]])
         if ob:
-            return ob[0]["props"].get("editbrain.name", "the item")
-    return "the item"
+            return ob[0]["props"].get("editbrain.name", TX.tr("the item"))
+    return TX.tr("the item")
 
 
 def common(infos):
@@ -124,7 +126,7 @@ def show_panel(ctx):
     sh = ctx.shell
     if PANEL not in sh.widgets:
         near = next((p for p in (C.PANEL, "bins") if p in sh.widgets), None)
-        sh.open_panel({"id": PANEL, "kind": PANEL, "title": "Inspector"}, next_to=near)
+        sh.open_panel({"id": PANEL, "kind": PANEL, "title": TX.tr_later("Inspector")}, next_to=near)
     h = sh.widgets.get(PANEL)
     if h is not None:
         sh.bring_forward(h)
@@ -136,7 +138,9 @@ def _shown(ctx):
     if p is None:
         h = ctx.shell.widgets.get(PANEL)
         err = getattr(h, "error", None)
-        raise RuntimeError("the Inspector didn't open" + (f": {" | ".join(err[1].strip().splitlines()[-4:])}" if err else ""))
+        if err:
+            raise RuntimeError(TX.tr("the Inspector didn't open: {why}", why=" | ".join(err[1].strip().splitlines()[-4:])))
+        raise RuntimeError(TX.tr("the Inspector didn't open"))
     p.refresh()
     return p
 
@@ -144,7 +148,7 @@ def _shown(ctx):
 def _items(ctx):
     p = _shown(ctx)
     if not p.items():
-        raise RuntimeError(p.clip_note or "Nothing to change: choose a picture item in the timeline, or park the record monitor on one")
+        raise RuntimeError(p.clip_note or TX.tr("Nothing to change: choose a picture item in the timeline, or park the record monitor on one"))
     return p, p.items()
 
 
@@ -161,7 +165,7 @@ def reset_transform(ctx):
     """Put the Inspector's items back where they are placed: position, scale, rotation,
     anchor, flip and crop to their defaults, keeping opacity and blend (one undo step)."""
     p, items = _items(ctx)
-    ctx.engine.set_compositing(items, {k: DEFAULTS[k] for k in TRANSFORM}, label="Reset Transform")
+    ctx.engine.set_compositing(items, {k: DEFAULTS[k] for k in TRANSFORM}, label=TX.tr("Reset Transform"))
     p.refresh()
 
 
@@ -170,7 +174,7 @@ def reset_frame(ctx):
     """Square corners, no border and no shadow for the Inspector's items, their settings
     back to the defaults (one undo step)."""
     p, items = _items(ctx)
-    ctx.engine.set_compositing(items, {k: DEFAULTS[k] for k in FRAME}, label="Reset border and shadow")
+    ctx.engine.set_compositing(items, {k: DEFAULTS[k] for k in FRAME}, label=TX.tr("Reset border and shadow"))
     p.refresh()
 
 
@@ -179,7 +183,7 @@ def reset_compositing(ctx):
     """Full opacity, the Normal blend mode and the alpha used, for the Inspector's items
     (one undo step)."""
     p, items = _items(ctx)
-    ctx.engine.set_compositing(items, {k: DEFAULTS[k] for k in COMPOSITING}, label="Reset opacity and blend")
+    ctx.engine.set_compositing(items, {k: DEFAULTS[k] for k in COMPOSITING}, label=TX.tr("Reset opacity and blend"))
     p.refresh()
 
 
@@ -201,13 +205,13 @@ def lock_scale(ctx, on=None):
 @action("inspector.flip_horizontal", "Flip horizontally")
 def flip_horizontal(ctx):
     """Mirror the Inspector's items left to right, or back (one undo step)."""
-    _flip(ctx, 0, "Flip horizontally")
+    _flip(ctx, 0, TX.tr("Flip horizontally"))
 
 
 @action("inspector.flip_vertical", "Flip vertically")
 def flip_vertical(ctx):
     """Turn the Inspector's items upside down, or back (one undo step)."""
-    _flip(ctx, 1, "Flip vertically")
+    _flip(ctx, 1, TX.tr("Flip vertically"))
 
 
 @action("inspector.linear_blend", "Blend in linear light")
@@ -216,9 +220,9 @@ def linear_blend(ctx):
     default): a setting of the sequence."""
     seq = ctx.shell.monitor_states["record"].sequence
     if not seq:
-        raise RuntimeError("No sequence in the record monitor")
+        raise RuntimeError(TX.tr("No sequence in the record monitor"))
     on = not ctx.engine.compositing(seq)["linear"]
-    ctx.engine.set_compositing(seq, {"linear": on}, label="Blend in linear light" if on else "Blend on gamma-encoded values")
+    ctx.engine.set_compositing(seq, {"linear": on}, label=TX.tr("Blend in linear light") if on else TX.tr("Blend on gamma-encoded values"))
     p = panel(ctx.shell)
     if p is not None:
         p.refresh()
@@ -227,7 +231,7 @@ def linear_blend(ctx):
 def _add_effect(ctx, kind):
     p, items = _items(ctx)
     title = EFFECT_KINDS[kind][0]
-    ctx.engine.set_compositing(items, add_effect=kind, label=f"Add {title.lower()}")
+    ctx.engine.set_compositing(items, add_effect=kind, label=TX.tr("Add {effect}", effect=TX.tr(title).lower()))
     p.open_section("effects")  # the effect just put on, in sight
     p.refresh()
     if ctx.engine.preferences(SHOW_ON_EFFECT).get(SHOW_ON_EFFECT, True):
@@ -265,7 +269,7 @@ def add_mosaic(ctx):
 def remove_effects(ctx):
     """Take every effect off the Inspector's items (one undo step)."""
     p, items = _items(ctx)
-    ctx.engine.set_compositing(items, {"effects": []}, label="Remove effects")
+    ctx.engine.set_compositing(items, {"effects": []}, label=TX.tr("Remove effects"))
     p.refresh()
 
 
@@ -276,14 +280,14 @@ def reset_mask(ctx):
     p, items = _items(ctx)
     from . import masking as MS
     MS.done(ctx)
-    ctx.engine.set_compositing(items, no_mask=True, label="Remove mask")
+    ctx.engine.set_compositing(items, no_mask=True, label=TX.tr("Remove mask"))
     p.refresh()
 
 
 def _one(ctx):
     p, items = _items(ctx)
     if len(items) != 1:
-        raise RuntimeError("Choose one picture item to change its mask")
+        raise RuntimeError(TX.tr("Choose one picture item to change its mask"))
     return p, items[0]
 
 
@@ -303,11 +307,20 @@ def _added(ctx, p, item, sid):
 def _add_shape(kind):
     def run(ctx):
         p, item = _one(ctx)
-        sid = ctx.engine.add_matte_source(item, kind=kind, centre=[0.5, 0.5], size=[0.5, 0.5], feather=20, label=f"Add {kind} mask")
+        sid = ctx.engine.add_matte_source(item, kind=kind, centre=[0.5, 0.5], size=[0.5, 0.5], feather=20, label=TX.tr("Add {kind} mask", kind=kind))
         return _added(ctx, p, item, sid)
-    run.__doc__ = (f"Add a{'n' if kind[0] in 'aeiou' else ''} {kind} to the Inspector's item's mask, half its size in the middle, "
-                   "chosen and shown on the record monitor to move and size there. One undo step.")
-    action(f"inspector.add_mask_{kind}", f"Add a{'n' if kind[0] in 'aeiou' else ''} {kind} mask")(run)
+    title, run.__doc__ = SHAPES[kind]
+    action(f"inspector.add_mask_{kind}", title)(run)
+
+
+SHAPES = {  # kind: its command's title and help
+    "rectangle": (TX.tr_later("Add a rectangle mask"), TX.tr_later(
+        "Add a rectangle to the Inspector's item's mask, half its size in the middle, "
+        "chosen and shown on the record monitor to move and size there. One undo step.")),
+    "ellipse": (TX.tr_later("Add an ellipse mask"), TX.tr_later(
+        "Add an ellipse to the Inspector's item's mask, half its size in the middle, "
+        "chosen and shown on the record monitor to move and size there. One undo step.")),
+}
 
 
 for _kind in ("rectangle", "ellipse"):
@@ -322,11 +335,20 @@ def _draw(kind):
         if m is not None:
             m.pen_kind = kind
             m.set_tool("pen")
-        ctx.shell.say(f"Click the {kind}'s points on the record monitor; drag to pull a point's handles; click the first again, or Enter, to close it"
-                      if kind == "spline" else "Click the polygon's corners on the record monitor; click the first again, or Enter, to close it")
-    run.__doc__ = (f"Draw a {kind} on the record monitor for the Inspector's item's mask: the pen, a click a point"
-                   + (" (dragged, its handles pulled out)" if kind == "spline" else "") + "; the first point clicked again, or Enter, closes it as one undo step; Esc drops it.")
-    action("inspector.draw_mask" if kind == "spline" else "inspector.draw_polygon", f"Draw a {kind} mask")(run)
+        ctx.shell.say(TX.tr("Click the {kind}'s points on the record monitor; drag to pull a point's handles; click the first again, or Enter, to close it", kind=kind)
+                      if kind == "spline" else TX.tr("Click the polygon's corners on the record monitor; click the first again, or Enter, to close it"))
+    title, run.__doc__ = DRAWN[kind]
+    action("inspector.draw_mask" if kind == "spline" else "inspector.draw_polygon", title)(run)
+
+
+DRAWN = {  # kind: its command's title and help
+    "spline": (TX.tr_later("Draw a spline mask"), TX.tr_later(
+        "Draw a spline on the record monitor for the Inspector's item's mask: the pen, a click a point"
+        " (dragged, its handles pulled out); the first point clicked again, or Enter, closes it as one undo step; Esc drops it.")),
+    "polygon": (TX.tr_later("Draw a polygon mask"), TX.tr_later(
+        "Draw a polygon on the record monitor for the Inspector's item's mask: the pen, a click a point"
+        "; the first point clicked again, or Enter, closes it as one undo step; Esc drops it.")),
+}
 
 
 for _kind in ("spline", "polygon"):
@@ -344,8 +366,8 @@ def add_mask_track(ctx):
     tracks = sorted((t for t in ctx.engine.timeline(seq)["tracks"] if t["kind"] == "Video"), key=lambda t: int(t["label"][1:] or 0)) if seq else []
     k = next((i for i, t in enumerate(tracks) if t["id"] == info.get("track")), None)
     if k is None or k + 1 >= len(tracks):
-        raise RuntimeError("No picture track above this item's to use as its matte")
-    sid = ctx.engine.add_matte_source(item, kind="track", track=tracks[k + 1]["id"], mode="alpha", label="Add track matte")
+        raise RuntimeError(TX.tr("No picture track above this item's to use as its matte"))
+    sid = ctx.engine.add_matte_source(item, kind="track", track=tracks[k + 1]["id"], mode="alpha", label=TX.tr("Add track matte"))
     return _added(ctx, p, item, sid)
 
 
@@ -357,13 +379,13 @@ def add_mask_auto(ctx):
     from . import masking as MS
     p, item = _one(ctx)
     if ctx.engine.ai_policy().get("level") == "none":
-        raise RuntimeError(MS.AI_OFF)
-    sid = ctx.engine.add_matte_source(item, kind="auto", label="Add an automatic mask")
+        raise RuntimeError(TX.tr(MS.AI_OFF))
+    sid = ctx.engine.add_matte_source(item, kind="auto", label=TX.tr("Add an automatic mask"))
     _added(ctx, p, item, sid)
     m = getattr(ctx.shell, "mask_show", None)
     if m is not None:
         m.set_tool("auto")
-    ctx.shell.say("Click the object on the record monitor (Alt-click what isn't it), then Propagate")
+    ctx.shell.say(TX.tr("Click the object on the record monitor (Alt-click what isn't it), then Propagate"))
     return sid
 
 
@@ -373,7 +395,7 @@ def _chosen_auto(ctx):
     ms = getattr(p, "mask_stack", None)
     s = ms.source() if ms is not None else None
     if s is None or s["kind"] != "auto":
-        raise RuntimeError("Choose an automatic mask in the Inspector first")
+        raise RuntimeError(TX.tr("Choose an automatic mask in the Inspector first"))
     return p, item, s
 
 
@@ -384,7 +406,7 @@ def freeze_mask(ctx):
     (and under the AI setting None). In the background; one undo step when done."""
     p, item, s = _chosen_auto(ctx)
     r = ctx.engine.freeze_matte_source(item, s["id"])
-    ctx.shell.say(f"Freezing {r.get('frames', 0)} frames of the automatic mask…")
+    ctx.shell.say(TX.trn("Freezing {n} frame of the automatic mask…", "Freezing {n} frames of the automatic mask…", r.get("frames", 0)))
     ms = p.mask_stack
     ms.freezing = True
     ms.owner.follow_timer.start()
@@ -395,7 +417,7 @@ def clear_mask_clicks(ctx):
     """The Inspector's chosen automatic mask's clicks taken away (the frames it has made
     stay until it propagates again). One undo step."""
     p, item, s = _chosen_auto(ctx)
-    ctx.engine.set_matte_source(item, s["id"], clear_clicks=True, label="Clear the automatic mask's clicks")
+    ctx.engine.set_matte_source(item, s["id"], clear_clicks=True, label=TX.tr("Clear the automatic mask's clicks"))
     p.refresh()
 
 
@@ -407,9 +429,9 @@ def remove_mask_source(ctx):
     ms = getattr(p, "mask_stack", None)
     sid = ms.chosen if ms is not None else 0
     if not sid:
-        raise RuntimeError("Choose a mask in the Inspector first")
+        raise RuntimeError(TX.tr("Choose a mask in the Inspector first"))
     MS.done(ctx)
-    ctx.engine.remove_matte_source(item, sid, label="Remove mask shape")
+    ctx.engine.remove_matte_source(item, sid, label=TX.tr("Remove mask shape"))
     if ms is not None:
         ms.chosen = 0
     p.refresh()
@@ -423,10 +445,10 @@ def show_matte_track(ctx, on=None):
     p, items = _items(ctx)
     m = p.values.get("matte_track")
     if not m:
-        raise RuntimeError("The Inspector's items take no track matte" if m == 0 else "The Inspector's items take their mattes from different tracks")
+        raise RuntimeError(TX.tr("The Inspector's items take no track matte") if m == 0 else TX.tr("The Inspector's items take their mattes from different tracks"))
     if on is None:
         on = not ctx.engine.compositing(m)["matte_shown"]
-    ctx.engine.set_compositing(m, {"matte_shown": bool(on)}, label="Show the matte track" if on else "Matte track not shown")
+    ctx.engine.set_compositing(m, {"matte_shown": bool(on)}, label=TX.tr("Show the matte track") if on else TX.tr("Matte track not shown"))
     p.refresh()
 
 
@@ -435,5 +457,5 @@ def reset_matte(ctx):
     """No track matte for the Inspector's items: all of each is kept again (and its matte
     track, if nothing else takes a matte from it, is shown again; one undo step)."""
     p, items = _items(ctx)
-    ctx.engine.set_compositing(items, {k: DEFAULTS[k] for k in MATTE}, label="Remove track matte")
+    ctx.engine.set_compositing(items, {k: DEFAULTS[k] for k in MATTE}, label=TX.tr("Remove track matte"))
     p.refresh()

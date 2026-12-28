@@ -253,6 +253,10 @@ Never a raw `QMenu`.
   export format suits, or which system a project is converted from (File ▸ Import ▸ Avid
   project…).
 - Tooltips say what happens, briefly; the command's help says the rest.
+- Text a person reads is written whole inside `tr()` (`editbrain.text`), its values by
+  name, so it can be reworded and translated: `tr("{n} of {total} copied", n=n,
+  total=total)`, never a sentence joined from parts. A count uses `trn()`.
+  [text.md](text.md) has the rules.
 
 ## Dialogs
 
@@ -347,6 +351,10 @@ opened as people work, so nothing it leaves behind may call it later:
   closed and opened, through layouts and a theme change, with nothing failing; and each
   narrows to 400 px (those not yet in `NOT_YET_NARROW`, a list that may only shrink). A
   new panel kind is in it without being named.
+- `python/text_check.py` (in the suite): a marked text is whole and given the values it
+  names; text not yet marked may only fall, file by file (`python/text_baseline.json`).
+- `python/help_pages_check.py` (in the suite): every help page has its title and every
+  link in it goes to a page. A second to run, after editing a page.
 - A panel file is checked with `python -m editbrain_shell check my_panel.py` (it builds
   in under 100 ms and survives a theme change).
 
@@ -363,6 +371,7 @@ opened as people work, so nothing it leaves behind may call it later:
 - [ ] Redraws right after a theme change (`on_theme`).
 - [ ] Nothing a person could do before has gone.
 - [ ] The panel still works squeezed narrow beside another (400 px).
+- [ ] New text is inside `tr()`; `text_catalog.py` run; `text_check.py` passes.
 - [ ] `style_check.py` passes; take a picture (`scripts/ui_shots.py`) and look.
 
 ## Not yet

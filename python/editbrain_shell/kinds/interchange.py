@@ -30,6 +30,7 @@ import sys
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import actions as A
 from editbrain_shell import interchange as _interchange  # noqa: F401  (its actions)
 from editbrain_shell import help as H
@@ -38,29 +39,29 @@ from editbrain_shell.overflow import narrow_combo
 
 # (format, label, extension, who reads it, what it carries, ready)
 FORMATS = [
-    ("otio", "OTIO (OpenTimelineIO)", "otio", "Resolve, Avid 2025.6 and later, Premiere (beta), Kdenlive, Hiero, RV",
-     "Every track, cuts and dissolves, markers, each clip's file and timecode. Levels, pan, keyframes and picture settings ride along "
-     "in editbrain's own notes: editbrain reads them back, other systems ignore them.", True),
-    ("edl", "EDL (CMX 3600)", "edl", "every edit system, color suite and online",
-     "The picture cut of each picture track (one list each) with up to four sound tracks beside V1: cuts, dissolves, reels, "
-     "clip names and file names in comments, markers as locators. No levels, keyframes or effects.", True),
-    ("xml", "FCP 7 XML (Final Cut Pro 7, Premiere)", "xml", "Premiere, Resolve, Final Cut Pro 7, Lightworks",
-     "Every track, cuts and dissolves, linked picture and sound, markers, each clip's file and timecode, and each sound clip's "
-     "level and pan. No keyframes, picture settings or color.", True),
-    ("fcpxml", "FCPXML (Final Cut Pro)", "fcpxml", "Final Cut Pro, Resolve",
-     "Every track, the first picture track as Final Cut's primary storyline and the others connected to it, dissolves on the "
-     "first picture track, markers, each clip's file and timecode. No levels, keyframes, picture settings or color.", True),
-    ("aaf", "AAF (Pro Tools, Avid)", "aaf", "Pro Tools, Media Composer, Resolve and Fairlight",
-     "Every track, cuts and dissolves, markers, and the sound itself with handles for the mix, each clip's level and pan as "
-     "you hear them. Picture goes by file, reel and timecode, for the other system to link.", True),
-    ("ale", "ALE (Avid Log Exchange)", "ale", "Media Composer, Resolve, dailies and color systems",
-     "A log of the clips the cut uses, each once: name, tape, start, end and duration of the whole clip, its tracks and file. "
-     "Not the cut itself: send it beside an EDL.", True),
+    ("otio", TX.tr_later("OTIO (OpenTimelineIO)"), "otio", TX.tr_later("Resolve, Avid 2025.6 and later, Premiere (beta), Kdenlive, Hiero, RV"),
+     TX.tr_later("Every track, cuts and dissolves, markers, each clip's file and timecode. Levels, pan, keyframes and picture settings ride along "
+     "in editbrain's own notes: editbrain reads them back, other systems ignore them."), True),
+    ("edl", TX.tr_later("EDL (CMX 3600)"), "edl", TX.tr_later("every edit system, color suite and online"),
+     TX.tr_later("The picture cut of each picture track (one list each) with up to four sound tracks beside V1: cuts, dissolves, reels, "
+     "clip names and file names in comments, markers as locators. No levels, keyframes or effects."), True),
+    ("xml", TX.tr_later("FCP 7 XML (Final Cut Pro 7, Premiere)"), "xml", TX.tr_later("Premiere, Resolve, Final Cut Pro 7, Lightworks"),
+     TX.tr_later("Every track, cuts and dissolves, linked picture and sound, markers, each clip's file and timecode, and each sound clip's "
+     "level and pan. No keyframes, picture settings or color."), True),
+    ("fcpxml", TX.tr_later("FCPXML (Final Cut Pro)"), "fcpxml", TX.tr_later("Final Cut Pro, Resolve"),
+     TX.tr_later("Every track, the first picture track as Final Cut's primary storyline and the others connected to it, dissolves on the "
+     "first picture track, markers, each clip's file and timecode. No levels, keyframes, picture settings or color."), True),
+    ("aaf", TX.tr_later("AAF (Pro Tools, Avid)"), "aaf", TX.tr_later("Pro Tools, Media Composer, Resolve and Fairlight"),
+     TX.tr_later("Every track, cuts and dissolves, markers, and the sound itself with handles for the mix, each clip's level and pan as "
+     "you hear them. Picture goes by file, reel and timecode, for the other system to link."), True),
+    ("ale", TX.tr_later("ALE (Avid Log Exchange)"), "ale", TX.tr_later("Media Composer, Resolve, dailies and color systems"),
+     TX.tr_later("A log of the clips the cut uses, each once: name, tape, start, end and duration of the whole clip, its tracks and file. "
+     "Not the cut itself: send it beside an EDL."), True),
 ]
 # How an AAF's sound goes: (label, value, what it means).
-SOUNDS = [("Inside the AAF", "embed", "One file to send: the sound clips' media, with handles, inside the AAF"),
-          ("WAV files beside it", "beside", "The sound clips' media as Broadcast WAVs in a folder next to the AAF, which links to them"),
-          ("Not carried", "link", "No media: sound refers to its files by path and timecode, as picture does")]
+SOUNDS = [(TX.tr_later("Inside the AAF"), "embed", TX.tr_later("One file to send: the sound clips' media, with handles, inside the AAF")),
+          (TX.tr_later("WAV files beside it"), "beside", TX.tr_later("The sound clips' media as Broadcast WAVs in a folder next to the AAF, which links to them")),
+          (TX.tr_later("Not carried"), "link", TX.tr_later("No media: sound refers to its files by path and timecode, as picture does"))]
 FORMAT = {f[0]: f for f in FORMATS}
 # An EDL's frame rates: (label, num, den).
 RATES = [("23.976", 24000, 1001), ("24", 24, 1), ("25", 25, 1), ("29.97", 30000, 1001), ("30", 30, 1),
@@ -83,7 +84,7 @@ def bins(e):
     except Exception:  # noqa: BLE001
         return []
     objs = [o for o in objs if not (o.get("props") or {}).get("editbrain.scene_of")]  # a scene's takes (the Page's): no bin
-    return sorted(((o["id"], (o.get("props") or {}).get("editbrain.name") or "Bin") for o in objs), key=lambda b: b[1].lower())
+    return sorted(((o["id"], (o.get("props") or {}).get("editbrain.name") or TX.tr("Bin")) for o in objs), key=lambda b: b[1].lower())
 
 
 @registry.panel("interchange", "Interchange")
@@ -94,16 +95,16 @@ class Interchange(registry.Panel):
         root = self.root = QtWidgets.QWidget()
         outer = QtWidgets.QVBoxLayout(root)
         outer.setContentsMargins(6, 6, 6, 6)
-        intro = QtWidgets.QLabel("Send a sequence to another edit system, or bring one's cut in as a sequence.")
+        intro = QtWidgets.QLabel(TX.tr("Send a sequence to another edit system, or bring one's cut in as a sequence."))
         intro.setWordWrap(True)
         outer.addWidget(intro)
 
         # Send.
-        send = QtWidgets.QGroupBox("Send")
+        send = QtWidgets.QGroupBox(TX.tr("Send"))
         form = QtWidgets.QFormLayout(send)
         row = QtWidgets.QHBoxLayout()
         self.sequence = narrow_combo(QtWidgets.QComboBox())
-        self.sequence.setToolTip("The sequence to send: the record monitor's to start")
+        self.sequence.setToolTip(TX.tr("The sequence to send: the record monitor's to start"))
         self.sequence.currentIndexChanged.connect(self.sequence_changed)
         self.picked = False  # a sequence chosen by hand: kept when the record monitor's changes
         self.sequence.activated.connect(lambda *_: setattr(self, "picked", True))
@@ -111,18 +112,18 @@ class Interchange(registry.Panel):
         row.addWidget(self.sequence, 1)
         again = QtWidgets.QToolButton()
         again.setText("↻")
-        again.setToolTip("Read the sequences again (the record monitor's first)")
+        again.setToolTip(TX.tr("Read the sequences again (the record monitor's first)"))
         again.clicked.connect(self.fill_sequences)
         row.addWidget(again)
-        form.addRow("Sequence", row)
+        form.addRow(TX.tr("Sequence"), row)
         self.format = narrow_combo(QtWidgets.QComboBox())
         for key, label, *_rest, ready in FORMATS:
-            self.format.addItem(label, key)
+            self.format.addItem(TX.tr(label), key)
             if not ready:
                 item = self.format.model().item(self.format.count() - 1)
                 item.setEnabled(False)
         self.format.currentIndexChanged.connect(self.format_changed)
-        form.addRow("Format", self.format)
+        form.addRow(TX.tr("Format"), self.format)
         self.carries = QtWidgets.QLabel()
         self.carries.setWordWrap(True)
         self.carries.setStyleSheet("color: palette(placeholder-text);")
@@ -132,29 +133,29 @@ class Interchange(registry.Panel):
         tc = QtWidgets.QHBoxLayout()
         self.start_tc = QtWidgets.QLineEdit("01:00:00:00")
         self.start_tc.setInputMask("99:99:99:99")
-        self.start_tc.setToolTip("The record timecode of the sequence's first frame, as the other system will show it")
+        self.start_tc.setToolTip(TX.tr("The record timecode of the sequence's first frame, as the other system will show it"))
         tc.addWidget(self.start_tc)
-        self.drop = QtWidgets.QCheckBox("Drop-frame")
-        self.drop.setToolTip("Count timecode drop-frame (29.97 and 59.94 only)")
+        self.drop = QtWidgets.QCheckBox(TX.tr("Drop-frame"))
+        self.drop.setToolTip(TX.tr("Count timecode drop-frame (29.97 and 59.94 only)"))
         tc.addWidget(self.drop)
         tc.addStretch(1)
-        form.addRow("Starts at", tc)
+        form.addRow(TX.tr("Starts at"), tc)
         self.tracks = QtWidgets.QListWidget()
         self.tracks.setFlow(QtWidgets.QListView.Flow.LeftToRight)
         self.tracks.setWrapping(True)
         self.tracks.setFixedHeight(self.tracks.fontMetrics().height() + 16)
-        self.tracks.setToolTip("The tracks to send: untick those to leave out")
-        form.addRow("Tracks", self.tracks)
+        self.tracks.setToolTip(TX.tr("The tracks to send: untick those to leave out"))
+        form.addRow(TX.tr("Tracks"), self.tracks)
         # An AAF's sound: how it goes, and its handles.
         srow = QtWidgets.QHBoxLayout()
         self.sound = narrow_combo(QtWidgets.QComboBox())
         for label, value, tip in SOUNDS:
-            self.sound.addItem(label, value)
-            self.sound.setItemData(self.sound.count() - 1, tip, QtCore.Qt.ItemDataRole.ToolTipRole)
-        self.sound.setToolTip("How the sound goes with the AAF")
+            self.sound.addItem(TX.tr(label), value)
+            self.sound.setItemData(self.sound.count() - 1, TX.tr(tip), QtCore.Qt.ItemDataRole.ToolTipRole)
+        self.sound.setToolTip(TX.tr("How the sound goes with the AAF"))
         self.sound.currentIndexChanged.connect(self.sound_changed)
         srow.addWidget(self.sound)
-        self.handles_label = QtWidgets.QLabel("Handles")
+        self.handles_label = QtWidgets.QLabel(TX.tr("Handles"))
         srow.addWidget(self.handles_label)
         self.handles = QtWidgets.QDoubleSpinBox()
         self.handles.setRange(0.0, 60.0)
@@ -162,20 +163,20 @@ class Interchange(registry.Panel):
         self.handles.setSingleStep(0.5)
         self.handles.setValue(2.0)
         self.handles.setSuffix(" s")
-        self.handles.setToolTip("Media either side of each sound clip, for the mixer to trim and fade into")
+        self.handles.setToolTip(TX.tr("Media either side of each sound clip, for the mixer to trim and fade into"))
         srow.addWidget(self.handles)
         srow.addStretch(1)
-        self.sound_label = QtWidgets.QLabel("Sound")
+        self.sound_label = QtWidgets.QLabel(TX.tr("Sound"))
         form.addRow(self.sound_label, srow)
         frow = QtWidgets.QHBoxLayout()
         self.out_path = QtWidgets.QLineEdit()
-        self.out_path.setPlaceholderText("The file to write")
+        self.out_path.setPlaceholderText(TX.tr("The file to write"))
         frow.addWidget(self.out_path, 1)
-        choose = QtWidgets.QPushButton("Choose…")
+        choose = QtWidgets.QPushButton(TX.tr("Choose…"))
         choose.clicked.connect(self.choose_out)
         frow.addWidget(choose)
-        form.addRow("File", frow)
-        self.send_button = QtWidgets.QPushButton("Send")
+        form.addRow(TX.tr("File"), frow)
+        self.send_button = QtWidgets.QPushButton(TX.tr("Send"))
         self.send_button.setProperty("kind", "primary")  # the one primary here (docs/design-guide.md)
         self.send_button.setDefault(True)
         self.send_button.clicked.connect(self.send)
@@ -183,41 +184,41 @@ class Interchange(registry.Panel):
         outer.addWidget(send)
 
         # Bring in.
-        bring = QtWidgets.QGroupBox("Bring in")
+        bring = QtWidgets.QGroupBox(TX.tr("Bring in"))
         form2 = QtWidgets.QFormLayout(bring)
         irow = QtWidgets.QHBoxLayout()
         self.in_path = QtWidgets.QLineEdit()
-        self.in_path.setPlaceholderText("An .otio, .edl, .xml, .fcpxml or .aaf file")
+        self.in_path.setPlaceholderText(TX.tr("An .otio, .edl, .xml, .fcpxml or .aaf file"))
         self.in_path.textChanged.connect(self.in_changed)
         irow.addWidget(self.in_path, 1)
-        ichoose = QtWidgets.QPushButton("Choose…")
+        ichoose = QtWidgets.QPushButton(TX.tr("Choose…"))
         ichoose.clicked.connect(self.choose_in)
         irow.addWidget(ichoose)
-        form2.addRow("File", irow)
+        form2.addRow(TX.tr("File"), irow)
         self.rate = narrow_combo(QtWidgets.QComboBox())
         for label, num, den in RATES:
             self.rate.addItem(label, (num, den))
-        self.rate.setToolTip("The frame rate the list was made at (a list doesn't say)")
-        self.rate_label = QtWidgets.QLabel("Frame rate")
+        self.rate.setToolTip(TX.tr("The frame rate the list was made at (a list doesn't say)"))
+        self.rate_label = QtWidgets.QLabel(TX.tr("Frame rate"))
         form2.addRow(self.rate_label, self.rate)
         self.name = QtWidgets.QLineEdit()
-        self.name.setPlaceholderText("The file's own name")
-        form2.addRow("Name", self.name)
+        self.name.setPlaceholderText(TX.tr("The file's own name"))
+        form2.addRow(TX.tr("Name"), self.name)
         self.bin = narrow_combo(QtWidgets.QComboBox())
-        form2.addRow("Put in", self.bin)
-        self.bring_button = QtWidgets.QPushButton("Bring in")
+        form2.addRow(TX.tr("Put in"), self.bin)
+        self.bring_button = QtWidgets.QPushButton(TX.tr("Bring in"))
         self.bring_button.setProperty("kind", "primary")  # the one primary here (docs/design-guide.md)
         self.bring_button.clicked.connect(self.bring_in)
         form2.addRow("", self.bring_button)
         outer.addWidget(bring)
 
         # What happened.
-        self.result = QtWidgets.QLabel("Nothing sent or brought in yet.")
+        self.result = QtWidgets.QLabel(TX.tr("Nothing sent or brought in yet."))
         self.result.setWordWrap(True)
         self.result.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
         outer.addWidget(self.result)
         self.report = QtWidgets.QTreeWidget()
-        self.report.setHeaderLabels(["What it couldn't carry, or didn't find", "How many"])
+        self.report.setHeaderLabels([TX.tr("What it couldn't carry, or didn't find"), TX.tr("How many")])
         self.report.setRootIsDecorated(True)
         self.report.setAlternatingRowColors(True)
         self.report.setWordWrap(True)
@@ -227,12 +228,12 @@ class Interchange(registry.Panel):
         self.report.header().setSectionResizeMode(1, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
         outer.addWidget(self.report, 1)
         brow = QtWidgets.QHBoxLayout()
-        self.open_button = QtWidgets.QPushButton("Open the sequence")
+        self.open_button = QtWidgets.QPushButton(TX.tr("Open the sequence"))
         self.open_button.clicked.connect(self.open_made)
-        self.folder_button = QtWidgets.QPushButton("Show the folder")
+        self.folder_button = QtWidgets.QPushButton(TX.tr("Show the folder"))
         self.folder_button.clicked.connect(self.show_folder)
-        self.copy_button = QtWidgets.QPushButton("Copy the missing list")
-        self.copy_button.setToolTip("The missing clips' names and files, a line each, to paste or to find them by")
+        self.copy_button = QtWidgets.QPushButton(TX.tr("Copy the missing list"))
+        self.copy_button.setToolTip(TX.tr("The missing clips' names and files, a line each, to paste or to find them by"))
         self.copy_button.clicked.connect(self.copy_missing)
         for b in (self.open_button, self.folder_button, self.copy_button):
             b.setVisible(False)
@@ -271,7 +272,7 @@ class Interchange(registry.Panel):
         self.sequence.blockSignals(True)
         self.sequence.clear()
         for sid, name in sequences(e):
-            self.sequence.addItem(name + ("  (in the record monitor)" if sid == record else ""), sid)
+            self.sequence.addItem(TX.tr("{name}  (in the record monitor)", name=name) if sid == record else name, sid)
         i = self.sequence.findData(keep)
         self.sequence.setCurrentIndex(max(0, i))
         self.sequence.blockSignals(False)
@@ -279,7 +280,7 @@ class Interchange(registry.Panel):
 
     def fill_bins(self):
         self.bin.clear()
-        self.bin.addItem("No bin", 0)
+        self.bin.addItem(TX.tr("No bin"), 0)
         for bid, name in bins(self.ctx.engine):
             self.bin.addItem(name, bid)
 
@@ -312,7 +313,7 @@ class Interchange(registry.Panel):
         key = self.format.currentData()
         f = FORMAT.get(key)
         if f:
-            self.carries.setText(f"Read by {f[3]}.\n{f[4]}")
+            self.carries.setText(TX.tr("Read by {who}.", who=TX.tr(f[3])) + "\n" + TX.tr(f[4]))
         aaf = key == "aaf"
         for w in (self.sound_label, self.sound, self.handles_label, self.handles):
             w.setVisible(aaf)
@@ -365,7 +366,7 @@ class Interchange(registry.Panel):
         from editbrain_shell import choosers as CH
         f = FORMAT.get(self.format.currentData())
         start = self.out_path.text().strip() or os.path.expanduser("~/Movies" if sys.platform == "darwin" else "~/Videos")
-        got = CH.file(self.ctx, "Send to", start, f"{f[1]} (*.{f[2]})", save=True)
+        got = CH.file(self.ctx, TX.tr("Send to"), start, f"{TX.tr(f[1])} (*.{f[2]})", save=True)
         if got:
             if not got.lower().endswith("." + f[2]):
                 got += "." + f[2]
@@ -374,7 +375,7 @@ class Interchange(registry.Panel):
     def choose_in(self):
         from editbrain_shell import choosers as CH
         start = os.path.dirname(self.in_path.text().strip()) or os.path.expanduser("~")
-        got = CH.file(self.ctx, "Bring in", start, "Cuts (*.otio *.edl *.xml *.fcpxml *.aaf);;OTIO (*.otio);;EDL (*.edl);;FCP 7 XML (*.xml);;FCPXML (*.fcpxml);;AAF (*.aaf)")
+        got = CH.file(self.ctx, TX.tr("Bring in"), start, "Cuts (*.otio *.edl *.xml *.fcpxml *.aaf);;OTIO (*.otio);;EDL (*.edl);;FCP 7 XML (*.xml);;FCPXML (*.fcpxml);;AAF (*.aaf)")
         if got:
             self.in_path.setText(got)
 
@@ -388,10 +389,10 @@ class Interchange(registry.Panel):
     def send(self):
         path = self.out_path.text().strip()
         if not path:
-            self.say_result("Say where to write it.", None)
+            self.say_result(TX.tr("Say where to write it."), None)
             return
         if os.path.exists(path):
-            ok = QtWidgets.QMessageBox.question(self.root, "Send", f"{os.path.basename(path)} is there already. Write over it?")
+            ok = QtWidgets.QMessageBox.question(self.root, TX.tr("Send"), TX.tr("{file} is there already. Write over it?", file=os.path.basename(path)))
             if ok != QtWidgets.QMessageBox.StandardButton.Yes:
                 return
         args = {"sequence": self.sequence.currentData() or 0, "path": path, "format": self.format.currentData(),
@@ -400,15 +401,15 @@ class Interchange(registry.Panel):
             args["sound"] = self.sound.currentData()
             args["handles"] = self.handles.value()
             if args["sound"] != "link":
-                self.say_result("Writing the AAF and its sound…", None)
+                self.say_result(TX.tr("Writing the AAF and its sound…"), None)
                 QtWidgets.QApplication.processEvents()
         got = self.run("interchange.export", args)
         if got is not None:
             self.last = ("export", got)
             files = got.get("files") or []
             where = os.path.dirname(files[0]) if files else ""
-            self.say_result(f"Sent {self.sequence.currentText().split('  (')[0]} as {got.get('format', '').upper()}: "
-                            + files_text(files) + (f"\nin {where}" if where else ""), got.get("report"))
+            self.say_result(TX.tr("Sent {name} as {format}: {files}", name=self.sequence.currentText().split("  (")[0], format=got.get("format", "").upper(), files=files_text(files))
+                            + ("\n" + TX.tr("in {where}", where=where) if where else ""), got.get("report"))
 
     def bring_in(self):
         path = self.in_path.text().strip()
@@ -419,8 +420,9 @@ class Interchange(registry.Panel):
         if got is not None:
             self.last = ("import", got)
             missing = got.get("missing") or []
-            self.say_result(f"Made a sequence of {os.path.basename(path)}: {got.get('placed', 0)} placed"
-                            + (f", {len(missing)} not found (a red marker where each was)" if missing else ", every clip found"), got.get("report"))
+            self.say_result(TX.tr("Made a sequence of {file}: {placed} placed, {missing} not found (a red marker where each was)", file=os.path.basename(path), placed=got.get("placed", 0),
+                                  missing=len(missing)) if missing
+                            else TX.tr("Made a sequence of {file}: {placed} placed, every clip found", file=os.path.basename(path), placed=got.get("placed", 0)), got.get("report"))
             self.fill_sequences()
 
     def run(self, name, args):
@@ -430,7 +432,7 @@ class Interchange(registry.Panel):
             return A.ACTIONS[name].fn(A.Context(self.ctx._shell, self.ctx._shell.focused_panel()), **args)
         except Exception as e:  # noqa: BLE001  (refused: said)
             self.say_result(f"Couldn't: {e}", None)
-            self.ctx.say(f"Interchange: {e}")
+            self.ctx.say(TX.tr("Interchange: {problem}", problem=e))
             return None
 
     def say_result(self, text, report):
@@ -446,7 +448,7 @@ class Interchange(registry.Panel):
                 QtWidgets.QTreeWidgetItem(row, [f"… and {count - len(examples)} more", ""])
             self.report.addTopLevelItem(row)
         if not lines and report is not None:
-            self.report.addTopLevelItem(QtWidgets.QTreeWidgetItem(["Everything carried", ""]))
+            self.report.addTopLevelItem(QtWidgets.QTreeWidgetItem([TX.tr("Everything carried"), ""]))
         kind, got = self.last or (None, {})
         self.open_button.setVisible(kind == "import" and bool(got.get("sequence")))
         self.folder_button.setVisible(kind == "export" and bool(got.get("files")))
@@ -473,4 +475,4 @@ class Interchange(registry.Panel):
 
     def copy_missing(self):
         QtWidgets.QApplication.clipboard().setText(self.missing_text())
-        self.ctx.say("The missing clips are on the clipboard")
+        self.ctx.say(TX.tr("The missing clips are on the clipboard"))

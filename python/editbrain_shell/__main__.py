@@ -58,6 +58,11 @@ def main():
         sys.exit(f"editbrain: no engine to talk to ({e}); start editbrain-engine first")
     from . import waits
     waits.watch(engine)  # each slow wait on it written down, to be ranked (waits.py)
+    # The language (docs/text.md), before any text of the interface is made.
+    from editbrain import text as _text
+    why = _text.set_language(engine.preferences("language").get("language"))
+    if why:
+        print(f"shell: {why}; in English", flush=True)
     # The engine draws into the monitors by X11 window id (docs/engine.md: Wayland needs
     # a route of its own), so on a Wayland desktop Qt runs on XWayland, whatever the
     # desktop's QT_QPA_PLATFORM says (Omarchy: "wayland;xcb", which picks Wayland).
@@ -82,7 +87,7 @@ def main():
     # it shows and turns whatever this one is doing (busy_notice.py). After the size is
     # known, which it is drawn at.
     from . import busy_notice
-    _starting.mark("launch and engine")
+    _starting.mark("launch and engine")  # not text
     busy_notice.begin()
     app = QtWidgets.QApplication(["editbrain-checks" if os.environ.get("EDITBRAIN_SOCKET") else "editbrain"])
     _starting.mark("imports")
@@ -95,7 +100,7 @@ def main():
     if prof_to:
         _starting.sample(prof_to)
     shell = Shell(engine)
-    _starting.mark("the rest of the shell")
+    _starting.mark("the rest of the shell")  # not text
     errors.install(shell)
     errors.log("shell: started")
     # A crash (a segfault in Qt) leaves every thread's Python stack in crash.log beside

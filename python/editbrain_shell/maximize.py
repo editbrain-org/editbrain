@@ -10,6 +10,8 @@ PanelFold is the strip a group of tabs folded by hand stands as (Shell.fold_grou
 one is kept with the layout, and stays as it was left."""
 
 from PySide6 import QtCore, QtGui, QtWidgets
+from editbrain import text as TX
+from editbrain_shell import layout as L
 
 
 def hosts_in(w):
@@ -22,7 +24,7 @@ def hosts_in(w):
         if h.panel.get("kind") in ("buttonbar", "toolband"):
             continue  # bars of buttons are no panel to fill a window with
         p = h.mapTo(w, QtCore.QPoint(0, 0)) if h is not w else QtCore.QPoint(0, 0)
-        out.append(((p.y() // 40, p.x()), h.panel["id"], h.panel.get("title") or h.panel["kind"].title()))
+        out.append(((p.y() // 40, p.x()), h.panel["id"], L.shown(h.panel) or h.panel["kind"].title()))
     out.sort(key=lambda t: t[0])
     seen, names = set(), []
     for _, pid, title in out:
@@ -52,7 +54,7 @@ class FoldStrip(QtWidgets.QWidget):
         else:
             self.setFixedHeight(side)
             self.setMinimumWidth(side)
-        self.setToolTip("Folded while a panel fills the window: click a name to fill the window with it, ` to put it all back")
+        self.setToolTip(TX.tr("Folded while a panel fills the window: click a name to fill the window with it, ` to put it all back"))
 
     def spans(self):
         """Each name's stretch along the strip: [(start, end, panel id, title)]."""
@@ -103,7 +105,7 @@ class FoldStrip(QtWidgets.QWidget):
         if pid != self.hover:
             self.hover = pid
             title = next((t for i, t in self.names if i == pid), None)
-            self.setToolTip(f"Fill the window with {title}" if title else self.toolTip())
+            self.setToolTip(TX.tr("Fill the window with {title}", title=title) if title else self.toolTip())
             self.update()
 
     def leaveEvent(self, e):
@@ -128,13 +130,13 @@ class PanelFold(FoldStrip):
     stack it is the showing side of); `size` the group's before it folded, of `total`
     for the whole split: its share, kept in the layout and given back."""
 
-    TIP = "Folded: click to open it"
+    TIP = TX.tr_later("Folded: click to open it")
 
     def __init__(self, shell, hidden, group, size, total, vertical):
         super().__init__(shell, hidden, vertical)
         self.group = group
         self.size_before, self.total_before = size, max(total, 1)
-        self.setToolTip(self.TIP)
+        self.setToolTip(TX.tr(self.TIP))
 
     def open_size(self, total):
         """The size it opens to in a split `total` long now: the share it had (a window
@@ -143,7 +145,7 @@ class PanelFold(FoldStrip):
 
     def spans(self):
         g = self.group
-        self.names = [(g.widget(i).panel["id"], g.widget(i).panel.get("title") or g.widget(i).panel["kind"].title()) for i in range(g.count())
+        self.names = [(g.widget(i).panel["id"], L.shown(g.widget(i).panel) or g.widget(i).panel["kind"].title()) for i in range(g.count())
                       if g.widget(i).panel.get("kind") not in ("buttonbar", "toolband")]
         return super().spans()
 

@@ -12,6 +12,7 @@ import os
 
 from PySide6 import QtWidgets
 
+from editbrain import text as TX
 from . import projects as P
 from .actions import action
 
@@ -29,7 +30,7 @@ def chosen_media(ctx):
     tab = PM.tab(ctx)
     keys = tab.chosen_keys() if tab is not None else []
     if not keys:
-        raise RuntimeError("choose files on the Project media tab")
+        raise RuntimeError(TX.tr("choose files on the Project media tab"))
     return keys
 
 
@@ -45,18 +46,20 @@ def trash_media(ctx, keys=None, sure=False):
     if blocked:
         raise RuntimeError("; ".join(blocked))
     # Each clip by its name, with the bins holding it and their project.
-    bins = sorted(f"{r.get('name') or os.path.basename(r['path'])}: {'the bin' if len(b['bins']) == 1 else 'the bins'} {', '.join(b['bins'])} ({b['name']})"
+    bins = sorted(TX.trn("{name}: the bin {bins} ({project})", "{name}: the bins {bins} ({project})", len(b["bins"]),
+                         name=r.get("name") or os.path.basename(r["path"]), bins=", ".join(b["bins"]), project=b["name"])
                   for r in plan for b in r["bins"])
     total = sum(r["bytes"] for r in plan)
     n = len(plan)
-    text = f"Move {n} file{'s' if n != 1 else ''} ({size_text(total)}) to the Trash? They are copies ingest made; the originals stay where they are."
+    text = TX.trn("Move {n} file ({size}) to the Trash? They are copies ingest made; the originals stay where they are.",
+                  "Move {n} files ({size}) to the Trash? They are copies ingest made; the originals stay where they are.", n, size=size_text(total))
     if bins:
-        text += "\n\nClips in these bins go offline:\n" + "\n".join(bins)
-    text += "\n\nPut back from the Trash, a file is not found again: ingest it again."
-    if not sure and ctx.shell.ask(text, {"trash": "Move to Trash"}) != "trash":
+        text += "\n\n" + TX.tr("Clips in these bins go offline:") + "\n" + "\n".join(bins)
+    text += "\n\n" + TX.tr("Put back from the Trash, a file is not found again: ingest it again.")
+    if not sure and ctx.shell.ask(text, {"trash": TX.tr("Move to Trash")}) != "trash":
         return None
     done = e.trash_media(keys, bins_ok=bool(bins))
-    ctx.shell.say(f"{n} file{'s' if n != 1 else ''} in the Trash")
+    ctx.shell.say(TX.trn("{n} file in the Trash", "{n} files in the Trash", n))
     from . import project_media as PM
     PM.refresh(ctx.shell)
     return done
@@ -70,7 +73,7 @@ class DeleteDialog(QtWidgets.QDialog):
     def __init__(self, parent, plan):
         super().__init__(parent)
         self.plan = plan
-        self.setWindowTitle(f"Delete {plan['name']} and its media")
+        self.setWindowTitle(TX.tr("Delete {name} and its media", name=plan['name']))
         lay = QtWidgets.QVBoxLayout(self)
         files = plan["files"]
         go = [f for f in files if f["action"] == "trash" and not f["rendered"]]
@@ -79,32 +82,34 @@ class DeleteDialog(QtWidgets.QDialog):
         self.shared = [f for f in files if f["action"] == "keep shared"]
         self.renders = [f for f in files if f["rendered"] and f["action"] in ("trash", "keep render")]
         head = QtWidgets.QLabel(
-            f"<b>{plan['name']}</b>: {plan['sequences']} sequence{'s' if plan['sequences'] != 1 else ''}, {plan['clips']} clips, {plan['bins']} bins"
-            f"<br>Goes to the Trash: the project file and {len(go)} cop{'ies' if len(go) != 1 else 'y'} ingest made ({size_text(sum(f['bytes'] for f in go))})"
-            + (f"<br>Stays: {len(kept)} original{'s' if len(kept) != 1 else ''} used in place, and every copy's camera original" if kept else
-               "<br>Stays: every copy's camera original")
-            + (f"<br>Not found: {len(missing)} file{'s' if len(missing) != 1 else ''}" if missing else ""))
+            TX.trn("<b>{name}</b>: {n} sequence, {clips} clips, {bins} bins", "<b>{name}</b>: {n} sequences, {clips} clips, {bins} bins", plan["sequences"],
+                   name=plan["name"], clips=plan["clips"], bins=plan["bins"])
+            + "<br>" + TX.trn("Goes to the Trash: the project file and {n} copy ingest made ({size})", "Goes to the Trash: the project file and {n} copies ingest made ({size})", len(go),
+                              size=size_text(sum(f["bytes"] for f in go)))
+            + "<br>" + (TX.trn("Stays: {n} original used in place, and every copy's camera original", "Stays: {n} originals used in place, and every copy's camera original", len(kept)) if kept
+                        else TX.tr("Stays: every copy's camera original"))
+            + ("<br>" + TX.trn("Not found: {n} file", "Not found: {n} files", len(missing)) if missing else ""))
         head.setWordWrap(True)
         lay.addWidget(head)
         self.ticks = {}
         if self.shared:
-            lay.addWidget(QtWidgets.QLabel("Also used by other projects: kept unless ticked"))
+            lay.addWidget(QtWidgets.QLabel(TX.tr("Also used by other projects: kept unless ticked")))
             for f in self.shared:
                 who = "; ".join(f"{o['name']} ({'cut in' if o['sequences'] else 'bins only'})" for o in f["others"])
                 t = QtWidgets.QCheckBox(f"{os.path.basename(f['path'])}: {who}")
                 self.ticks[f["key"]] = t
                 lay.addWidget(t)
-        self.keep_renders = QtWidgets.QCheckBox(f"Keep the rendered files ({len(self.renders)})")
+        self.keep_renders = QtWidgets.QCheckBox(TX.tr("Keep the rendered files ({n})", n=len(self.renders)))
         self.keep_renders.setChecked(True)
         self.keep_renders.setToolTip("\n".join(f["source"] if not f["in_place"] else f["path"] for f in self.renders))
         self.keep_renders.setVisible(bool(self.renders))
         lay.addWidget(self.keep_renders)
-        lay.addWidget(QtWidgets.QLabel(f"Type the project's name, {plan['name']}, to delete it:"))
+        lay.addWidget(QtWidgets.QLabel(TX.tr("Type the project's name, {name}, to delete it:", name=plan['name'])))
         self.name = QtWidgets.QLineEdit()
         self.name.textChanged.connect(self.enable)
         lay.addWidget(self.name)
         box = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.StandardButton.Cancel)
-        self.ok = box.addButton("Move all to Trash", QtWidgets.QDialogButtonBox.ButtonRole.DestructiveRole)
+        self.ok = box.addButton(TX.tr("Move all to Trash"), QtWidgets.QDialogButtonBox.ButtonRole.DestructiveRole)
         self.ok.clicked.connect(self.accept)
         box.rejected.connect(self.reject)
         lay.addWidget(box)
@@ -128,7 +133,7 @@ def trash_with_media(ctx, path=None, name=None, shared=None, trash_renders=None)
     path = path or P.chosen(ctx)
     e = ctx.engine
     if e.project(header=True).get("path") == path:
-        raise RuntimeError(f"{P.name_of(path)} is open: close it first")
+        raise RuntimeError(TX.tr("{name} is open: close it first", name=P.name_of(path)))
     if name is None:
         d = DeleteDialog(ctx.shell.windows[0], e.trash_project(path, with_media=True, dry_run=True))
         if not d.exec():
@@ -136,7 +141,7 @@ def trash_with_media(ctx, path=None, name=None, shared=None, trash_renders=None)
         name, shared, trash_renders = d.values()
     done = e.trash_project(path, with_media=True, name=name, shared=shared or (), trash_renders=bool(trash_renders))
     moved = sum(1 for f in done["files"] if f["action"] == "trash")
-    ctx.shell.say(f"{P.name_of(path)} and {moved} file{'s' if moved != 1 else ''} are in the Trash")
+    ctx.shell.say(TX.trn("{name} and {n} file are in the Trash", "{name} and {n} files are in the Trash", moved, name=P.name_of(path)))
     ctx.shell.projects_changed()
     return done
 

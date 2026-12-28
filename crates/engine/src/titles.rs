@@ -4,6 +4,7 @@
 //! Nothing here touches a drive but `saved`, which reads the presets folder of the
 //! configuration folder; titles_glue.rs has the commands.
 
+use text::tx;
 use std::path::Path;
 use std::sync::OnceLock;
 
@@ -211,7 +212,7 @@ pub fn free_name(stem: &str, taken: &dyn Fn(&str) -> bool) -> String {
 
 /// The first of "Title 1", "Title 2"... that no clip is named.
 pub fn untitled(names: &std::collections::HashSet<String>) -> String {
-    (1..).map(|n| format!("Title {n}")).find(|n| !names.contains(n)).expect("a number not taken")
+    (1..).map(|n| tx!("Title {n}").shown()).find(|n| !names.contains(n)).expect("a number not taken")
 }
 
 /// A new title's document: one line of text, centered.
@@ -303,7 +304,7 @@ pub fn document(name: &str, folder: &Path) -> Result<Value> {
         Some(k) => Ok(kept.swap_remove(k).1),
         None => {
             let all: Vec<String> = built_in().iter().map(|(_, d)| d["preset"]["name"].as_str().unwrap_or("").to_string()).chain(kept.into_iter().map(|(k, _)| k)).collect();
-            bail!("no preset {name:?} (presets: {})", all.join(", "))
+            bail!(tx!("no preset {name:?} (presets: {presets})", presets = all.join(", ")))
         }
     }
 }
@@ -332,21 +333,21 @@ fn layer_mut<'a>(layers: &'a mut Value, id: &str) -> Option<&'a mut Value> {
 
 fn set_bound(doc: &mut Value, path: &str, value: Value) -> Result<()> {
     let parts: Vec<&str> = path.split('.').collect();
-    ensure!(parts[0] == "layers" && parts.len() >= 2, "a field binds to layers.<id>..., not {path:?}");
-    let mut cur = layer_mut(&mut doc["layers"], parts[1]).ok_or_else(|| anyhow!("no layer {:?} for {path:?}", parts[1]))?;
+    ensure!(parts[0] == "layers" && parts.len() >= 2, tx!("a field binds to layers.<id>..., not {path:?}"));
+    let mut cur = layer_mut(&mut doc["layers"], parts[1]).ok_or_else(|| anyhow!(tx!("no layer {parts:?} for {path:?}", parts = parts[1])))?;
     if parts.len() == 2 {
         return Ok(());
     }
     for p in &parts[2..parts.len() - 1] {
         if !cur.is_object() {
-            bail!("{path:?} goes through something that holds no fields");
+            bail!(tx!("{path:?} goes through something that holds no fields"));
         }
         if !cur[*p].is_object() {
             cur[*p] = json!({});
         }
         cur = &mut cur[*p];
     }
-    ensure!(cur.is_object(), "{path:?} goes through something that holds no fields");
+    ensure!(cur.is_object(), tx!("{path:?} goes through something that holds no fields"));
     cur[parts[parts.len() - 1]] = value;
     Ok(())
 }
@@ -405,11 +406,11 @@ fn is_color(v: &Value) -> bool {
 /// they bind, all else as it is; an unknown field is refused.
 pub fn fill(doc: &mut Value, values: &Value) -> Result<()> {
     let Some(values) = values.as_object() else {
-        ensure!(values.is_null(), "the fields are {{field: value}}");
+        ensure!(values.is_null(), tx!("the fields are {{field: value}}"));
         return Ok(());
     };
     for (key, v) in values {
-        let p = doc["params"].get(key).cloned().ok_or_else(|| anyhow!("no field {key:?} (fields: {})", doc["params"].as_object().map(|m| m.keys().cloned().collect::<Vec<_>>().join(", ")).unwrap_or_default()))?;
+        let p = doc["params"].get(key).cloned().ok_or_else(|| anyhow!(tx!("no field {key:?} (fields: {fields})", fields = doc["params"].as_object().map(|m| m.keys().cloned().collect::<Vec<_>>().join(", ")).unwrap_or_default())))?;
         let kind = p["type"].as_str().unwrap_or("");
         let label = p["label"].as_str().unwrap_or(key);
         let binds: Vec<String> = match &p["bind"] {
@@ -420,7 +421,7 @@ pub fn fill(doc: &mut Value, values: &Value) -> Result<()> {
         let kept = match kind {
             "speed" => {
                 let old = truthy(&p["value"]).or_else(|| truthy(&p["default"])).unwrap_or(1.0);
-                let new = number(v).ok_or_else(|| anyhow!("{label}: a number of frames, not {v}"))?.max(1.0);
+                let new = number(v).ok_or_else(|| anyhow!(tx!("{label}: a number of frames, not {v}")))?.max(1.0);
                 stretch(&mut doc["layers"], new / old);
                 json!(new)
             }
@@ -435,7 +436,7 @@ pub fn fill(doc: &mut Value, values: &Value) -> Result<()> {
                 text.into()
             }
             _ => {
-                ensure!(kind != "color" || is_color(v), "{label}: a color like \"#2e6fd9\", not {v}");
+                ensure!(kind != "color" || is_color(v), tx!("{label}: a color like \"#2e6fd9\", not {v}"));
                 for b in &binds {
                     set_bound(doc, b, if kind == "text" { plain(v).into() } else { v.clone() })?;
                 }

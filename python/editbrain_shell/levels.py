@@ -9,6 +9,7 @@ lowers its sound everywhere it is used, before these."""
 
 import math
 
+from editbrain import text as TX
 from .actions import action
 
 PANEL = "mixer"
@@ -71,7 +72,7 @@ def show_panel(ctx):
     """The Audio Mixer tab, beside the Bins panel (opened there if the layout has none)."""
     sh = ctx.shell
     if PANEL not in sh.widgets:
-        sh.open_panel({"id": PANEL, "kind": PANEL, "title": "Audio Mixer"}, next_to="bins" if "bins" in sh.widgets else None)
+        sh.open_panel({"id": PANEL, "kind": PANEL, "title": TX.tr_later("Audio Mixer")}, next_to="bins" if "bins" in sh.widgets else None)
     h = sh.widgets.get(PANEL)
     if h is not None:
         sh.bring_forward(h)
@@ -88,7 +89,7 @@ def mixer_window(ctx):
 def _mode(ctx, mode):
     p = panel(ctx.shell) or show_panel(ctx)
     if p is None:
-        raise RuntimeError("the Audio Mixer didn't open")
+        raise RuntimeError(TX.tr("the Audio Mixer didn't open"))
     p.ctx.set_args(mode=mode)
     p.refresh()
 
@@ -123,15 +124,15 @@ def clip_gain(ctx, db=None, clips=None):
     if db is None:
         from PySide6 import QtWidgets
         n = len(clips)
-        db, ok = QtWidgets.QInputDialog.getDouble(ctx.shell.windows[0], "Clip gain", f"Gain for {n} clip{'s' if n != 1 else ''}, in dB (before its levels):",
+        db, ok = QtWidgets.QInputDialog.getDouble(ctx.shell.windows[0], TX.tr("Clip gain"), TX.trn("Gain for {n} clip, in dB (before its levels):", "Gain for {n} clips, in dB (before its levels):", n),
                                                   0.0 if now == -math.inf else round(now, 1), BOTTOM_DB, TOP_DB, 1)
         if not ok:
             return None
     db = float(db)
     if not BOTTOM_DB <= db <= TOP_DB:
-        raise RuntimeError(f"clip gain is {BOTTOM_DB:g} to +{TOP_DB:g} dB, not {db:g}")
+        raise RuntimeError(TX.tr("clip gain is {BOTTOM_DB} to +{TOP_DB} dB, not {db}", BOTTOM_DB=f"{BOTTOM_DB:g}", TOP_DB=f"{TOP_DB:g}", db=f"{db:g}"))
     value = None if abs(db) < 0.05 else gain_of(db)
-    set_levels(ctx.engine, [(c, CLIP_GAIN, value) for c in clips], "clip gain")
+    set_levels(ctx.engine, [(c, CLIP_GAIN, value) for c in clips], TX.tr("clip gain"))
     n = len(clips)
     ctx.shell.say(f"{n} clip{'s' if n != 1 else ''}: gain {db_text(db)}")
     return db

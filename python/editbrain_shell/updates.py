@@ -17,6 +17,7 @@ import urllib.request
 
 from PySide6 import QtCore, QtGui
 
+from editbrain import text as TX
 from . import about
 from .actions import action
 
@@ -42,7 +43,7 @@ def read(text):
     except ValueError:
         got = None
     if not isinstance(got, dict) or not VERSION.fullmatch(str(got.get("version", ""))):
-        raise ValueError("what came back is not a release's file")
+        raise ValueError(TX.tr("what came back is not a release's file"))
     date, notes = str(got.get("date", "")), str(got.get("notes", ""))
     return {"version": got["version"],
             "date": date if re.fullmatch(r"\d{4}-\d{2}-\d{2}", date) else "",
@@ -61,11 +62,13 @@ def words(found, mine=about.VERSION):
     """What is said for the newest release `found` (read()'s answer): (text, whether a
     newer one is out)."""
     if parts(found["version"]) == parts(mine):
-        return f"This is the newest editbrain: {mine}.", False
+        return TX.tr("This is the newest editbrain: {mine}.", mine=mine), False
     if parts(found["version"]) < parts(mine):
-        return f"This editbrain ({mine}) is newer than the newest release ({found['version']}).", False
-    out = f"editbrain {found['version']} is out" + (f" ({found['date']})" if found["date"] else "") + f". This is {mine}."
-    return f"{out}\n\nIt is downloaded from its release page. Nothing is downloaded or installed from here.", True
+        return TX.tr("This editbrain ({mine}) is newer than the newest release ({version}).", mine=mine, version=found['version']), False
+    if found["date"]:
+        return TX.tr("editbrain {version} is out ({date}). This is {mine}.\n\nIt is downloaded from its release page. Nothing is downloaded or installed from here.",
+                     version=found['version'], date=found['date'], mine=mine), True
+    return TX.tr("editbrain {version} is out. This is {mine}.\n\nIt is downloaded from its release page. Nothing is downloaded or installed from here.", version=found['version'], mine=mine), True
 
 
 def open_page(url):
@@ -131,7 +134,7 @@ def help_check_updates(ctx):
             sh.tell(text)
 
     if ask_website(sh, done):
-        sh.say("Asking editbrain.org for the newest release…")
+        sh.say(TX.tr("Asking editbrain.org for the newest release…"))
 
 
 def at_start(sh):
@@ -153,12 +156,12 @@ def at_start(sh):
         if not newer:
             return
         if got.get(TOLD) == found["version"]:
-            sh.say(f"editbrain {found['version']} is out (Help ▸ Check for updates…)")
+            sh.say(TX.tr("editbrain {version} is out (Help ▸ Check for updates…)", version=found['version']))
             return
         try:
             sh.engine.set_preference(TOLD, found["version"])
         except Exception:  # noqa: BLE001
             pass
-        offer(sh, found, f"{text}\n\nSettings ▸ General ▸ Check for updates at start turns this off.")
+        offer(sh, found, TX.tr("{text}\n\nSettings ▸ General ▸ Check for updates at start turns this off.", text=text))
 
     return ask_website(sh, done)

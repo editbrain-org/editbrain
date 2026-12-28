@@ -455,6 +455,7 @@ The engine's answer to a Command, exactly one each, in the order sent.
 | `created` | `uint64` | 5 | The id of what the command created (a sequence, track or item), else 0. |
 | `result_json` | `string` | 6 | More about what the command did, as JSON, for commands that say so. |
 | `refused` | `bool` | 7 | A sync rule would not make the edit; nothing changed, and error says why and what else could be done. |
+| `error_shown` | `string` | 8 | error in the engine's language (the preference "language"), for a person to read; error itself is English always, for a script. |
 
 ### `Play` <a id="play"></a>
 
@@ -5549,6 +5550,7 @@ The answer to a Query: its kind, or error.
 | --- | --- | --- | --- |
 | `id` | `uint64` | 1 | the query's |
 | `error` | `string` | 2 | empty on success |
+| `error_shown` | `string` | 3 | error in the engine's language (CommandReply.error_shown) |
 | `status` | [`Status`](#status) | 10 | GetStatus |
 | `pixels` | [`Pixels`](#pixels) | 11 | ReadPixels |
 | `media` | [`MediaList`](#medialist) | 12 | ListMedia |
@@ -8392,6 +8394,7 @@ A command the engine carried out, for a client to see what others are doing.
 | `name` | `string` | 3 | The command's name, as in commands.proto ("cut", "play", "set_sound_joins"). |
 | `ok` | `bool` | 4 | it was done |
 | `error` | `string` | 5 | why not, when not ok |
+| `error_shown` | `string` | 6 | error in the engine's language (CommandReply.error_shown) |
 
 ### `Resync` <a id="resync"></a>
 

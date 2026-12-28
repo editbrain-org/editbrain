@@ -1,6 +1,7 @@
 //! The catalog: a SQLite file holding the ingest job queue and every validated media
 //! file with its frame index. Jobs survive a crash; finished jobs are never redone.
 
+use text::tx;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::collections::HashMap;
@@ -301,7 +302,7 @@ impl Catalog {
         if make {
             std::fs::create_dir_all(library.join("media"))?;
         } else {
-            anyhow::ensure!(is_there(library), "no library at {}", library.display());
+            anyhow::ensure!(is_there(library), tx!("no library at {library}", library = library.display()));
         }
         // On shared storage the catalog is never a live database: the machine writing the
         // part works on a copy here, published whole as it changes; any other reads a
@@ -310,7 +311,7 @@ impl Catalog {
         let at = if !shared::is_shared(library) {
             library.join("catalog.db")
         } else if reader {
-            shared::local(&library.join("catalog.db")).ok_or_else(|| anyhow::anyhow!("{} has no catalog", library.display()))?
+            shared::local(&library.join("catalog.db")).ok_or_else(|| anyhow::anyhow!(tx!("{library} has no catalog", library = library.display())))?
         } else {
             fetch(library)?
         };
@@ -370,7 +371,7 @@ impl Catalog {
         }
         let cat = Catalog { conn, library: library.to_path_buf() };
         if reader {
-            anyhow::ensure!(cat.info("id")?.is_some(), "{} has no id yet: open it on the machine that writes it", library.display());
+            anyhow::ensure!(cat.info("id")?.is_some(), tx!("{library} has no id yet: open it on the machine that writes it", library = library.display()));
             cat.conn.pragma_update(None, "query_only", true)?;
             return Ok(cat);
         }
@@ -398,7 +399,7 @@ impl Catalog {
     /// among that machine's parts, so a library spread over drives and machines is one.
     pub fn make_part(dir: &Path, id: &str, library: &str, machine: &str, number: u32) -> Result<Catalog> {
         let shared_at = dir.join("catalog.db");
-        anyhow::ensure!(!shared_at.exists(), "{} holds a library already", dir.display());
+        anyhow::ensure!(!shared_at.exists(), tx!("{dir} holds a library already", dir = dir.display()));
         std::fs::create_dir_all(dir)?;
         // On shared storage no database is ever live (SQLite can't lock a file on an
         // SMB share at all: it waits its five seconds and fails "database is locked"),
@@ -426,7 +427,7 @@ impl Catalog {
         if on_share {
             let put = shared::publish(&made, &shared_at);
             let _ = std::fs::remove_file(&made);
-            put.with_context(|| format!("publishing the new catalog to {}", shared_at.display()))?;
+            put.with_context(|| tx!("publishing the new catalog to {path}", path = shared_at.display()))?;
         }
         let cat = Catalog::open(dir)?;
         if library != id {
@@ -506,7 +507,7 @@ impl Catalog {
             if kept.is_err() {
                 let _ = std::fs::remove_file(&part);
             }
-            kept.with_context(|| format!("keeping {}", before.display()))?;
+            kept.with_context(|| tx!("keeping {before}", before = before.display()))?;
         }
         let tx = self.conn.unchecked_transaction()?;
         for (id, kept) in changes {
@@ -868,7 +869,7 @@ impl Catalog {
             (0..cols.len()).map(|i| r.get::<_, Value>(i)).collect::<rusqlite::Result<Vec<_>>>()
         })?;
         let f = from.file(id)?;
-        let at_col = cols.iter().position(|c| c == "path").ok_or_else(|| anyhow::anyhow!("a catalog with no path column"))?;
+        let at_col = cols.iter().position(|c| c == "path").ok_or_else(|| anyhow::anyhow!("a catalog with no path column"))?;  // not text
         let inside = f.path.starts_with(&from.library);
         if let Some(t) = at {
             row[at_col] = Value::Text(locations::store(t, &self.library));
@@ -1081,7 +1082,7 @@ impl Catalog {
             },
         )
         .optional()?
-        .ok_or_else(|| anyhow::anyhow!("its media was deleted from the library (ingest the file again to have it back)"))?;
+        .ok_or_else(|| anyhow::anyhow!(tx!("its media was deleted from the library (ingest the file again to have it back)")))?;
         s.online = locations::resolve(&kept, &self.library).is_some_and(|p| p.exists()) || self.online_in_copy(&[id]).contains(&id);
         Ok(s)
     }
@@ -1152,7 +1153,7 @@ impl Catalog {
         }
         let mut out: HashMap<i64, Result<(Summary, Start)>> = rows.into_iter().map(|(id, _, s, st)| (id, Ok((s, st)))).collect();
         for id in want {
-            out.entry(id).or_insert_with(|| Err(anyhow::anyhow!("its media was deleted from the library (ingest the file again to have it back)")));
+            out.entry(id).or_insert_with(|| Err(anyhow::anyhow!(tx!("its media was deleted from the library (ingest the file again to have it back)"))));
         }
         Ok(out)
     }
@@ -1555,7 +1556,7 @@ pub fn is_there(library: &Path) -> bool {
 /// there: a job queued for a library moved away, or on a drive unplugged, fails ("library
 /// away") and is made again once it is back, never making an empty library where it was.
 pub fn folder_in(library: &Path, dir: &Path) -> Result<()> {
-    anyhow::ensure!(is_there(library), "library away: no library at {}", library.display());
+    anyhow::ensure!(is_there(library), tx!("library away: no library at {library}", library = library.display()));
     std::fs::create_dir_all(dir)?;
     Ok(())
 }
@@ -1577,7 +1578,7 @@ pub fn read_info(dir: &Path, key: &str) -> Option<String> {
 /// The media of the library in `dir`, each file's id and its path as kept, read without
 /// changing anything.
 pub fn read_kept(dir: &Path) -> Result<Vec<(i64, String)>> {
-    let from = readable(dir).ok_or_else(|| anyhow::anyhow!("no catalog in {}", dir.display()))?;
+    let from = readable(dir).ok_or_else(|| anyhow::anyhow!(tx!("no catalog in {dir}", dir = dir.display())))?;
     let conn = Connection::open_with_flags(from, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
     let mut q = conn.prepare("SELECT id, path FROM media ORDER BY id")?;
     let rows = q.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?.collect::<std::result::Result<Vec<_>, _>>()?;
@@ -1600,7 +1601,7 @@ pub struct PieceRow {
 /// media id, first parent frame, frames, and its file's path as kept (relative to the
 /// library) with its alpha element's.
 pub fn read_proxy_chunks(dir: &Path) -> Result<Vec<(i64, i64, i64, String, Option<String>)>> {
-    let from = readable(dir).ok_or_else(|| anyhow::anyhow!("no catalog in {}", dir.display()))?;
+    let from = readable(dir).ok_or_else(|| anyhow::anyhow!(tx!("no catalog in {dir}", dir = dir.display())))?;
     let conn = Connection::open_with_flags(from, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
     let has = |c: &str| conn.query_row("SELECT COUNT(*) FROM pragma_table_info('proxies') WHERE name = ?1", [c], |r| r.get::<_, i64>(0)).map(|n| n > 0);
     if !has("media_id")? {
@@ -1619,7 +1620,7 @@ pub fn read_proxy_chunks(dir: &Path) -> Result<Vec<(i64, i64, i64, String, Optio
 /// said to be one, and with `proxies` only the proxy chunks at those paths kept (the
 /// others' files are not copied).
 pub fn copy_whole(dir: &Path, into: &Path, moved: &[(i64, String)], info: &[(&str, &str)], pieces: &[PieceRow], proxies: Option<&[String]>) -> Result<()> {
-    let from = readable(dir).ok_or_else(|| anyhow::anyhow!("no catalog in {}", dir.display()))?;
+    let from = readable(dir).ok_or_else(|| anyhow::anyhow!(tx!("no catalog in {dir}", dir = dir.display())))?;
     let _ = std::fs::remove_file(into);
     Connection::open_with_flags(&from, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?.execute("VACUUM INTO ?1", [into.to_string_lossy()])?;
     let mut conn = Connection::open(into)?;

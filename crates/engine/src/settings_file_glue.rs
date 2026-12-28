@@ -4,6 +4,7 @@
 //! as this machine's default. The file is read and written on a thread of its own
 //! (`crate::settings_file` has what a file holds and the table).
 
+use text::tx;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Receiver;
 
@@ -56,7 +57,7 @@ fn waveform_of(st: &v1::Status) -> (bool, f64, f64) {
 
 fn local_now() -> Result<platform::time::Local> {
     let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
-    platform::time::local(secs).ok_or_else(|| anyhow!("this machine's clock says no time"))
+    platform::time::local(secs).ok_or_else(|| anyhow!(tx!("this machine's clock says no time")))
 }
 
 impl Controller {
@@ -123,15 +124,15 @@ impl Controller {
 
     /// One engine setting set from a file's value, by its own command.
     fn take_setting(&mut self, name: &str, v: &Value) -> Result<()> {
-        let flag = || v.as_bool().ok_or_else(|| anyhow!("true or false, not {v}"));
-        let number = || v.as_f64().ok_or_else(|| anyhow!("a number, not {v}"));
-        let text = || v.as_str().map(str::to_string).ok_or_else(|| anyhow!("text, not {v}"));
+        let flag = || v.as_bool().ok_or_else(|| anyhow!(tx!("true or false, not {v}")));
+        let number = || v.as_f64().ok_or_else(|| anyhow!(tx!("a number, not {v}")));
+        let text = || v.as_str().map(str::to_string).ok_or_else(|| anyhow!(tx!("text, not {v}")));
         let st = self.status();
         match name {
             SYNC_RULES => self.sub(K::SetSyncRules(v1::SetSyncRules { enabled: flag()?, save_as_default: true })).map(|_| ()),
             LOCATION_PROXIES => {
                 // Each location this machine has; how fast one reads is its own.
-                for row in v.as_array().ok_or_else(|| anyhow!("a list of locations, not {v}"))? {
+                for row in v.as_array().ok_or_else(|| anyhow!(tx!("a list of locations, not {v}")))? {
                     let Some(location) = row[0].as_str().filter(|n| st.media_locations.contains_key(*n)) else { continue };
                     self.sub(K::SetLocationProxy(v1::SetLocationProxy { location: location.into(), mode: row[1].as_str().map(str::to_string), ingest: row[2].as_str().map(str::to_string) }))?;
                 }
@@ -148,7 +149,7 @@ impl Controller {
                 let space = match text()?.as_str() {
                     "half" => v1::WorkingSpace::Half,
                     "full" => v1::WorkingSpace::Full,
-                    s => bail!("\"half\" or \"full\", not {s:?}"),
+                    s => bail!(tx!("\"half\" or \"full\", not {s:?}")),
                 };
                 self.sub(K::SetWorkingSpace(v1::SetWorkingSpace { space: space as i32, save_as_default: true })).map(|_| ())
             }
@@ -156,7 +157,7 @@ impl Controller {
             SOURCE_GUIDES | RECORD_GUIDES => {
                 let role = if name == SOURCE_GUIDES { v1::MonitorRole::Source } else { v1::MonitorRole::Record };
                 let mut g = guides_of(&st, role);
-                for (k, x) in v.as_object().ok_or_else(|| anyhow!("guides, not {v}"))? {
+                for (k, x) in v.as_object().ok_or_else(|| anyhow!(tx!("guides, not {v}")))? {
                     g[k.as_str()] = x.clone();
                 }
                 let word = |k: &str| g[k].as_str().unwrap_or("").to_string();
@@ -171,7 +172,7 @@ impl Controller {
                 }
                 self.sub(K::SetMonitorWaveform(v1::SetMonitorWaveform { monitor: v1::MonitorRole::Source as i32, on, seconds, height })).map(|_| ())
             }
-            _ => bail!("not a setting a file carries"),
+            _ => bail!(tx!("not a setting a file carries")),
         }
     }
 
@@ -212,7 +213,7 @@ impl Controller {
     /// ExportSettings or ImportSettings started: what its thread hands back, and what
     /// the loop does then.
     pub(super) fn start_settings(&mut self, kind: &K) -> Result<(Receiver<Result<Value>>, Then)> {
-        ensure!(!self.editing.in_transaction() && !self.editing.sees_preview(), "not inside a transaction or a preview: it is answered once its thread has read or written the file");
+        ensure!(!self.editing.in_transaction() && !self.editing.sees_preview(), tx!("not inside a transaction or a preview: it is answered once its thread has read or written the file"));
         match kind {
             K::ExportSettings(x) => {
                 let (data, path) = (self.settings_data()?, x.path.clone());
@@ -225,14 +226,14 @@ impl Controller {
                 Ok((rx, Box::new(|_: &mut Controller, out: Value| Ok((0, out.to_string())))))
             }
             K::ImportSettings(x) => {
-                ensure!(x.path.is_empty() != x.json.is_empty(), "name a settings file (path), or give its contents (json)");
+                ensure!(x.path.is_empty() != x.json.is_empty(), tx!("name a settings file (path), or give its contents (json)"));
                 let (before, now, folder) = (self.settings_data()?, local_now()?, config());
                 let (path, text, dry, asked) = (PathBuf::from(&x.path), x.json.clone(), x.dry_run, x.sections.clone());
                 let called = if x.name.is_empty() { "what was given".to_string() } else { x.name.clone() };
                 let rx = aside("settings file", move || {
                     let data = if text.is_empty() {
                         let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                        F::read(&std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?, &name)?
+                        F::read(&std::fs::read_to_string(&path).with_context(|| tx!("reading {path}", path = path.display()))?, &name)?
                     } else {
                         F::read(&text, &called)?
                     };
@@ -262,7 +263,7 @@ impl Controller {
                     }),
                 ))
             }
-            _ => bail!("not a command of this kind"),
+            _ => bail!(tx!("not a command of this kind")),
         }
     }
 }

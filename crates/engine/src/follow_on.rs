@@ -4,6 +4,7 @@
 //! differently: the stretch that says the most of them in order, if it says at least
 //! six in ten of them.
 
+use text::tx;
 use anyhow::{Result, bail};
 use api::v1;
 use serde_json::{Value, json};
@@ -113,7 +114,7 @@ impl Controller {
     /// GetFollowOn's answer.
     pub(super) fn follow_on(&mut self, q: &v1::GetFollowOn) -> Result<Value> {
         let shown = match (q.clip, q.sequence) {
-            (0, 0) => bail!("GetFollowOn takes a clip or a sequence"),
+            (0, 0) => bail!(tx!("GetFollowOn takes a clip or a sequence")),
             (c, 0) => Of::Clip(c),
             (_, s) => Of::Sequence(s),
         };

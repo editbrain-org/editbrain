@@ -80,6 +80,7 @@ mod waveform;
 mod word_fixes;
 mod word_index;
 
+use text::tx;
 use std::path::PathBuf;
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex, RwLock};
@@ -124,7 +125,7 @@ struct ProxyViewer(EventLoopProxy<ViewerEvent>, Arc<Mutex<ViewerInfo>>);
 
 impl ViewerControl for ProxyViewer {
     fn send(&self, e: ViewerEvent) -> Result<()> {
-        self.0.send_event(e).map_err(|_| anyhow::anyhow!("the viewer has shut down"))
+        self.0.send_event(e).map_err(|_| anyhow::anyhow!(tx!("the viewer has shut down")))
     }
 
     fn info(&self) -> ViewerInfo {

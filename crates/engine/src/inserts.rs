@@ -9,6 +9,7 @@
 //! property they leave, and made by the controller as one undo step; playback builds the
 //! chains (audio::graph) from the same lists.
 
+use text::tx;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -182,30 +183,30 @@ fn new_id(list: &[InsertDef]) -> String {
 /// `params` (JSON: {setting: number}) checked against `kind`'s settings.
 fn checked(kind: &str, params: &Json) -> Result<BTreeMap<String, f64>> {
     let specs = kind_params(kind).ok_or_else(|| {
-        if plugins::is_plugin(kind) { anyhow!("{} isn't on this machine: ScanPlugins looks for plugins, GetEffectKinds lists them", kind_name(kind)) } else { anyhow!("no audio effect {kind:?}: GetEffectKinds lists them") }
+        if plugins::is_plugin(kind) { anyhow!(tx!("{kind} isn't on this machine: ScanPlugins looks for plugins, GetEffectKinds lists them", kind = kind_name(kind))) } else { anyhow!(tx!("no audio effect {kind:?}: GetEffectKinds lists them")) }
     })?;
     let mut out = BTreeMap::new();
     let Some(m) = params.as_object() else {
-        ensure!(params.is_null(), "an insert's params are {{setting: number}}");
+        ensure!(params.is_null(), tx!("an insert's params are {{setting: number}}"));
         return Ok(out);
     };
     for (k, v) in m {
-        let p = specs.iter().find(|p| p.id == k).ok_or_else(|| anyhow!("{} has no setting {k:?}: {}", kind_name(kind), specs.iter().map(|p| format!("{} ({})", p.id, p.name)).collect::<Vec<_>>().join(", ")))?;
-        let x = v.as_f64().ok_or_else(|| anyhow!("{kind}'s {k} is a number"))?;
-        ensure!(x.is_finite(), "{kind}'s {k} is a finite number");
+        let p = specs.iter().find(|p| p.id == k).ok_or_else(|| anyhow!(tx!("{kind} has no setting {k:?}: {settings}", kind = kind_name(kind), settings = specs.iter().map(|p| format!("{} ({})", p.id, p.name)).collect::<Vec<_>>().join(", "))))?;
+        let x = v.as_f64().ok_or_else(|| anyhow!(tx!("{kind}'s {k} is a number")))?;
+        ensure!(x.is_finite(), tx!("{kind}'s {k} is a finite number"));
         out.insert(k.clone(), x.clamp(p.min as f64, p.max as f64));
     }
     Ok(out)
 }
 
 fn parse(json: &str) -> Result<Json> {
-    Ok(if json.trim().is_empty() { Json::Null } else { serde_json::from_str(json).map_err(|e| anyhow!("params_json: {e}"))? })
+    Ok(if json.trim().is_empty() { Json::Null } else { serde_json::from_str(json).map_err(|e| anyhow!(tx!("params_json: {e}")))? })
 }
 
 /// AddInsert: `kind` put in at `position` (past the end, or negative: last); the list
 /// it leaves and the new one's id.
 pub fn add(list: &[InsertDef], kind: &str, position: i64, params_json: &str) -> Result<(Vec<InsertDef>, String)> {
-    ensure!(list.len() < audio::graph::MAX_INSERTS, "a chain has at most {} inserts", audio::graph::MAX_INSERTS);
+    ensure!(list.len() < audio::graph::MAX_INSERTS, tx!("a chain has at most {most} inserts", most = audio::graph::MAX_INSERTS));
     let params = checked(kind, &parse(params_json)?)?;
     let id = new_id(list);
     let mut out = list.to_vec();
@@ -215,7 +216,7 @@ pub fn add(list: &[InsertDef], kind: &str, position: i64, params_json: &str) -> 
 }
 
 fn find(list: &[InsertDef], id: &str) -> Result<usize> {
-    list.iter().position(|i| i.id == id).ok_or_else(|| anyhow!("no insert {id:?} here: {}", list.iter().map(|i| i.id.as_str()).collect::<Vec<_>>().join(", ")))
+    list.iter().position(|i| i.id == id).ok_or_else(|| anyhow!(tx!("no insert {id:?} here: {inserts}", inserts = list.iter().map(|i| i.id.as_str()).collect::<Vec<_>>().join(", "))))
 }
 
 /// Where an insert is in its chain.
@@ -322,11 +323,11 @@ fn shipped() -> Vec<(&'static str, Json)> {
 
 /// A preset's inserts (as kept: kinds and settings) checked.
 fn preset_list(v: &Json) -> Result<Vec<(String, BTreeMap<String, f64>)>> {
-    let Some(a) = v.as_array() else { bail!("a chain preset is a list of {{\"kind\", \"params\"}}") };
-    ensure!(a.len() <= audio::graph::MAX_INSERTS, "a chain has at most {} inserts", audio::graph::MAX_INSERTS);
+    let Some(a) = v.as_array() else { bail!(tx!("a chain preset is a list of {{\"kind\", \"params\"}}")) };
+    ensure!(a.len() <= audio::graph::MAX_INSERTS, tx!("a chain has at most {most} inserts", most = audio::graph::MAX_INSERTS));
     a.iter()
         .map(|x| {
-            let kind = x.get("kind").and_then(|k| k.as_str()).ok_or_else(|| anyhow!("each insert of a preset has a kind"))?;
+            let kind = x.get("kind").and_then(|k| k.as_str()).ok_or_else(|| anyhow!(tx!("each insert of a preset has a kind")))?;
             Ok((kind.to_string(), checked(kind, x.get("params").unwrap_or(&Json::Null))?))
         })
         .collect()
@@ -369,10 +370,10 @@ fn preset_file(name: &str) -> std::path::PathBuf {
 
 /// SetChainPreset: `list` (kinds and settings) kept as preset `name`, or removed.
 pub fn save_preset(name: &str, list: &[InsertDef], remove: bool) -> Result<()> {
-    ensure!(!name.trim().is_empty(), "a chain preset needs a name");
+    ensure!(!name.trim().is_empty(), tx!("a chain preset needs a name"));
     let path = preset_file(name);
     if remove {
-        ensure!(path.exists(), "no chain preset of yours called {name:?} (a shipped one can't be removed)");
+        ensure!(path.exists(), tx!("no chain preset of yours called {name:?} (a shipped one can't be removed)"));
         std::fs::remove_file(&path)?;
         return Ok(());
     }
@@ -385,7 +386,7 @@ pub fn save_preset(name: &str, list: &[InsertDef], remove: bool) -> Result<()> {
 /// A preset's inserts as a chain to put on (each with an id of its own).
 pub fn from_preset(name: &str) -> Result<Vec<InsertDef>> {
     let all = presets();
-    let p = all.as_array().into_iter().flatten().find(|p| p["name"] == name).ok_or_else(|| anyhow!("no chain preset {name:?}"))?;
+    let p = all.as_array().into_iter().flatten().find(|p| p["name"] == name).ok_or_else(|| anyhow!(tx!("no chain preset {name:?}")))?;
     let mut out: Vec<InsertDef> = Vec::new();
     for (kind, params) in preset_list(&p["inserts"])? {
         let id = new_id(&out);
@@ -499,11 +500,11 @@ pub fn kind_latency(kind: &str) -> usize {
 /// track) or a sound track.
 pub fn check_target(p: &timeline::Project, target: u64) -> Result<()> {
     if let Ok(t) = p.track(target) {
-        ensure!(t.kind == timeline::TrackKind::Audio, "track {target} is a picture track: inserts are on sound tracks and sound items");
+        ensure!(t.kind == timeline::TrackKind::Audio, tx!("track {target} is a picture track: inserts are on sound tracks and sound items"));
         return Ok(());
     }
-    let Ok((t, _)) = p.item(target) else { bail!("{target} is not a sound track or a sound item") };
-    ensure!(t.kind == timeline::TrackKind::Audio, "item {target} is on a picture track: inserts are on sound tracks and sound items");
+    let Ok((t, _)) = p.item(target) else { bail!(tx!("{target} is not a sound track or a sound item")) };
+    ensure!(t.kind == timeline::TrackKind::Audio, tx!("item {target} is on a picture track: inserts are on sound tracks and sound items"));
     Ok(())
 }
 

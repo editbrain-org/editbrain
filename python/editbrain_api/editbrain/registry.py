@@ -23,6 +23,8 @@ import os
 import sys
 from dataclasses import dataclass, field
 
+from . import text as TX
+
 
 @dataclass
 class Command:
@@ -101,7 +103,7 @@ class Panel:
         self.ctx = ctx
 
     def build(self):
-        raise NotImplementedError("a panel builds its widget")
+        raise NotImplementedError("a panel builds its widget")  # not text
 
     def on_event(self, event):
         pass
@@ -135,10 +137,19 @@ class Panel:
 @dataclass
 class PanelAction:
     name: str
-    title: str
+    title_as: object  # as declared: the English, or a function giving it in the language
     method: str
-    doc: str = ""
+    doc_as: object = ""
     repeat: bool = False
+
+    @property
+    def title(self):
+        """Its title in the language chosen (editbrain.text)."""
+        return TX.shown(self.title_as)
+
+    @property
+    def doc(self):
+        return TX.shown(self.doc_as)
 
 
 @dataclass
@@ -149,6 +160,12 @@ class PanelKind:
     doc: str = ""
     actions: list = field(default_factory=list)
     file: str = ""
+
+    @property
+    def shown(self):
+        """The title in the person's language (`title` is the English one, as declared)."""
+        title = self.title
+        return TX.tr(title)
 
 
 @dataclass
@@ -172,7 +189,7 @@ _owner = {}  # (table name, name) -> the file that registered it
 
 def _named(name, table, what):
     if name in table:
-        raise ValueError(f"{what} {name!r} is already registered")
+        raise ValueError(f"{what} {name!r} is already registered")  # not text
     if _loading:
         _owner[(what, name)] = _loading[-1]
     return name
@@ -208,12 +225,12 @@ def panel(kind, title=None, doc=None):
     names are the interface's own)."""
     def reg(cls):
         if not (isinstance(cls, type) and issubclass(cls, Panel)):
-            raise TypeError(f"panel {kind!r}: register a subclass of registry.Panel")
+            raise TypeError(f"panel {kind!r}: register a subclass of registry.Panel")  # not text
         actions = []
         for attr in dir(cls):
             a = getattr(getattr(cls, attr), "_panel_action", None)
             if a is not None:
-                actions.append(PanelAction(a[0], a[1], attr, (getattr(cls, attr).__doc__ or "").strip(), a[2]))
+                actions.append(PanelAction(a[0], a[1], attr, TX.doc_of(getattr(cls, attr)), a[2]))
         panels[_named(kind, panels, "panel")] = PanelKind(kind, title or cls.title or kind, cls, doc or (cls.__doc__ or "").strip(), actions,
                                                           _loading[-1] if _loading else "")
         return cls
@@ -253,7 +270,7 @@ def owned(path):
 
 def run(name, engine, **args):
     if name not in commands:
-        raise KeyError(f"no command {name!r}; registered: {', '.join(sorted(commands))}")
+        raise KeyError(f"no command {name!r}; registered: {', '.join(sorted(commands))}")  # not text
     return commands[name](engine, **args)
 
 

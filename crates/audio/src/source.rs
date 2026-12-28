@@ -2,6 +2,7 @@
 //! per contiguous run, no decoder (each channel of a track a track of its own); or generated sound ([`Gen`]: tone, a pop, silence)
 //! made as it is read, named by a media key like a file's.
 
+use text::tx;
 use std::fs::File;
 use platform::fs::ReadAt;
 use std::path::{Path, PathBuf};
@@ -93,9 +94,9 @@ pub struct AudioFile {
 
 impl AudioFile {
     pub fn open(path: &Path) -> Result<AudioFile> {
-        let tracks = mov::audio_indexes_kept(path).with_context(|| format!("audio index of {}", path.display()))?;
+        let tracks = mov::audio_indexes_kept(path).with_context(|| tx!("audio index of {path}", path = path.display()))?;
         for (i, t) in tracks.iter().enumerate() {
-            ensure!(t.sample_rate == SAMPLE_RATE as u32, "track {i} is {} Hz, not 48 kHz", t.sample_rate);
+            ensure!(t.sample_rate == SAMPLE_RATE as u32, tx!("track {i} is {sample_rate} Hz, not 48 kHz", sample_rate = t.sample_rate));
         }
         let file = File::open(path)?;
         Ok(AudioFile { path: path.to_path_buf(), file: Some(file), tracks, generated: None })
@@ -103,7 +104,7 @@ impl AudioFile {
 
     /// Generated sound by its media key (`Gen::key`), one track a day long.
     pub fn generated(key: &str) -> Result<AudioFile> {
-        let g = Gen::parse(key).with_context(|| format!("{key:?} is not generated sound"))?;
+        let g = Gen::parse(key).with_context(|| tx!("{key:?} is not generated sound"))?;
         Ok(AudioFile { path: PathBuf::from(key), file: None, tracks: vec![AudioIndex::generated(GENERATED_SAMPLES)], generated: Some(g) })
     }
 

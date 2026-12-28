@@ -2,6 +2,7 @@
 //! connections and the viewer's keys all send requests here, so there is one place
 //! where engine state changes.
 
+use text::{tx, tx_later};
 use std::collections::HashMap;
 
 /// The edit list's undo for a project: (before each change, before each undone), named.
@@ -566,7 +567,7 @@ fn default_angle_clip(p: &timeline::Project, mc: u64) -> Result<(u64, i64)> {
         Some(timeline::Value::Text(t)) => Some(t.clone()),
         _ => None,
     };
-    let a = angles.iter().find(|a| Some(&a.name) == wanted.as_ref()).or_else(|| angles.first()).ok_or_else(|| anyhow!("multicam {mc} has no angles"))?;
+    let a = angles.iter().find(|a| Some(&a.name) == wanted.as_ref()).or_else(|| angles.first()).ok_or_else(|| anyhow!(tx!("multicam {mc} has no angles")))?;
     Ok(p.angle_at(mc, a, 0)?)
 }
 
@@ -1665,30 +1666,30 @@ fn transcriber_installed() -> bool {
 
 /// AddTitle as the object it makes: a clip whose one track plays its title.
 fn title_object(t: v1::AddTitle) -> Result<v1::AddObject> {
-    let spec: serde_json::Value = if t.title_json.trim().is_empty() { serde_json::json!({}) } else { serde_json::from_str(&t.title_json).context("title_json must be JSON")? };
+    let spec: serde_json::Value = if t.title_json.trim().is_empty() { serde_json::json!({}) } else { serde_json::from_str(&t.title_json).context(tx!("title_json must be JSON"))? };
     let title = title::Title::from_json(&spec).map_err(|e| anyhow!("{e}"))?;
     let rate = if t.rate_num > 0 && t.rate_den > 0 { (t.rate_num, t.rate_den) } else { (24000, 1001) };
-    ensure!(timeline::time::frame_flicks(rate.0, rate.1).is_some(), "{}/{} is not a supported frame rate", rate.0, rate.1);
-    ensure!(t.length >= 0, "a title's length is not negative");
+    ensure!(timeline::time::frame_flicks(rate.0, rate.1).is_some(), tx!("{num}/{den} is not a supported frame rate", num = rate.0, den = rate.1));
+    ensure!(t.length >= 0, tx!("a title's length is not negative"));
     let length = if t.length > 0 { t.length } else { TITLE_SECONDS * timeline::time::FLICKS_PER_SECOND };
     let mut props: serde_json::Map<String, serde_json::Value> =
-        if t.props_json.trim().is_empty() { Default::default() } else { serde_json::from_str(&t.props_json).context("props_json must be a JSON object")? };
+        if t.props_json.trim().is_empty() { Default::default() } else { serde_json::from_str(&t.props_json).context(tx!("props_json must be a JSON object"))? };
     props.insert("editbrain.name".into(), t.name.clone().into());
     let tracks = [timeline::ClipTrack { name: "V1".into(), media: timeline::clip::TITLE_MEDIA.into(), ..Default::default() }];
     props.insert(timeline::clip::TRACKS.into(), serde_json::to_value(tracks)?);
     props.insert(timeline::clip::TITLE.into(), title.to_json());
     props.insert(timeline::clip::LENGTH.into(), length.into());
     props.insert(timeline::clip::RATE.into(), serde_json::json!([rate.0, rate.1]));
-    Ok(v1::AddObject { kind: timeline::clip::CLIP.into(), props_json: serde_json::Value::Object(props).to_string(), label: if t.label.is_empty() { format!("new title {}", t.name) } else { t.label } })
+    Ok(v1::AddObject { kind: timeline::clip::CLIP.into(), props_json: serde_json::Value::Object(props).to_string(), label: if t.label.is_empty() { tx!("new title {name}", name = t.name).shown() } else { t.label } })
 }
 
 /// A generated clip (AddGenerated): bars and tone, a leader, silence.
 fn generated_object(g: v1::AddGenerated) -> Result<v1::AddObject> {
     use audio::source::Gen;
     let rate = if g.rate_num > 0 && g.rate_den > 0 { (g.rate_num, g.rate_den) } else { (24000, 1001) };
-    let frame = timeline::time::frame_flicks(rate.0, rate.1).ok_or_else(|| anyhow!("{}/{} is not a supported frame rate", rate.0, rate.1))?;
-    ensure!(g.length >= 0, "a generated clip's length is not negative");
-    ensure!(g.channels <= 8, "a generated clip has at most 8 sound tracks");
+    let frame = timeline::time::frame_flicks(rate.0, rate.1).ok_or_else(|| anyhow!(tx!("{num}/{den} is not a supported frame rate", num = rate.0, den = rate.1)))?;
+    ensure!(g.length >= 0, tx!("a generated clip's length is not negative"));
+    ensure!(g.channels <= 8, tx!("a generated clip has at most 8 sound tracks"));
     let channels = if g.channels == 0 { 2 } else { g.channels };
     let sec = timeline::time::FLICKS_PER_SECOND;
     let leader = title::Leader::default();
@@ -1702,11 +1703,11 @@ fn generated_object(g: v1::AddGenerated) -> Result<v1::AddObject> {
         }
         "silence" => (None, Gen::Silence, 5 * sec),
         "adjustment" => (None, Gen::Silence, 10 * sec),
-        k => bail!("no generated clip {k:?}: bars, leader, silence or adjustment"),
+        k => bail!(tx!("no generated clip {k:?}: bars, leader, silence or adjustment")),
     };
     let length = if g.length > 0 { g.length } else { usual };
     let mut props: serde_json::Map<String, serde_json::Value> =
-        if g.props_json.trim().is_empty() { Default::default() } else { serde_json::from_str(&g.props_json).context("props_json must be a JSON object")? };
+        if g.props_json.trim().is_empty() { Default::default() } else { serde_json::from_str(&g.props_json).context(tx!("props_json must be a JSON object"))? };
     let name = if g.name.is_empty() { match g.kind.as_str() { "bars" => "Bars and tone", "leader" => "Leader", "adjustment" => "Adjustment layer", _ => "Silence" }.to_string() } else { g.name.clone() };
     props.insert("editbrain.name".into(), name.clone().into());
     let mut tracks = Vec::new();
@@ -1729,7 +1730,7 @@ fn generated_object(g: v1::AddGenerated) -> Result<v1::AddObject> {
     props.insert(timeline::clip::TRACKS.into(), serde_json::to_value(tracks)?);
     props.insert(timeline::clip::LENGTH.into(), length.into());
     props.insert(timeline::clip::RATE.into(), serde_json::json!([rate.0, rate.1]));
-    let label = if g.label.is_empty() { format!("new {} {name}", g.kind) } else { g.label };
+    let label = if g.label.is_empty() { tx!("new {kind} {name}", kind = g.kind).shown() } else { g.label };
     Ok(v1::AddObject { kind: timeline::clip::CLIP.into(), props_json: serde_json::Value::Object(props).to_string(), label })
 }
 
@@ -1762,12 +1763,12 @@ fn generated_kind(p: &timeline::Project, clip: u64) -> &'static str {
 fn title_of(p: &timeline::Project, id: u64) -> Result<(title::Title, (u64, u64))> {
     let (spec, clip, item) = match p.item(id) {
         Ok((_, item)) => {
-            let timeline::Source::Clip { clip, .. } = item.source else { bail!("item {id} is not a title") };
-            ensure!(p.is_title(clip), "item {id} is not a title");
+            let timeline::Source::Clip { clip, .. } = item.source else { bail!(tx!("item {id} is not a title")) };
+            ensure!(p.is_title(clip), tx!("item {id} is not a title"));
             (playback::title_spec(p, item), clip, id)
         }
         Err(_) => {
-            ensure!(p.is_title(id), "{id} is not a title clip or item");
+            ensure!(p.is_title(id), tx!("{id} is not a title clip or item"));
             let o = p.object(id)?;
             (o.props.get(timeline::clip::TITLE).and_then(|v| serde_json::to_value(v).ok()).unwrap_or_else(|| serde_json::json!({})), id, 0)
         }
@@ -2035,8 +2036,8 @@ pub const PROJECT_EXT: &str = "ebp";
 /// A project path from a client: whole, in a folder that is there.
 fn project_path(p: &str) -> Result<PathBuf> {
     let at = PathBuf::from(p);
-    ensure!(at.is_absolute(), "a project path is whole, from /: not {p:?}");
-    ensure!(at.parent().is_some_and(Path::is_dir), "{} is not a folder", at.parent().unwrap_or(Path::new("/")).display());
+    ensure!(at.is_absolute(), tx!("a project path is whole, from /: not {p:?}"));
+    ensure!(at.parent().is_some_and(Path::is_dir), tx!("{folder} is not a folder", folder = at.parent().unwrap_or(Path::new("/")).display()));
     Ok(at)
 }
 
@@ -2248,6 +2249,7 @@ impl Controller {
         let space = settings.working_space;
         *keys.write().unwrap() = settings.keys.clone();
         let preferences = Preferences::load();
+        follow_language(&preferences);
         crate::colour::set_viewing_off(preferences.get(crate::colour::VIEWING_LUT_OFF).get(crate::colour::VIEWING_LUT_OFF).is_some_and(|v| v.trim() == "true"));
         let mut editing = Editing::default();
         editing.in_background = true;
@@ -2650,6 +2652,7 @@ impl Controller {
                             name,
                             ok: r.is_ok(),
                             error: r.as_ref().err().map(|e| format!("{e:#}")).unwrap_or_default(),
+                            error_shown: r.as_ref().err().map(text::shown).unwrap_or_default(),
                         });
                     }
                     server_message::Kind::Reply(v1::CommandReply {
@@ -2658,6 +2661,7 @@ impl Controller {
                         created: r.as_ref().map(|r| r.0).unwrap_or(0),
                         result_json: r.as_ref().map(|r| r.1.clone()).unwrap_or_default(),
                         refused: r.as_ref().err().is_some_and(|e| e.chain().any(|c| c.is::<crate::editing::Refused>())),
+                        error_shown: r.as_ref().err().map(text::shown).unwrap_or_default(),
                         error: r.err().map(|e| format!("{e:#}")).unwrap_or_default(),
                         state_version: self.editing.version(),
                     })
@@ -2672,14 +2676,14 @@ impl Controller {
                         use query_reply::Kind as Reply; // not spelled out: the API reference pairs queries and replies by reading this file
                         let t0 = Instant::now();
                         let (kind, error) = match crate::libraries::patiently(|| list_media(&l)) {
-                            Ok(k) => (Some(Reply::Media(k)), String::new()),
-                            Err(e) => (None, format!("{e:#}")),
+                            Ok(k) => (Some(Reply::Media(k)), Default::default()),
+                            Err(e) => (None, crate::controller::both(&e)),
                         };
                         if t0.elapsed() >= SLOW_STEP {
                             eprintln!("slow: listing library {} took {:.2} s (on its own thread)", l.library, t0.elapsed().as_secs_f64());
                         }
                         if let Some(tx) = reply {
-                            let _ = tx.send(v1::ServerMessage { kind: Some(server_message::Kind::QueryReply(v1::QueryReply { id, error, kind })) });
+                            let _ = tx.send(v1::ServerMessage { kind: Some(server_message::Kind::QueryReply(v1::QueryReply { id, error: error.0, error_shown: error.1, kind })) });
                         }
                     });
                     if let Err(e) = listing {
@@ -2693,11 +2697,11 @@ impl Controller {
                     let asked = std::thread::Builder::new().name("library outside".into()).spawn(move || {
                         use query_reply::Kind as Reply; // not spelled out: the API reference pairs queries and replies by reading this file
                         let (kind, error) = match outside_json(&q.library) {
-                            Ok(json) => (Some(Reply::Outside(v1::Outside { json })), String::new()),
-                            Err(e) => (None, format!("{e:#}")),
+                            Ok(json) => (Some(Reply::Outside(v1::Outside { json })), Default::default()),
+                            Err(e) => (None, crate::controller::both(&e)),
                         };
                         if let Some(tx) = reply {
-                            let _ = tx.send(v1::ServerMessage { kind: Some(server_message::Kind::QueryReply(v1::QueryReply { id, error, kind })) });
+                            let _ = tx.send(v1::ServerMessage { kind: Some(server_message::Kind::QueryReply(v1::QueryReply { id, error: error.0, error_shown: error.1, kind })) });
                         }
                     });
                     if let Err(e) = asked {
@@ -2719,30 +2723,30 @@ impl Controller {
                         // each one's catalog: 0.8 s with one on shared storage), or with
                         // what uses each, which the projects say.
                         let (kind, error, what) = match &kind {
-                            query::Kind::Libraries(q) if !q.uses => (Some(Reply::Libraries(v1::LibraryList { json: libraries_info(None).to_string() })), String::new(), "the libraries"),
+                            query::Kind::Libraries(q) if !q.uses => (Some(Reply::Libraries(v1::LibraryList { json: libraries_info(None).to_string() })), Default::default(), "the libraries"),
                             query::Kind::ProjectsAndLibraries(_) => match list_projects(&ask) {
                                 Ok(p) => (
                                     Some(Reply::ProjectsAndLibraries(v1::ProjectsAndLibraries { json: project_media::projects_and_libraries(&p, &libraries_info(Some(&p)), open_own.as_deref()).to_string() })),
-                                    String::new(),
+                                    Default::default(),
                                     "the projects and libraries",
                                 ),
-                                Err(e) => (None, format!("{e:#}"), "the projects and libraries"),
+                                Err(e) => (None, crate::controller::both(&e), "the projects and libraries"),
                             },
                             query::Kind::Libraries(_) => match list_projects(&ask) {
-                                Ok(p) => (Some(Reply::Libraries(v1::LibraryList { json: libraries_info(Some(&p)).to_string() })), String::new(), "the libraries and what uses each"),
-                                Err(e) => (None, format!("{e:#}"), "the libraries"),
+                                Ok(p) => (Some(Reply::Libraries(v1::LibraryList { json: libraries_info(Some(&p)).to_string() })), Default::default(), "the libraries and what uses each"),
+                                Err(e) => (None, crate::controller::both(&e), "the libraries"),
                             },
-                            query::Kind::Projects(q) if q.recent_only => (Some(Reply::Projects(v1::ProjectList { json: recent_projects(&ask).to_string() })), String::new(), "the recent projects"),
+                            query::Kind::Projects(q) if q.recent_only => (Some(Reply::Projects(v1::ProjectList { json: recent_projects(&ask).to_string() })), Default::default(), "the recent projects"),
                             _ => match list_projects_as(&ask, media) {
-                                Ok(p) => (Some(Reply::Projects(v1::ProjectList { json: p.to_string() })), String::new(), "the projects"),
-                                Err(e) => (None, format!("{e:#}"), "the projects"),
+                                Ok(p) => (Some(Reply::Projects(v1::ProjectList { json: p.to_string() })), Default::default(), "the projects"),
+                                Err(e) => (None, crate::controller::both(&e), "the projects"),
                             },
                         };
                         if t0.elapsed() >= SLOW_STEP {
                             eprintln!("slow: listing {what} took {:.2} s (on its own thread)", t0.elapsed().as_secs_f64());
                         }
                         if let Some(tx) = reply {
-                            let _ = tx.send(v1::ServerMessage { kind: Some(server_message::Kind::QueryReply(v1::QueryReply { id, error, kind })) });
+                            let _ = tx.send(v1::ServerMessage { kind: Some(server_message::Kind::QueryReply(v1::QueryReply { id, error: error.0, error_shown: error.1, kind })) });
                         }
                     });
                     if let Err(e) = listing {
@@ -2759,14 +2763,14 @@ impl Controller {
                         use query_reply::Kind as Reply; // not spelled out: the API reference pairs queries and replies by reading this file
                         let t0 = Instant::now();
                         let (kind, error) = match project_media::answer(&ask) {
-                            Ok(m) => (Some(Reply::ProjectMedia(m)), String::new()),
-                            Err(e) => (None, format!("{e:#}")),
+                            Ok(m) => (Some(Reply::ProjectMedia(m)), Default::default()),
+                            Err(e) => (None, crate::controller::both(&e)),
                         };
                         if t0.elapsed() >= SLOW_STEP {
                             eprintln!("slow: the project's media took {:.2} s (on its own thread)", t0.elapsed().as_secs_f64());
                         }
                         if let Some(tx) = reply {
-                            let _ = tx.send(v1::ServerMessage { kind: Some(server_message::Kind::QueryReply(v1::QueryReply { id, error, kind })) });
+                            let _ = tx.send(v1::ServerMessage { kind: Some(server_message::Kind::QueryReply(v1::QueryReply { id, error: error.0, error_shown: error.1, kind })) });
                         }
                     });
                     if let Err(e) = reading {
@@ -2783,11 +2787,11 @@ impl Controller {
                     let reply = req.reply;
                     let send = move |r: Result<serde_json::Value>| {
                         let (kind, error) = match r {
-                            Ok(j) => (Some(Reply::SyncReport(v1::SyncReport { json: j.to_string() })), String::new()),
-                            Err(e) => (None, format!("{e:#}")),
+                            Ok(j) => (Some(Reply::SyncReport(v1::SyncReport { json: j.to_string() })), Default::default()),
+                            Err(e) => (None, crate::controller::both(&e)),
                         };
                         if let Some(tx) = reply {
-                            let _ = tx.send(v1::ServerMessage { kind: Some(server_message::Kind::QueryReply(v1::QueryReply { id, error, kind })) });
+                            let _ = tx.send(v1::ServerMessage { kind: Some(server_message::Kind::QueryReply(v1::QueryReply { id, error: error.0, error_shown: error.1, kind })) });
                         }
                     };
                     let t0 = Instant::now();
@@ -2825,7 +2829,7 @@ impl Controller {
                                 self.wait_for_bins(Some(Request { msg, reply: req.reply, client: req.client, events: None }), what);
                                 return;
                             }
-                            server_message::Kind::QueryReply(v1::QueryReply { id, error: format!("{e:#}"), kind: None })
+                            server_message::Kind::QueryReply(v1::QueryReply { id, error: format!("{e:#}"), error_shown: text::shown(&e), kind: None })
                         }
                     }
                 }
@@ -2846,12 +2850,12 @@ impl Controller {
                         return;
                     }
                     let (kind, error) = match r {
-                        Ok(k) => (Some(k), String::new()),
-                        Err(e) => (None, format!("{e:#}")),
+                        Ok(k) => (Some(k), Default::default()),
+                        Err(e) => (None, crate::controller::both(&e)),
                     };
-                    server_message::Kind::QueryReply(v1::QueryReply { id, error, kind })
+                    server_message::Kind::QueryReply(v1::QueryReply { id, error: error.0, error_shown: error.1, kind })
                 }
-                None => server_message::Kind::Reply(v1::CommandReply { id: 0, ok: false, error: "empty message".into(), state_version: self.editing.version(), created: 0, result_json: String::new(), refused: false }),
+                None => server_message::Kind::Reply(v1::CommandReply { id: 0, ok: false, error: "empty message".into(), error_shown: String::new(), state_version: self.editing.version(), created: 0, result_json: String::new(), refused: false }),
             };
             if let Some(tx) = req.reply {
                 let _ = tx.send(v1::ServerMessage { kind: Some(out) });
@@ -2924,8 +2928,8 @@ impl Controller {
                 let why = format!("the project was closed before {} could run: ask again", j.what);
                 for req in j.waiting {
                     let out = match req.msg.kind {
-                        Some(client_message::Kind::Command(c)) => server_message::Kind::Reply(v1::CommandReply { id: c.id, ok: false, error: why.clone(), state_version: self.editing.version(), created: 0, result_json: String::new(), refused: true }),
-                        Some(client_message::Kind::Query(q)) => server_message::Kind::QueryReply(v1::QueryReply { id: q.id, error: why.clone(), kind: None }),
+                        Some(client_message::Kind::Command(c)) => server_message::Kind::Reply(v1::CommandReply { id: c.id, ok: false, error: why.clone(), error_shown: String::new(), state_version: self.editing.version(), created: 0, result_json: String::new(), refused: true }),
+                        Some(client_message::Kind::Query(q)) => server_message::Kind::QueryReply(v1::QueryReply { id: q.id, error: why.clone(), error_shown: String::new(), kind: None }),
                         _ => continue,
                     };
                     if let Some(tx) = req.reply {
@@ -3195,11 +3199,11 @@ impl Controller {
     /// out, for an answer given up on would still be acted on later: a client told "no"
     /// would find it done.
     fn render_answer<T>(&self, rx: Receiver<Result<T>>) -> Result<T> {
-        rx.recv_timeout(RENDER_ANSWER).map_err(|_| anyhow!("the render thread did not answer in {} s", RENDER_ANSWER.as_secs()))?
+        rx.recv_timeout(RENDER_ANSWER).map_err(|_| anyhow!("the render thread did not answer in {} s", RENDER_ANSWER.as_secs()))?  // not text
     }
 
     fn session(&mut self) -> Result<&mut Session> {
-        self.session.as_mut().ok_or_else(|| anyhow!("no session is open"))
+        self.session.as_mut().ok_or_else(|| anyhow!(tx!("no session is open")))
     }
 
     /// Apply a command; returns the id of what it created (editing commands) or 0, and
@@ -3214,7 +3218,7 @@ impl Controller {
 
     fn command(&mut self, c: v1::Command) -> Result<(u64, String)> {
         use command::Kind as K;
-        let kind = c.kind.ok_or_else(|| anyhow!("command has no kind"))?;
+        let kind = c.kind.ok_or_else(|| anyhow!("command has no kind"))?;  // not text
         self.sync_slates();
         // Someone at work here: idle release counts from now, and what was let go of for
         // being idle is taken back by the next change.
@@ -3265,20 +3269,64 @@ impl Controller {
     fn follow_gang(&mut self) -> Result<()> {
         let Some(to) = self.gang_target() else { return Ok(()) };
         let motion = self.session()?.transport.motion();
-        self.on_monitor(self.other(), |c| {
+        let started = self.on_monitor(self.other(), |c| {
             let t = &mut c.session()?.transport;
             match motion {
                 Motion::Playing { num, den } if num != 0 => {
                     t.seek(to)?;
-                    t.play_speed(num, den)?;
+                    t.play_speed(num, den).map(Some)
                 }
                 _ => {
                     t.pause()?;
                     t.step_to(to)?;
+                    Ok(None)
                 }
             }
-            Ok(())
-        })
+        })?;
+        if let Some(id) = started {
+            self.level_gang(id)?;
+        }
+        Ok(())
+    }
+
+    /// Ganged and playing, the parked monitor brought level with the active one. It was
+    /// started after the active one, by however long its start took (its first frame
+    /// decoded, this thread kept off a CPU), and would play on that far behind: more than
+    /// a frame on a busy machine. Once both are heard, it carries on from where the
+    /// active one's place puts it; the time that takes to be heard is measured by the
+    /// first try and allowed for by the next. `id` is the parked monitor's play.
+    fn level_gang(&mut self, mut id: u64) -> Result<()> {
+        // As near as it is brought (2 ms), and as long as either is waited for.
+        const NEAR: i64 = media::time::SAMPLE_RATE as i64 / 500;
+        const HEARD: Duration = Duration::from_millis(400);
+        let Some(g) = self.gang else { return Ok(()) };
+        let (a0, p0) = if self.active == v1::MonitorRole::Source { (g.source, g.record) } else { (g.record, g.source) };
+        let (Some(a), Some(p)) = (self.session.as_ref(), self.parked.session.as_mut()) else { return Ok(()) };
+        let (a, p) = (&a.transport, &mut p.transport);
+        let (a0, p0) = (a.rate().frame_to_sample(a0), p.rate().frame_to_sample(p0));
+        let mut lead: Option<i64> = None;
+        for _ in 0..4 {
+            let until = Instant::now() + HEARD;
+            while !(a.heard_moving(0) && p.heard_moving(id)) {
+                // One of them stopped (the end of what it plays), or never started.
+                if Instant::now() > until {
+                    return Ok(());
+                }
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            let at = p.position();
+            let behind = p0 + (a.position() - a0) - at;
+            if behind.abs() <= NEAR {
+                break;
+            }
+            let ahead = lead.map_or(0, |l| l + behind);
+            lead = Some(ahead);
+            match p.carry_on_from(at + behind + ahead)? {
+                Some(next) => id = next,
+                None => break,
+            }
+        }
+        Ok(())
     }
 
     /// Gang the monitors (SetGang) or let them go; let go too when either loads
@@ -3288,7 +3336,7 @@ impl Controller {
             return Ok(());
         }
         if on {
-            ensure!(self.session.is_some() && self.parked.session.is_some(), "both monitors need something loaded to gang them");
+            ensure!(self.session.is_some() && self.parked.session.is_some(), tx!("both monitors need something loaded to gang them"));
             let a = self.session()?.transport.frame();
             let p = self.on_monitor(self.other(), |c| c.session().map(|s| s.transport.frame()))?;
             let (source, record) = if self.active == v1::MonitorRole::Source { (a, p) } else { (p, a) };
@@ -3541,17 +3589,20 @@ impl Controller {
             K::SetPreference(p) => {
                 if p.key == WAVE_ZOOM && !p.remove {
                     let z: f64 = serde_json::from_str(&p.value_json).ok().and_then(|v: serde_json::Value| v.as_f64()).unwrap_or(0.0);
-                    ensure!((1.0..=16.0).contains(&z), "{WAVE_ZOOM} is a number from 1 to 16, not {}", p.value_json);
+                    ensure!((1.0..=16.0).contains(&z), tx!("{setting} is a number from 1 to 16, not {value}", setting = WAVE_ZOOM, value = p.value_json));
                 }
                 if p.key == CACHE_GB && !p.remove {
                     let g: f64 = serde_json::from_str(&p.value_json).ok().and_then(|v: serde_json::Value| v.as_f64()).unwrap_or(0.0);
-                    ensure!((1.0..=4096.0).contains(&g), "{CACHE_GB} is a number of GB from 1 to 4096, not {}", p.value_json);
+                    ensure!((1.0..=4096.0).contains(&g), tx!("{setting} is a number of GB from 1 to 4096, not {value}", setting = CACHE_GB, value = p.value_json));
                 }
                 if p.key == crate::buses::OUTPUT {
-                    let name: String = if p.remove { String::new() } else { serde_json::from_str(&p.value_json).map_err(|_| anyhow!("{} is \"stereo\", \"5.1\" or \"7.1\"", crate::buses::OUTPUT))? };
+                    let name: String = if p.remove { String::new() } else { serde_json::from_str(&p.value_json).map_err(|_| anyhow!(tx!("{output} is \"stereo\", \"5.1\" or \"7.1\"", output = crate::buses::OUTPUT)))? };
                     crate::buses::set_output(&name)?;
                 }
                 let value_json = self.preferences.set(&p.key, &p.value_json, p.remove)?;
+                if p.key == text::LANGUAGE {
+                    follow_language(&self.preferences);
+                }
                 if p.key == crate::faces::WORKERS {
                     self.follow_faces_workers();
                 }
@@ -3624,7 +3675,7 @@ impl Controller {
                 self.session()?.transport.pause()?;
             }
             K::SetRate(r) => {
-                ensure!(r.den > 0, "rate denominator must be positive");
+                ensure!(r.den > 0, tx!("rate denominator must be positive"));
                 let s = self.session()?;
                 if r.num == 0 {
                     s.transport.pause()?;
@@ -3641,7 +3692,7 @@ impl Controller {
                 };
             }
             K::Seek(sk) => {
-                let t: Time = sk.to.ok_or_else(|| anyhow!("seek needs a time"))?.try_into().map_err(|e: &str| anyhow!(e))?;
+                let t: Time = sk.to.ok_or_else(|| anyhow!(tx!("seek needs a time")))?.try_into().map_err(|e: &str| anyhow!(e))?;
                 let s = self.session()?;
                 let f = s.rate.time_to_frame(t);
                 s.transport.seek(f)?;
@@ -3676,7 +3727,7 @@ impl Controller {
                     self.media.choice.set(ProxyChoice::parse_mode(m)?);
                     if p.save_as_default {
                         self.settings.proxy_mode = m.clone();
-                        self.settings.save_defaults().context("saving the proxy mode")?;
+                        self.settings.save_defaults().context(tx!("saving the proxy mode"))?;
                     }
                 }
                 if let Some(on) = p.show_originals {
@@ -3686,9 +3737,9 @@ impl Controller {
                     self.media.choice.set_show_originals(!self.media.choice.show_originals());
                 }
                 if let Some(c) = p.copy_mb_s {
-                    ensure!(c >= 0.0, "a copy speed is a positive number of MB/s, or 0 to forget it");
+                    ensure!(c >= 0.0, tx!("a copy speed is a positive number of MB/s, or 0 to forget it"));
                     self.settings.copy_mb_s = (c > 0.0).then_some(c);
-                    self.settings.save().context("saving the copy speed")?;
+                    self.settings.save().context(tx!("saving the copy speed"))?;
                     self.budget.key = None;
                 }
                 if let Some(ms) = p.rest_ms {
@@ -3704,7 +3755,7 @@ impl Controller {
                 }
                 let mut keys = m.media.clone();
                 if m.project {
-                    ensure!(self.editing.path().is_some(), "no project is open: name the media to make waveforms of");
+                    ensure!(self.editing.path().is_some(), tx!("no project is open: name the media to make waveforms of"));
                     keys.extend(self.project_media_where(|s| s.audio_tracks > 0)?);
                 }
                 let mut jobs = Vec::new();
@@ -3712,11 +3763,11 @@ impl Controller {
                 // a round trip each: 18,000 of them in a feature's project).
                 let mut cats: std::collections::HashMap<String, (PathBuf, Catalog, std::collections::HashSet<String>)> = std::collections::HashMap::new();
                 for key in &keys {
-                    let (lib, id) = key.rsplit_once('#').ok_or_else(|| anyhow!("{key}: not a media key"))?;
-                    let id: i64 = id.parse().with_context(|| format!("{key}: not a media key"))?;
+                    let (lib, id) = key.rsplit_once('#').ok_or_else(|| anyhow!(tx!("{key}: not a media key")))?;
+                    let id: i64 = id.parse().with_context(|| tx!("{key}: not a media key"))?;
                     if !cats.contains_key(lib) {
                         let dir = if crate::libraries::is_id(lib) { crate::libraries::dir(lib)? } else { PathBuf::from(lib) };
-                        let cat = Catalog::open_existing(&dir).with_context(|| format!("{key}: its library"))?;
+                        let cat = Catalog::open_existing(&dir).with_context(|| tx!("{key}: its library"))?;
                         let made = std::fs::read_dir(dir.join("peaks")).map(|d| d.filter_map(|e| e.ok().map(|e| e.file_name().to_string_lossy().into_owned())).collect()).unwrap_or_default();
                         cats.insert(lib.to_owned(), (dir, cat, made));
                     }
@@ -3743,7 +3794,7 @@ impl Controller {
                     keys.extend(self.editing.picture_media(m.sequence, m.bin)?);
                 }
                 if m.project {
-                    ensure!(self.editing.path().is_some(), "no project is open: name the media to make proxies of");
+                    ensure!(self.editing.path().is_some(), tx!("no project is open: name the media to make proxies of"));
                     keys.extend(self.project_media_where(|s| s.width > 0 && !s.still)?);
                 }
                 for key in &keys {
@@ -3759,7 +3810,7 @@ impl Controller {
                         continue;
                     }
                     // A still has none: its one frame is quick to read.
-                    if self.media.clip(key).with_context(|| format!("proxies of {key}"))?.is_still() {
+                    if self.media.clip(key).with_context(|| tx!("proxies of {key}"))?.is_still() {
                         continue;
                     }
                     let (library, media) = playback::locate_key(key)?;
@@ -3787,7 +3838,7 @@ impl Controller {
                 // on by the system: that took seven minutes once) are refused at once,
                 // never looked at on this thread.
                 if let Some(p) = i.paths.iter().find(|p| !platform::fs::answers_soon(Path::new(p))) {
-                    bail!("{p}: its drive is not answering (unplugged, or busy): try again when it is back");
+                    bail!(tx!("{p}: its drive is not answering (unplugged, or busy): try again when it is back"));
                 }
                 // A library named by id is where it was found; a folder is made if missing.
                 let dir = if i.library.is_empty() {
@@ -3837,7 +3888,7 @@ impl Controller {
                         }
                         i.again
                     }
-                    other => bail!("there is \"ask\", \"use\" or \"again\", not {other:?}"),
+                    other => bail!(tx!("there is \"ask\", \"use\" or \"again\", not {other:?}")),
                 };
                 if i.resume {
                     self.ingester.pause(false);
@@ -3859,9 +3910,9 @@ impl Controller {
                 if let Some(spec) = self.ingest_proxy_for(&dir) {
                     self.proxy_ingested.extend(jobs.iter().filter(|j| j.state != "rejected" && j.state != "failed").map(|j| (j.library.clone(), j.job, spec)));
                 }
-                ensure!(i.bin.is_empty() || i.bin_id == 0, "a bin by its name or by its id, not both");
+                ensure!(i.bin.is_empty() || i.bin_id == 0, tx!("a bin by its name or by its id, not both"));
                 if i.bin_id != 0 {
-                    ensure!(self.editing.uid().is_some(), "a bin needs a project open");
+                    ensure!(self.editing.uid().is_some(), tx!("a bin needs a project open"));
                     self.bin_must_be(i.bin_id)?;
                 }
                 if !i.bin.is_empty() || i.bin_id != 0 {
@@ -3869,11 +3920,11 @@ impl Controller {
                         "" => serde_json::Map::new(),
                         text => match serde_json::from_str(text) {
                             Ok(serde_json::Value::Object(m)) => m,
-                            _ => bail!("clip_props_json is a JSON object, not {text:?}"),
+                            _ => bail!(tx!("clip_props_json is a JSON object, not {text:?}")),
                         },
                     };
                     let project = self.editing.uid();
-                    ensure!(project.is_some(), "a bin needs a project open");
+                    ensure!(project.is_some(), tx!("a bin needs a project open"));
                     self.into_bins.extend(jobs.iter().filter(|j| j.state != "rejected" && j.state != "failed").map(|j| IntoBin {
                         render: None,
                         bin: i.bin.clone(),
@@ -3934,8 +3985,8 @@ impl Controller {
                 // lists them) that has no transcript yet (those that have one are left out of the answer).
                 let not_done = t.media.is_empty();
                 let media = if not_done {
-                    ensure!(self.editing.path().is_some(), "no project is open: name the media to transcribe");
-                    ensure!(!t.again && !t.speakers, "name the media to transcribe again or find speakers in");
+                    ensure!(self.editing.path().is_some(), tx!("no project is open: name the media to transcribe"));
+                    ensure!(!t.again && !t.speakers, tx!("name the media to transcribe again or find speakers in"));
                     self.project_not_transcribed()?
                 } else {
                     t.media.clone()
@@ -3957,8 +4008,8 @@ impl Controller {
             }
             K::MakeSequenceFromEditList(m) => {
                 let name = m.name.trim();
-                ensure!(!name.is_empty(), "the new sequence needs a name");
-                self.command(v1::Command { kind: Some(K::Begin(v1::BeginTransaction { label: format!("Make sequence {name}"), preview: false })), ..Default::default() })?;
+                ensure!(!name.is_empty(), tx!("the new sequence needs a name"));
+                self.command(v1::Command { kind: Some(K::Begin(v1::BeginTransaction { label: tx!("Make sequence {name}").shown(), preview: false })), ..Default::default() })?;
                 self.read_edit_list_sources()?;
                 match self.sequence_from_edit_list(name, m.bin) {
                     Ok(seq) => {
@@ -3976,7 +4027,7 @@ impl Controller {
                 let mut files = Vec::new();
                 for key in &d.media {
                     let (out, key) = self.transcript_path(key)?;
-                    ensure!(!busy.contains(&key), "{key} is being transcribed: cancel it first");
+                    ensure!(!busy.contains(&key), tx!("{key} is being transcribed: cancel it first"));
                     files.push(out);
                 }
                 let mut n = 0;
@@ -3995,7 +4046,7 @@ impl Controller {
             K::EditByMarks(e) => return self.edit_by_marks(&e),
             K::RemoveByMarks(r) => return self.remove_by_marks(&r),
             K::RemovePauses(r) => return self.remove_pauses(&r),
-            K::LoadScript(_) => bail!("a script is loaded on its own, not within a transaction or another command"),
+            K::LoadScript(_) => bail!(tx!("a script is loaded on its own, not within a transaction or another command")),
             K::AddSceneTakes(a) => return self.add_scene_takes(&a),
             K::RemoveSceneTakes(r) => return self.remove_scene_takes(&r),
             K::LineUpTakes(l) => return self.line_up_takes(&l),
@@ -4006,7 +4057,7 @@ impl Controller {
             K::SpliceSelections(s) => return self.splice_selections(&s),
             K::ShowTakePlace(s) => return self.show_take_place(&s),
             K::FixWords(_) | K::MarkSuspectWords(_) | K::SetWordSpeaker(_) | K::RenameSpeaker(_) | K::UndoWordFix(_) | K::NameSpeakersFromScript(_) => {
-                bail!("a transcript fix is no part of a transaction or of another command: the fixes have an undo of their own")
+                bail!(tx!("a transcript fix is no part of a transaction or of another command: the fixes have an undo of their own"))
             }
             K::Storyboard(s) => return self.storyboard(&s),
             K::MatchSequence(m) => return self.match_sequence(&m),
@@ -4024,7 +4075,7 @@ impl Controller {
             K::FindFaces(f) => {
                 crate::faces::worker_command()?;
                 let libraries = if f.media.is_empty() && f.libraries.is_empty() {
-                    ensure!(self.editing.path().is_some(), "no project is open: name the media or the libraries");
+                    ensure!(self.editing.path().is_some(), tx!("no project is open: name the media or the libraries"));
                     self.project_libraries()
                 } else {
                     f.libraries.clone()
@@ -4059,7 +4110,7 @@ impl Controller {
             K::NewTitle(x) => return self.new_title(&x),
             K::CheckFiles(x) => return self.check_files(&x),
             K::ChangeParticles(x) => return self.change_particles(&x),
-            K::GatherMedia(_) => bail!("not inside a transaction: each of a gather's relinks is an undo step of its own"),
+            K::GatherMedia(_) => bail!(tx!("not inside a transaction: each of a gather's relinks is an undo step of its own")),
             K::NameScene(n) => return self.name_scene(&n),
             K::JoinScenes(j) => return self.join_scenes(&j),
             K::SplitScene(x) => return self.split_scene(&x),
@@ -4072,26 +4123,26 @@ impl Controller {
             K::CollapseSuperTrack(c) => return self.collapse_super_track(&c),
             K::SetTrackSelector(s) => return self.set_track_selector(&s),
             K::SetTrackColor(s) => return self.set_track_color(&s),
-            K::MakePersonPicture(_) | K::NameVoice(_) | K::CutReadings(_) | K::TryReading(_) | K::RefreshGenerateModels(_) => bail!("not inside a transaction: it is answered once its thread has read what it needs"),
+            K::MakePersonPicture(_) | K::NameVoice(_) | K::CutReadings(_) | K::TryReading(_) | K::RefreshGenerateModels(_) => bail!(tx!("not inside a transaction: it is answered once its thread has read what it needs")),
             K::LayOutShots(l) => return self.lay_out_shots(&l),
             K::SyncPairs(x) => return self.sync_pairs(&x),
             K::ApplySyncReport(x) => return self.apply_sync_report(&x),
-            K::SyncAndGroup(_) => bail!("not inside a transaction: it is answered once its thread has placed the clips"),
+            K::SyncAndGroup(_) => bail!(tx!("not inside a transaction: it is answered once its thread has placed the clips")),
             K::MatchFrame(x) => return self.match_frame(&x),
             K::ReverseMatchFrame(_) => return self.reverse_match_frame(),
             K::PinToPlane(x) => return self.pin_to_plane(&x),
             K::MakeMulticam(x) => return self.make_multicam(&x),
             K::SetPerson(p) => {
                 let mut people = self.editing.view_value(crate::faces::PEOPLE_TARGET, crate::faces::PEOPLE_KEY).unwrap_or_else(crate::faces::no_people);
-                ensure!(crate::faces::rename(&mut people, p.id, &p.name), "the project has no person {}", p.id);
+                ensure!(crate::faces::rename(&mut people, p.id, &p.name), tx!("the project has no person {id}", id = p.id));
                 self.editing.set_view_value(crate::faces::PEOPLE_TARGET, crate::faces::PEOPLE_KEY, people)?;
             }
             K::MergePeople(m) => {
-                ensure!(m.keep != m.gone, "a person is already themselves");
+                ensure!(m.keep != m.gone, tx!("a person is already themselves"));
                 let mut people = self.editing.view_value(crate::faces::PEOPLE_TARGET, crate::faces::PEOPLE_KEY).unwrap_or_else(crate::faces::no_people);
                 let has = |id: i64| people.get("people").and_then(|p| p.as_array()).is_some_and(|ps| ps.iter().any(|p| p.get("id").and_then(|i| i.as_i64()) == Some(id)));
-                ensure!(has(m.keep), "the project has no person {}", m.keep);
-                ensure!(has(m.gone), "the project has no person {}", m.gone);
+                ensure!(has(m.keep), tx!("the project has no person {keep}", keep = m.keep));
+                ensure!(has(m.gone), tx!("the project has no person {gone}", gone = m.gone));
                 let media = crate::faces::merge_into(&mut people, m.keep, m.gone);
                 self.editing.set_view_value(crate::faces::PEOPLE_TARGET, crate::faces::PEOPLE_KEY, people)?;
                 self.faces.rewrite(&media, m.gone, m.keep);
@@ -4120,7 +4171,7 @@ impl Controller {
                 if c.of.is_empty() {
                     n = self.ingester.cancel(dir.as_deref(), &c.jobs)?;
                 } else {
-                    ensure!(c.library.is_empty() && c.jobs.is_empty(), "of names the jobs with their libraries: library and jobs are not read with it");
+                    ensure!(c.library.is_empty() && c.jobs.is_empty(), tx!("of names the jobs with their libraries: library and jobs are not read with it"));
                     let libraries: std::collections::BTreeSet<&str> = c.of.iter().map(|j| j.library.as_str()).collect();
                     for library in libraries {
                         let jobs: Vec<i64> = c.of.iter().filter(|j| j.library == library).map(|j| j.job).collect();
@@ -4131,14 +4182,14 @@ impl Controller {
             }
             K::SetSoundJoins(j) => {
                 if let Some(ms) = j.fade_ms {
-                    ensure!((0.0..=100.0).contains(&ms), "a join fade is 0 to 100 ms, not {ms}");
+                    ensure!((0.0..=100.0).contains(&ms), tx!("a join fade is 0 to 100 ms, not {ms}"));
                     self.settings.join_fade_ms = ms;
                     self.media.join_fade = fade_samples(ms);
                     // The playing sequence's sound is rebuilt with the new fades.
                     self.follow_timeline()?;
                 }
                 if j.save_as_default {
-                    self.settings.save_defaults().context("saving engine settings")?;
+                    self.settings.save_defaults().context(tx!("saving engine settings"))?;
                 }
             }
             K::SaveProject(_) => self.editing.save()?,
@@ -4164,17 +4215,17 @@ impl Controller {
             }
             K::RenameProject(r) => {
                 let (from, to) = (project_path(&r.from)?, new_project_path(&r.to)?);
-                ensure!(from.is_file(), "no project at {}", from.display());
+                ensure!(from.is_file(), tx!("no project at {from}", from = from.display()));
                 held_elsewhere(&from)?;
-                ensure!(!to.exists(), "{} already exists", to.display());
+                ensure!(!to.exists(), tx!("{to} already exists", to = to.display()));
                 // Every refusal before the project is closed: one after would leave it closed.
-                ensure!(!project::store::folder(&to).exists(), "{} already exists", project::store::folder(&to).display());
+                ensure!(!project::store::folder(&to).exists(), tx!("{to} already exists", to = project::store::folder(&to).display()));
                 let open = self.editing.path() == Some(from.as_path());
                 if open {
                     self.close_project()?;
                 }
                 let moved = std::fs::rename(&from, &to).map_err(|e| {
-                    if e.kind() == std::io::ErrorKind::CrossesDevices { anyhow!("{} is on another drive: copy the project there, then move this one to the Trash", to.display()) } else { anyhow!("renaming {}: {e}", from.display()) }
+                    if e.kind() == std::io::ErrorKind::CrossesDevices { anyhow!(tx!("{to} is on another drive: copy the project there, then move this one to the Trash", to = to.display())) } else { anyhow!(tx!("renaming {from}: {e}", from = from.display())) }
                 });
                 // Its folder of bins and sequences goes with it, or neither moves.
                 let (bins, bins_to) = (project::store::folder(&from), project::store::folder(&to));
@@ -4184,7 +4235,7 @@ impl Controller {
                     }
                     std::fs::rename(&bins, &bins_to).map_err(|e| {
                         let _ = std::fs::rename(&to, &from);
-                        anyhow!("renaming {}: {e}", bins.display())
+                        anyhow!(tx!("renaming {bins}: {e}", bins = bins.display()))
                     })
                 });
                 // Its log, if a crash left one (a closed project has none): what it holds
@@ -4214,7 +4265,7 @@ impl Controller {
             K::SetBinView(v) => self.editing.set_bin_view(&v)?,
             K::HideFromOthers(h) => self.editing.hide_from_others(&h)?,
             K::FreeProjectLock(f) => {
-                let path = if f.path.is_empty() { self.editing.path().ok_or_else(|| anyhow!("no project is open: name one"))?.to_path_buf() } else { project_path(&f.path)? };
+                let path = if f.path.is_empty() { self.editing.path().ok_or_else(|| anyhow!(tx!("no project is open: name one")))?.to_path_buf() } else { project_path(&f.path)? };
                 let engines: Vec<(String, u32)> = if f.machine_id.is_empty() {
                     crate::locks::all(&path)
                         .into_iter()
@@ -4240,7 +4291,7 @@ impl Controller {
                 return Ok((freed as u64, String::new()));
             }
             K::Hold(h) => {
-                let u = self.editing.unit_of(h.id).ok_or_else(|| anyhow!("{} is not a bin or sequence of the open project: hold the bin it is in", h.id))?;
+                let u = self.editing.unit_of(h.id).ok_or_else(|| anyhow!(tx!("{id} is not a bin or sequence of the open project: hold the bin it is in", id = h.id)))?;
                 let name = self.editing.unit_name(u);
                 match crate::locks::hold(&self.editing.holding, u, h.take_over) {
                     Ok(over) => {
@@ -4267,16 +4318,16 @@ impl Controller {
                 }
             }
             K::AskFor(a) => {
-                let path = self.editing.path().ok_or_else(|| anyhow!("no project is open"))?.to_path_buf();
-                let u = self.editing.unit_of(a.id).ok_or_else(|| anyhow!("{} is not a bin or sequence of the open project", a.id))?;
-                ensure!(self.lock.holds.iter().any(|h| h.id == a.id && !h.ours), "nobody else holds {}", self.editing.unit_name(u));
+                let path = self.editing.path().ok_or_else(|| anyhow!(tx!("no project is open")))?.to_path_buf();
+                let u = self.editing.unit_of(a.id).ok_or_else(|| anyhow!(tx!("{id} is not a bin or sequence of the open project", id = a.id)))?;
+                ensure!(self.lock.holds.iter().any(|h| h.id == a.id && !h.ours), tx!("nobody else holds {name}", name = self.editing.unit_name(u)));
                 crate::locks::ask(&path, a.id)?;
                 self.look_at_locks(&path, true);
             }
             K::AnswerAsk(a) => {
-                let path = self.editing.path().ok_or_else(|| anyhow!("no project is open"))?.to_path_buf();
+                let path = self.editing.path().ok_or_else(|| anyhow!(tx!("no project is open")))?.to_path_buf();
                 let f = crate::locks::ask_of(&path, a.id, &a.machine_id, a.pid);
-                let mut ask: crate::locks::Asking = serde_json::from_str(&std::fs::read_to_string(&f).map_err(|_| anyhow!("nobody is asking for that now"))?)?;
+                let mut ask: crate::locks::Asking = serde_json::from_str(&std::fs::read_to_string(&f).map_err(|_| anyhow!(tx!("nobody is asking for that now")))?)?;
                 if a.give {
                     if let Some(u) = self.editing.unit_of(a.id) {
                         self.editing.written();
@@ -4290,7 +4341,7 @@ impl Controller {
                 self.look_at_locks(&path, true);
             }
             K::SetIdleRelease(r) => {
-                ensure!((1..=1440).contains(&r.minutes), "idle release is 1 to 1440 minutes");
+                ensure!((1..=1440).contains(&r.minutes), tx!("idle release is 1 to 1440 minutes"));
                 let me = crate::machine::this();
                 let value = timeline::Value::Map(
                     [
@@ -4302,7 +4353,7 @@ impl Controller {
                     .into_iter()
                     .collect(),
                 );
-                let kind = K::ApplyChanges(v1::ApplyChanges { label: "idle release".into(), changes_json: serde_json::to_string(&[timeline::Change::SetProp { target: 1, key: IDLE_RELEASE.into(), value: Some(value) }])? });
+                let kind = K::ApplyChanges(v1::ApplyChanges { label: text::tr(tx_later!("idle release")), changes_json: serde_json::to_string(&[timeline::Change::SetProp { target: 1, key: IDLE_RELEASE.into(), value: Some(value) }])? });
                 let media = &mut self.media;
                 self.editing.command(kind, &mut |p, applied, held| within_media(media, p, applied, held))?;
             }
@@ -4316,14 +4367,14 @@ impl Controller {
                     crate::slates::parse(Some(&set), "us")?; // refused here, saying why
                     Some(serde_json::from_value::<timeline::Value>(set)?)
                 };
-                let kind = K::ApplyChanges(v1::ApplyChanges { label: "slates".into(), changes_json: serde_json::to_string(&[timeline::Change::SetProp { target: 1, key: crate::slates::PROP.into(), value }])? });
+                let kind = K::ApplyChanges(v1::ApplyChanges { label: text::tr(tx_later!("slates")), changes_json: serde_json::to_string(&[timeline::Change::SetProp { target: 1, key: crate::slates::PROP.into(), value }])? });
                 let media = &mut self.media;
                 self.editing.command(kind, &mut |p, applied, held| within_media(media, p, applied, held))?;
                 self.sync_slates();
                 return Ok((0, serde_json::json!({"style": style, "pattern": if style == "pattern" { r.pattern.trim() } else { "" }}).to_string()));
             }
             K::RemovePerson(r) => {
-                let path = if r.path.is_empty() { self.editing.path().ok_or_else(|| anyhow!("no project is open: name one"))?.to_path_buf() } else { project_path(&r.path)? };
+                let path = if r.path.is_empty() { self.editing.path().ok_or_else(|| anyhow!(tx!("no project is open: name one")))?.to_path_buf() } else { project_path(&r.path)? };
                 for (u, f, st) in crate::locks::all(&path) {
                     let holder = match st {
                         crate::locks::State::Held { holder, .. } => holder,
@@ -4337,7 +4388,7 @@ impl Controller {
                         return Err(crate::editing::Refused(format!("{} has it open now", holder.said())).into());
                     }
                 }
-                ensure!(project::forget_person(&path, &r.machine_id, &r.user)?, "{} on {} is not one of its people", r.user, r.machine_id);
+                ensure!(project::forget_person(&path, &r.machine_id, &r.user)?, tx!("{user} on {machine} is not one of its people", user = r.user, machine = r.machine_id));
             }
             K::DeleteLibrary(d) => return self.delete_library(&d),
             K::RenameLibraryFolders(r) => return self.rename_library_folders(&r),
@@ -4362,16 +4413,16 @@ impl Controller {
             }
             K::GetVersionUp(_) => return Ok((0, serde_json::json!({"version_up": self.editing.setting(VERSION_UP), "copied": self.editing.setting(COPIED)}).to_string())),
             K::ReadProjectBack(x) => {
-                ensure!(self.editing.uid().is_some(), "bringing a project back needs its project at home open");
+                ensure!(self.editing.uid().is_some(), tx!("bringing a project back needs its project at home open"));
                 crate::project_back::start(Path::new(&x.path))?;
             }
             K::GetProjectBack(_) => return self.project_back(None, false, false),
             K::BringProjectBack(x) => return self.bring_project_back(&x),
             K::IngestIntoBin(x) => {
                 let project = self.editing.uid();
-                ensure!(project.is_some(), "a bin needs a project open");
-                ensure!(self.ingester.jobs().iter().any(|j| j.library == x.library && j.job == x.job), "no ingest {} in {}", x.job, x.library);
-                ensure!(self.editing.model()?.object(x.bin).is_ok_and(|o| o.kind == "editbrain.bin"), "{} is not a bin", x.bin);
+                ensure!(project.is_some(), tx!("a bin needs a project open"));
+                ensure!(self.ingester.jobs().iter().any(|j| j.library == x.library && j.job == x.job), tx!("no ingest {job} in {library}", job = x.job, library = x.library));
+                ensure!(self.editing.model()?.object(x.bin).is_ok_and(|o| o.kind == "editbrain.bin"), tx!("{bin} is not a bin", bin = x.bin));
                 // Once only: asked twice (a client leaving, then back before the file is in), one clip.
                 if !self.into_bins.iter().any(|b| b.ingest.as_ref() == Some(&(x.library.clone(), x.job)) && b.bin_id == Some(x.bin)) {
                     self.into_bins.push(IntoBin { render: None, bin: String::new(), bin_id: Some(x.bin), project, ingest: Some((x.library.clone(), x.job)), props: Default::default(), name: Some(x.name.clone()).filter(|n| !n.is_empty()), sub: None, shot: None, made: None });
@@ -4396,8 +4447,8 @@ impl Controller {
                 let s = self.session()?;
                 let audio = s.transport.audio();
                 let layout = audio::graph::Layout::ALL.into_iter().find(|l| l.channels() == audio.channels()).unwrap_or(audio::graph::Layout::Stereo);
-                let which = if x.channel.is_empty() { None } else { Some(layout.roles().iter().position(|r| *r == x.channel).ok_or_else(|| anyhow!("the {} output has no channel {:?}: {}", layout.name(), x.channel, layout.roles().join(", ")))?) };
-                ensure!(audio.set_speaker_test(which), "the output has no channel {:?}", x.channel);
+                let which = if x.channel.is_empty() { None } else { Some(layout.roles().iter().position(|r| *r == x.channel).ok_or_else(|| anyhow!(tx!("the {name} output has no channel {channel:?}: {channels}", name = layout.name(), channel = x.channel, channels = layout.roles().join(", "))))?) };
+                ensure!(audio.set_speaker_test(which), tx!("the output has no channel {channel:?}", channel = x.channel));
                 return Ok((0, serde_json::json!({"channel": x.channel, "output": layout.name(), "channels": layout.roles()}).to_string()));
             }
             K::ScanOfx(x) => {
@@ -4510,7 +4561,7 @@ impl Controller {
             K::CancelDialogue(x) => return self.cancel_dialogue(&x),
             K::Generate(x) => return self.generate(&x),
             K::CancelGenerate(x) => return self.cancel_generate(&x),
-            K::MakeTitle(_) | K::KeepTitle(_) | K::SyncTitleFiles(_) | K::ImportTitleFile(_) | K::RemoveTitleFile(_) => bail!("not inside a transaction: it is answered once its thread has read or written the title's file"),
+            K::MakeTitle(_) | K::KeepTitle(_) | K::SyncTitleFiles(_) | K::ImportTitleFile(_) | K::RemoveTitleFile(_) => bail!(tx!("not inside a transaction: it is answered once its thread has read or written the title's file")),
             K::CutTitleIn(x) => return self.cut_title_in(&x),
             K::SaveTitlePreset(x) => return self.save_title_preset(&x),
             K::RemoveTitlePreset(x) => return self.remove_title_preset(&x),
@@ -4518,8 +4569,8 @@ impl Controller {
             K::CancelRenderRoll(x) => return self.cancel_render_roll(&x),
             K::MakeParticles(x) => return self.make_particles(&x),
             K::SetParticlesLook(x) => return self.set_particles_look(&x),
-            K::ExportSettings(_) | K::ImportSettings(_) => bail!("not inside a transaction: it is answered once its thread has read or written the file"),
-            K::SetParticlesSprite(_) => bail!("not inside a transaction: it is answered once its thread has made the sprite's pictures"),
+            K::ExportSettings(_) | K::ImportSettings(_) => bail!(tx!("not inside a transaction: it is answered once its thread has read or written the file")),
+            K::SetParticlesSprite(_) => bail!(tx!("not inside a transaction: it is answered once its thread has made the sprite's pictures")),
             K::ListenParticles(x) => return self.listen_particles(&x),
             K::BakeParticles(x) => return self.bake_particles(&x),
             K::CancelParticlesJob(x) => return self.cancel_particles_job(&x),
@@ -4547,10 +4598,10 @@ impl Controller {
             K::OpenMulticamGrid(x) => return self.open_multicam_grid(&x),
             K::SolveSync(x) => {
                 let p = self.editing.model()?.clone();
-                let options: serde_json::Value = if x.options_json.trim().is_empty() { serde_json::json!({}) } else { serde_json::from_str(&x.options_json).context("options_json must be JSON")? };
+                let options: serde_json::Value = if x.options_json.trim().is_empty() { serde_json::json!({}) } else { serde_json::from_str(&x.options_json).context(tx!("options_json must be JSON"))? };
                 let (changes, reply) = crate::sync_solve::solve(&p, &mut self.media, &x.clips, &options)?;
                 if !changes.is_empty() {
-                    let label = if x.label.is_empty() { "solve sync".to_string() } else { x.label.clone() };
+                    let label = crate::editing::step_name(&x.label, tx_later!("solve sync"));
                     self.command_kind(0, 0, K::ApplyChanges(v1::ApplyChanges { label, changes_json: serde_json::to_string(&changes)? }))?;
                 }
                 return Ok((0, reply.to_string()));
@@ -4561,7 +4612,7 @@ impl Controller {
                 let lengths = crate::sync_solve::lengths(&p, &mut self.media, &ids);
                 let name = if x.name.is_empty() { "Event".to_string() } else { x.name.clone() };
                 let (groups, changes) = crate::sync_solve::build_groups(&mut p, &lengths, &name, if x.max_gap > 0.0 { x.max_gap } else { 300.0 })?;
-                let label = if x.label.is_empty() { "build groups".to_string() } else { x.label.clone() };
+                let label = crate::editing::step_name(&x.label, tx_later!("build groups"));
                 self.command_kind(0, 0, K::ApplyChanges(v1::ApplyChanges { label, changes_json: serde_json::to_string(&changes)? }))?;
                 return Ok((0, serde_json::json!({"groups": groups}).to_string()));
             }
@@ -4589,7 +4640,7 @@ impl Controller {
                         self.settings.output_folder = None;
                     } else {
                         let at = Path::new(f);
-                        ensure!(at.is_absolute() && at.is_dir(), "output folder: {f} is not a folder");
+                        ensure!(at.is_absolute() && at.is_dir(), tx!("output folder: {f} is not a folder"));
                         writable(at)?;
                         self.settings.output_folder = Some(at.into());
                     }
@@ -4598,16 +4649,16 @@ impl Controller {
                     self.settings.render_takeover = t;
                     self.renderer.set_takeover(t);
                 }
-                self.settings.save().context("saving engine settings")?;
+                self.settings.save().context(tx!("saving engine settings"))?;
             }
             K::SetRenderPreset(p) => crate::output::set_preset(&p.name, &p.json, p.remove)?,
             K::SetProjectFolder(f) => {
-                ensure!(ingest::locations::valid_name(&f.name), "a project folder's name is letters, digits, '-', '_' and '.': not {:?}", f.name);
+                ensure!(ingest::locations::valid_name(&f.name), tx!("a project folder's name is letters, digits, '-', '_' and '.': not {name:?}", name = f.name));
                 if f.path.is_empty() {
-                    ensure!(self.settings.project_folders.remove(&f.name).is_some(), "no project folder {:?}", f.name);
+                    ensure!(self.settings.project_folders.remove(&f.name).is_some(), tx!("no project folder {name:?}", name = f.name));
                 } else {
                     let at = Path::new(&f.path);
-                    ensure!(at.is_absolute() && at.is_dir(), "project folder {}: {} is not a folder", f.name, f.path);
+                    ensure!(at.is_absolute() && at.is_dir(), tx!("project folder {name}: {path} is not a folder", name = f.name, path = f.path));
                     // Never a project's own Bins folder, nor a folder inside one: a
                     // project made there would lie among another project's files.
                     if let Some((bins, project)) = bins_folder_holding(at) {
@@ -4621,23 +4672,23 @@ impl Controller {
                     writable(at)?;
                     self.settings.project_folders.insert(f.name.clone(), at.into());
                 }
-                self.settings.save().context("saving engine settings")?;
+                self.settings.save().context(tx!("saving engine settings"))?;
             }
             K::SetMachineName(m) => crate::machine::set_name(m.name.trim())?,
             K::SetStorage(t) => {
                 let mut rows = Vec::new();
                 for d in &t.destinations {
-                    ensure!(self.settings.media_locations.at.contains_key(&d.location), "no media location {:?}", d.location);
-                    ensure!(d.keep_free_gb >= 0.0 && d.keep_free_gb.is_finite(), "keep free is gigabytes, 0 or more: not {}", d.keep_free_gb);
-                    ensure!(!rows.iter().any(|(n, _)| n == &d.location), "{} is in the table twice", d.location);
+                    ensure!(self.settings.media_locations.at.contains_key(&d.location), tx!("no media location {location:?}", location = d.location));
+                    ensure!(d.keep_free_gb >= 0.0 && d.keep_free_gb.is_finite(), tx!("keep free is gigabytes, 0 or more: not {gb}", gb = d.keep_free_gb));
+                    ensure!(!rows.iter().any(|(n, _)| n == &d.location), tx!("{location} is in the table twice", location = d.location));
                     rows.push((d.location.clone(), d.keep_free_gb));
                 }
                 self.settings.storage = rows;
                 ingest::worker::set_keep_free(self.settings.storage().into_iter().map(|(_, p, gb)| (p, gb)).collect());
-                self.settings.save().context("saving engine settings")?;
+                self.settings.save().context(tx!("saving engine settings"))?;
             }
             K::SetLocationProxy(l) => {
-                ensure!(self.settings.media_locations.at.contains_key(&l.location), "no media location {:?}", l.location);
+                ensure!(self.settings.media_locations.at.contains_key(&l.location), tx!("no media location {location:?}", location = l.location));
                 if let Some(m) = &l.mode {
                     if m.is_empty() {
                         self.settings.location_proxy.remove(&l.location);
@@ -4654,7 +4705,7 @@ impl Controller {
                         self.settings.location_ingest_proxy.insert(l.location.clone(), k.clone());
                     }
                 }
-                self.settings.save().context("saving engine settings")?;
+                self.settings.save().context(tx!("saving engine settings"))?;
                 self.location_modes();
             }
             K::IndexWords(w) => {
@@ -4668,30 +4719,30 @@ impl Controller {
                 self.line_up_media_changed(&keys);
             }
             K::MeasureLocation(m) => {
-                let at = self.settings.media_locations.at.get(&m.location).cloned().with_context(|| format!("no media location {:?}", m.location))?;
+                let at = self.settings.media_locations.at.get(&m.location).cloned().with_context(|| tx!("no media location {location:?}", location = m.location))?;
                 if m.mb_s > 0.0 {
                     self.read_speeds.drop_measure(&m.location);
                     self.settings.location_read_mb_s.insert(m.location.clone(), m.mb_s);
-                    self.settings.save().context("saving engine settings")?;
+                    self.settings.save().context(tx!("saving engine settings"))?;
                     self.budget.key = None;
                 } else {
-                    let file = if m.file.is_empty() { crate::read_speed::a_file_in(&at).with_context(|| format!("nothing in {} big enough to measure by", at.display()))? } else { PathBuf::from(&m.file) };
-                    ensure!(file.starts_with(&at), "{} is not in media location {}", file.display(), m.location);
+                    let file = if m.file.is_empty() { crate::read_speed::a_file_in(&at).with_context(|| tx!("nothing in {at} big enough to measure by", at = at.display()))? } else { PathBuf::from(&m.file) };
+                    ensure!(file.starts_with(&at), tx!("{file} is not in media location {location}", file = file.display(), location = m.location));
                     self.read_speeds.measure(&m.location, file);
                 }
             }
             K::SetMediaLocation(l) => {
-                ensure!(ingest::locations::valid_name(&l.name), "a media location's name is letters, digits, '-', '_' and '.': not {:?}", l.name);
+                ensure!(ingest::locations::valid_name(&l.name), tx!("a media location's name is letters, digits, '-', '_' and '.': not {name:?}", name = l.name));
                 if l.path.is_empty() {
                     let at = self.settings.media_locations.at.get(&l.name).cloned();
-                    ensure!(self.settings.media_locations.remove(&l.name), "no media location {:?}", l.name);
+                    ensure!(self.settings.media_locations.remove(&l.name), tx!("no media location {name:?}", name = l.name));
                     // The libraries remembered there are looked for again, in the locations left.
                     if let Some(at) = at {
                         crate::libraries::forget_under(&at);
                     }
                 } else {
                     let at = Path::new(&l.path);
-                    ensure!(at.is_absolute() && at.is_dir(), "media location {}: {} is not a folder", l.name, l.path);
+                    ensure!(at.is_absolute() && at.is_dir(), tx!("media location {name}: {path} is not a folder", name = l.name, path = l.path));
                     let known = self.settings.media_locations.at.contains_key(&l.name);
                     let was = self.settings.media_locations.read_only.contains(&l.name);
                     self.settings.media_locations.put(&l.name, at.into());
@@ -4702,7 +4753,7 @@ impl Controller {
                     let read_only = l.read_only.unwrap_or_else(|| if known { was } else { shared::is_shared(at) && !holds() && !crate::libraries::any_in(at) });
                     if read_only {
                         // Nothing of the engine's own may already be kept there.
-                        ensure!(l.read_only.is_none() && !known || !holds(), "{} holds a library: a read-only location is for media kept by something else", l.path);
+                        ensure!(l.read_only.is_none() && !known || !holds(), tx!("{path} holds a library: a read-only location is for media kept by something else", path = l.path));
                         self.settings.media_locations.read_only.insert(l.name.clone());
                     } else {
                         self.settings.media_locations.read_only.remove(&l.name);
@@ -4714,13 +4765,13 @@ impl Controller {
                 self.location_modes();
                 ingest::worker::set_keep_free(self.settings.storage().into_iter().map(|(_, p, gb)| (p, gb)).collect());
                 ingest::catalog::forget_not_found();
-                self.settings.save().context("saving engine settings")?;
+                self.settings.save().context(tx!("saving engine settings"))?;
             }
             K::SetSyncRules(r) => {
                 self.settings.sync_rules = r.enabled;
                 self.editing.rules = r.enabled;
                 if r.save_as_default {
-                    self.settings.save_defaults().context("saving engine settings")?;
+                    self.settings.save_defaults().context(tx!("saving engine settings"))?;
                 }
             }
             K::SetShuttle(sh) => {
@@ -4733,7 +4784,7 @@ impl Controller {
                 }
                 self.apply_shuttle_cap();
                 if sh.save_as_default {
-                    self.settings.save_defaults().context("saving engine settings")?;
+                    self.settings.save_defaults().context(tx!("saving engine settings"))?;
                 }
             }
             K::SetProxyMaking(m) => self.maker.configure(m.pause_while_playing, m.threads.map(|t| t as usize)),
@@ -4747,14 +4798,14 @@ impl Controller {
                 self.render.send(RenderMsg::WorkingSpace(space))?;
                 if w.save_as_default {
                     self.settings.working_space = space;
-                    self.settings.save_defaults().context("saving engine settings")?;
+                    self.settings.save_defaults().context(tx!("saving engine settings"))?;
                 }
             }
             K::SetPlacement(p) => {
                 let s = self.session()?;
                 let i = p.layer as usize;
-                ensure!(i < s.layers.len(), "no layer {i}");
-                ensure!(s.sequence.is_none(), "a sequence's layers are placed by their track's editbrain.fit property");
+                ensure!(i < s.layers.len(), tx!("no layer {i}"));
+                ensure!(s.sequence.is_none(), tx!("a sequence's layers are placed by their track's editbrain.fit property"));
                 s.layers[i].fit = fit_from(p.fit);
                 self.render.send(RenderMsg::Placement(i, fit_from(p.fit)))?;
             }
@@ -4767,7 +4818,7 @@ impl Controller {
             // (docs/shared-display.md, macOS).
             #[cfg(target_os = "macos")]
             K::SetViewer(v) if v.window != 0 || v.open => {
-                bail!("on macOS the engine doesn't show a monitor in a window given by id, nor in a window of its own: a client shows it through a viewer (editbrain.qt.Monitor)")
+                bail!(tx!("on macOS the engine doesn't show a monitor in a window given by id, nor in a window of its own: a client shows it through a viewer (editbrain.qt.Monitor)"))
             }
             K::SetViewer(v) if v.window != 0 => {
                 let window = v.window;
@@ -4783,9 +4834,9 @@ impl Controller {
                     let slot = (self.active == v1::MonitorRole::Source) as usize;
                     // One viewer a monitor: the last goes first (its GL surface with it).
                     drop(self.window_viewers[slot].take());
-                    let socket = crate::shared_out::SOCKET.get().ok_or_else(|| anyhow!("the engine has no viewer socket"))?;
+                    let socket = crate::shared_out::SOCKET.get().ok_or_else(|| anyhow!(tx!("the engine has no viewer socket")))?;
                     let role = if slot == 1 { crate::shared_out::Role::Source } else { crate::shared_out::Role::Record };
-                    let xid = u32::try_from(window).map_err(|_| anyhow!("window {window:#x} is not an X11 window id"))?;
+                    let xid = u32::try_from(window).map_err(|_| anyhow!(tx!("window {window:#x} is not an X11 window id")))?;
                     // How it ended, unless let go: one that never drew (no GL for that
                     // window, a window id that is no window) hands the window to the
                     // engine to present into itself, which says if it can't
@@ -4815,8 +4866,8 @@ impl Controller {
             }
             K::SetViewer(v) => {
                 if v.open {
-                    let viewer = self.viewer.as_ref().ok_or_else(|| anyhow!("the engine is running headless; start it without --headless for a viewer"))?;
-                    ensure!(self.active == v1::MonitorRole::Record, "the engine's own window shows the record monitor; give the source monitor a window of the client's");
+                    let viewer = self.viewer.as_ref().ok_or_else(|| anyhow!(tx!("the engine is running headless; start it without --headless for a viewer")))?;
+                    ensure!(self.active == v1::MonitorRole::Record, tx!("the engine's own window shows the record monitor; give the source monitor a window of the client's"));
                     viewer.send(ViewerEvent::Open { width: v.width, height: v.height, full_screen: v.full_screen, screen: v.screen })?;
                 } else {
                     // The engine's own window is the record monitor's.
@@ -4847,24 +4898,24 @@ impl Controller {
                 }
                 self.settings.display_latency = Some(d.samples);
                 if d.save_as_default {
-                    self.settings.save_defaults().context("saving engine settings")?;
+                    self.settings.save_defaults().context(tx!("saving engine settings"))?;
                 }
             }
             K::SetSyncOffset(o) => {
                 let max = audio::engine::MAX_OUTPUT_DELAY as i64;
-                ensure!(o.samples.abs() <= max, "sync offset {} is more than {max} samples either way", o.samples);
+                ensure!(o.samples.abs() <= max, tx!("sync offset {samples} is more than {max} samples either way", samples = o.samples));
                 if let Some(s) = &mut self.session {
                     s.transport.set_sync_offset(o.samples)?;
                 }
                 self.settings.sync_offset = o.samples;
                 if o.save_as_default {
-                    self.settings.save_defaults().context("saving engine settings")?;
+                    self.settings.save_defaults().context(tx!("saving engine settings"))?;
                 }
             }
             K::KeyInput(k) => {
                 let hold = self.held.entry(self.client).or_default();
                 let run = if k.pressed {
-                    let action = action_from(k.action).ok_or_else(|| anyhow!("KeyInput needs a transport action"))?;
+                    let action = action_from(k.action).ok_or_else(|| anyhow!(tx!("KeyInput needs a transport action")))?;
                     crate::keymap::press_command(hold.press(action, k.key, k.repeat))
                 } else {
                     hold.release(&k.key).then_some(K::Shuttle(v1::Shuttle { direction: 0 }))
@@ -4891,15 +4942,15 @@ impl Controller {
                 *self.keys.write().unwrap() = map.clone();
                 self.settings.keys = map;
                 if b.save_as_default {
-                    self.settings.save_defaults().context("saving engine settings")?;
+                    self.settings.save_defaults().context(tx!("saving engine settings"))?;
                 }
             }
             K::EvictCaches(_) => self.session()?.transport.evict_caches(),
             K::SetMix(m) => {
                 let s = self.session()?;
                 let n = s.transport.audio().n_tracks();
-                ensure!((m.track as usize) < n, "no audio track {}", m.track);
-                ensure!(s.transport.audio().channels() == 2, "SetMix is a stereo output's: on a surround output a track is placed by its surround panner");
+                ensure!((m.track as usize) < n, tx!("no audio track {track}", track = m.track));
+                ensure!(s.transport.audio().channels() == 2, tx!("SetMix is a stereo output's: on a surround output a track is placed by its surround panner"));
                 s.transport.audio().set_mix(m.track as usize, m.gain, m.pan);
             }
             K::ResetStats(_) => {
@@ -5022,9 +5073,9 @@ impl Controller {
             s.clip_source = self.editing.playing().ok().and_then(|p| crate::compositing::clip_source(p, o.clip));
             return Ok(());
         }
-        ensure!(o.rate_den > 0 && o.rate_num > 0, "rate must be positive");
+        ensure!(o.rate_den > 0 && o.rate_num > 0, tx!("rate must be positive"));
         let rate = Rate { num: o.rate_num, den: o.rate_den };
-        ensure!(o.width > 0 && o.height > 0, "canvas size must not be zero");
+        ensure!(o.width > 0 && o.height > 0, tx!("canvas size must not be zero"));
         let mut catalogs: HashMap<String, Catalog> = HashMap::new();
         let mut layers = Vec::new();
         let mut specs = Vec::new();
@@ -5032,7 +5083,7 @@ impl Controller {
         for (i, l) in o.layers.iter().enumerate() {
             let dir = crate::libraries::dir(&l.library)?;
             if !catalogs.contains_key(&l.library) {
-                catalogs.insert(l.library.clone(), Catalog::open(&dir).with_context(|| format!("library {}", l.library))?);
+                catalogs.insert(l.library.clone(), Catalog::open(&dir).with_context(|| tx!("library {library}", library = l.library))?);
             }
             // Unique per layer, so two layers never share a cache key by accident; clips of
             // a sequence count up from 1, so these count down: the original -(i + 1), its
@@ -5043,7 +5094,7 @@ impl Controller {
                 if k == 0 { -(i as i64) - 1 } else { -1000 * (i as i64 + 1) - k }
             })?;
             let ix = catalogs[&l.library].indexed(l.media_id)?;
-            ensure!(clip.rate.reduced() == rate.reduced(), "layer {i} is {}/{} fps, the session is {}/{}", clip.rate.num, clip.rate.den, rate.num, rate.den);
+            ensure!(clip.rate.reduced() == rate.reduced(), tx!("layer {i} is {num}/{den} fps, the session is {session_num}/{session_den}", num = clip.rate.num, den = clip.rate.den, session_num = rate.num, session_den = rate.den));
             let fit = fit_from(l.fit);
             specs.push(LayerSpec::plain(clip.descriptor, fit));
             meta.push(LayerMeta { media_id: l.media_id, path: ix.path.clone(), fit, track: 0 });
@@ -5056,7 +5107,7 @@ impl Controller {
                 files.insert(a.path.clone(), Arc::new(AudioFile::open(std::path::Path::new(&a.path))?));
             }
             let f = files[&a.path].clone();
-            ensure!((a.track as usize) < f.tracks.len(), "{} has no audio track {}", a.path, a.track);
+            ensure!((a.track as usize) < f.tracks.len(), tx!("{path} has no audio track {track}", path = a.path, track = a.track));
             tracks.push(TrackSource::file(f, a.track as usize, a.at_sample));
         }
         let mix = o.audio.iter().map(|a| (if a.gain == 0.0 { 1.0 } else { a.gain }, a.pan)).collect();
@@ -5087,7 +5138,7 @@ impl Controller {
     /// AddClip as the object it makes: each file's picture and sound channels become
     /// the clip's tracks, numbered on across the files.
     fn clip_object(&mut self, c: v1::AddClip) -> Result<v1::AddObject> {
-        ensure!(!c.media.is_empty(), "AddClip needs at least one media file");
+        ensure!(!c.media.is_empty(), tx!("AddClip needs at least one media file"));
         let (mut video, mut audio) = (0, 0);
         let mut tracks = Vec::new();
         let mut still = false;
@@ -5100,7 +5151,7 @@ impl Controller {
             let (opened, sound, channels) = crate::libraries::patiently_for(wait, || ingest::locations::waited_for(wait, || (self.media.clip(key), self.media.audio(key).map(|a| a.tracks.len()).unwrap_or(0), self.media.channels(key))));
             still |= opened.as_ref().is_ok_and(|c| c.is_still());
             let picture = opened.is_ok();
-            ensure!(picture || sound > 0, "{key} has no picture or sound the engine can play");
+            ensure!(picture || sound > 0, tx!("{key} has no picture or sound the engine can play"));
             if picture {
                 video += 1;
                 tracks.push(timeline::ClipTrack { name: format!("V{video}"), media: key.clone(), ..Default::default() });
@@ -5112,7 +5163,7 @@ impl Controller {
             }
         }
         let mut props: serde_json::Map<String, serde_json::Value> =
-            if c.props_json.trim().is_empty() { Default::default() } else { serde_json::from_str(&c.props_json).context("props_json must be a JSON object")? };
+            if c.props_json.trim().is_empty() { Default::default() } else { serde_json::from_str(&c.props_json).context(tx!("props_json must be a JSON object"))? };
         props.insert("editbrain.name".into(), c.name.clone().into());
         props.insert(timeline::clip::TRACKS.into(), serde_json::to_value(&tracks)?);
         // A still is as long as the preference says when it comes in, in whole frames of
@@ -5124,7 +5175,7 @@ impl Controller {
             let frames = (seconds * timeline::time::FLICKS_PER_SECOND as f64 / frame as f64).round().max(1.0) as i64;
             props.insert(timeline::clip::LENGTH.into(), (frames * frame).into());
         }
-        Ok(v1::AddObject { kind: timeline::clip::CLIP.into(), props_json: serde_json::Value::Object(props).to_string(), label: if c.label.is_empty() { format!("new clip {}", c.name) } else { c.label } })
+        Ok(v1::AddObject { kind: timeline::clip::CLIP.into(), props_json: serde_json::Value::Object(props).to_string(), label: if c.label.is_empty() { tx!("new clip {name}", name = c.name).shown() } else { c.label } })
     }
 
     /// TitlerQuery: a Titler document (given, or a title clip's) drawn, laid out or
@@ -5140,10 +5191,10 @@ impl Controller {
             // A particle document's frame (given, or a particle clip's with its tracked
             // emitter's samples put in), premultiplied RGBA.
             let doc: serde_json::Value = if !q.doc_json.trim().is_empty() {
-                serde_json::from_str(&q.doc_json).context("doc_json must be JSON")?
+                serde_json::from_str(&q.doc_json).context(tx!("doc_json must be JSON"))?
             } else {
                 let p = self.editing.model()?;
-                let mut d = p.object(q.clip)?.props.get(particles::PROP).and_then(|v| serde_json::to_value(v).ok()).ok_or_else(|| anyhow!("clip {} has no particles", q.clip))?;
+                let mut d = p.object(q.clip)?.props.get(particles::PROP).and_then(|v| serde_json::to_value(v).ok()).ok_or_else(|| anyhow!(tx!("clip {clip} has no particles", clip = q.clip)))?;
                 let track = d.pointer("/emitter/track").and_then(serde_json::Value::as_u64).unwrap_or(0);
                 if track != 0 {
                     d["emitter"]["samples"] = p.annotations.get(&track).and_then(|a| a.props.get(timeline::tracks::SAMPLES)).and_then(|v| serde_json::to_value(v).ok()).unwrap_or(serde_json::json!([]));
@@ -5158,7 +5209,7 @@ impl Controller {
             q.doc_json.clone()
         } else {
             let p = self.editing.model()?;
-            let v = p.object(q.clip)?.props.get(titler::PROP).cloned().ok_or_else(|| anyhow!("clip {} has no title document", q.clip))?;
+            let v = p.object(q.clip)?.props.get(titler::PROP).cloned().ok_or_else(|| anyhow!(tx!("clip {clip} has no title document", clip = q.clip)))?;
             serde_json::to_string(&v)?
         };
         let doc = match titler::TitleDoc::from_json(&json) {
@@ -5184,7 +5235,7 @@ impl Controller {
             }
             "set_anchor" => {
                 let mut doc = doc;
-                let anchor: titler::doc::Anchor = serde_json::from_str(&q.anchor_json).context("anchor_json: a name (\"top_left\") or [x, y]")?;
+                let anchor: titler::doc::Anchor = serde_json::from_str(&q.anchor_json).context(tx!("anchor_json: a name (\"top_left\") or [x, y]"))?;
                 titler::set_anchor(&mut doc, &q.layer, anchor).map_err(|e| anyhow!(e))?;
                 v1::TitlerReply { json: doc.to_json(), ..Default::default() }
             }
@@ -5192,7 +5243,7 @@ impl Controller {
                 let (_, notdef) = titler::render(&doc, 0, 192, 108);
                 v1::TitlerReply { json: serde_json::json!({"ok": true, "notdef": notdef}).to_string(), ..Default::default() }
             }
-            op => bail!("TitlerQuery: no op {op:?} (render, layout, at, units, scroll, check, set_anchor, fonts, fill, scripts, hold or script_examples)"),
+            op => bail!(tx!("TitlerQuery: no op {op:?} (render, layout, at, units, scroll, check, set_anchor, fonts, fill, scripts, hold or script_examples)")),
         })
     }
 
@@ -5200,7 +5251,7 @@ impl Controller {
     fn waveform(&mut self, w: &v1::GetWaveform) -> Result<v1::Waveform> {
         use timeline::time::FLICKS_PER_SAMPLE;
         let t0 = Instant::now();
-        ensure!(w.width <= 1 << 16, "a waveform is at most 65536 columns wide, not {}", w.width);
+        ensure!(w.width <= 1 << 16, tx!("a waveform is at most 65536 columns wide, not {width}", width = w.width));
         let p = self.editing.model()?;
         let (from, to) = (w.from as f64 / FLICKS_PER_SAMPLE as f64, w.to as f64 / FLICKS_PER_SAMPLE as f64);
         if w.track != 0 {
@@ -5208,7 +5259,7 @@ impl Controller {
             // channel role's gain): each of the track's lanes drawn at its gain, and
             // each piece at its level keys' gain there (its own and its track's).
             let t = p.track(w.track)?;
-            ensure!(t.kind == timeline::TrackKind::Audio, "track {} is not a sound track", w.track);
+            ensure!(t.kind == timeline::TrackKind::Audio, tx!("track {track} is not a sound track", track = w.track));
             let frame = p.track_sequence(t.id).and_then(|s| p.sequence(s)).ok().map(|s| s.frame());
             let mut wave = crate::waveform::Wave { min: vec![0.0; w.width as usize], max: vec![0.0; w.width as usize], pending: Vec::new() };
             let t_model = t0.elapsed();
@@ -5308,16 +5359,16 @@ impl Controller {
     /// (by start timecode or by marks), and how it was lined up in its props; Editing
     /// makes the devices, sync entries and group from it (Project::add_multicam_clips).
     fn multicam_object(&mut self, m: v1::AddMulticam) -> Result<v1::AddMulticam> {
-        ensure!(!m.angles.is_empty(), "AddMulticam needs at least one angle");
-        ensure!(!(m.line_up && m.sync() == v1::MulticamSync::Sound), "not inside a transaction: lined up by the engine, it is answered once its thread has matched the angles' sound");
+        ensure!(!m.angles.is_empty(), tx!("AddMulticam needs at least one angle"));
+        ensure!(!(m.line_up && m.sync() == v1::MulticamSync::Sound), tx!("not inside a transaction: lined up by the engine, it is answered once its thread has matched the angles' sound"));
         let sync = m.sync();
         let mut points = Vec::new();
         let mut names: Vec<String> = Vec::new();
         for (i, a) in m.angles.iter().enumerate() {
-            let tracks = self.editing.model()?.clip_tracks(a.clip).with_context(|| format!("angle {}", i + 1))?;
-            ensure!(!tracks.is_empty(), "clip {} has no tracks", a.clip);
+            let tracks = self.editing.model()?.clip_tracks(a.clip).with_context(|| tx!("angle {index}", index = i + 1))?;
+            ensure!(!tracks.is_empty(), tx!("clip {clip} has no tracks", clip = a.clip));
             let name = if a.name.is_empty() { angle_letter(i) } else { a.name.clone() };
-            ensure!(!names.contains(&name), "two angles are called {name}");
+            ensure!(!names.contains(&name), tx!("two angles are called {name}"));
             names.push(name);
             let marks = || self.editing.marks(a.clip);
             let clip_name = || self.editing.model().ok().and_then(|p| p.object(a.clip).ok()).and_then(|o| match o.props.get("editbrain.name") {
@@ -5335,7 +5386,7 @@ impl Controller {
                 // Where the timecode's midnight falls in the clip's time, by its first
                 // picture track (else its first track).
                 let t = tracks.iter().find(|t| t.name.starts_with('V')).unwrap_or(&tracks[0]);
-                -(self.media.start(&t.media).with_context(|| format!("clip {}'s {}", a.clip, t.name))? + t.offset)
+                -(self.media.start(&t.media).with_context(|| tx!("clip {clip}'s {name}", clip = a.clip, name = t.name))? + t.offset)
             });
         }
         // Each angle's event time at its clip time 0: the shared moment (a mark, or the
@@ -5351,7 +5402,7 @@ impl Controller {
             _ => "marks",
         };
         let mut props: serde_json::Map<String, serde_json::Value> =
-            if m.props_json.trim().is_empty() { Default::default() } else { serde_json::from_str(&m.props_json).context("props_json must be a JSON object")? };
+            if m.props_json.trim().is_empty() { Default::default() } else { serde_json::from_str(&m.props_json).context(tx!("props_json must be a JSON object"))? };
         props.insert(LINED_UP_BY.into(), method.into());
         m.props_json = serde_json::Value::Object(props).to_string();
         Ok(m)
@@ -5365,10 +5416,10 @@ impl Controller {
         }
         for t in &w.tracks {
             if t.starts_with('V') {
-                self.media.clip(&w.media).with_context(|| format!("{t} of {}", w.media))?;
+                self.media.clip(&w.media).with_context(|| tx!("{t} of {media}", media = w.media))?;
             } else if let Some(n) = t.strip_prefix('A').and_then(|n| n.parse::<usize>().ok()) {
-                let have = self.media.audio(&w.media).with_context(|| format!("{t} of {}", w.media))?.tracks.len();
-                ensure!(n >= 1 && n <= have, "{} has {have} audio track{}, so no {t}", w.media, if have == 1 { "" } else { "s" });
+                let have = self.media.audio(&w.media).with_context(|| tx!("{t} of {media}", media = w.media))?.tracks.len();
+                ensure!(n >= 1 && n <= have, if have == 1 { tx!("{media} has {have} audio track, so no {t}", media = w.media) } else { tx!("{media} has {have} audio tracks, so no {t}", media = w.media) });
             }
         }
         Ok(())
@@ -5528,7 +5579,7 @@ impl Controller {
     /// people. Anyone may open a project; each bin and sequence has its own lock.
     fn open_locked(&mut self, o: v1::OpenProject) -> Result<(u64, String)> {
         let path = PathBuf::from(&o.path);
-        ensure!(!o.path.is_empty(), "OpenProject needs a path");
+        ensure!(!o.path.is_empty(), tx!("OpenProject needs a path"));
         if let Some(of) = project::backup_of(&path) {
             return Err(crate::editing::Refused(format!("{} is the copy of {of} kept from before it was split into bins: open it as a project of its own (RestoreBackup)", path.display())).into());
         }
@@ -5637,7 +5688,7 @@ impl Controller {
         }
         let followed = match look {
             Some(Ok(look)) => self.editing.follow_with(look),
-            Some(Err(e)) => Err(e.context("looking at its files")),
+            Some(Err(e)) => Err(e.context(tx!("looking at its files"))),
             None => Ok(false),
         };
         match followed {
@@ -5842,7 +5893,7 @@ impl Controller {
     /// working in it now, and what each holds.
     fn people(&self, path: &str) -> Result<serde_json::Value> {
         use timeline::units::Unit;
-        let path = if path.is_empty() { self.editing.path().ok_or_else(|| anyhow!("no project is open: name one"))?.to_path_buf() } else { project_path(path)? };
+        let path = if path.is_empty() { self.editing.path().ok_or_else(|| anyhow!(tx!("no project is open: name one")))?.to_path_buf() } else { project_path(path)? };
         let me = crate::machine::this();
         let open_here = self.editing.path() == Some(path.as_path());
         let model = if open_here { self.editing.model().ok() } else { None };
@@ -5926,15 +5977,15 @@ impl Controller {
     /// ExportFrames: frames of a sequence or a clip saved as pictures, a job in the
     /// render queue.
     fn export_frames(&mut self, x: &v1::ExportFrames) -> Result<u64> {
-        ensure!((x.sequence != 0) != (x.clip != 0), "ExportFrames needs a sequence or a clip, one of them");
+        ensure!((x.sequence != 0) != (x.clip != 0), tx!("ExportFrames needs a sequence or a clip, one of them"));
         // The file's extension, FFmpeg's encoder for it, and its conversion.
         let (ext, codec, args): (&str, &str, &[&str]) = match x.format.as_str() {
             "" | "png" => ("png", "png", &["-pix_fmt", "rgb24"]),
             "tiff" | "tif" => ("tif", "tiff", &["-pix_fmt", "rgb48le", "-compression_algo", "deflate"]),
             "jpeg" | "jpg" => ("jpg", "mjpeg", &["-pix_fmt", "yuvj444p", "-q:v", "2"]),
-            f => bail!("frames are saved as png, tiff or jpeg, not {f:?}"),
+            f => bail!(tx!("frames are saved as png, tiff or jpeg, not {f:?}")),
         };
-        ensure!((x.width == 0) == (x.height == 0), "a size is a width and a height, or neither");
+        ensure!((x.width == 0) == (x.height == 0), tx!("a size is a width and a height, or neither"));
         // The sequence, or the clip as a sequence of its own (as the source monitor plays it).
         let (p, seq_id, name, start, target) = if x.sequence != 0 {
             self.editing.ensure_named(&x.sequence.to_string(), false)?;
@@ -5949,7 +6000,7 @@ impl Controller {
         };
         let seq = p.sequence(seq_id)?;
         let rate = media::time::Rate { num: seq.rate.0, den: seq.rate.1 };
-        let frame = timeline::time::frame_flicks(seq.rate.0, seq.rate.1).ok_or_else(|| anyhow!("rate {}/{} is not a whole number of flicks", seq.rate.0, seq.rate.1))?;
+        let frame = timeline::time::frame_flicks(seq.rate.0, seq.rate.1).ok_or_else(|| anyhow!(tx!("rate {num}/{den} is not a whole number of flicks", num = seq.rate.0, den = seq.rate.1)))?;
         let length = seq.tracks.iter().flat_map(|t| &t.items).map(|i| i.start + i.dur).max().map_or(0, |end| end.div_euclid(frame));
         let mut frames: Vec<i64> = x.frames.clone();
         if x.markers {
@@ -5964,12 +6015,12 @@ impl Controller {
         }
         frames.sort_unstable();
         frames.dedup();
-        ensure!(!frames.is_empty(), "no frames to save: give frames, or ask for markers or marks it has");
+        ensure!(!frames.is_empty(), tx!("no frames to save: give frames, or ask for markers or marks it has"));
         if let Some(&bad) = frames.iter().find(|&&n| n < 0 || n >= length) {
-            bail!("frame {bad} is not in {name} (frames 0 to {})", length - 1);
+            bail!(tx!("frame {bad} is not in {name} (frames 0 to {length})", length = length - 1));
         }
         let folder = if x.folder.is_empty() { self.output_folder() } else { PathBuf::from(&x.folder) };
-        ensure!(folder.is_absolute() && folder.is_dir(), "frames are saved in a folder that is there, whole: not {:?}", folder.display());
+        ensure!(folder.is_absolute() && folder.is_dir(), tx!("frames are saved in a folder that is there, whole: not {folder:?}", folder = folder.display()));
         writable(&folder)?;
         let base = ingest::names::file_stem(if x.name.is_empty() { &name } else { &x.name }, "frame");
         let taken = self.renderer.taken();
@@ -5986,7 +6037,7 @@ impl Controller {
         let hidden: std::collections::BTreeSet<u64> = self.editing.silent_tracks(seq.id).into_iter().filter(|t| seq.tracks.iter().any(|k| k.id == *t && k.kind == timeline::TrackKind::Caption)).collect();
         let (b, canvas) = self.built_for_output(&p, seq, &hidden, audio::graph::Layout::Stereo)?;
         let size = if x.width != 0 { (x.width, x.height) } else { canvas };
-        ensure!((2..=16384).contains(&size.0) && (2..=16384).contains(&size.1) && size.0 % 2 == 0 && size.1 % 2 == 0, "a frame is even, 2 to 16384 pixels a side: not {}x{}", size.0, size.1);
+        ensure!((2..=16384).contains(&size.0) && (2..=16384).contains(&size.1) && size.0 % 2 == 0 && size.1 % 2 == 0, tx!("a frame is even, 2 to 16384 pixels a side: not {width}x{height}", width = size.0, height = size.1));
         let picture = crate::output::Picture {
             layers: b.layers,
             specs: b.info.iter().map(|l| l.spec).collect(),
@@ -6027,7 +6078,7 @@ impl Controller {
     /// Render: the sequence's sound and picture as they are now, its range and file,
     /// queued.
     fn queue_render(&mut self, r: &v1::Render) -> Result<u64> {
-        ensure!(r.sequence != 0, "Render needs a sequence");
+        ensure!(r.sequence != 0, tx!("Render needs a sequence"));
         // A sequence let go of (not used for a while, or not yet read since the project
         // opened) read back in first, as a query naming it would be.
         self.editing.ensure_named(&r.sequence.to_string(), false)?;
@@ -6044,14 +6095,14 @@ impl Controller {
             (None, _) => crate::output::preset(&r.preset)?,
         };
         let as_worked = preset.video.as_ref().is_some_and(|v| v.color == crate::output::WORKING);
-        ensure!(!as_worked || aces, "{} writes ACEScct with no output transform: the project is not in ACES (Settings ▸ Project ▸ Color management)", preset.name);
+        ensure!(!as_worked || aces, tx!("{name} writes ACEScct with no output transform: the project is not in ACES (Settings ▸ Project ▸ Color management)", name = preset.name));
         let reframe = compositor::Reframe::parse(&r.reframe, r.offset)?;
-        ensure!((r.width == 0) == (r.height == 0), "a render's size is a width and a height, or neither");
+        ensure!((r.width == 0) == (r.height == 0), tx!("a render's size is a width and a height, or neither"));
         let p = self.editing.playing()?;
         let seq = p.sequence(r.sequence)?;
         let name = seq.name.clone();
         let rate = media::time::Rate { num: seq.rate.0, den: seq.rate.1 };
-        let frame = timeline::time::frame_flicks(seq.rate.0, seq.rate.1).ok_or_else(|| anyhow!("sequence rate {}/{} is not a whole number of flicks", seq.rate.0, seq.rate.1))?;
+        let frame = timeline::time::frame_flicks(seq.rate.0, seq.rate.1).ok_or_else(|| anyhow!(tx!("sequence rate {num}/{den} is not a whole number of flicks", num = seq.rate.0, den = seq.rate.1)))?;
         let length = seq.tracks.iter().flat_map(|t| &t.items).map(|i| i.start + i.dur).max().map_or(0, |end| (end + frame - 1).div_euclid(frame));
         let (from, to) = match (r.from, r.to) {
             (0, 0) => match self.editing.marks(r.sequence)? {
@@ -6060,7 +6111,7 @@ impl Controller {
             },
             (f, t) => (f, t),
         };
-        ensure!(from >= 0 && to > from, "nothing to render: frames {from} to {to}");
+        ensure!(from >= 0 && to > from, tx!("nothing to render: frames {from} to {to}"));
         let mut silent = if r.as_heard { self.editing.silent_tracks(r.sequence) } else { Default::default() };
         let off = if r.as_heard { self.editing.automation_off(r.sequence) } else { Default::default() };
         let p = &if off.is_empty() { p.clone() } else { playback::without_track_keys(&p, &off) };
@@ -6068,12 +6119,12 @@ impl Controller {
         // Caption tracks: left out of the picture unless the one burned in.
         let (how, which) = r.captions.split_once(':').map_or(("", 0), |(h, t)| (h, t.trim().parse::<u64>().unwrap_or(0)));
         ensure!(matches!(how, "" | "burn" | "embed") && (how.is_empty() || seq.tracks.iter().any(|t| t.id == which && t.kind == timeline::TrackKind::Caption)),
-                "captions is \"burn:<caption track id>\" or \"embed:<caption track id>\", not {:?}", r.captions);
+                tx!("captions is \"burn:<caption track id>\" or \"embed:<caption track id>\", not {captions:?}", captions = r.captions));
         for t in seq.tracks.iter().filter(|t| t.kind == timeline::TrackKind::Caption && !(how == "burn" && t.id == which)) {
             silent.insert(t.id);
         }
         for id in &r.only_tracks {
-            ensure!(seq.tracks.iter().any(|t| t.id == *id), "{id} is not a track of {}", seq.name);
+            ensure!(seq.tracks.iter().any(|t| t.id == *id), tx!("{id} is not a track of {name}", name = seq.name));
         }
         if !r.only_tracks.is_empty() {
             silent.extend(seq.tracks.iter().filter(|t| !r.only_tracks.contains(&t.id)).map(|t| t.id));
@@ -6083,7 +6134,7 @@ impl Controller {
         let sub = match sub {
             Some((given, in_cut, again)) => {
                 let taken: Vec<u64> = seq.tracks.iter().filter(|t| !silent.contains(&t.id)).map(|t| t.id).collect();
-                ensure!(seq.tracks.iter().any(|t| t.kind == timeline::TrackKind::Video && taken.contains(&t.id)), "a sub-master takes at least one picture track");
+                ensure!(seq.tracks.iter().any(|t| t.kind == timeline::TrackKind::Video && taken.contains(&t.id)), tx!("a sub-master takes at least one picture track"));
                 if seq.tracks.iter().any(|t| t.kind == timeline::TrackKind::Audio && taken.contains(&t.id)) {
                     preset = if aces { crate::output::working_preset(true) } else { crate::output::preset("DNxHR HQX")? };
                 }
@@ -6099,10 +6150,10 @@ impl Controller {
         // The sound in the preset's layout: stereo, or the mix's channels for a surround file.
         let sound = preset.audio.mix_layout()?;
         let (b, canvas) = self.built_for_output(p, seq, &silent, sound)?;
-        ensure!(sound == audio::graph::Layout::Stereo || b.tracks.len() == sound.channels(), "the {} mix has {} channels, not {}", sound.name(), b.tracks.len(), sound.channels());
+        ensure!(sound == audio::graph::Layout::Stereo || b.tracks.len() == sound.channels(), tx!("the {name} mix has {tracks} channels, not {channels}", name = sound.name(), tracks = b.tracks.len(), channels = sound.channels()));
         let path = if let Some((name, _)) = &sub {
             let dir = shared::cache_root().join("sub-masters");
-            std::fs::create_dir_all(&dir).with_context(|| format!("making {}", dir.display()))?;
+            std::fs::create_dir_all(&dir).with_context(|| tx!("making {dir}", dir = dir.display()))?;
             let stem = ingest::names::file_stem(name, "sub-master");
             let taken = self.renderer.taken();
             (1..).map(|n| dir.join(if n == 1 { format!("{stem}.mov") } else { format!("{stem} {n}.mov") })).find(|f| !f.exists() && !taken.contains(f)).expect("a free name")
@@ -6110,7 +6161,7 @@ impl Controller {
             crate::output::file_for(&self.output_folder(), &name, &preset, &self.renderer.taken())
         } else {
             let at = PathBuf::from(&r.path);
-            ensure!(at.is_absolute() && at.parent().is_some_and(Path::is_dir), "a render path is whole, in a folder that is there: not {:?}", r.path);
+            ensure!(at.is_absolute() && at.parent().is_some_and(Path::is_dir), tx!("a render path is whole, in a folder that is there: not {path:?}", path = r.path));
             writable(&at)?;
             if let Some(why) = ingest::names::check(&at.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()) {
                 bail!("{why}");
@@ -6132,10 +6183,7 @@ impl Controller {
                 let size = if r.width != 0 { (r.width, r.height) } else { preset.size.unwrap_or(canvas) };
                 ensure!(
                     (2..=16384).contains(&size.0) && (2..=16384).contains(&size.1) && size.0 % 2 == 0 && size.1 % 2 == 0,
-                    "a render's frame is even, 2 to 16384 pixels a side: not {}x{}",
-                    size.0,
-                    size.1
-                );
+                    tx!("a render's frame is even, 2 to 16384 pixels a side: not {width}x{height}", width = size.0, height = size.1));
                 Some(crate::output::Picture {
                     layers: b.layers,
                     specs: b.info.iter().map(|l| l.spec).collect(),
@@ -6183,9 +6231,9 @@ impl Controller {
         if sm.again == 0 {
             return Ok(Some((sm.name, sm.in_cut, 0)));
         }
-        let row = self.sub_masters(r.sequence)?.as_array().and_then(|rows| rows.iter().find(|x| x["item"].as_u64() == Some(sm.again)).cloned()).ok_or_else(|| anyhow!("{} is not a sub-master in that sequence", sm.again))?;
+        let row = self.sub_masters(r.sequence)?.as_array().and_then(|rows| rows.iter().find(|x| x["item"].as_u64() == Some(sm.again)).cloned()).ok_or_else(|| anyhow!(tx!("{again} is not a sub-master in that sequence", again = sm.again)))?;
         let seq = self.editing.playing()?.sequence(r.sequence)?.clone();
-        let frame = timeline::time::frame_flicks(seq.rate.0, seq.rate.1).ok_or_else(|| anyhow!("sequence rate {}/{} is not a whole number of flicks", seq.rate.0, seq.rate.1))?;
+        let frame = timeline::time::frame_flicks(seq.rate.0, seq.rate.1).ok_or_else(|| anyhow!(tx!("sequence rate {num}/{den} is not a whole number of flicks", num = seq.rate.0, den = seq.rate.1)))?;
         r.from = row["from"].as_i64().unwrap_or(0).div_euclid(frame);
         r.to = row["to"].as_i64().unwrap_or(0).div_euclid(frame);
         // Its tracks that are still there.
@@ -6220,7 +6268,7 @@ impl Controller {
         let run = |s: &mut Self, kind| s.command(v1::Command { id: 0, transaction: 0, kind: Some(kind) }).map(|r| r.0);
         let track = if sm.again != 0 {
             let p = self.editing.model()?;
-            p.sequence(sm.sequence)?.tracks.iter().find(|t| t.items.iter().any(|i| i.id == sm.again)).map(|t| t.id).ok_or_else(|| anyhow!("the sub-master it was made again for is gone from the cut"))?
+            p.sequence(sm.sequence)?.tracks.iter().find(|t| t.items.iter().any(|i| i.id == sm.again)).map(|t| t.id).ok_or_else(|| anyhow!(tx!("the sub-master it was made again for is gone from the cut")))?
         } else {
             run(self, K::AddTrack(v1::AddTrack { sequence: sm.sequence, kind: v1::TrackKind::Video as i32, name: String::new(), number: 0, close_gaps: false, ..Default::default() }))?
         };
@@ -6265,12 +6313,12 @@ impl Controller {
 
     /// Where python/transcribe.py and the tools venv it runs in are: (python, script).
     fn transcribe_tools(&self) -> Result<(PathBuf, PathBuf)> {
-        let tools = self.transcriber_folder().ok_or_else(|| anyhow!("no tools folder: set Settings ▸ Media ▸ Transcription tools"))?;
+        let tools = self.transcriber_folder().ok_or_else(|| anyhow!(tx!("no tools folder: set Settings ▸ Media ▸ Transcription tools")))?;
         let python = platform::paths::venv_python(&tools.join("venv"));
-        ensure!(python.exists(), "no transcriber in the tools folder {}: {} is missing", tools.display(), platform::paths::venv_python(Path::new("venv")).display());
+        ensure!(python.exists(), tx!("no transcriber in the tools folder {tools}: {missing} is missing", tools = tools.display(), missing = platform::paths::venv_python(Path::new("venv")).display()));
         // The script beside the engine: <repo>/target/<profile>/editbrain-engine.
         let exe = std::env::current_exe()?;
-        let script = exe.ancestors().map(|a| a.join("python/transcribe.py")).find(|p| p.exists()).ok_or_else(|| anyhow!("python/transcribe.py not found beside the engine"))?;
+        let script = exe.ancestors().map(|a| a.join("python/transcribe.py")).find(|p| p.exists()).ok_or_else(|| anyhow!(tx!("python/transcribe.py not found beside the engine")))?;
         Ok((python, script))
     }
 
@@ -6321,7 +6369,7 @@ impl Controller {
     fn words(&mut self, q: &v1::GetWords) -> Result<serde_json::Value> {
         use crate::edit_list::{self as el, Of};
         let of = match (q.clip, q.sequence) {
-            (0, 0) => bail!("GetWords takes a clip or a sequence"),
+            (0, 0) => bail!(tx!("GetWords takes a clip or a sequence")),
             (_, 0) => Of::Clip(q.clip),
             _ => Of::Sequence(q.sequence),
         };
@@ -6335,8 +6383,8 @@ impl Controller {
         let (track, rows, trs) = el::words(self.editing.model()?, &find, of, within)?;
         let mut v = serde_json::json!({"track": track.unwrap_or(0), "rate": rate, "words": el::rows_json(&trs, &rows)});
         if let (Some(a), Some(b)) = (q.first, q.last) {
-            ensure!(a >= 0 && b >= a && (b as usize) < rows.len(), "words {a} to {b}: it has {} words", rows.len());
-            let frame = timeline::time::frame_flicks(rate[0], rate[1]).ok_or_else(|| anyhow!("{}/{} is not a supported frame rate", rate[0], rate[1]))?;
+            ensure!(a >= 0 && b >= a && (b as usize) < rows.len(), tx!("words {a} to {b}: it has {count} words", count = rows.len()));
+            let frame = timeline::time::frame_flicks(rate[0], rate[1]).ok_or_else(|| anyhow!(tx!("{num}/{den} is not a supported frame rate", num = rate[0], den = rate[1])))?;
             let (i, o) = el::bounds(&trs, &rows, a as usize, b as usize, frame, pads);
             v["in"] = i.into();
             v["out"] = o.into();
@@ -6352,7 +6400,7 @@ impl Controller {
     fn edit_list_rows(&self) -> Result<Vec<crate::edit_list::Entry>> {
         let id = self.editing.model()?.id;
         match self.editing.view_value(id, crate::edit_list::KEY) {
-            Some(v) if !v.is_null() => serde_json::from_value(v).context("the project's edit list"),
+            Some(v) if !v.is_null() => serde_json::from_value(v).context(tx!("the project's edit list")),
             _ => Ok(Vec::new()),
         }
     }
@@ -6404,7 +6452,7 @@ impl Controller {
         use crate::edit_list::{self as el_, Entry};
         use v1::edit_list::Op;
         let key = self.project_key();
-        let op = el.op.ok_or_else(|| anyhow!("EditList needs a change"))?;
+        let op = el.op.ok_or_else(|| anyhow!(tx!("EditList needs a change")))?;
         let before = self.edit_list_rows()?;
         let mut rows = before.clone();
         let mut added = Vec::new();
@@ -6434,12 +6482,12 @@ impl Controller {
                 "Add to edit list".to_string()
             }
             Op::Remove(r) => {
-                ensure!(!r.ids.is_empty() && r.ids.iter().all(|id| rows.iter().any(|x| &x.id == id)), "no such rows in the edit list: {:?}", r.ids);
+                ensure!(!r.ids.is_empty() && r.ids.iter().all(|id| rows.iter().any(|x| &x.id == id)), tx!("no such rows in the edit list: {ids:?}", ids = r.ids));
                 rows.retain(|x| !r.ids.contains(&x.id));
                 format!("Remove {}", plural(r.ids.len(), "event"))
             }
             Op::Move(m) => {
-                ensure!(!m.ids.is_empty() && m.ids.iter().all(|id| rows.iter().any(|x| &x.id == id)), "no such rows in the edit list: {:?}", m.ids);
+                ensure!(!m.ids.is_empty() && m.ids.iter().all(|id| rows.iter().any(|x| &x.id == id)), tx!("no such rows in the edit list: {ids:?}", ids = m.ids));
                 let (_, mut rest): (Vec<Entry>, Vec<Entry>) = rows.clone().into_iter().partition(|x| m.ids.contains(&x.id));
                 let moving: Vec<Entry> = m.ids.iter().filter_map(|id| rows.iter().find(|x| &x.id == id).cloned()).collect();
                 let at = place(m.to, rest.len());
@@ -6448,8 +6496,8 @@ impl Controller {
                 "Reorder the edit list".to_string()
             }
             Op::Insert(i) => {
-                let new: Vec<Entry> = serde_json::from_str(&i.rows_json).context("rows_json: rows as GetEditList gives them")?;
-                ensure!(!new.is_empty(), "no rows to put in");
+                let new: Vec<Entry> = serde_json::from_str(&i.rows_json).context(tx!("rows_json: rows as GetEditList gives them"))?;
+                ensure!(!new.is_empty(), tx!("no rows to put in"));
                 let new: Vec<Entry> = new.into_iter().map(|x| Entry { id: el_::new_id(), ..x }).collect();
                 added.extend(new.iter().map(|x| x.id.clone()));
                 let at = place(i.at, rows.len());
@@ -6458,22 +6506,22 @@ impl Controller {
                 format!("Paste {}", plural(n, "event"))
             }
             Op::CutWords(c) => {
-                let k = rows.iter().position(|x| x.id == c.id).ok_or_else(|| anyhow!("no row {} in the edit list", c.id))?;
+                let k = rows.iter().position(|x| x.id == c.id).ok_or_else(|| anyhow!(tx!("no row {id} in the edit list", id = c.id)))?;
                 let row = rows[k].clone();
                 let pads = self.word_pads();
                 let find = self.find_transcript();
                 let (_, all, trs) = el_::words(self.editing.model()?, &find, row.of()?, None)?;
                 let found = el_::within(&all, row.mark_in, row.mark_out);
-                ensure!(!c.words.is_empty() && c.words.iter().all(|&n| n >= 0 && (n as usize) < found.len()), "words {:?}: the row has {} words", c.words, found.len());
+                ensure!(!c.words.is_empty() && c.words.iter().all(|&n| n >= 0 && (n as usize) < found.len()), tx!("words {words:?}: the row has {count} words", words = c.words, count = found.len()));
                 let cut: Vec<usize> = c.words.iter().map(|&n| n as usize).collect();
-                ensure!(cut.iter().collect::<std::collections::BTreeSet<_>>().len() < found.len(), "that is every word of it: remove the row");
+                ensure!(cut.iter().collect::<std::collections::BTreeSet<_>>().len() < found.len(), tx!("that is every word of it: remove the row"));
                 let parts = el_::cut_words(&trs, &found, &row, &cut, pads)?;
                 added.extend(parts.iter().skip(1).map(|x| x.id.clone()));
                 rows.splice(k..=k, parts);
                 format!("Cut {} from an event", plural(cut.len(), "word"))
             }
             Op::Tracks(t) => {
-                let row = rows.iter_mut().find(|x| x.id == t.id).ok_or_else(|| anyhow!("no row {} in the edit list", t.id))?;
+                let row = rows.iter_mut().find(|x| x.id == t.id).ok_or_else(|| anyhow!(tx!("no row {id} in the edit list", id = t.id)))?;
                 row.tracks = (!t.tracks.is_empty()).then(|| t.tracks.clone());
                 "Edit list tracks".to_string()
             }
@@ -6493,18 +6541,18 @@ impl Controller {
     fn edit_list_entry(&mut self, a: &v1::EditListAdd) -> Result<crate::edit_list::Entry> {
         use crate::edit_list::{self as el, Of};
         let of = match (a.clip, a.sequence) {
-            (0, 0) => bail!("a row is of a clip or a sequence"),
+            (0, 0) => bail!(tx!("a row is of a clip or a sequence")),
             (_, 0) => Of::Clip(a.clip),
             _ => Of::Sequence(a.sequence),
         };
         let rate = self.source_rate(of)?;
-        let frame = timeline::time::frame_flicks(rate[0], rate[1]).ok_or_else(|| anyhow!("{}/{} is not a supported frame rate", rate[0], rate[1]))?;
+        let frame = timeline::time::frame_flicks(rate[0], rate[1]).ok_or_else(|| anyhow!(tx!("{num}/{den} is not a supported frame rate", num = rate[0], den = rate[1])))?;
         let pads = self.word_pads();
         let find = self.find_transcript();
         let (_, all, trs) = el::words(self.editing.model()?, &find, of, None)?;
         let (i, o, text) = match (a.first, a.last) {
             (Some(f), Some(l)) => {
-                ensure!(f >= 0 && l >= f && (l as usize) < all.len(), "words {f} to {l}: it has {} words", all.len());
+                ensure!(f >= 0 && l >= f && (l as usize) < all.len(), tx!("words {f} to {l}: it has {count} words", count = all.len()));
                 let (i, o) = el::bounds(&trs, &all, f as usize, l as usize, frame, pads);
                 (i, o, el::text(&trs, &all, f as usize, l as usize))
             }
@@ -6513,15 +6561,15 @@ impl Controller {
                     (Some(i), Some(o)) => (i, o),
                     _ => {
                         let (i, o) = self.editing.marks(of.id())?;
-                        (i.ok_or_else(|| anyhow!("no words chosen, and no mark in"))?, o.ok_or_else(|| anyhow!("no words chosen, and no mark out"))?)
+                        (i.ok_or_else(|| anyhow!(tx!("no words chosen, and no mark in")))?, o.ok_or_else(|| anyhow!(tx!("no words chosen, and no mark out")))?)
                     }
                 };
-                ensure!(o > i, "the out is before the in");
+                ensure!(o > i, tx!("the out is before the in"));
                 let found = el::within(&all, i, o);
                 let text = if found.is_empty() { String::new() } else { el::text(&trs, &found, 0, found.len() - 1) };
                 (i, o, text)
             }
-            _ => bail!("give both first and last, or neither"),
+            _ => bail!(tx!("give both first and last, or neither")),
         };
         Ok(el::Entry { id: el::new_id(), source: of.json(), mark_in: i, mark_out: o, rate, text, tracks: (!a.tracks.is_empty()).then(|| a.tracks.clone()) })
     }
@@ -6530,7 +6578,7 @@ impl Controller {
     fn sequence_from_edit_list(&mut self, name: &str, bin: u64) -> Result<u64> {
         use command::Kind as K;
         let rows = self.edit_list_rows()?;
-        ensure!(!rows.is_empty(), "the edit list is empty: add lines to it first");
+        ensure!(!rows.is_empty(), tx!("the edit list is empty: add lines to it first"));
         let p = self.editing.model()?;
         let mut plan = Vec::new();
         for r in &rows {
@@ -6604,8 +6652,8 @@ impl Controller {
     }
 
     fn transcript_path(&self, key: &str) -> Result<(PathBuf, String)> {
-        let (lib, id) = key.rsplit_once('#').ok_or_else(|| anyhow!("{key}: not a media key"))?;
-        let id: i64 = id.parse().with_context(|| format!("{key}: not a media key"))?;
+        let (lib, id) = key.rsplit_once('#').ok_or_else(|| anyhow!(tx!("{key}: not a media key")))?;
+        let id: i64 = id.parse().with_context(|| tx!("{key}: not a media key"))?;
         let dir = if crate::libraries::is_id(lib) { crate::libraries::dir(lib)? } else { PathBuf::from(lib) };
         let lib_id = crate::libraries::id_in(&dir)?;
         Ok((dir.join("transcripts").join(format!("{id}.json")), format!("{lib_id}#{id}")))
@@ -6621,11 +6669,11 @@ impl Controller {
         let mut work = Vec::new();
         let mut kept = Vec::new();
         for key in media {
-            let (lib, id) = key.rsplit_once('#').ok_or_else(|| anyhow!("{key}: not a media key"))?;
-            let id: i64 = id.parse().with_context(|| format!("{key}: not a media key"))?;
+            let (lib, id) = key.rsplit_once('#').ok_or_else(|| anyhow!(tx!("{key}: not a media key")))?;
+            let id: i64 = id.parse().with_context(|| tx!("{key}: not a media key"))?;
             let dir = if crate::libraries::is_id(lib) { crate::libraries::dir(lib)? } else { PathBuf::from(lib) };
             let cat = Catalog::open_existing(&dir)?;
-            let file = cat.indexed(id).with_context(|| format!("{key}: not in its library"))?.path;
+            let file = cat.indexed(id).with_context(|| tx!("{key}: not in its library"))?.path;
             let out = dir.join("transcripts").join(format!("{id}.json"));
             let key = format!("{}#{id}", cat.id()?);
             let source_hash = cat.source_hash(id)?;
@@ -6718,7 +6766,7 @@ impl Controller {
         // A transcription that has just ended is given to the index first, so it counts
         // as pending here and is never missed between its end and the loop's next turn.
         self.follow_word_index();
-        let ix = self.word_index.as_ref().context("this machine has no word index (the engine log says why)")?;
+        let ix = self.word_index.as_ref().context(tx!("this machine has no word index (the engine log says why)"))?;
         let limit = if q.limit == 0 { 100 } else { q.limit as usize };
         let (indexed, pending) = ix.counts();
         // More than asked for: some may be in media no clip of this project plays, or
@@ -6756,7 +6804,7 @@ impl Controller {
                 let text = |r: std::ops::Range<usize>| {
                     rows[r].iter().map(|r| &trs[&r.media].words[r.index]).filter(|w| w.said).map(|w| w.text.as_str()).collect::<Vec<_>>().join(" ")
                 };
-                let frame = timeline::time::frame_flicks(rate[0], rate[1]).ok_or_else(|| anyhow!("{}/{} is not a supported frame rate", rate[0], rate[1]))?;
+                let frame = timeline::time::frame_flicks(rate[0], rate[1]).ok_or_else(|| anyhow!(tx!("{num}/{den} is not a supported frame rate", num = rate[0], den = rate[1])))?;
                 let (i, o) = el::bounds(trs, rows, a, b, frame, pads);
                 hits.push(serde_json::json!({
                     "clip": clip, "name": name, "media": h.key, "first": a, "last": b,
@@ -7015,7 +7063,7 @@ impl Controller {
                     cat.keep_info("project_id", &uid)?;
                     cat.keep_info("project_name", &path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default())?;
                 }
-                let n = jobs.first().ok_or_else(|| anyhow!("nothing queued"))?;
+                let n = jobs.first().ok_or_else(|| anyhow!(tx!("nothing queued")))?;
                 Ok((n.library.clone(), n.job))
             })();
             match moved {
@@ -7185,7 +7233,7 @@ impl Controller {
             }
             None => None,
         };
-        ensure!(self.editing.uid() == b.project, "another project is open");
+        ensure!(self.editing.uid() == b.project, tx!("another project is open"));
         let Some((library, job)) = b.ingest.clone() else {
             let Some(r) = render else { return Ok(false) };
             // Again: a file of this name left in the library by an earlier render, since
@@ -7196,7 +7244,7 @@ impl Controller {
             b.ingest = Some((jobs[0]["library"].as_str().unwrap_or_default().to_owned(), jobs[0]["job"].as_i64().unwrap_or(0)));
             return Ok(true);
         };
-        let i = ingests.iter().find(|i| i.library == library && i.job == job).ok_or_else(|| anyhow!("its ingest was cleared"))?;
+        let i = ingests.iter().find(|i| i.library == library && i.job == job).ok_or_else(|| anyhow!(tx!("its ingest was cleared")))?;
         if let Some(to) = &i.moved_to {
             b.ingest = Some(to.clone());
             return Ok(true);
@@ -7208,7 +7256,7 @@ impl Controller {
             "done" if i.media > 0 => {}
             // A file ingested as it is that didn't go in says so itself.
             _ if render.is_none() => return Ok(false),
-            s => bail!("its ingest {s}{}", if i.note.is_empty() { String::new() } else { format!(": {}", i.note) }),
+            s => bail!(if i.note.is_empty() { tx!("its ingest {s}") } else { tx!("its ingest {s}: {note}", note = i.note) }),
         }
         // The user's own transaction or preview is theirs alone: this waits for it.
         if self.editing.in_transaction() || self.editing.in_preview() {
@@ -7238,7 +7286,7 @@ impl Controller {
                         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
                         let clock = platform::time::local(now).map(|t| format!("{:02}:{:02}", t.hour, t.minute)).unwrap_or_default();
                         let props = serde_json::json!({"editbrain.name": format!("{bin_name} ingest {clock}"), "editbrain.contents": []}).to_string();
-                        let o = run(self, K::AddObject(v1::AddObject { kind: "editbrain.bin".into(), props_json: props, label: "new bin".into() }))?;
+                        let o = run(self, K::AddObject(v1::AddObject { kind: "editbrain.bin".into(), props_json: props, label: text::tr(tx_later!("new bin")) }))?;
                         let _ = run(self, K::Hold(v1::Hold { id: o, take_over: false }));
                         self.overflow_bins.insert(id, o);
                         o
@@ -7265,7 +7313,7 @@ impl Controller {
             let clip = run(self, K::AddClip(v1::AddClip { name, media: vec![key], props_json: props, label: String::new() }))?;
             let objects: Vec<serde_json::Value> = serde_json::from_str(&self.editing.objects(&["editbrain.bin".into()], &[])?.json)?;
             let found = match bin_id {
-                Some(id) => Some(objects.iter().find(|o| o["id"].as_u64() == Some(id)).ok_or_else(|| anyhow!("its bin is gone"))?),
+                Some(id) => Some(objects.iter().find(|o| o["id"].as_u64() == Some(id)).ok_or_else(|| anyhow!(tx!("its bin is gone")))?),
                 None => objects
                     .iter()
                     .filter(|o| o["props"]["editbrain.name"].as_str() == Some(&b.bin))
@@ -7331,9 +7379,9 @@ impl Controller {
 
     fn set_guides(&mut self, g: &v1::SetMonitorGuides) -> Result<()> {
         let role = self.role(g.monitor);
-        let safe = Safe::parse(&g.safe).ok_or_else(|| anyhow!("safe is \"\", \"93/90\" or \"90/80\", not {:?}", g.safe))?;
-        let mask = Mask::parse(&g.mask).ok_or_else(|| anyhow!("mask is \"\", \"dim\" or \"solid\", not {:?}", g.mask))?;
-        ensure!(g.aspect.is_empty() || ASPECTS.iter().any(|(n, _)| *n == g.aspect), "aspect is one of {}, or none", ASPECTS.map(|(n, _)| n).join(", "));
+        let safe = Safe::parse(&g.safe).ok_or_else(|| anyhow!(tx!("safe is \"\", \"93/90\" or \"90/80\", not {safe:?}", safe = g.safe)))?;
+        let mask = Mask::parse(&g.mask).ok_or_else(|| anyhow!(tx!("mask is \"\", \"dim\" or \"solid\", not {mask:?}", mask = g.mask)))?;
+        ensure!(g.aspect.is_empty() || ASPECTS.iter().any(|(n, _)| *n == g.aspect), tx!("aspect is one of {aspects}, or none", aspects = ASPECTS.map(|(n, _)| n).join(", ")));
         let guides = Guides { safe, centre: g.centre, aspect: g.aspect.clone(), mask };
         let name = role_name(role).to_string();
         if guides.is_empty() {
@@ -7362,8 +7410,8 @@ impl Controller {
 
     fn set_waveform(&mut self, w: &v1::SetMonitorWaveform) -> Result<()> {
         let role = self.role(w.monitor);
-        ensure!(w.seconds == 0.0 || (0.5..=600.0).contains(&w.seconds), "seconds is 0.5 to 600 (0 keeps it), not {}", w.seconds);
-        ensure!(w.height == 0.0 || (0.1..=0.6).contains(&w.height), "height is 0.1 to 0.6 (0 keeps it), not {}", w.height);
+        ensure!(w.seconds == 0.0 || (0.5..=600.0).contains(&w.seconds), tx!("seconds is 0.5 to 600 (0 keeps it), not {seconds}", seconds = w.seconds));
+        ensure!(w.height == 0.0 || (0.1..=0.6).contains(&w.height), tx!("height is 0.1 to 0.6 (0 keeps it), not {height}", height = w.height));
         let was = self.wave_setting(role);
         let now = WaveSetting { on: w.on, seconds: if w.seconds == 0.0 { was.seconds } else { w.seconds }, height: if w.height == 0.0 { was.height } else { w.height } };
         let name = role_name(role).to_string();
@@ -7444,7 +7492,7 @@ impl Controller {
     /// from frame `first`, and whether some peaks are still being made.
     fn clip_waves(&mut self, clip: u64, rate: Rate, first: f64, per: f64, columns: usize) -> Result<(Vec<(Vec<f32>, Vec<f32>)>, bool)> {
         use timeline::time::FLICKS_PER_SAMPLE;
-        let flicks = timeline::time::frame_flicks(rate.num, rate.den).ok_or_else(|| anyhow!("no frame length at {}/{}", rate.num, rate.den))? as f64;
+        let flicks = timeline::time::frame_flicks(rate.num, rate.den).ok_or_else(|| anyhow!(tx!("no frame length at {num}/{den}", num = rate.num, den = rate.den)))? as f64;
         let samples = |f: f64| f * flicks / FLICKS_PER_SAMPLE as f64;
         let names: Vec<String> = self.editing.model()?.clip_tracks(clip)?.into_iter().map(|t| t.name).filter(|n| n.starts_with('A')).collect();
         let gain = crate::playback::clip_gain(self.editing.model()?, clip);
@@ -7466,9 +7514,9 @@ impl Controller {
             .editing
             .model()?
             .resolve(&timeline::Source::Clip { clip, track: track.to_string() })?
-            .ok_or_else(|| anyhow!("clip {clip} {track} plays no file"))?;
+            .ok_or_else(|| anyhow!(tx!("clip {clip} {track} plays no file")))?;
         let file = self.media.audio(&key)?;
-        ensure!((channel as usize) < file.tracks.len(), "{key} has no sound track {}", channel + 1);
+        ensure!((channel as usize) < file.tracks.len(), tx!("{key} has no sound track {channel}", channel = channel + 1));
         // The clip's time 0 is `offset` into the file.
         Ok(audio::source::TrackSource::file(file, channel as usize, -offset.div_euclid(FLICKS_PER_SAMPLE)))
     }
@@ -7481,7 +7529,7 @@ impl Controller {
         } else {
             let (title, _) = title_of(self.editing.playing()?, t.target)?;
             let n = title.text.chars().count() as i32;
-            ensure!(t.cursor >= -1 && t.cursor <= n && t.selection_from >= -1 && t.selection_from <= n, "the cursor and selection are -1 or 0 to {n}, the text's length");
+            ensure!(t.cursor >= -1 && t.cursor <= n && t.selection_from >= -1 && t.selection_from <= n, tx!("the cursor and selection are -1 or 0 to {n}, the text's length"));
             self.title_edit = Some(TitleEdit { monitor: role, target: t.target, cursor: t.cursor, selection_from: t.selection_from });
         }
         if let Some(b) = before.filter(|&b| b != role) {
@@ -7509,8 +7557,8 @@ impl Controller {
         if t.target == 0 {
             self.transform_edit = None;
         } else {
-            let (track, _) = self.editing.playing()?.item(t.target).map_err(|_| anyhow!("{} is not an item", t.target))?;
-            ensure!(track.kind == timeline::TrackKind::Video, "item {} is on a sound track: it has no picture", t.target);
+            let (track, _) = self.editing.playing()?.item(t.target).map_err(|_| anyhow!(tx!("{target} is not an item", target = t.target)))?;
+            ensure!(track.kind == timeline::TrackKind::Video, tx!("item {target} is on a sound track: it has no picture", target = t.target));
             self.transform_edit = Some((role, t.target));
         }
         if let Some(b) = before.filter(|&b| b != role) {
@@ -7544,10 +7592,10 @@ impl Controller {
     /// with no picture, and for one drawn (a title, a color), which has no frame of its own.
     fn clip_frame_size(&mut self, clip: u64) -> Result<(u32, u32)> {
         let p = self.editing.playing()?;
-        ensure!(!p.is_multicam(clip), "clip {clip} is a group: give each angle's clip its own Transform");
+        ensure!(!p.is_multicam(clip), tx!("clip {clip} is a group: give each angle's clip its own Transform"));
         let tracks = p.clip_tracks(clip)?;
-        let t = tracks.iter().find(|t| t.name.starts_with('V')).ok_or_else(|| anyhow!("clip {clip} has no picture to transform"))?;
-        ensure!(!timeline::clip::is_generated_media(&t.media), "clip {clip} is drawn, not media: it has no Transform of its own (set it on the item in a sequence)");
+        let t = tracks.iter().find(|t| t.name.starts_with('V')).ok_or_else(|| anyhow!(tx!("clip {clip} has no picture to transform")))?;
+        ensure!(!timeline::clip::is_generated_media(&t.media), tx!("clip {clip} is drawn, not media: it has no Transform of its own (set it on the item in a sequence)"));
         let c = self.media.clip(&t.media)?;
         Ok((c.descriptor.width, c.descriptor.height))
     }
@@ -7641,10 +7689,10 @@ impl Controller {
 
     /// SetTitle: the changes put over each target's title, as one step.
     fn set_title(&mut self, t: &v1::SetTitle) -> Result<(u64, String)> {
-        ensure!(!t.targets.is_empty(), "SetTitle needs a title clip or item");
-        ensure!(!self.session.as_ref().is_some_and(|s| matches!(s.transport.motion(), Motion::Playing { num, .. } if num != 0)), "Stop to edit the title");
-        let changes: serde_json::Value = serde_json::from_str(&t.changes_json).context("changes_json must be JSON")?;
-        ensure!(changes.is_object(), "changes_json must be an object of the title's fields");
+        ensure!(!t.targets.is_empty(), tx!("SetTitle needs a title clip or item"));
+        ensure!(!self.session.as_ref().is_some_and(|s| matches!(s.transport.motion(), Motion::Playing { num, .. } if num != 0)), tx!("Stop to edit the title"));
+        let changes: serde_json::Value = serde_json::from_str(&t.changes_json).context(tx!("changes_json must be JSON"))?;
+        ensure!(changes.is_object(), tx!("changes_json must be an object of the title's fields"));
         let p = self.editing.playing()?;
         let mut sets = Vec::new();
         for &id in &t.targets {
@@ -7653,7 +7701,7 @@ impl Controller {
             let value: timeline::Value = serde_json::from_value(new.to_json())?;
             sets.push(timeline::Change::SetProp { target: id, key: timeline::clip::TITLE.into(), value: Some(value) });
         }
-        let label = if t.label.is_empty() { "title".to_string() } else { t.label.clone() };
+        let label = crate::editing::step_name(&t.label, tx_later!("title"));
         let apply = v1::ApplyChanges { label, changes_json: serde_json::to_string(&sets)? };
         self.command(v1::Command { id: 0, transaction: 0, kind: Some(v1::command::Kind::ApplyChanges(apply)) })?;
         Ok((0, self.title_info(t.targets[0], (0, 0))?.to_string()))
@@ -7662,14 +7710,14 @@ impl Controller {
     /// The media key of clip `clip`'s picture.
     fn picture_key(&self, clip: u64) -> Result<String> {
         let p = self.editing.playing()?;
-        ensure!(p.object(clip).is_ok_and(|o| o.kind == timeline::clip::CLIP), "{clip} is not a clip");
-        ensure!(!p.is_title(clip), "a title is drawn in Rec. 709: it has no color to set");
+        ensure!(p.object(clip).is_ok_and(|o| o.kind == timeline::clip::CLIP), tx!("{clip} is not a clip"));
+        ensure!(!p.is_title(clip), tx!("a title is drawn in Rec. 709: it has no color to set"));
         let tracks = p.clip_tracks(clip)?;
         let key = match p.subclip(clip)? {
             Some((of, ..)) => p.clip_tracks(of)?.into_iter().find(|t| t.name.starts_with('V')).map(|t| t.media),
             None => tracks.into_iter().find(|t| t.name.starts_with('V')).map(|t| t.media),
         };
-        key.ok_or_else(|| anyhow!("clip {clip} has no picture"))
+        key.ok_or_else(|| anyhow!(tx!("clip {clip} has no picture")))
     }
 
     /// GetClipColour's answer.
@@ -7689,16 +7737,16 @@ impl Controller {
     /// RelinkMedia: the open project's clip tracks and items on one media moved to
     /// another, as one undo step.
     fn relink_media(&mut self, r: &v1::RelinkMedia) -> Result<(u64, String)> {
-        ensure!(r.from != r.to, "RelinkMedia: from and to are the same media");
+        ensure!(r.from != r.to, tx!("RelinkMedia: from and to are the same media"));
         let (lib, id) = playback::split_key(&r.to)?;
         let cat = Catalog::open(&crate::libraries::dir(lib)?)?;
-        ensure!(cat.media_ids()?.contains(&id), "no media {} in its library", r.to);
+        ensure!(cat.media_ids()?.contains(&id), tx!("no media {to} in its library", to = r.to));
         // Every bin and sequence read first, as Move to library does: one not read yet
         // (lazy bins) was passed over, and Gather said it had relinked what it hadn't.
         self.editing.load_all()?;
         let (changes, clips, items) = relink_changes(self.editing.model()?, &r.from, &r.to)?;
         if !changes.is_empty() {
-            let label = if r.label.is_empty() { "Relink media".to_string() } else { r.label.clone() };
+            let label = crate::editing::step_name(&r.label, tx_later!("Relink media"));
             let apply = v1::ApplyChanges { label, changes_json: serde_json::to_string(&changes)? };
             self.command(v1::Command { id: 0, transaction: 0, kind: Some(v1::command::Kind::ApplyChanges(apply)) })?;
         }
@@ -7731,10 +7779,10 @@ impl Controller {
         let value = if l.name.is_empty() {
             None
         } else {
-            ensure!(!l.name.contains('/') && !l.name.contains('\\'), "a viewing LUT is named by its file in the project's library's {} folder", crate::colour::LUTS);
-            let path = crate::colour::project_lut(&l.name).ok_or_else(|| anyhow!("no LUT {:?} in the project's library: copy it in with ImportLut (no clip)", l.name))?;
+            ensure!(!l.name.contains('/') && !l.name.contains('\\'), tx!("a viewing LUT is named by its file in the project's library's {luts} folder", luts = crate::colour::LUTS));
+            let path = crate::colour::project_lut(&l.name).ok_or_else(|| anyhow!(tx!("no LUT {name:?} in the project's library: copy it in with ImportLut (no clip)", name = l.name)))?;
             crate::colour::look_cube(&path)?;
-            ensure!(crate::colour::aces(p) || !crate::colour::Purpose::of(&path).takes_aces(), "viewing LUT {} was made for ACEScct: the project is not in ACES", l.name);
+            ensure!(crate::colour::aces(p) || !crate::colour::Purpose::of(&path).takes_aces(), tx!("viewing LUT {name} was made for ACEScct: the project is not in ACES", name = l.name));
             Some(timeline::Value::Text(l.name.clone()))
         };
         if crate::colour::viewing_lut(p).map(timeline::Value::Text) != value {
@@ -7750,7 +7798,7 @@ impl Controller {
         let value = match c.mode.as_str() {
             "off" => None,
             "aces" => Some(timeline::Value::Text("aces".into())),
-            other => bail!("color management is \"off\" or \"aces\", not {other:?}"),
+            other => bail!(tx!("color management is \"off\" or \"aces\", not {other:?}")),
         };
         if crate::colour::aces(self.editing.model()?) != value.is_some() {
             let label = if value.is_some() { "color management ACES" } else { "color management off" };
@@ -7762,7 +7810,7 @@ impl Controller {
 
     fn set_clip_colour(&mut self, c: &v1::SetClipColour) -> Result<(u64, String)> {
         use crate::colour::Input;
-        ensure!(!c.clips.is_empty(), "SetClipColour needs clips");
+        ensure!(!c.clips.is_empty(), tx!("SetClipColour needs clips"));
         let input = Input::parse(&c.input)?;
         // What the LUT named gives, kept with it in each clip's library.
         if let (Input::Lut(name), false) = (&input, c.gives.is_empty()) {
@@ -7777,13 +7825,13 @@ impl Controller {
             if let Input::Lut(name) = &input {
                 let (lib, ..) = self.media.detected_colour(&key)?;
                 let path = lib.join(crate::colour::LUTS).join(name);
-                ensure!(path.is_file(), "no LUT {name:?} in {}: copy it in with ImportLut", lib.display());
+                ensure!(path.is_file(), tx!("no LUT {name:?} in {lib}: copy it in with ImportLut", lib = lib.display()));
                 crate::colour::file_cube(&path, Default::default())?;
             }
             let value = (input != Input::Auto).then(|| timeline::Value::Text(input.text()));
             sets.push(timeline::Change::SetProp { target: clip, key: timeline::clip::INPUT_COLOUR.into(), value });
         }
-        let label = if c.label.is_empty() { "color".to_string() } else { c.label.clone() };
+        let label = crate::editing::step_name(&c.label, tx_later!("color"));
         let apply = v1::ApplyChanges { label, changes_json: serde_json::to_string(&sets)? };
         self.command(v1::Command { id: 0, transaction: 0, kind: Some(v1::command::Kind::ApplyChanges(apply)) })?;
         Ok((0, self.clip_colour(c.clips[0])?.to_string()))
@@ -7792,20 +7840,20 @@ impl Controller {
     /// SetClipAlpha: how clips' alpha elements are read, as one step.
     fn set_clip_alpha(&mut self, c: &v1::SetClipAlpha) -> Result<(u64, String)> {
         use crate::alpha::Read;
-        ensure!(!c.clips.is_empty(), "SetClipAlpha needs clips");
+        ensure!(!c.clips.is_empty(), tx!("SetClipAlpha needs clips"));
         let read = (!c.read.is_empty()).then(|| Read::parse(&c.read)).transpose()?;
         let invert = match c.invert.as_str() {
             "" => None,
             "on" => Some(true),
             "off" => Some(false),
-            s => bail!("invert is \"on\" or \"off\": not {s:?}"),
+            s => bail!(tx!("invert is \"on\" or \"off\": not {s:?}")),
         };
-        ensure!(read.is_some() || invert.is_some(), "SetClipAlpha needs read or invert");
+        ensure!(read.is_some() || invert.is_some(), tx!("SetClipAlpha needs read or invert"));
         let mut sets = Vec::new();
         for &clip in &c.clips {
-            ensure!(!self.editing.playing()?.is_generated(clip), "clip {clip} is drawn by the engine: its transparency is its own");
+            ensure!(!self.editing.playing()?.is_generated(clip), tx!("clip {clip} is drawn by the engine: its transparency is its own"));
             let key = self.picture_key(clip)?;
-            ensure!(self.media.clip(&key)?.descriptor.format.has_alpha_plane(), "clip {clip} has no alpha element: its picture is solid");
+            ensure!(self.media.clip(&key)?.descriptor.format.has_alpha_plane(), tx!("clip {clip} has no alpha element: its picture is solid"));
             if let Some(r) = read {
                 let value = (r != Read::Straight).then(|| timeline::Value::Text(r.name().into()));
                 sets.push(timeline::Change::SetProp { target: clip, key: timeline::clip::ALPHA.into(), value });
@@ -7814,7 +7862,7 @@ impl Controller {
                 sets.push(timeline::Change::SetProp { target: clip, key: timeline::clip::ALPHA_INVERT.into(), value: i.then_some(timeline::Value::Bool(true)) });
             }
         }
-        let label = if c.label.is_empty() { "alpha".to_string() } else { c.label.clone() };
+        let label = crate::editing::step_name(&c.label, tx_later!("alpha"));
         let apply = v1::ApplyChanges { label, changes_json: serde_json::to_string(&sets)? };
         self.command(v1::Command { id: 0, transaction: 0, kind: Some(v1::command::Kind::ApplyChanges(apply)) })?;
         let (r, i) = crate::alpha::of_clip(self.editing.model()?, c.clips[0]);
@@ -7824,20 +7872,20 @@ impl Controller {
     /// SetChannels: sound channels' roles by hand, on clips or items, as one step.
     fn set_channels(&mut self, c: &v1::SetChannels) -> Result<(u64, String)> {
         use crate::playback::{MONO, ROLE, layout_roles};
-        ensure!(!c.targets.is_empty(), "SetChannels needs clips or sound items");
+        ensure!(!c.targets.is_empty(), tx!("SetChannels needs clips or sound items"));
         let roles = match c.layout.as_str() {
             "auto" => None,
-            l => Some(layout_roles(l).ok_or_else(|| anyhow!("no channel layout {l:?}: mono, stereo, 5.1 or auto"))?),
+            l => Some(layout_roles(l).ok_or_else(|| anyhow!(tx!("no channel layout {l:?}: mono, stereo, 5.1 or auto")))?),
         };
         let role_at = |k: usize| roles.map(|r| r[k % r.len()].to_string());
         let p = self.editing.model()?.clone();
         let clips = c.targets.iter().filter(|&&t| p.objects.contains_key(&t)).count();
-        ensure!(clips == 0 || clips == c.targets.len(), "SetChannels takes clips or sequence items, not both");
+        ensure!(clips == 0 || clips == c.targets.len(), tx!("SetChannels takes clips or sequence items, not both"));
         let mut sets = Vec::new();
         let mut reply = Vec::new();
         if clips > 0 {
             for &clip in &c.targets {
-                ensure!(!p.is_multicam(clip), "clip {clip} is a multicam clip: set its angles' clips");
+                ensure!(!p.is_multicam(clip), tx!("clip {clip} is a multicam clip: set its angles' clips"));
                 // A subclip's channels are its clip's.
                 let mut root = clip;
                 while let Some((of, ..)) = p.subclip(root)? {
@@ -7852,7 +7900,7 @@ impl Controller {
                     };
                     k += 1;
                 }
-                ensure!(k > 0, "clip {clip} has no sound");
+                ensure!(k > 0, tx!("clip {clip} has no sound"));
                 let named: Vec<_> = tracks.iter().filter(|t| t.name.starts_with('A')).map(|t| t.role.clone().filter(|r| r != MONO)).collect();
                 reply.push(serde_json::json!({"id": clip, "roles": named}));
                 sets.push(timeline::Change::SetProp { target: root, key: timeline::clip::TRACKS.into(), value: Some(timeline::clip::tracks_value(&tracks)) });
@@ -7869,9 +7917,9 @@ impl Controller {
                 }
             }
             for &t in &c.targets {
-                ensure!(found.iter().any(|f| f.3 == t) || p.item(t).is_ok(), "{t} is not a clip or an item");
+                ensure!(found.iter().any(|f| f.3 == t) || p.item(t).is_ok(), tx!("{t} is not a clip or an item"));
             }
-            ensure!(!found.is_empty(), "SetChannels: none of these is a sound item");
+            ensure!(!found.is_empty(), tx!("SetChannels: none of these is a sound item"));
             found.sort();
             for (k, &(.., id)) in found.iter().enumerate() {
                 let role = role_at(k);
@@ -7880,7 +7928,7 @@ impl Controller {
                 reply.push(serde_json::json!({"id": id, "role": role.filter(|r| r != MONO)}));
             }
         }
-        let label = if c.label.is_empty() { "channels".to_string() } else { c.label.clone() };
+        let label = crate::editing::step_name(&c.label, tx_later!("channels"));
         let apply = v1::ApplyChanges { label, changes_json: serde_json::to_string(&sets)? };
         self.command(v1::Command { id: 0, transaction: 0, kind: Some(v1::command::Kind::ApplyChanges(apply)) })?;
         Ok((0, serde_json::Value::Array(reply).to_string()))
@@ -7894,14 +7942,14 @@ impl Controller {
         let p = self.editing.playing()?;
         let (items, track): (Vec<&timeline::Item>, bool) = match (p.item(target), p.track(target)) {
             (Ok((t, item)), _) => {
-                ensure!(t.kind == timeline::TrackKind::Video, "item {target} is on a sound track: only picture is corrected");
+                ensure!(t.kind == timeline::TrackKind::Video, tx!("item {target} is on a sound track: only picture is corrected"));
                 (vec![item], false)
             }
             (_, Ok(t)) => {
-                ensure!(t.kind == timeline::TrackKind::Video, "track {target} is a sound track: only picture is corrected");
+                ensure!(t.kind == timeline::TrackKind::Video, tx!("track {target} is a sound track: only picture is corrected"));
                 (t.items.iter().collect(), true)
             }
-            _ => bail!("{target} is not an item or a track"),
+            _ => bail!(tx!("{target} is not an item or a track")),
         };
         let clips: Vec<u64> = items.iter().filter_map(|i| match &i.source {
             timeline::Source::Clip { clip, .. } => Some(*clip),
@@ -7967,7 +8015,7 @@ impl Controller {
         let (effects, from, to) = {
             let p = self.editing.playing()?;
             let (t, it) = p.item(item)?;
-            ensure!(t.kind == timeline::TrackKind::Video, "item {item} is sound: OpenFX effects are for pictures");
+            ensure!(t.kind == timeline::TrackKind::Video, tx!("item {item} is sound: OpenFX effects are for pictures"));
             (crate::ofx_glue::described(&it.props), it.start, it.start + it.dur)
         };
         let shown = self.ofx_shown(item);
@@ -7976,15 +8024,15 @@ impl Controller {
 
     /// SetOfx: an item's OpenFX effects, as one step.
     fn set_ofx(&mut self, x: &v1::SetOfx) -> Result<(u64, String)> {
-        let list: serde_json::Value = if x.effects_json.trim().is_empty() { serde_json::json!([]) } else { serde_json::from_str(&x.effects_json).context("effects_json")? };
+        let list: serde_json::Value = if x.effects_json.trim().is_empty() { serde_json::json!([]) } else { serde_json::from_str(&x.effects_json).context("effects_json")? };  // not text
         {
             let p = self.editing.playing()?;
             let (t, it) = p.item(x.item)?;
-            ensure!(t.kind == timeline::TrackKind::Video, "item {} is sound: OpenFX effects are for pictures", x.item);
-            ensure!(!matches!(&it.source, timeline::Source::Clip { clip, .. } if p.is_adjustment(*clip)), "an adjustment layer has no picture of its own for an OpenFX effect to work on");
+            ensure!(t.kind == timeline::TrackKind::Video, tx!("item {item} is sound: OpenFX effects are for pictures", item = x.item));
+            ensure!(!matches!(&it.source, timeline::Source::Clip { clip, .. } if p.is_adjustment(*clip)), tx!("an adjustment layer has no picture of its own for an OpenFX effect to work on"));
         }
         let effects = crate::ofx_glue::checked(&list)?;
-        let label = if x.label.is_empty() { "OpenFX effects".to_string() } else { x.label.clone() };
+        let label = crate::editing::step_name(&x.label, tx_later!("OpenFX effects"));
         let sets = vec![timeline::Change::SetProp { target: x.item, key: crate::ofx_glue::OFX.into(), value: crate::ofx_glue::to_value(&effects) }];
         let apply = v1::ApplyChanges { label, changes_json: serde_json::to_string(&sets)? };
         self.command(v1::Command { id: 0, transaction: 0, kind: Some(v1::command::Kind::ApplyChanges(apply)) })?;
@@ -8000,10 +8048,10 @@ impl Controller {
             "midtones" => Solo::Midtones,
             "highlights" => Solo::Highlights,
             "secondary" => {
-                ensure!((1..=media::curves::SECONDARIES as u32).contains(&c.secondary), "secondary {} is not one of 1 to {}", c.secondary, media::curves::SECONDARIES);
+                ensure!((1..=media::curves::SECONDARIES as u32).contains(&c.secondary), tx!("secondary {secondary} is not one of 1 to {secondaries}", secondary = c.secondary, secondaries = media::curves::SECONDARIES));
                 Solo::Secondary(c.secondary as usize - 1)
             }
-            other => bail!("no part {other:?} to solo: shadows, midtones, highlights, secondary, or empty for none"),
+            other => bail!(tx!("no part {other:?} to solo: shadows, midtones, highlights, secondary, or empty for none")),
         };
         if which == Solo::None && c.target == 0 {
             crate::correction::set_solo(0, Solo::None);
@@ -8022,8 +8070,8 @@ impl Controller {
     /// SetCorrection: each target's correction, as one step.
     fn set_correction(&mut self, c: &v1::SetCorrection) -> Result<(u64, String)> {
         use crate::correction::Correction;
-        ensure!(!c.targets.is_empty(), "SetCorrection needs items or tracks");
-        let json: serde_json::Value = if c.correction_json.trim().is_empty() { serde_json::json!({}) } else { serde_json::from_str(&c.correction_json).context("correction_json")? };
+        ensure!(!c.targets.is_empty(), tx!("SetCorrection needs items or tracks"));
+        let json: serde_json::Value = if c.correction_json.trim().is_empty() { serde_json::json!({}) } else { serde_json::from_str(&c.correction_json).context("correction_json")? };  // not text
         let mut sets = Vec::new();
         for &target in &c.targets {
             let (libs, is_track) = self.correction_libraries(target)?;
@@ -8033,29 +8081,29 @@ impl Controller {
             let to = from.merged(&json)?;
             // A window is one of the item's own matte sources: a track's correction has none.
             if to.inside != 0 {
-                ensure!(!is_track, "a track's correction has no window: inside is for an item's, one of its matte sources");
+                ensure!(!is_track, tx!("a track's correction has no window: inside is for an item's, one of its matte sources"));
                 let (st, _) = self.stack_of(target)?;
-                ensure!(st.get(to.inside).is_some_and(|s| s.kind.on_picture()), "item {target} has no shape or automatic mask {} to keep its correction inside", to.inside);
+                ensure!(st.get(to.inside).is_some_and(|s| s.kind.on_picture()), tx!("item {target} has no shape or automatic mask {inside} to keep its correction inside", inside = to.inside));
             }
             if let (Some(name), false) = (&to.look, is_track) {
                 let aces = crate::colour::aces(p);
                 let at = |lib: &PathBuf| lib.join(crate::colour::LUTS).join(name);
                 if matches!(&p.item(target)?.1.source, timeline::Source::Clip { clip, .. } if p.is_adjustment(*clip)) {
                     // The project's own, in whichever part of its library has it.
-                    let path = libs.iter().map(at).find(|f| f.is_file()).ok_or_else(|| anyhow!("no LUT {name:?} in the project's library: copy it in with ImportLut (no clip)"))?;
+                    let path = libs.iter().map(at).find(|f| f.is_file()).ok_or_else(|| anyhow!(tx!("no LUT {name:?} in the project's library: copy it in with ImportLut (no clip)")))?;
                     crate::colour::look_id(&path, aces)?;
                 } else {
-                    ensure!(!libs.is_empty(), "item {target} has no library to keep look {name:?} in (a title?)");
+                    ensure!(!libs.is_empty(), tx!("item {target} has no library to keep look {name:?} in (a title?)"));
                     for lib in &libs {
                         let path = at(lib);
-                        ensure!(path.is_file(), "no LUT {name:?} in {}: copy it in with ImportLut", lib.display());
+                        ensure!(path.is_file(), tx!("no LUT {name:?} in {lib}: copy it in with ImportLut", lib = lib.display()));
                         crate::colour::look_id(&path, aces)?;
                     }
                 }
             }
             sets.push(timeline::Change::SetProp { target, key: timeline::clip::CORRECTION.into(), value: to.to_value() });
         }
-        let label = if c.label.is_empty() { "correction".to_string() } else { c.label.clone() };
+        let label = crate::editing::step_name(&c.label, tx_later!("correction"));
         let apply = v1::ApplyChanges { label, changes_json: serde_json::to_string(&sets)? };
         self.command(v1::Command { id: 0, transaction: 0, kind: Some(v1::command::Kind::ApplyChanges(apply)) })?;
         Ok((0, self.correction(c.targets[0])?.to_string()))
@@ -8072,11 +8120,11 @@ impl Controller {
             return Ok(serde_json::json!({"target": target, "kind": "sequence", "linear": linear(&seq.props)}));
         }
         if let Ok(t) = p.track(target) {
-            ensure!(t.kind == timeline::TrackKind::Video, "track {target} is a sound track: only picture is composited");
+            ensure!(t.kind == timeline::TrackKind::Video, tx!("track {target} is a sound track: only picture is composited"));
             return Ok(serde_json::json!({"target": target, "kind": "track", "matte_shown": crate::compositing::matte_shown(&t.props)}));
         }
-        let (t, item) = p.item(target).map_err(|_| anyhow!("{target} is not an item, a track, a sequence or a clip"))?;
-        ensure!(t.kind == timeline::TrackKind::Video, "item {target} is on a sound track: only picture is composited");
+        let (t, item) = p.item(target).map_err(|_| anyhow!(tx!("{target} is not an item, a track, a sequence or a clip")))?;
+        ensure!(t.kind == timeline::TrackKind::Video, tx!("item {target} is on a sound track: only picture is composited"));
         let seq = p.track_sequence(t.id)?;
         let seq = p.sequence(seq)?;
         let c = ItemComposite::of(&item.props);
@@ -8100,13 +8148,13 @@ impl Controller {
     /// as one step.
     fn set_compositing(&mut self, c: &v1::SetCompositing) -> Result<(u64, String)> {
         use crate::compositing::{BLEND_LINEAR, ItemComposite};
-        ensure!(!c.targets.is_empty(), "SetCompositing needs items, picture tracks or sequences");
-        let json: serde_json::Value = if c.compositing_json.trim().is_empty() { serde_json::json!({}) } else { serde_json::from_str(&c.compositing_json).context("compositing_json")? };
+        ensure!(!c.targets.is_empty(), tx!("SetCompositing needs items, picture tracks or sequences"));
+        let json: serde_json::Value = if c.compositing_json.trim().is_empty() { serde_json::json!({}) } else { serde_json::from_str(&c.compositing_json).context("compositing_json")? };  // not text
         let clips: Vec<u64> = c.targets.iter().copied().filter(|&t| self.is_clip(t)).collect();
         for &clip in &clips {
             self.clip_frame_size(clip)?;
         }
-        ensure!(clips.is_empty() || c.key_at.is_none(), "a clip's own Transform has no keyframes");
+        ensure!(clips.is_empty() || c.key_at.is_none(), tx!("a clip's own Transform has no keyframes"));
         let p = self.editing.playing()?;
         let mut sets = Vec::new();
         for &target in &c.targets {
@@ -8118,10 +8166,10 @@ impl Controller {
                 continue;
             }
             if p.sequence(target).is_ok() {
-                let Some(m) = json.as_object() else { bail!("a sequence's compositing is a JSON object") };
-                ensure!(m.keys().all(|k| k == "linear"), "a sequence takes only \"linear\" (its items take the rest)");
+                let Some(m) = json.as_object() else { bail!(tx!("a sequence's compositing is a JSON object")) };
+                ensure!(m.keys().all(|k| k == "linear"), tx!("a sequence takes only \"linear\" (its items take the rest)"));
                 let linear = match m.get("linear") {
-                    Some(v) => v.as_bool().ok_or_else(|| anyhow!("linear is true or false"))?,
+                    Some(v) => v.as_bool().ok_or_else(|| anyhow!(tx!("linear is true or false")))?,
                     None if c.replace => false,
                     None => continue,
                 };
@@ -8129,31 +8177,31 @@ impl Controller {
                 continue;
             }
             if let Ok(t) = p.track(target) {
-                ensure!(t.kind == timeline::TrackKind::Video, "track {target} is a sound track: only picture is composited");
-                let Some(m) = json.as_object() else { bail!("a track's compositing is a JSON object") };
-                ensure!(m.keys().all(|k| k == "matte_shown"), "a track takes only \"matte_shown\" (its items take the rest)");
+                ensure!(t.kind == timeline::TrackKind::Video, tx!("track {target} is a sound track: only picture is composited"));
+                let Some(m) = json.as_object() else { bail!(tx!("a track's compositing is a JSON object")) };
+                ensure!(m.keys().all(|k| k == "matte_shown"), tx!("a track takes only \"matte_shown\" (its items take the rest)"));
                 let shown = match m.get("matte_shown") {
-                    Some(v) => v.as_bool().ok_or_else(|| anyhow!("matte_shown is true or false"))?,
+                    Some(v) => v.as_bool().ok_or_else(|| anyhow!(tx!("matte_shown is true or false")))?,
                     None if c.replace => false,
                     None => continue,
                 };
                 sets.push(timeline::Change::SetProp { target, key: crate::compositing::MATTE_SHOWN.into(), value: shown.then_some(timeline::Value::Bool(true)) });
                 continue;
             }
-            let (t, item) = p.item(target).map_err(|_| anyhow!("{target} is not an item, a track or a sequence"))?;
-            ensure!(t.kind == timeline::TrackKind::Video, "item {target} is on a sound track: only picture is composited");
+            let (t, item) = p.item(target).map_err(|_| anyhow!(tx!("{target} is not an item, a track or a sequence")))?;
+            ensure!(t.kind == timeline::TrackKind::Video, tx!("item {target} is on a sound track: only picture is composited"));
             let from = if c.replace { ItemComposite::default() } else { ItemComposite::of(&item.props) };
             let to = from.merged(&json)?;
             if to.matte_track != 0 {
                 let m = to.matte_track;
                 let seq = p.track_sequence(t.id)?;
-                let mt = p.track(m).map_err(|_| anyhow!("matte_track {m} is not a track"))?;
-                ensure!(mt.kind == timeline::TrackKind::Video && p.track_sequence(m)? == seq, "matte_track {m} is not a picture track of item {target}'s sequence");
-                ensure!(m != t.id, "item {target}'s matte can't be its own track");
+                let mt = p.track(m).map_err(|_| anyhow!(tx!("matte_track {m} is not a track")))?;
+                ensure!(mt.kind == timeline::TrackKind::Video && p.track_sequence(m)? == seq, tx!("matte_track {m} is not a picture track of item {target}'s sequence"));
+                ensure!(m != t.id, tx!("item {target}'s matte can't be its own track"));
             }
             sets.push(timeline::Change::SetProp { target, key: timeline::clip::COMPOSITE.into(), value: to.to_value() });
         }
-        let label = if !c.label.is_empty() { c.label.clone() } else if clips.len() == c.targets.len() { "Source transform".to_string() } else { "Transform".to_string() };
+        let label = crate::editing::step_name(&c.label, if clips.len() == c.targets.len() { tx_later!("Source transform") } else { tx_later!("Transform") });
         let apply = |c: &mut Self| -> Result<()> {
             if !sets.is_empty() {
                 let apply = v1::ApplyChanges { label: label.clone(), changes_json: serde_json::to_string(&sets)? };
@@ -8178,16 +8226,16 @@ impl Controller {
     fn set_scopes(&mut self, s: &v1::SetScopes) -> Result<(u64, String)> {
         use crate::scope::{Kind, ScopeMsg};
         let windows = s.windows.iter().map(|w| Ok((w.window, Kind::parse(&w.kind)?))).collect::<Result<Vec<_>>>()?;
-        ensure!(windows.iter().all(|w| w.0 != 0), "a scope's window id is 0");
+        ensure!(windows.iter().all(|w| w.0 != 0), tx!("a scope's window id is 0"));
         let working = match s.values.as_str() {
             "" | "shown" => false,
             "working" => true,
-            v => bail!("scopes measure \"shown\" or \"working\" values, not {v:?}"),
+            v => bail!(tx!("scopes measure \"shown\" or \"working\" values, not {v:?}")),
         };
         let any = !windows.is_empty();
         let (reply, answer) = std::sync::mpsc::channel();
-        self.scopes.0.send(ScopeMsg::Windows { windows, reply }).map_err(|_| anyhow!("the scopes thread has stopped"))?;
-        let r = answer.recv_timeout(Duration::from_secs(10)).map_err(|_| anyhow!("the scopes thread did not answer"))?;
+        self.scopes.0.send(ScopeMsg::Windows { windows, reply }).map_err(|_| anyhow!("the scopes thread has stopped"))?;  // not text
+        let r = answer.recv_timeout(Duration::from_secs(10)).map_err(|_| anyhow!("the scopes thread did not answer"))?;  // not text
         let sink = any.then(|| (self.scopes.0.clone(), working));
         self.on_monitor(v1::MonitorRole::Record, |c| c.render.send(RenderMsg::Scopes(sink)))?;
         r?;
@@ -8213,7 +8261,7 @@ impl Controller {
             self.replay_all();
         }
         if l.viewing {
-            ensure!(l.clip == 0, "a viewing LUT is the project's: no clip");
+            ensure!(l.clip == 0, tx!("a viewing LUT is the project's: no clip"));
             self.set_viewing_lut(&v1::SetViewingLut { name: name.clone() })?;
         }
         Ok((0, serde_json::json!({"name": name}).to_string()))
@@ -8222,14 +8270,14 @@ impl Controller {
     /// SetLutPurpose: what a LUT file is for, kept beside it; what plays follows.
     fn set_lut_purpose(&mut self, l: &v1::SetLutPurpose) -> Result<(u64, String)> {
         let purpose = crate::colour::Purpose::new(&l.takes, &l.gives)?;
-        ensure!(!l.name.is_empty() && !l.name.contains('/') && !l.name.contains('\\'), "a LUT is named by its file in the library's {} folder", crate::colour::LUTS);
+        ensure!(!l.name.is_empty() && !l.name.contains('/') && !l.name.contains('\\'), tx!("a LUT is named by its file in the library's {luts} folder", luts = crate::colour::LUTS));
         let libs = if l.clip == 0 {
             crate::colour::project_libraries()
         } else {
             let key = self.picture_key(l.clip)?;
             vec![self.media.detected_colour(&key)?.0]
         };
-        let path = libs.iter().map(|lib| lib.join(crate::colour::LUTS).join(&l.name)).find(|f| f.is_file()).ok_or_else(|| anyhow!("no LUT {:?} in {}", l.name, if l.clip == 0 { "the project's library".to_string() } else { format!("clip {}'s library", l.clip) }))?;
+        let path = libs.iter().map(|lib| lib.join(crate::colour::LUTS).join(&l.name)).find(|f| f.is_file()).ok_or_else(|| anyhow!(if l.clip == 0 { tx!("no LUT {name:?} in the project's library", name = l.name) } else { tx!("no LUT {name:?} in clip {clip}'s library", name = l.name, clip = l.clip) }))?;
         purpose.keep(&path)?;
         self.replay_all();
         Ok((0, serde_json::json!({"name": l.name, "takes": purpose.takes, "gives": purpose.gives}).to_string()))
@@ -8281,11 +8329,11 @@ impl Controller {
     /// SetTransition: one on the cut nearest `at` on each track, or none, as one step.
     fn set_transition(&mut self, t: &v1::SetTransition) -> Result<(u64, String)> {
         use timeline::transition::{Align, Curve, Kind, Spec, TRANSITION, TRANSITION_OUT};
-        ensure!(!t.tracks.is_empty(), "SetTransition needs tracks");
-        let curve = if t.curve.is_empty() { Curve::EqualPower } else { Curve::parse(&t.curve).ok_or_else(|| anyhow!("no curve {:?}: equal_power or linear", t.curve))? };
-        let kind = if t.kind.is_empty() { Kind::Dissolve } else { Kind::parse(&t.kind).ok_or_else(|| anyhow!("no transition kind {:?}", t.kind))? };
-        let align = if t.align.is_empty() { Align::Centre } else { Align::parse(&t.align).ok_or_else(|| anyhow!("no alignment {:?}: centre, start or end", t.align))? };
-        ensure!(t.remove || t.frames > 0, "a transition needs a length in frames");
+        ensure!(!t.tracks.is_empty(), tx!("SetTransition needs tracks"));
+        let curve = if t.curve.is_empty() { Curve::EqualPower } else { Curve::parse(&t.curve).ok_or_else(|| anyhow!(tx!("no curve {curve:?}: equal_power or linear", curve = t.curve)))? };
+        let kind = if t.kind.is_empty() { Kind::Dissolve } else { Kind::parse(&t.kind).ok_or_else(|| anyhow!(tx!("no transition kind {kind:?}", kind = t.kind)))? };
+        let align = if t.align.is_empty() { Align::Centre } else { Align::parse(&t.align).ok_or_else(|| anyhow!(tx!("no alignment {align:?}: centre, start or end", align = t.align)))? };
+        ensure!(t.remove || t.frames > 0, tx!("a transition needs a length in frames"));
         let p = self.editing.playing()?;
         let mut sequence = None;
         let mut changes = Vec::new();
@@ -8293,9 +8341,9 @@ impl Controller {
         for &id in &t.tracks {
             let track = p.track(id)?;
             let sound = track.kind == timeline::TrackKind::Audio;
-            ensure!(t.remove || !sound || kind == Kind::Dissolve, "{}: a sound track takes dissolves, not {}", track.name, kind.name().replace('_', " "));
+            ensure!(t.remove || !sound || kind == Kind::Dissolve, tx!("{name}: a sound track takes dissolves, not {kind}", name = track.name, kind = kind.name().replace('_', " ")));
             let seq = p.track_sequence(id)?;
-            ensure!(*sequence.get_or_insert(seq) == seq, "the tracks must be on one sequence");
+            ensure!(*sequence.get_or_insert(seq) == seq, tx!("the tracks must be on one sequence"));
             // The edit nearest `at`: a cut (an item starting where the one before it ends),
             // or an item's start or end with nothing against it. Each as (where, the item
             // holding it, its property, the item it comes from, alignment): one at an edge
@@ -8311,14 +8359,14 @@ impl Controller {
                     edits.push((item.end(), item.id, TRANSITION_OUT, 0, Align::End));
                 }
             }
-            let &(_, to, key, from, align) = edits.iter().min_by_key(|e| (e.0 - t.at).abs()).ok_or_else(|| anyhow!("{} has nothing on it", track.name))?;
+            let &(_, to, key, from, align) = edits.iter().min_by_key(|e| (e.0 - t.at).abs()).ok_or_else(|| anyhow!(tx!("{name} has nothing on it", name = track.name)))?;
             // A curve is a sound dissolve's: picture keeps none.
             let curve = if sound { curve } else { Curve::EqualPower };
             let value = (!t.remove).then(|| Spec { kind, frames: t.frames, align, from, curve }.to_value());
             changes.push(timeline::Change::SetProp { target: to, key: key.into(), value });
             cuts.push((to, if from != 0 { "" } else if key == TRANSITION { "start" } else { "end" }));
         }
-        let label = if !t.label.is_empty() { t.label.clone() } else if t.remove { "remove transition".into() } else { format!("{} transition", kind.name().replace('_', " ")) };
+        let label = if !t.label.is_empty() { t.label.clone() } else if t.remove { text::tr(tx_later!("remove transition")) } else { tx!("{kind} transition", kind = kind.name().replace('_', " ")).shown() };
         let apply = v1::ApplyChanges { label, changes_json: serde_json::to_string(&changes)? };
         self.command(v1::Command { id: 0, transaction: 0, kind: Some(v1::command::Kind::ApplyChanges(apply)) })?;
         let items: Vec<u64> = cuts.iter().map(|c| c.0).collect();
@@ -8362,7 +8410,7 @@ impl Controller {
     fn markers(&mut self, sequence: u64, clip: u64) -> Result<serde_json::Value> {
         let p = self.editing.playing()?;
         Ok(match (sequence, clip) {
-            (0, 0) => bail!("GetMarkers needs a sequence or a clip"),
+            (0, 0) => bail!(tx!("GetMarkers needs a sequence or a clip")),
             (0, c) => serde_json::json!({ "markers": p.markers_of_clip(c)?, "pair": null }),
             (s, _) => serde_json::json!({ "markers": p.sequence_markers(s)?, "pair": p.relative_sync(s) }),
         })
@@ -8373,7 +8421,7 @@ impl Controller {
     /// waited for, the transitions against them left out (a reel's first opening over
     /// shared storage held the engine nine seconds here, the shell with it).
     fn transitions(&mut self, sequence: u64, items: Option<&[u64]>, so_far: bool) -> Result<(Vec<serde_json::Value>, usize)> {
-        ensure!(sequence != 0, "GetTransitions needs a sequence");
+        ensure!(sequence != 0, tx!("GetTransitions needs a sequence"));
         let opening = if so_far { self.media.opening_left() } else { 0 };
         let p = self.editing.playing()?;
         let seq = p.sequence(sequence)?;
@@ -8440,10 +8488,10 @@ impl Controller {
     fn remove_library(&mut self, r: &v1::RemoveLibrary) -> Result<(u64, String)> {
         let id = crate::libraries::id(&r.library)?;
         let dir = crate::libraries::dir(&id)?;
-        let g = crate::libraries::glance(&dir).ok_or_else(|| anyhow!("no library in {}", dir.display()))?;
-        ensure!(g.files == 0, "it still holds {} file{}: move them to the Trash first", g.files, if g.files == 1 { "" } else { "s" });
+        let g = crate::libraries::glance(&dir).ok_or_else(|| anyhow!(tx!("no library in {dir}", dir = dir.display())))?;
+        ensure!(g.files == 0, if g.files == 1 { tx!("it still holds {files} file: move them to the Trash first", files = g.files) } else { tx!("it still holds {files} files: move them to the Trash first", files = g.files) });
         let busy = self.ingester.jobs().into_iter().any(|j| (j.state == "queued" || j.state == "running") && crate::libraries::id(&j.library).ok().as_deref() == Some(id.as_str()));
-        ensure!(!busy, "files are being ingested into it");
+        ensure!(!busy, tx!("files are being ingested into it"));
         let to = crate::trash::put(&dir)?;
         crate::libraries::forget(&id);
         Ok((0, serde_json::json!({"trashed": to.display().to_string()}).to_string()))
@@ -8454,9 +8502,9 @@ impl Controller {
     fn library_and_users(&self, library: &str) -> Result<(String, Vec<crate::libraries::Part>, Vec<serde_json::Value>)> {
         let whole = crate::libraries::library_of(library)?;
         let parts = crate::libraries::parts_of(&whole);
-        ensure!(!parts.is_empty(), "no library {library:?}");
+        ensure!(!parts.is_empty(), tx!("no library {library:?}"));
         if let Some(away) = parts.iter().find(|p| !p.online) {
-            bail!("its part {} is not there now: connect its drive first", away.dir.display());
+            bail!(tx!("its part {dir} is not there now: connect its drive first", dir = away.dir.display()));
         }
         let projects = self.projects()?;
         let ids: std::collections::BTreeSet<&str> = parts.iter().map(|p| p.id.as_str()).collect();
@@ -8473,7 +8521,7 @@ impl Controller {
     /// AdoptLibrary: a library (all its parts) the open project's own from now on.
     fn adopt_library(&mut self, a: &v1::AdoptLibrary) -> Result<(u64, String)> {
         let (path, uid) = (self.editing.path().map(Path::to_path_buf), self.editing.uid());
-        let (Some(path), Some(uid)) = (path, uid) else { bail!("no project is open: open the project to give it this library") };
+        let (Some(path), Some(uid)) = (path, uid) else { bail!(tx!("no project is open: open the project to give it this library")) };
         let (whole, parts, users) = self.library_and_users(&a.library)?;
         let open = path.display().to_string();
         // Refused only while it is another project's own, as GetProjectsAndLibraries says
@@ -8483,7 +8531,7 @@ impl Controller {
             let listed = self.projects()?;
             let said = project_media::projects_and_libraries(&listed, &libraries_info(Some(&listed)), self.own_library().as_deref());
             if let Some(other) = said["projects"].as_array().into_iter().flatten().find(|p| p["path"].as_str() != Some(open.as_str()) && p["library"]["id"].as_str() == Some(whole.as_str())) {
-                bail!("it is {}'s own library: open that project to use it, or move that project to the Trash first", other["name"].as_str().unwrap_or("another project"));
+                bail!(match other["name"].as_str() { Some(project) => tx!("it is {project}'s own library: open that project to use it, or move that project to the Trash first"), None => tx!("it is another project's own library: open that project to use it, or move that project to the Trash first") });
             }
         }
         let name = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
@@ -8505,11 +8553,11 @@ impl Controller {
     /// MoveMedia: media into another library, every project using it relinked.
     fn move_media(&mut self, m: &v1::MoveMedia) -> Result<(u64, String)> {
         use serde_json::{Value, json};
-        ensure!(!m.keys.is_empty(), "MoveMedia needs media keys");
+        ensure!(!m.keys.is_empty(), tx!("MoveMedia needs media keys"));
         let mut refused: Vec<String> = Vec::new();
         // Where they go: this machine's own part of the library.
         let whole = if m.library.is_empty() {
-            self.editing.view_value(PROJECT_VIEW, PROJECT_LIBRARY).and_then(|v| v.as_str().map(str::to_owned)).ok_or_else(|| anyhow!("the open project has no library yet: name one"))?
+            self.editing.view_value(PROJECT_VIEW, PROJECT_LIBRARY).and_then(|v| v.as_str().map(str::to_owned)).ok_or_else(|| anyhow!(tx!("the open project has no library yet: name one")))?
         } else {
             crate::libraries::library_of(&m.library)?
         };
@@ -8532,7 +8580,7 @@ impl Controller {
             {
                 refused.push(format!("{e:#}"));
             }
-            let name = Catalog::open(&dir)?.file(id).with_context(|| format!("no media {key}"))?.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            let name = Catalog::open(&dir)?.file(id).with_context(|| tx!("no media {key}"))?.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
             if crate::libraries::library_of(&dir.to_string_lossy()).ok().as_deref() == Some(whole.as_str()) {
                 refused.push(format!("{name} is in that library already"));
             }
@@ -8615,7 +8663,7 @@ impl Controller {
     /// on a thread (finish_strays answers).
     fn start_strays(&mut self, t: &v1::TakeInMedia, id: u64, client: u64, reply: Option<Sender<v1::ServerMessage>>) {
         let library = if t.library.is_empty() {
-            self.editing.view_value(PROJECT_VIEW, PROJECT_LIBRARY).and_then(|v| v.as_str().map(str::to_owned)).ok_or_else(|| anyhow!("the open project has no library yet: name one"))
+            self.editing.view_value(PROJECT_VIEW, PROJECT_LIBRARY).and_then(|v| v.as_str().map(str::to_owned)).ok_or_else(|| anyhow!(tx!("the open project has no library yet: name one")))
         } else {
             Ok(t.library.clone())
         };
@@ -8629,7 +8677,7 @@ impl Controller {
             let found = (|| {
                 let whole = crate::libraries::library_of(&library)?;
                 let parts = crate::libraries::parts_of(&whole);
-                ensure!(!parts.is_empty(), "no library {asked:?}");
+                ensure!(!parts.is_empty(), tx!("no library {asked:?}"));
                 stray_files(&parts, &paths)
             })();
             let _ = tx.send(found);
@@ -8651,7 +8699,7 @@ impl Controller {
                     k += 1;
                     continue;
                 }
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => Err(anyhow!("the library's folders were not looked through")),
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => Err(anyhow!(tx!("the library's folders were not looked through"))),
             };
             let a = self.stray_asks.remove(k);
             let out = got.and_then(|files| self.dry_take_in(files));
@@ -8677,12 +8725,12 @@ impl Controller {
     fn take_in_media(&mut self, t: &v1::TakeInMedia) -> Result<(u64, String)> {
         use serde_json::{Value, json};
         let whole = if t.library.is_empty() {
-            self.editing.view_value(PROJECT_VIEW, PROJECT_LIBRARY).and_then(|v| v.as_str().map(str::to_owned)).ok_or_else(|| anyhow!("the open project has no library yet: name one"))?
+            self.editing.view_value(PROJECT_VIEW, PROJECT_LIBRARY).and_then(|v| v.as_str().map(str::to_owned)).ok_or_else(|| anyhow!(tx!("the open project has no library yet: name one")))?
         } else {
             crate::libraries::library_of(&t.library)?
         };
         let parts = crate::libraries::parts_of(&whole);
-        ensure!(!parts.is_empty(), "no library {:?}", t.library);
+        ensure!(!parts.is_empty(), tx!("no library {library:?}", library = t.library));
         if !t.dry_run {
             crate::media_moves::check_free(&whole)?;
             for p in parts.iter().filter(|p| p.online) {
@@ -8814,9 +8862,9 @@ impl Controller {
             }
             // Held while it is changed, so nobody opens it half relinked.
             let lock = crate::locks::file(Path::new(path));
-            crate::locks::take(&lock, false).with_context(|| format!("{path} was opened meanwhile"))?;
+            crate::locks::take(&lock, false).with_context(|| tx!("{path} was opened meanwhile"))?;
             let _held = scopeguard(|| crate::locks::release(&lock));
-            let mut doc = project::Document::open(Path::new(path)).with_context(|| format!("opening {path} to relink it"))?;
+            let mut doc = project::Document::open(Path::new(path)).with_context(|| tx!("opening {path} to relink it"))?;
             let mut changes = Vec::new();
             for (from, to) in pairs {
                 let (c, clips, items) = make(doc.project(), from, to)?;
@@ -8839,7 +8887,7 @@ impl Controller {
         let id = crate::libraries::id(&m.part)?;
         let from = crate::libraries::dir(&id)?;
         let whole = crate::libraries::library_of(&id)?;
-        let root = ingest::locations::get().get(&m.location).cloned().ok_or_else(|| anyhow!("no media location {:?} on this machine", m.location))?;
+        let root = ingest::locations::get().get(&m.location).cloned().ok_or_else(|| anyhow!(tx!("no media location {location:?} on this machine", location = m.location)))?;
         let files = crate::media_moves::files_of(&from)?;
         let bytes: u64 = files.iter().map(|f| f.1).sum();
         let to = crate::media_moves::destination(&from, &root);
@@ -8890,7 +8938,7 @@ impl Controller {
     fn project_back(&mut self, path: Option<&Path>, bring: bool, renders: bool) -> Result<(u64, String)> {
         use serde_json::json;
         let Some(r) = crate::project_back::of(path) else {
-            ensure!(!bring, "read it first (ReadProjectBack)");
+            ensure!(!bring, tx!("read it first (ReadProjectBack)"));
             return Ok((0, json!({"state": "none"}).to_string()));
         };
         let (path, state, note, uid, away, parts, left) = {
@@ -8899,7 +8947,7 @@ impl Controller {
         };
         let mut out = json!({"path": path.display().to_string(), "state": state, "note": note});
         let Some(away) = away else {
-            ensure!(!bring, "{} is not read yet", path.display());
+            ensure!(!bring, tx!("{path} is not read yet", path = path.display()));
             return Ok((0, out.to_string()));
         };
         if self.editing.uid().as_deref() != Some(uid.as_str()) {
@@ -8968,11 +9016,11 @@ impl Controller {
     /// CopyProjectOut: the open project to another drive, with its media or without.
     fn copy_project_out(&mut self, m: &v1::CopyProjectOut) -> Result<(u64, String)> {
         use serde_json::json;
-        let path = self.editing.path().ok_or_else(|| anyhow!("no project is open"))?.to_path_buf();
+        let path = self.editing.path().ok_or_else(|| anyhow!(tx!("no project is open")))?.to_path_buf();
         let to = PathBuf::from(&m.to);
-        ensure!(to.is_absolute() && to.is_dir(), "{} is not a folder here", to.display());
+        ensure!(to.is_absolute() && to.is_dir(), tx!("{to} is not a folder here", to = to.display()));
         let to = platform::paths::canonical(&to).unwrap_or(to);
-        let project_to = to.join(path.file_name().ok_or_else(|| anyhow!("the open project has no file name"))?);
+        let project_to = to.join(path.file_name().ok_or_else(|| anyhow!(tx!("the open project has no file name")))?);
         let name = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
         let mut refused = Vec::new();
         if path.parent() == Some(to.as_path()) {
@@ -9104,7 +9152,7 @@ impl Controller {
                         crate::project_back::start(&project_to)?;
                         read = crate::project_back::of(Some(&project_to));
                     }
-                    let read = read.ok_or_else(|| anyhow!("{} could not be read", project_to.display()))?;
+                    let read = read.ok_or_else(|| anyhow!(tx!("{path} could not be read", path = project_to.display())))?;
                     let t0 = Instant::now();
                     while !m.dry_run && read.lock().unwrap().state == "reading" && t0.elapsed() < Duration::from_secs(600) {
                         std::thread::sleep(Duration::from_millis(20));
@@ -9170,7 +9218,7 @@ impl Controller {
                 all.extend(["-wal", "-shm"].map(|ext| PathBuf::from(format!("{}{ext}", at.display()))));
                 all.push(project::store::folder(at));
                 for p in all.into_iter().filter(|p| p.exists()) {
-                    let to = crate::trash::put(&p).with_context(|| format!("putting {} in the trash", p.display()))?;
+                    let to = crate::trash::put(&p).with_context(|| tx!("putting {path} in the trash", path = p.display()))?;
                     trashed.push(to.display().to_string());
                 }
             }
@@ -9200,7 +9248,7 @@ impl Controller {
                 // what differs from this (project::bring_back).
                 let kept = project::bring_back::as_copied(&project_to);
                 if !kept.exists() {
-                    std::fs::create_dir_all(kept.parent().unwrap_or(&to)).with_context(|| format!("making {}", kept.display()))?;
+                    std::fs::create_dir_all(kept.parent().unwrap_or(&to)).with_context(|| tx!("making {kept}", kept = kept.display()))?;
                     d.copy_to(&kept)?;
                 }
             }
@@ -9264,7 +9312,7 @@ impl Controller {
                 }
                 // Read, not opened: opening takes the project as a writer would. One there
                 // that can't be read may be locked by its production: refused, not passed.
-                let read = |key: &str| project::read_setting(path, key).with_context(|| format!("{} couldn't be read to see who may delete its media", path.display()));
+                let read = |key: &str| project::read_setting(path, key).with_context(|| tx!("{path} couldn't be read to see who may delete its media", path = path.display()));
                 (read(PROJECT_OWNER)?, read(crate::ai_policy::POLICY)?.filter(serde_json::Value::is_object).unwrap_or_else(|| serde_json::json!({})))
             };
             if let Some(o) = owner.as_ref().and_then(|o| o["name"].as_str()) {
@@ -9317,8 +9365,8 @@ impl Controller {
     /// MakeLibrary: a stock library, belonging to no project.
     fn make_library(&mut self, m: &v1::MakeLibrary) -> Result<(u64, String)> {
         let name = m.name.trim();
-        ensure!(!name.is_empty(), "a library needs a name");
-        let root = ingest::locations::get().get(&m.location).cloned().ok_or_else(|| anyhow!("no media location {:?} on this machine", m.location))?;
+        ensure!(!name.is_empty(), tx!("a library needs a name"));
+        let root = ingest::locations::get().get(&m.location).cloned().ok_or_else(|| anyhow!(tx!("no media location {location:?} on this machine", location = m.location)))?;
         crate::media_moves::may_write(&root)?;
         let me = crate::machine::this();
         let id = ingest::catalog::new_id()?;
@@ -9338,8 +9386,8 @@ impl Controller {
     fn set_library_projects(&mut self, s: &v1::SetLibraryProjects) -> Result<(u64, String)> {
         let whole = crate::libraries::library_of(&s.library)?;
         let parts = crate::libraries::parts_of(&whole);
-        let first = parts.iter().find(|p| p.online).ok_or_else(|| anyhow!("no part of it is there now"))?;
-        ensure!(crate::libraries::glance(&first.dir).is_some_and(|g| g.info.get("stock").map(String::as_str) == Some("1")), "only a stock library is associated with projects: this one is a project's own");
+        let first = parts.iter().find(|p| p.online).ok_or_else(|| anyhow!(tx!("no part of it is there now")))?;
+        ensure!(crate::libraries::glance(&first.dir).is_some_and(|g| g.info.get("stock").map(String::as_str) == Some("1")), tx!("only a stock library is associated with projects: this one is a project's own"));
         let projects: Vec<String> = s.projects.iter().map(|p| project_path(p).map(|p| p.display().to_string())).collect::<Result<_>>()?;
         for p in parts.iter().filter(|p| p.online && ingest::catalog::written_elsewhere(&p.dir).is_none()) {
             crate::media_moves::may_write(&p.dir)?;
@@ -9351,9 +9399,9 @@ impl Controller {
     /// SetProjectOwner: a project handed to another owner.
     fn set_project_owner(&mut self, s: &v1::SetProjectOwner) -> Result<(u64, String)> {
         let owner = s.owner.trim();
-        ensure!(!owner.is_empty() && owner.chars().count() <= 64 && !owner.chars().any(char::is_control), "an owner is a person's name, a line of up to 64 letters");
+        ensure!(!owner.is_empty() && owner.chars().count() <= 64 && !owner.chars().any(char::is_control), tx!("an owner is a person's name, a line of up to 64 letters"));
         let me = crate::machine::this().user;
-        let path = if s.path.is_empty() { self.editing.path().map(Path::to_path_buf).ok_or_else(|| anyhow!("no project is open"))? } else { project_path(&s.path)? };
+        let path = if s.path.is_empty() { self.editing.path().map(Path::to_path_buf).ok_or_else(|| anyhow!(tx!("no project is open")))? } else { project_path(&s.path)? };
         let value = serde_json::json!({"name": owner, "by": me, "at": crate::about::date(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))});
         let check = |now: Option<&serde_json::Value>, policy: &serde_json::Value| -> Result<()> {
             let Some(o) = now.and_then(|o| o["name"].as_str()) else { return Ok(()) };
@@ -9367,7 +9415,7 @@ impl Controller {
             self.editing.set_setting(PROJECT_OWNER, Some(value.clone()))?;
         } else {
             let lock = crate::locks::file(&path);
-            crate::locks::take(&lock, false).with_context(|| format!("{} is open elsewhere", path.display()))?;
+            crate::locks::take(&lock, false).with_context(|| tx!("{path} is open elsewhere", path = path.display()))?;
             let _held = scopeguard(|| crate::locks::release(&lock));
             let mut doc = project::Document::open(&path)?;
             check(doc.setting(PROJECT_OWNER), &crate::ai_policy::read(&doc))?;
@@ -9380,8 +9428,8 @@ impl Controller {
     /// KeepFootage: footage kept from a library that's going.
     fn keep_footage(&mut self, k: &v1::KeepFootage) -> Result<(u64, String)> {
         use serde_json::json;
-        ensure!(!k.keys.is_empty(), "KeepFootage needs media keys");
-        ensure!(!k.library.is_empty(), "KeepFootage needs the library it's kept in");
+        ensure!(!k.keys.is_empty(), tx!("KeepFootage needs media keys"));
+        ensure!(!k.library.is_empty(), tx!("KeepFootage needs the library it's kept in"));
         if k.whole {
             let (_, r) = self.move_media(&v1::MoveMedia { keys: k.keys.clone(), library: k.library.clone(), dry_run: k.dry_run })?;
             let mut v: serde_json::Value = serde_json::from_str(&r)?;
@@ -9455,7 +9503,7 @@ impl Controller {
             let out_file = fresh_file(&to_dir.join("media"), &format!("{stem}_{a}-{b}"), &ext);
             cut_piece(&file.path, &out_file, &sum, rate, a, b)?;
             let jobs = self.ingester.add_strays(&to_dir, std::slice::from_ref(&out_file))?;
-            let job = jobs.first().ok_or_else(|| anyhow!("{} wasn't taken in", out_file.display()))?;
+            let job = jobs.first().ok_or_else(|| anyhow!(tx!("{file} wasn't taken in", file = out_file.display())))?;
             kept[i]["job"] = json!(job.job);
             let (start, end) = (frame_flicks(a, rate), frame_flicks(b, rate));
             self.kept_pending.push(KeptPiece { library: job.library.clone(), job: job.job, from: key, from_dir: dir, from_id: id, start, end, start_secs: a as f64 * rate.1 as f64 / rate.0 as f64 });
@@ -9584,7 +9632,7 @@ impl Controller {
             changes.extend(relink_changes(self.editing.model()?, &key, &to)?.0);
         }
         if !changes.is_empty() {
-            let apply = v1::ApplyChanges { label: "Relink media moved to another library".into(), changes_json: serde_json::to_string(&changes)? };
+            let apply = v1::ApplyChanges { label: text::tr(tx_later!("Relink media moved to another library")), changes_json: serde_json::to_string(&changes)? };
             self.command(v1::Command { id: 0, transaction: 0, kind: Some(v1::command::Kind::ApplyChanges(apply)) })?;
         }
         Ok(())
@@ -9594,15 +9642,15 @@ impl Controller {
     fn rename_library_folders(&mut self, r: &v1::RenameLibraryFolders) -> Result<(u64, String)> {
         let whole = crate::libraries::patiently(|| crate::libraries::library_of(&r.library))?;
         let parts = crate::libraries::parts_of(&whole);
-        ensure!(!parts.is_empty(), "no library {:?}", r.library);
+        ensure!(!parts.is_empty(), tx!("no library {library:?}", library = r.library));
         if !r.dry_run {
             crate::media_moves::check_free(&whole)?;
             for p in parts.iter().filter(|p| p.online) {
                 crate::media_moves::may_write(&p.dir)?;
             }
-            ensure!(!matches!(self.session.as_ref().map(|s| s.transport.motion()), Some(Motion::Playing { .. })), "stop first: folders aren't renamed while anything plays");
+            ensure!(!matches!(self.session.as_ref().map(|s| s.transport.motion()), Some(Motion::Playing { .. })), tx!("stop first: folders aren't renamed while anything plays"));
             let busy = self.ingester.jobs().into_iter().any(|j| (j.state == "queued" || j.state == "running") && parts.iter().any(|p| Path::new(&j.library) == p.dir));
-            ensure!(!busy, "files are being ingested into it: rename its folders once that's done");
+            ensure!(!busy, tx!("files are being ingested into it: rename its folders once that's done"));
         }
         // The project it was made for, else what its folders are called.
         let first = parts.iter().find(|p| p.online && p.id == whole).or_else(|| parts.iter().find(|p| p.online));
@@ -9639,7 +9687,7 @@ impl Controller {
                 continue;
             }
             ingest::catalog::letting_go(&p.dir)?;
-            std::fs::rename(&p.dir, &to).with_context(|| format!("renaming {from} to {to_s}"))?;
+            std::fs::rename(&p.dir, &to).with_context(|| tx!("renaming {from} to {to_s}"))?;
             crate::libraries::moved(&p.id, &to);
             self.media.forget_part(&p.id, &p.dir);
             rows.push(row(&to_s, "renamed", String::new()));
@@ -9673,7 +9721,7 @@ impl Controller {
         let busy = self.ingester.jobs().into_iter().any(|j| {
             (j.state == "queued" || j.state == "running" || j.state == "full") && crate::libraries::library_of(&j.library).ok().as_deref() == Some(whole.as_str())
         });
-        ensure!(!busy, "files are being ingested into it");
+        ensure!(!busy, tx!("files are being ingested into it"));
         crate::media_moves::check_free(&whole)?;
         for p in &parts {
             crate::media_moves::may_write(&p.dir)?;
@@ -9681,7 +9729,7 @@ impl Controller {
         let allowed = self.may_delete(&whole, &d.password)?;
         let (mut rows, mut in_place) = (Vec::new(), 0);
         for p in &parts {
-            let g = crate::libraries::glance(&p.dir).ok_or_else(|| anyhow!("no library in {}", p.dir.display()))?;
+            let g = crate::libraries::glance(&p.dir).ok_or_else(|| anyhow!(tx!("no library in {dir}", dir = p.dir.display())))?;
             let files = ingest::catalog::glance(&p.dir).map(|g| g.files).unwrap_or_default();
             let inside: Vec<&PathBuf> = files.iter().filter(|f| f.starts_with(&p.dir)).collect();
             in_place += files.len() - inside.len();
@@ -9702,7 +9750,7 @@ impl Controller {
     /// TrashMedia: the copies ingest made into the Trash, all or none.
     fn trash_media(&mut self, t: &v1::TrashMedia) -> Result<(u64, String)> {
         use serde_json::{Value, json};
-        ensure!(!t.keys.is_empty(), "TrashMedia needs media keys");
+        ensure!(!t.keys.is_empty(), tx!("TrashMedia needs media keys"));
         let uses = self.media_use(&t.keys)?;
         // A project whose list of media can't be read may cut any of it.
         let unsure = projects_unread(&self.projects()?, None);
@@ -9728,7 +9776,7 @@ impl Controller {
         let (mut rows, mut why_not) = (Vec::new(), Vec::new());
         for key in &t.keys {
             let (lib, id) = playback::locate_key(key)?;
-            let f = Catalog::open(&lib)?.file(id).with_context(|| format!("no media {key}"))?;
+            let f = Catalog::open(&lib)?.file(id).with_context(|| tx!("no media {key}"))?;
             let clip = ingest::catalog::clip_name(&f.path, &f.source);
             let name = match clip_names.get(key).map(Vec::as_slice) {
                 Some([one]) => one.clone(),
@@ -9790,10 +9838,10 @@ impl Controller {
     fn trash_project(&mut self, t: &v1::TrashProject) -> Result<(u64, String)> {
         use serde_json::{Value, json};
         let at = project_path(&t.path)?;
-        ensure!(self.editing.path() != Some(at.as_path()), "{} is open: close it first", at.display());
-        ensure!(at.is_file(), "no project at {}", at.display());
+        ensure!(self.editing.path() != Some(at.as_path()), tx!("{at} is open: close it first", at = at.display()));
+        ensure!(at.is_file(), tx!("no project at {at}", at = at.display()));
         held_elsewhere(&at)?;
-        let summary = project::read_summary(&at).with_context(|| format!("{} is not a project", at.display()))?;
+        let summary = project::read_summary(&at).with_context(|| tx!("{at} is not a project", at = at.display()))?;
         let name = at.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
         // Beside the file: its log, and its folder of bins, sequences and histories.
         let sides = |at: &Path| {
@@ -9802,7 +9850,7 @@ impl Controller {
             v.into_iter().filter(|p| p.exists()).collect::<Vec<_>>()
         };
         if !t.with_media {
-            ensure!(!t.dry_run, "a dry run is for with_media");
+            ensure!(!t.dry_run, tx!("a dry run is for with_media"));
             let mut trashed = vec![crate::trash::put(&at)?];
             for side in sides(&at) {
                 trashed.push(crate::trash::put(&side)?);
@@ -9811,7 +9859,7 @@ impl Controller {
             self.forget_recent(&at)?;
             return Ok((0, json!({"path": at, "trashed": trashed}).to_string()));
         }
-        let s = summary.ok_or_else(|| anyhow!("{} has no list of its media yet: open and close it first", at.display()))?;
+        let s = summary.ok_or_else(|| anyhow!(tx!("{at} has no list of its media yet: open and close it first", at = at.display())))?;
         let keys: Vec<String> = s["media"].as_object().map(|m| m.keys().cloned().collect()).unwrap_or_default();
         let rendered: Vec<String> = s["rendered"].as_array().map(|v| v.iter().filter_map(|k| k.as_str().map(str::to_owned)).collect()).unwrap_or_default();
         let uses = if keys.is_empty() { serde_json::Map::new() } else { self.media_use(&keys)?.as_object().cloned().unwrap_or_default() };
@@ -9864,7 +9912,7 @@ impl Controller {
         if t.dry_run {
             return Ok((0, plan.to_string()));
         }
-        ensure!(t.name == name, "type the project's name, {name:?}, to delete it with its media");
+        ensure!(t.name == name, tx!("type the project's name, {name:?}, to delete it with its media"));
         let mut moved = Vec::new();
         let put = |p: &Path, moved: &mut Vec<Value>| -> Result<()> {
             let to = crate::trash::put(p)?;
@@ -9903,7 +9951,7 @@ impl Controller {
 
     fn forget_recent(&mut self, at: &Path) -> Result<()> {
         self.settings.recent_projects.retain(|p| p != at);
-        self.settings.save().context("saving engine settings")
+        self.settings.save().context(tx!("saving engine settings"))
     }
 
     /// The open project's library part to ingest into on this machine, as its folder (see
@@ -9911,10 +9959,10 @@ impl Controller {
     /// `<project>_<library id, first 6>_<machine>`, in media location `location` if named,
     /// else on the first destination with room.
     fn project_library(&self, location: &str, need: u64) -> Result<PathBuf> {
-        let path = self.editing.path().ok_or_else(|| anyhow!("no project is open: name a library to ingest into"))?.to_path_buf();
+        let path = self.editing.path().ok_or_else(|| anyhow!(tx!("no project is open: name a library to ingest into")))?.to_path_buf();
         let me = crate::machine::this().name.clone();
         let dests = self.settings.storage();
-        ensure!(!dests.is_empty(), "there is no media location to keep this project's media in: add one first");
+        ensure!(!dests.is_empty(), tx!("there is no media location to keep this project's media in: add one first"));
         let project = ingest::names::file_stem(&path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default(), "project");
         let library = self.editing.view_value(PROJECT_VIEW, PROJECT_LIBRARY).and_then(|v| v.as_str().map(str::to_owned)).filter(|id| crate::libraries::dir(id).is_ok());
         // None in this person's view (another person, or this one on another machine): the
@@ -9926,7 +9974,7 @@ impl Controller {
             let root = if location.is_empty() {
                 dests.iter().find(|(_, p, k)| crate::storage::has_room(p, *k, need)).map(|d| d.1.clone()).ok_or_else(|| no_room(&dests, "this project's library"))?
             } else {
-                self.settings.media_locations.at.get(location).ok_or_else(|| anyhow!("no media location {location:?}"))?.clone()
+                self.settings.media_locations.at.get(location).ok_or_else(|| anyhow!(tx!("no media location {location:?}")))?.clone()
             };
             let id = ingest::catalog::new_id()?;
             let dir = fresh_folder(&root, format!("{project}_{}_{me}", &id[..6]));
@@ -10140,7 +10188,7 @@ impl Controller {
                 let tracks = tracks?;
                 if let Some((rate, length)) = title_measure(&p, id) {
                     let roles: Vec<Option<String>> = tracks.iter().filter(|t| t.name.starts_with('A')).map(crate::playback::track_role).collect();
-                    let frame = timeline::time::frame_flicks(rate.0, rate.1).ok_or_else(|| anyhow!("{}/{} is not a supported frame rate", rate.0, rate.1))?;
+                    let frame = timeline::time::frame_flicks(rate.0, rate.1).ok_or_else(|| anyhow!(tx!("{num}/{den} is not a supported frame rate", num = rate.0, den = rate.1)))?;
                     let length = p.clip_limit(id)?.map_or(length, |d| length.min(d));
                     return Ok(serde_json::json!({
                         "id": id, "tracks": tracks.iter().map(|t| t.name.clone()).collect::<Vec<_>>(), "length": length / frame * frame,
@@ -10161,7 +10209,7 @@ impl Controller {
                     }
                     None => ((24000, 1001), (0, 0), String::new(), None, String::new()),
                 };
-                let frame = timeline::time::frame_flicks(rate.0, rate.1).ok_or_else(|| anyhow!("{}/{} is not a supported frame rate", rate.0, rate.1))?;
+                let frame = timeline::time::frame_flicks(rate.0, rate.1).ok_or_else(|| anyhow!(tx!("{num}/{den} is not a supported frame rate", num = rate.0, den = rate.1)))?;
                 let mut len = 0i64;
                 for t in &tracks {
                     let s = &summaries[t.media.as_str()].0;
@@ -10300,12 +10348,12 @@ impl Controller {
                 continue;
             }
             let r = (|| -> Result<Option<Arc<crate::thumbs::Thumb>>> {
-                let pic = pic?.ok_or_else(|| anyhow!("no picture"))?;
+                let pic = pic?.ok_or_else(|| anyhow!(tx!("no picture")))?;
                 let (s, _) = media[&pic.media].as_ref().map_err(|e| anyhow!("{e}"))?;
                 if !s.online {
-                    return Err(anyhow!("its media is offline"));
+                    return Err(anyhow!(tx!("its media is offline")));
                 }
-                let frame = timeline::time::frame_flicks(s.rate.0, s.rate.1).ok_or_else(|| anyhow!("{}/{} is not a supported frame rate", s.rate.0, s.rate.1))?;
+                let frame = timeline::time::frame_flicks(s.rate.0, s.rate.1).ok_or_else(|| anyhow!(tx!("{num}/{den} is not a supported frame rate", num = s.rate.0, den = s.rate.1)))?;
                 // A still has the one frame.
                 let n = if s.still { 0 } else { (at + pic.offset) / frame };
                 let (lib, mid) = playback::split_key(&pic.media)?;
@@ -10366,7 +10414,7 @@ impl Controller {
         if m.by_marks {
             let (pi, _) = self.editing.marks(m.picture)?;
             let (si, _) = self.editing.marks(m.sound)?;
-            let (Some(pi), Some(si)) = (pi, si) else { bail!("mark the sync point with a mark in on both clips first") };
+            let (Some(pi), Some(si)) = (pi, si) else { bail!(tx!("mark the sync point with a mark in on both clips first")) };
             m.offset = si - pi;
             m.by_marks = false;
         }
@@ -10416,7 +10464,7 @@ impl Controller {
         let shown = clip;
         let clip = group.map_or(clip, |(_, of, _)| of);
         let tracks = p.clip_tracks(clip)?;
-        ensure!(!tracks.is_empty(), "clip {clip} has no tracks");
+        ensure!(!tracks.is_empty(), tx!("clip {clip} has no tracks"));
         let video = |t: &timeline::ClipTrack| t.name.starts_with('V');
         let title = title_measure(&p, clip);
         let rate = match (tracks.iter().find(|t| video(t)), title) {
@@ -10427,7 +10475,7 @@ impl Controller {
             }
             (None, None) => (24000, 1001),
         };
-        let frame = timeline::time::frame_flicks(rate.0, rate.1).ok_or_else(|| anyhow!("{}/{} is not a supported frame rate", rate.0, rate.1))?;
+        let frame = timeline::time::frame_flicks(rate.0, rate.1).ok_or_else(|| anyhow!(tx!("{num}/{den} is not a supported frame rate", num = rate.0, den = rate.1)))?;
         let mut len = 0;
         for t in &tracks {
             let l = if let (true, Some((_, length))) = (timeline::clip::is_generated_media(&t.media), title) {
@@ -10452,7 +10500,7 @@ impl Controller {
             None => len,
         };
         let dur = len / frame * frame;
-        ensure!(dur > 0, "clip {clip} is shorter than a frame");
+        ensure!(dur > 0, tx!("clip {clip} is shorter than a frame"));
         let (seq, _) = p.add_sequence("source monitor", rate)?;
         for t in &tracks {
             p.add_track(seq, if video(t) { timeline::TrackKind::Video } else { timeline::TrackKind::Audio }, &t.name)?;
@@ -10484,12 +10532,12 @@ impl Controller {
         let rate = p.rate;
         // A sequence's rate is one of SUPPORTED; a clip played alone may be at a high rate
         // (slow motion kept frame for frame).
-        ensure!(rate.is_clip_rate(), "{}/{} is not a supported frame rate", rate.num, rate.den);
+        ensure!(rate.is_clip_rate(), tx!("{num}/{den} is not a supported frame rate", num = rate.num, den = rate.den));
         // Close the old session first: it holds the audio device.
         if self.session.take().is_some() {
             self.render.send(RenderMsg::CloseSession)?;
         }
-        ensure!(p.tracks.len() <= audio::engine::MAX_TRACKS, "at most {} sound lanes (a sound track is one to three)", audio::engine::MAX_TRACKS);
+        ensure!(p.tracks.len() <= audio::engine::MAX_TRACKS, tx!("at most {most} sound lanes (a sound track is one to three)", most = audio::engine::MAX_TRACKS));
         if p.sequence.is_some() {
             // Spare lanes, so a level, a pan or a new track played while playing is
             // swapped in rather than a new session.
@@ -10829,13 +10877,13 @@ impl Controller {
                 Box::new(move || Ok(titles_glue::scripts_reply(job()?)))
             }
             Q::Credits(q) => Box::new(titles_glue::credits_job(&q)),
-            _ => bail!("not a query answered on a thread of its own"),
+            _ => bail!("not a query answered on a thread of its own"),  // not text
         })
     }
 
     fn query(&mut self, q: v1::Query) -> Result<query_reply::Kind> {
         use query::Kind as Q;
-        let kind = q.kind.ok_or_else(|| anyhow!("query has no kind"))?;
+        let kind = q.kind.ok_or_else(|| anyhow!("query has no kind"))?;  // not text
         self.sync_slates();
         // What it names, read first (not for the frequent ones that name nothing).
         // Asking about clips by id: those a bin not read keeps are answered from its index
@@ -10895,9 +10943,9 @@ impl Controller {
             Q::Faces(_) => query_reply::Kind::Faces(v1::Faces { json: self.faces.jobs().to_string() }),
             Q::NearestCut(q) => query_reply::Kind::NearestCut(v1::NearestCut { json: self.nearest_cut_json(&q)?.to_string() }),
             Q::TransitionDefaults(q) => {
-                ensure!(q.rate_num > 0 && q.rate_den > 0, "GetTransitionDefaults needs a rate");
+                ensure!(q.rate_num > 0 && q.rate_den > 0, tx!("GetTransitionDefaults needs a rate"));
                 let mut d = self.transition_defaults((q.rate_num, q.rate_den));
-                let counted: Result<Vec<i64>> = q.lengths.iter().map(|l| Ok(marks_edit::length_frames(&serde_json::from_str(l).with_context(|| format!("a length is JSON, not {l:?}"))?, (q.rate_num, q.rate_den)))).collect();
+                let counted: Result<Vec<i64>> = q.lengths.iter().map(|l| Ok(marks_edit::length_frames(&serde_json::from_str(l).with_context(|| tx!("a length is JSON, not {l:?}"))?, (q.rate_num, q.rate_den)))).collect();
                 d["frames"] = counted?.into();
                 query_reply::Kind::TransitionDefaults(v1::TransitionDefaults { json: d.to_string() })
             }
@@ -10941,7 +10989,7 @@ impl Controller {
             Q::Correction(q) => {
                 let mut j = self.correction(q.target)?;
                 if q.histogram || !q.pick.is_empty() {
-                    ensure!(matches!(q.pick.len(), 0 | 2 | 4), "pick is a point [x, y] or a box [left, top, right, bottom] in canvas pixels");
+                    ensure!(matches!(q.pick.len(), 0 | 2 | 4), tx!("pick is a point [x, y] or a box [left, top, right, bottom] in canvas pixels"));
                     let came = self.correction_came(q.target, j["kind"] == "track")?;
                     if q.histogram {
                         j["histogram"] = came.as_ref().map_or(serde_json::Value::Null, |(px, _)| {
@@ -10963,7 +11011,7 @@ impl Controller {
                         });
                     }
                     if !q.pick.is_empty() {
-                        let (px, (w, h)) = came.ok_or_else(|| anyhow!("park the record monitor on the picture to pick a color from it"))?;
+                        let (px, (w, h)) = came.ok_or_else(|| anyhow!(tx!("park the record monitor on the picture to pick a color from it")))?;
                         let b = if q.pick.len() == 2 { [q.pick[0] - 2.0, q.pick[1] - 2.0, q.pick[0] + 3.0, q.pick[1] + 3.0] } else { [q.pick[0].min(q.pick[2]), q.pick[1].min(q.pick[3]), q.pick[0].max(q.pick[2]), q.pick[1].max(q.pick[3])] };
                         let (x0, y0) = ((b[0].floor().max(0.0) as u32).min(w - 1), (b[1].floor().max(0.0) as u32).min(h - 1));
                         let (x1, y1) = ((b[2].ceil().max(0.0) as u32).clamp(x0 + 1, w), (b[3].ceil().max(0.0) as u32).clamp(y0 + 1, h));
@@ -11000,7 +11048,7 @@ impl Controller {
             Q::Pauses(q) => query_reply::Kind::Pauses(v1::Pauses { json: self.pauses(&q)?.to_string() }),
             Q::Characters(q) => query_reply::Kind::Characters(v1::Characters { json: self.characters_json(&q)?.to_string() }),
             Q::Transcript(_) | Q::InView(_) | Q::PersonPicture(_) | Q::TakeShots(_) | Q::FindShots(_) | Q::ClipCharacters(_) | Q::OnScreen(_) | Q::ScreenTime(_) | Q::FindReadings(_) | Q::ScriptSaid(_) | Q::DialogueLine(_) | Q::Voices(_) | Q::QuoteVoice(_) | Q::Generators(_) | Q::QuoteGenerate(_) | Q::GeneratePlan(_) | Q::Generated(_) | Q::TitleFiles(_) | Q::RunTitleScripts(_) | Q::Credits(_) | Q::FindFootage(_) => {
-                bail!("answered on a thread of its own")
+                bail!("answered on a thread of its own")  // not text
             }
             Q::TitlePresets(q) => query_reply::Kind::TitlePresets(v1::TitlePresets { json: self.title_presets(&q)?.to_string() }),
             Q::RollJobs(q) => query_reply::Kind::RollJobs(v1::RollJobs { json: self.rolls.jobs_json(q.job)?.to_string() }),
@@ -11165,8 +11213,8 @@ impl Controller {
     /// Parked, show every layer's original and wait until they are all on screen. They
     /// stay forced until the caller lets go.
     fn wait_for_originals(&mut self) -> Result<()> {
-        let s = self.session.as_ref().context("no session open")?;
-        ensure!(!s.transport.watch().moving.load(std::sync::atomic::Ordering::Relaxed), "originals are read only when parked");
+        let s = self.session.as_ref().context(tx!("no session open"))?;
+        ensure!(!s.transport.watch().moving.load(std::sync::atomic::Ordering::Relaxed), tx!("originals are read only when parked"));
         self.media.choice.force_originals(true);
         // Each layer's original and its frame where it is parked. A layer showing nothing
         // is done only if it has nothing there: just after a session opens, or a seek,
@@ -11188,7 +11236,7 @@ impl Controller {
             }
             std::thread::sleep(Duration::from_millis(2));
         };
-        ensure!(done, "the originals did not reach the screen within 5 s");
+        ensure!(done, tx!("the originals did not reach the screen within 5 s"));
         Ok(())
     }
 
@@ -11303,7 +11351,7 @@ impl Controller {
         };
         self.budget.unmeasured.remove(&kind);
         self.settings.decode_us.insert(kind, us);
-        self.settings.save().context("saving measured decode speeds")?;
+        self.settings.save().context(tx!("saving measured decode speeds"))?;
         Ok(Some(us))
     }
 
@@ -11473,7 +11521,7 @@ impl Controller {
     /// with the advice followed. Measures decode speed for kinds of clip not seen before.
     fn advice(&mut self) -> Result<(Vec<(String, LayerLoad, proxies::LayerAdvice)>, f64, f64)> {
         let r = self.status.lock().unwrap().clone();
-        let s = self.session.as_ref().context("no session open")?;
+        let s = self.session.as_ref().context(tx!("no session open"))?;
         let frame = s.transport.shown_frame();
         let screen = s.transport.screen().read().unwrap().clone();
         let pieces = s.transport.pieces_at(frame);
@@ -11501,7 +11549,7 @@ impl Controller {
             found.push((clip.key.clone(), LayerLoad { original: (d.width, d.height), screen: sc, fill, cost_us: cost, made }));
         }
         if measured {
-            self.settings.save().context("saving measured decode speeds")?;
+            self.settings.save().context(tx!("saving measured decode speeds"))?;
         }
         let loads: Vec<LayerLoad> = found.iter().map(|f| f.1.clone()).collect();
         let (advice, before, after) = proxies::advise(&loads, workers, frame_us, DECODE_BUDGET);
@@ -11965,7 +12013,7 @@ fn fresh_folder(root: &Path, name: String) -> PathBuf {
 /// No storage destination has room for `what`: each one's free and kept space said.
 fn no_room(dests: &[(String, PathBuf, f64)], what: &str) -> anyhow::Error {
     let free: Vec<String> = dests.iter().map(|(n, p, k)| format!("{n} {:.0} GB free, {k:.0} kept", crate::storage::free_bytes(p).unwrap_or(0) as f64 / crate::storage::GB)).collect();
-    anyhow!("no storage destination has room for {what}: {}", free.join("; "))
+    anyhow!(tx!("no storage destination has room for {what}: {free}", free = free.join("; ")))
 }
 
 /// What moves project `p` from media `from` to `to`: every clip track playing `from`
@@ -12271,10 +12319,10 @@ fn cut_piece(src: &Path, dst: &Path, sum: &ingest::catalog::Summary, rate: (i64,
         cmd.args(["-metadata", &format!("reel_name={reel}")]);
     }
     cmd.arg(dst);
-    let out = cmd.output().context("starting ffmpeg")?;
+    let out = cmd.output().context(tx!("starting ffmpeg"))?;
     if !out.status.success() {
         let _ = std::fs::remove_file(dst);
-        bail!("cutting {}: {}", src.display(), String::from_utf8_lossy(&out.stderr).trim());
+        bail!(tx!("cutting {file}: {stderr}", file = src.display(), stderr = String::from_utf8_lossy(&out.stderr).trim()));
     }
     Ok(())
 }
@@ -12346,11 +12394,11 @@ impl Clock {
 fn shell_marks(v: &serde_json::Value) -> Result<Vec<compositor::overlay::Mark>> {
     use compositor::overlay::Mark;
     let pt = |p: &serde_json::Value| -> Result<[f32; 2]> {
-        let a = p.as_array().filter(|a| a.len() == 2).ok_or_else(|| anyhow!("a point is [x, y]"))?;
+        let a = p.as_array().filter(|a| a.len() == 2).ok_or_else(|| anyhow!(tx!("a point is [x, y]")))?;
         Ok([a[0].as_f64().unwrap_or(0.0) as f32, a[1].as_f64().unwrap_or(0.0) as f32])
     };
     let mut out = Vec::new();
-    for m in v.as_array().ok_or_else(|| anyhow!("marks are a list"))? {
+    for m in v.as_array().ok_or_else(|| anyhow!(tx!("marks are a list")))? {
         let c = m.get("colour").and_then(serde_json::Value::as_array).map(|a| a.iter().map(|x| x.as_f64().unwrap_or(1.0) as f32).collect::<Vec<_>>()).unwrap_or_default();
         let colour = if c.len() == 4 { [c[0], c[1], c[2], c[3]] } else { [1.0, 1.0, 1.0, 1.0] };
         let mark = if let Some(l) = m.get("line").and_then(serde_json::Value::as_array).filter(|l| l.len() == 2) {
@@ -12360,7 +12408,7 @@ fn shell_marks(v: &serde_json::Value) -> Result<Vec<compositor::overlay::Mark>> 
         } else if let Some(f) = m.get("fill").and_then(serde_json::Value::as_array) {
             Mark::fill(f.iter().map(&pt).collect::<Result<Vec<_>>>()?, colour)
         } else {
-            bail!("a mark is a line, a square or a fill");
+            bail!(tx!("a mark is a line, a square or a fill"));
         };
         let mark = mark.still();
         out.push(match m.get("frames").and_then(serde_json::Value::as_array).filter(|f| f.len() == 2) {
@@ -12369,4 +12417,19 @@ fn shell_marks(v: &serde_json::Value) -> Result<Vec<compositor::overlay::Mark>> 
         });
     }
     Ok(out)
+}
+
+/// The engine's own words follow the preference "language" (docs/text.md): read as the
+/// engine starts and whenever it is set. A catalog that can't be read leaves English.
+fn follow_language(preferences: &Preferences) {
+    let code = preferences.get(text::LANGUAGE).get(text::LANGUAGE).and_then(|v| serde_json::from_str::<String>(v).ok()).unwrap_or_default();
+    if let Some(why) = text::set_language(&code, None) {
+        eprintln!("language: {why}");
+    }
+}
+
+/// An error as a reply carries it: in English, as a script reads it, and in the
+/// engine's language, as a person does.
+pub(crate) fn both(e: &anyhow::Error) -> (String, String) {
+    (format!("{e:#}"), text::shown(e))
 }

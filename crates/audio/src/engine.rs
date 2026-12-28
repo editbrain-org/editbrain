@@ -12,6 +12,7 @@
 //!   the clock. It never allocates, locks, blocks or touches a file. Rings it has
 //!   finished with go back to the control thread to be dropped.
 
+use text::tx;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
@@ -211,7 +212,7 @@ fn default_rate(device: &cpal::Device, name: &str) -> Result<u32> {
     {
         return Ok(*r);
     }
-    let rate = device.default_output_config().context("default output config")?.sample_rate();
+    let rate = device.default_output_config().context(tx!("default output config"))?.sample_rate();
     *KNOWN.lock().unwrap() = Some((name.to_string(), rate));
     Ok(rate)
 }
@@ -233,12 +234,12 @@ pub fn device_channels() -> u16 {
 
 impl AudioEngine {
     pub fn open(tracks: Vec<TrackSource>, cfg: EngineConfig) -> Result<AudioEngine> {
-        ensure!(tracks.len() <= MAX_TRACKS, "at most {MAX_TRACKS} tracks, got {}", tracks.len());
+        ensure!(tracks.len() <= MAX_TRACKS, tx!("at most {most} tracks, got {tracks}", most = MAX_TRACKS, tracks = tracks.len()));
         let real_tracks = tracks.len();
         // With no tracks the clock still runs, on one silent lane.
         let n_tracks = real_tracks.max(1);
         let host = cpal::default_host();
-        let device = host.default_output_device().context("no default output device")?;
+        let device = host.default_output_device().context(tx!("no default output device"))?;
         let device_name = device.description().map(|d| d.name().to_string()).unwrap_or_else(|_| "?".into());
         let mut rate = default_rate(&device, &device_name)?;
         // A check of the resampler on a device at 48 kHz: opened at this rate instead.
@@ -249,7 +250,7 @@ impl AudioEngine {
         // A device at another rate plays through a resampler (SincResampler): the engine
         // mixes at 48 kHz whatever the device runs at.
         let ch = cfg.channels as usize;
-        ensure!(matches!(ch, 2 | 6 | 8), "an output of {ch} channels: 2, 6 (5.1) or 8 (7.1)");
+        ensure!(matches!(ch, 2 | 6 | 8), tx!("an output of {ch} channels: 2, 6 (5.1) or 8 (7.1)"));
         let config = cpal::StreamConfig {
             channels: cfg.channels,
             sample_rate: rate,
@@ -338,8 +339,8 @@ impl AudioEngine {
                 },
                 None,
             )
-            .context("building output stream")?;
-        stream.play().context("starting output stream")?;
+            .context(tx!("building output stream"))?;
+        stream.play().context(tx!("starting output stream"))?;
 
         Ok(AudioEngine {
             _stream: stream,
@@ -371,7 +372,7 @@ impl AudioEngine {
     /// Replace what each track plays, keeping the number of tracks. Sound already read
     /// ahead is from the old tracks until the next play, seek or step.
     pub fn set_tracks(&self, tracks: Vec<TrackSource>) -> Result<()> {
-        ensure!(tracks.len() == self.real_tracks, "{} tracks given, the mix has {}", tracks.len(), self.real_tracks);
+        ensure!(tracks.len() == self.real_tracks, "{tracks} tracks given, the mix has {real_tracks}", tracks = tracks.len(), real_tracks = self.real_tracks);  // not text
         *self.tracks.lock().unwrap() = Arc::new(tracks);
         Ok(())
     }
@@ -380,7 +381,7 @@ impl AudioEngine {
     /// that delays the picture. The clock is unchanged: it still says what is being
     /// sent, so the picture keeps pace with that and leads the sound by `frames`.
     pub fn set_output_delay(&self, frames: u64) -> Result<()> {
-        ensure!(frames <= MAX_OUTPUT_DELAY, "output delay {frames} is more than {MAX_OUTPUT_DELAY} samples");
+        ensure!(frames <= MAX_OUTPUT_DELAY, "output delay {frames} is more than {MAX_OUTPUT_DELAY} samples");  // not text
         self.output_delay.store(frames, Ordering::Relaxed);
         Ok(())
     }
@@ -489,7 +490,7 @@ impl AudioEngine {
     /// reverse). Returns the segment id; the clock shows it once the callback has
     /// switched, which happens as soon as the reader has primed the ring.
     pub fn play(&mut self, at: i64, num: i32, den: u32) -> Result<u64> {
-        ensure!(num != 0 && den != 0 && (num.unsigned_abs() as u64) <= MAX_RATE * den as u64, "rate {num}/{den} out of range");
+        ensure!(num != 0 && den != 0 && (num.unsigned_abs() as u64) <= MAX_RATE * den as u64, "rate {num}/{den} out of range");  // not text
         self.issue(Spec { id: 0, origin: at, num, den, stop_after: NO_STOP, rest: 0, hold_current: false, fade_in: false, loop_from: 0, loop_len: 0 }, true)
     }
 
@@ -497,7 +498,7 @@ impl AudioEngine {
     /// fading out at the end, then hold at `rest`: playing up to the start or the end of
     /// the timeline.
     pub fn play_until(&mut self, at: i64, num: i32, den: u32, stop_after: u64, rest: i64) -> Result<u64> {
-        ensure!(num != 0 && den != 0 && (num.unsigned_abs() as u64) <= MAX_RATE * den as u64, "rate {num}/{den} out of range");
+        ensure!(num != 0 && den != 0 && (num.unsigned_abs() as u64) <= MAX_RATE * den as u64, "rate {num}/{den} out of range");  // not text
         self.issue(Spec { id: 0, origin: at, num, den, stop_after, rest, hold_current: false, fade_in: false, loop_from: 0, loop_len: 0 }, true)
     }
 
@@ -505,8 +506,8 @@ impl AudioEngine {
     /// at `at` (inside them); each end joins the start, faded out and in over a few
     /// samples so the join does not click.
     pub fn play_loop(&mut self, at: i64, from: i64, len: u64) -> Result<u64> {
-        ensure!(len > 2 * SCRUB_FADE, "a loop of {len} samples is too short");
-        ensure!(at >= from && at < from + len as i64, "loop start {at} is outside {from}..{}", from + len as i64);
+        ensure!(len > 2 * SCRUB_FADE, "a loop of {len} samples is too short");  // not text
+        ensure!(at >= from && at < from + len as i64, "loop start {at} is outside {from}..{len}", len = from + len as i64);  // not text
         self.issue(Spec { id: 0, origin: at, num: 1, den: 1, stop_after: NO_STOP, rest: 0, hold_current: false, fade_in: false, loop_from: from, loop_len: len }, true)
     }
 
@@ -538,12 +539,12 @@ impl AudioEngine {
         while self.garbage.pop().is_ok() {}
         let consumer = if with_audio {
             let (producer, consumer) = RingBuffer::<f32>::new(self.ring_frames * self.n_tracks);
-            self.fills.send(Fill { spec, producer }).map_err(|_| anyhow::anyhow!("reader thread is gone"))?;
+            self.fills.send(Fill { spec, producer }).map_err(|_| anyhow::anyhow!("reader thread is gone"))?;  // not text
             Some(consumer)
         } else {
             None
         };
-        self.commands.push(Command { spec, consumer }).map_err(|_| anyhow::anyhow!("command queue full"))?;
+        self.commands.push(Command { spec, consumer }).map_err(|_| anyhow::anyhow!("command queue full"))?;  // not text
         Ok(spec.id)
     }
 

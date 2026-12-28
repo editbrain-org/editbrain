@@ -17,6 +17,7 @@ import math
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from . import controls as CT
 from . import help as H
 from .actions import action
@@ -29,8 +30,9 @@ OUTPUT = "audio.output"  # this machine's sound output: "stereo", "5.1" or "7.1"
 
 # A layout's channels in the mix's order, as the engine names them.
 ROLES = {"stereo": ["FL", "FR"], "5.1": ["FL", "FR", "FC", "LFE", "BL", "BR"], "7.1": ["FL", "FR", "FC", "LFE", "BL", "BR", "SL", "SR"]}
-SHORT = {"FL": "L", "FR": "R", "FC": "C", "LFE": "LFE", "BL": "Ls", "BR": "Rs", "SL": "Lss", "SR": "Rss"}
-LONG = {"FL": "front left", "FR": "front right", "FC": "center", "LFE": "LFE", "BL": "back left", "BR": "back right", "SL": "side left", "SR": "side right"}
+SHORT = {"FL": "L", "FR": "R", "FC": "C", "LFE": "LFE", "BL": "Ls", "BR": "Rs", "SL": "Lss", "SR": "Rss"}  # not text
+LONG = {"FL": TX.tr_later("front left"), "FR": TX.tr_later("front right"), "FC": TX.tr_later("center"), "LFE": "LFE", "BL": TX.tr_later("back left"), "BR": TX.tr_later("back right"),
+        "SL": TX.tr_later("side left"), "SR": TX.tr_later("side right")}
 # Where each speaker stands in the room: x and y, 0 to 1, the screen at the top.
 SPOT = {"FL": (0.16, 0.16), "FR": (0.84, 0.16), "FC": (0.5, 0.1), "LFE": (0.5, 0.3), "BL": (0.14, 0.86), "BR": (0.86, 0.86), "SL": (0.08, 0.5), "SR": (0.92, 0.5)}
 
@@ -95,9 +97,11 @@ def place_text(pan, depth, center=0.0, lfe=0.0):
 
 def place_words(pan, depth, center=0.0, lfe=0.0):
     """A place in words, for a tooltip."""
-    side = "in the middle" if abs(pan) < 0.005 else f"{round(abs(pan) * 100)}% {'left' if pan < 0 else 'right'}"
-    back = "in front" if depth < 0.005 else f"{round(depth * 100)}% of the way back"
-    more = (f", {round(center * 100)}% from the center speaker" if center > 0.005 else "") + (f", {round(lfe * 100)}% sent to the LFE" if lfe > 0.005 else "")
+    side = (TX.tr("in the middle") if abs(pan) < 0.005 else TX.tr("{percent}% left", percent=round(abs(pan) * 100)) if pan < 0
+            else TX.tr("{percent}% right", percent=round(abs(pan) * 100)))
+    back = TX.tr("in front") if depth < 0.005 else TX.tr("{percent}% of the way back", percent=round(depth * 100))
+    more = ((", " + TX.tr("{percent}% from the center speaker", percent=round(center * 100)) if center > 0.005 else "")
+            + (", " + TX.tr("{percent}% sent to the LFE", percent=round(lfe * 100)) if lfe > 0.005 else ""))
     return f"{side}, {back}{more}"
 
 
@@ -176,7 +180,7 @@ class Speakers(QtWidgets.QWidget):
     def mouseMoveEvent(self, e):
         if self.on_click is not None:
             r = self.role_at(e.position())
-            self.setToolTip(f"Sound the test noise from the {LONG[r]} speaker" if r else "")
+            self.setToolTip(TX.tr("Sound the test noise from the {speaker} speaker", speaker=TX.tr(LONG[r])) if r else "")
 
     def mousePressEvent(self, e):
         if self.on_click is not None and e.button() == QtCore.Qt.MouseButton.LeftButton:
@@ -199,7 +203,7 @@ class Pad(QtWidgets.QWidget):
         self.side = side
         self.setCursor(QtCore.Qt.CursorShape.CrossCursor)
         self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Fixed)
-        self.setToolTip("Where the sound sits: across is left to right, down is front to back. Drag (Shift: finely); double-click for the front, in the middle")
+        self.setToolTip(TX.tr("Where the sound sits: across is left to right, down is front to back. Drag (Shift: finely); double-click for the front, in the middle"))
 
     def sizeHint(self):
         return QtCore.QSize(self.side, self.side)
@@ -309,14 +313,14 @@ class Panner(QtWidgets.QFrame):
         self.title = CT.strong(QtWidgets.QLabel())
         lay.addWidget(self.title)
         side = int(t.size("control_h")) * 9
-        self.pad = Pad(ctx, side=side, on_begin=lambda: owner.begin(strip, "Pan"), on_move=lambda pan, depth: self.moved(pan=pan, depth=depth),
+        self.pad = Pad(ctx, side=side, on_begin=lambda: owner.begin(strip, "Pan"), on_move=lambda pan, depth: self.moved(pan=pan, depth=depth),  # not text
                        on_end=owner.finish, on_reset=lambda: owner.reset_pan(strip.track, alone=True))
         self.pad.setFixedSize(side, side)
         lay.addWidget(self.pad, 0, QtCore.Qt.AlignmentFlag.AlignHCenter)
         self.holding = False  # a slider of its own is held (the mixer leaves its strip alone meanwhile)
-        self.centre = CT.ParamRow(ctx, "Center", 0, 100, 0, 0, "%", 0, on_change=lambda v, final: self.moved(center=v / 100), on_begin=lambda: self.hold("Center"), on_end=self.release)
-        self.lfe = CT.ParamRow(ctx, "LFE send", 0, 100, 0, 0, "%", 0, on_change=lambda v, final: self.moved(lfe=v / 100), on_begin=lambda: self.hold("LFE send"), on_end=self.release)
-        self.lfe.setToolTip("How much is also sent to the LFE channel; the sound's level in the other speakers is not changed")
+        self.centre = CT.ParamRow(ctx, TX.tr("Center"), 0, 100, 0, 0, "%", 0, on_change=lambda v, final: self.moved(center=v / 100), on_begin=lambda: self.hold("Center"), on_end=self.release)  # not text
+        self.lfe = CT.ParamRow(ctx, TX.tr("LFE send"), 0, 100, 0, 0, "%", 0, on_change=lambda v, final: self.moved(lfe=v / 100), on_begin=lambda: self.hold("LFE send"), on_end=self.release)  # not text
+        self.lfe.setToolTip(TX.tr("How much is also sent to the LFE channel; the sound's level in the other speakers is not changed"))
         lay.addWidget(self.centre)
         lay.addWidget(self.lfe)
         self.speakers = Speakers(ctx)
@@ -336,7 +340,7 @@ class Panner(QtWidgets.QFrame):
 
     def fill(self):
         s = self.strip
-        self.title.setText(f"{s.name.text()}: where it sits")
+        self.title.setText(TX.tr("{name}: where it sits", name=s.name.text()))
         pan, depth, center, lfe = s.place
         self.pad.show_place(pan, depth)
         self.lfe.set_value(round(lfe * 100))
@@ -349,11 +353,11 @@ class Panner(QtWidgets.QFrame):
         hard to one side), the row reads 0 and is grayed, saying why; what was set is
         kept, and shows again when the puck comes back."""
         pan, depth, center, _ = self.strip.place
-        why = "the sound is all the way back" if depth >= 0.995 else "the sound is hard to one side" if abs(pan) >= 0.995 else ""
+        why = TX.tr("the sound is all the way back") if depth >= 0.995 else TX.tr("the sound is hard to one side") if abs(pan) >= 0.995 else ""
         self.centre.setEnabled(not why)
         self.centre.set_value(0 if why else round(center * 100))
-        self.centre.setToolTip(f"Nothing reaches the center speaker here: {why}. It is set to {round(center * 100)}%, which shows again when the puck moves" if why
-                               else "How much of what sits between left and right comes from the center speaker: 0 is the left and right speakers alone")
+        self.centre.setToolTip(TX.tr("Nothing reaches the center speaker here: {why}. It is set to {percent}%, which shows again when the puck moves", why=why, percent=round(center * 100)) if why
+                               else TX.tr("How much of what sits between left and right comes from the center speaker: 0 is the left and right speakers alone"))
 
     def moved(self, **kw):
         self.owner.place(self.strip, **kw)
@@ -387,7 +391,8 @@ def speaker_test(ctx, channel=""):
         ctx.engine.speaker_test(want)
     except Exception as e:  # noqa: BLE001
         shell.speaker_testing = ""
-        raise RuntimeError(f"Speaker test: {e}") from e
+        raise RuntimeError(TX.tr("Speaker test: {problem}", problem=e)) from e
     shell.speaker_testing = want
-    shell.say(f"Speaker test: noise from the {LONG.get(want, want)} speaker; click it again to stop" if want else "Speaker test stopped")
+    speaker = LONG.get(want, want)
+    shell.say(TX.tr("Speaker test: noise from the {speaker} speaker; click it again to stop", speaker=TX.tr(speaker)) if want else TX.tr("Speaker test stopped"))
     return want

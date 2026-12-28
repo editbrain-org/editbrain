@@ -14,15 +14,16 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
 from editbrain.qt import Monitor as Native
+from editbrain import text as TX
 from editbrain_shell import buttons as B
 from editbrain_shell import correction as C
 from editbrain_shell import help as H
 
-KINDS = [("waveform", "Waveform"), ("parade", "RGB parade"), ("vectorscope", "Vectorscope"), ("histogram", "Histogram")]
+KINDS = [("waveform", TX.tr_later("Waveform")), ("parade", TX.tr_later("RGB parade")), ("vectorscope", TX.tr_later("Vectorscope")), ("histogram", TX.tr_later("Histogram"))]
 TITLES = dict(KINDS)
 DEFAULT = [k for k, _ in KINDS]
 LEVELS = (0, 25, 50, 75, 100)
-MEASURE = [("shown", "As the monitors show it"), ("working", "The working values (ACEScct)")]
+MEASURE = [("shown", TX.tr_later("As the monitors show it")), ("working", TX.tr_later("The working values (ACEScct)"))]
 RANGE = (-0.1, 1.1)
 
 
@@ -71,7 +72,7 @@ class Cell(QtWidgets.QWidget):
         # right-click.
         self.title = QtWidgets.QComboBox()
         for k, t in KINDS:
-            self.title.addItem(t, k)
+            self.title.addItem(TX.tr(t), k)
         self.title.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
         self.title.setSizeAdjustPolicy(QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToContents)
         self.title.activated.connect(lambda i: owner.set_kind(self, self.title.itemData(i)))
@@ -136,7 +137,7 @@ class Scopes(registry.Panel):
         """How many scopes, 1 to 4, in the header (docs/design-guide.md)."""
         from editbrain_shell import controls as CT
         self.count = CT.Segmented(self.ctx, [(n, str(n)) for n in (1, 2, 3, 4)], len(self.kinds()), on_change=self.set_count)
-        self.count.setToolTip("How many scopes")
+        self.count.setToolTip(TX.tr("How many scopes"))
         return self.count
 
     def more_menu(self, at):
@@ -203,20 +204,20 @@ class Scopes(registry.Panel):
         """A cell's right-click: its kind, and how many scopes (1 to 4)."""
         from editbrain_shell import menus as M
         ks = self.kinds()
-        m = M.Menu(self.ctx, "scopes", "Scope", help="panel/scopes", thing={"cell": cell.index, "kind": cell.kind}, parent=cell)
+        m = M.Menu(self.ctx, "scopes", TX.tr("Scope"), help="panel/scopes", thing={"cell": cell.index, "kind": cell.kind}, parent=cell)
         for k, title in KINDS:
-            m.do(title, lambda k=k: self.set_kinds([k if i == cell.index else x for i, x in enumerate(ks)]), checked=cell.kind == k)
+            m.do(TX.tr(title), lambda k=k: self.set_kinds([k if i == cell.index else x for i, x in enumerate(ks)]), checked=cell.kind == k)
         m.sep()
-        m.choice("How many", [(n, f"{n} scope{'s' if n > 1 else ''}") for n in (1, 2, 3, 4)], len(ks), self.set_count)
+        m.choice(TX.tr("How many"), [(n, TX.trn("{n} scope", "{n} scopes", n)) for n in (1, 2, 3, 4)], len(ks), self.set_count)
         # What is measured: a choice only where the picture shown is not the one worked on.
         try:
             aces = self.ctx.engine.color_management()["mode"] == "aces"
         except Exception:  # noqa: BLE001  (no project open)
             aces = False
         if aces:
-            m.choice("Measure", MEASURE, self.ctx.args.get("values", "shown"), self.set_values)
+            m.choice(TX.tr("Measure"), [(k, TX.tr(t)) for k, t in MEASURE], self.ctx.args.get("values", "shown"), self.set_values)
         else:
-            m.do("Measure", lambda: None, why="the project is not in ACES: the scopes measure the picture as it is")
+            m.do(TX.tr("Measure"), lambda: None, why=TX.tr("the project is not in ACES: the scopes measure the picture as it is"))
         m.exec(at)
 
     def set_values(self, values):
@@ -230,7 +231,7 @@ class Scopes(registry.Panel):
         color = event.status.color or "rec709"
         if color != self.color:
             self.color = color
-            tip = "cd/m², as the sequence holds it (HDR)" if color in NITS else "Percent"
+            tip = TX.tr("cd/m², as the sequence holds it (HDR)") if color in NITS else TX.tr("Percent")
             for c in self.cells:
                 c.levels.setToolTip(tip)
                 c.levels.update()

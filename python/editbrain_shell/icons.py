@@ -24,6 +24,7 @@ import os
 from PySide6 import QtCore, QtGui, QtSvg
 
 from editbrain import runtime
+from editbrain import text as TX
 from editbrain_shell.icons_data import SVG
 
 # A drawing's color names -> the theme's colors.
@@ -32,12 +33,12 @@ COLOURS = {"ink": "icon", "marks": "marks", "splice": "splice", "overwrite": "ov
 
 # The groups the Buttons panel shows, in order: (title, [(action, drawing)]).
 GROUPS = [
-    ("Playback", [
+    (TX.tr_later("Playback"), [
         ("editbrain.play_stop", "play"), ("editbrain.shuttle_back", "play_backwards"), ("editbrain.stop", "stop"),
         ("editbrain.shuttle_forward", "play"), ("editbrain.step_back", "step_back"), ("editbrain.step_forward", "step_forward"),
         ("editbrain.go_to_start", "go_to_start"), ("editbrain.go_to_end", "go_to_end"),
         ("editbrain.previous_edit", "previous_edit"), ("editbrain.next_edit", "next_edit")]),
-    ("Marks", [
+    (TX.tr_later("Marks"), [
         ("editbrain.mark_in", "mark_in"), ("editbrain.mark_out", "mark_out"), ("editbrain.clear_in", "clear_in"),
         ("editbrain.clear_out", "clear_out"), ("editbrain.clear_marks", "clear_marks"),
         ("editbrain.go_to_in", "go_to_in"), ("editbrain.go_to_out", "go_to_out"), ("editbrain.type_timecode", "type_timecode"),
@@ -45,7 +46,7 @@ GROUPS = [
         ("editbrain.match_frame_by_monitor", "match_frame"), ("editbrain.find_bin", "find_the_clips_bin"), ("multicam.source_grid", "every_angle"),
         ("marker.add", "add_marker"), ("marker.add_sequence", "add_marker"), ("marker.add_note", "add_marker"), ("window.markers", "add_marker"), ("window.transcript", "transcript"), ("window.editlist", "edit_list"), ("window.page", "script_page"), ("window.performances", "performances"), ("window.people", "characters"), ("window.tracking", "tracking"), ("window.particles", "particles"), ("editlist.add", "edit_list_add"),
         ("editlist.make_sequence", "edit_list_make")]),
-    ("Edits and choosing", [
+    (TX.tr_later("Edits and choosing"), [
         ("editbrain.splice_in", "splice_in"), ("editbrain.overwrite", "overwrite"), ("editbrain.sync_point_overwrite", "sync_point_overwrite"), ("editbrain.fit_to_fill", "fit_to_fill"), ("editbrain.lift", "lift"),
         ("editbrain.extract", "extract"), ("editbrain.add_edit", "add_edit"), ("editbrain.join_edit", "join_through_edit"),
         ("editbrain.undo", "undo"), ("editbrain.redo", "redo"), ("window.history", "undo"),
@@ -53,64 +54,64 @@ GROUPS = [
         ("timeline.off_on", "clips_off_on"), ("timeline.only_this", "only_this_one"), ("bin.subclip", "subclip"),
         ("timeline.select_left", "select_before_the_playhead"), ("timeline.select_right", "select_after_the_playhead"),
         ("timeline.all_tracks", "select_every_track"), ("timeline.invert_tracks", "invert_the_track_selection"), ("timeline.let_go", "let_go")]),
-    ("Trims", [
+    (TX.tr_later("Trims"), [
         ("timeline.nearest_edit", "nearest_edit_point"), ("trim.mode", "tool_roll"), ("timeline.trim_left_1", "trim_a_frame_earlier"),
         ("timeline.trim_left_10", "trim_10_frames_earlier"), ("timeline.trim_right_1", "trim_a_frame_later"),
         ("timeline.trim_right_10", "trim_10_frames_later"), ("timeline.snapping", "snapping"),
         ("timeline.side_out", "tool_ripple"), ("timeline.side_in", "tool_ripple"), ("timeline.side_both", "tool_roll")]),
-    ("Transitions", [
+    (TX.tr_later("Transitions"), [
         ("transition.quick", "quick_transition"), ("transition.dissolve", "dissolve"), ("transition.dip_black", "dip_to_black"),
         ("transition.dip_white", "dip_to_white"), ("transition.wipe_left", "wipe_left"), ("transition.wipe_right", "wipe_right"),
         ("transition.wipe_up", "wipe_up"), ("transition.wipe_down", "wipe_down"), ("transition.box", "transition_box"),
         ("transition.remove", "remove_transition"), ("timeline.remove_transition", "remove_transition")]),
-    ("Tracks and sound", [
+    (TX.tr_later("Tracks and sound"), [
         ("timeline.new_video_track", "new_picture_track"), ("timeline.new_audio_track", "new_sound_track"),
         ("timeline.delete_tracks", "delete_tracks"), ("timeline.taller", "taller_tracks"), ("timeline.shorter", "shorter_tracks"),
         ("timeline.mute_tracks", "mute"), ("timeline.solo_tracks", "solo"), ("audio.mixer", "audio_mixer"),
         *((f"timeline.keep_tracks_{n}", "keep_track_selection") for n in range(1, 10)),
         *((f"timeline.recall_tracks_{n}", "call_up_track_selection") for n in range(1, 10))]),
-    ("Timeline tools", [
+    (TX.tr_later("Timeline tools"), [
         ("timeline.tool_arrow", "tool_arrow"), ("timeline.tool_select_forward", "tool_select_forward"),
         ("timeline.tool_select_back", "tool_select_back"), ("timeline.tool_ripple", "tool_ripple"), ("timeline.tool_roll", "tool_roll"),
         ("timeline.tool_overwrite_trim", "tool_overwrite_trim"), ("timeline.tool_slip", "tool_slip"), ("timeline.tool_slide", "tool_slide"),
         ("timeline.tool_rate_stretch", "tool_rate_stretch"), ("timeline.tool_blade", "tool_blade"), ("timeline.tool_hand", "tool_hand"), ("timeline.tool_zoom", "tool_zoom"),
         ("timeline.linked", "linked_selection"), ("timeline.show_tools", "tools_strip")]),
-    ("Zoom", [
+    (TX.tr_later("Zoom"), [
         ("timeline.zoom_in", "zoom_in"), ("timeline.zoom_out", "zoom_out"), ("timeline.zoom_fit", "zoom_to_fit"),
         ("timeline.zoom_medium", "medium_zoom"), ("timeline.zoom_close", "close_zoom")]),
-    ("Color", [
+    (TX.tr_later("Color"), [
         ("colour.window", "colour_tab"), ("colour.layout", "colour_layout"), ("window.scopes", "scopes"),
         ("colour.target_item", "correct_this_use"), ("colour.target_track", "correct_the_whole_track"),
         ("colour.bypass", "bypass_the_correction"), ("colour.reset", "reset_the_correction"),
         ("colour.copy_to_uses", "copy_to_the_clip_s_other_uses"), ("colour.copy", "copy_settings"), ("colour.paste", "paste_settings"), ("colour.import_look", "import_a_look")]),
-    ("Inspector", [
+    (TX.tr_later("Inspector"), [
         ("inspector.window", "inspector_tab"), ("inspector.lock_scale", "lock_scale"), ("inspector.flip_horizontal", "flip_horizontal"), ("inspector.flip_vertical", "flip_vertical"),
         ("inspector.copy_settings", "copy_settings"), ("inspector.paste_settings", "paste_settings"), ("inspector.paste_settings_choose", "paste_settings_choose"),
         ("inspector.reset_transform", "reset_transform"), ("inspector.reset_frame", "reset_frame"), ("inspector.reset_compositing", "reset_compositing"), ("inspector.linear_blend", "linear_blend"),
         ("inspector.add_blur", "add_blur"), ("inspector.add_sharpen", "add_sharpen"), ("inspector.add_vignette", "add_vignette"), ("inspector.add_mosaic", "add_mosaic"),
         ("inspector.remove_effects", "remove_effects"), ("inspector.reset_mask", "reset_mask"), ("inspector.reset_matte", "reset_matte"), ("inspector.show_matte_track", "show_matte_track")]),
-    ("Masks", [
+    (TX.tr_later("Masks"), [
         ("mask.tool_select", "mask_select"), ("mask.tool_add", "mask_add_point"), ("mask.tool_pen", "mask_pen"),
         ("mask.tool_rectangle", "mask_rectangle"), ("mask.tool_ellipse", "mask_ellipse"), ("mask.tool_feather", "mask_feather"), ("mask.tool_auto", "mask_auto")]),
-    ("Monitors and titles", [
+    (TX.tr_later("Monitors and titles"), [
         ("monitor.toggle_guides", "guides_on_off"), ("monitor.toggle_waveform", "waveform_on_off"), ("monitor.waveform_closer", "waveform_closer"), ("monitor.waveform_wider", "waveform_wider"), ("shell.full_screen", "full_screen_window"), ("shell.screening", "full_screen_play"), ("editbrain.gang", "gang_monitors"), ("title.new", "new_title"),
         ("title.edit", "edit_title"), ("title.done", "done_editing_the_title"), ("title.window", "new_title"), ("titler.window", "new_title"), ("titler.new", "new_title"),
         ("media.new_colour", "colour_clip"), ("media.new_bars", "bars_and_tone"), ("media.new_leader", "countdown_leader"),
         ("media.new_silence", "silence"), ("media.new_adjustment", "adjustment_layer"), ("media.transcribe", "transcript")]),
-    ("Bins", [
+    (TX.tr_later("Bins"), [
         ("window.bins", "bin"), ("shell.show_bins", "bin"), ("bins.new_bin", "new_bin"), ("bins.new_folder", "new_folder"), ("bin.ingest", "ingest"),
         ("bin.show_frames", "show_as_frames"), ("bin.show_list", "show_as_a_list"), ("bin.stack", "stack"),
         ("bin.unstack", "unstack"), ("bin.add_note", "add_a_note"), ("bin.find_clip", "find_the_source_clip"), ("window.find", "find_the_source_clip"),
         ("bin.load", "load_into_its_monitor"), ("bin.next_take", "next_take"), ("bin.previous_take", "previous_take"),
         ("bin.thumbnail_to_in", "bin_frame_at_mark_in"), ("bins.show_all", "show_all_bins"), ("bin.toggle_map", "bin_map"),
         ("shell.fold_bins", "fold_the_bins_list"), ("shell.fold_panel", "fold_the_bins_list")]),
-    ("Projects and output", [
+    (TX.tr_later("Projects and output"), [
         ("project.window", "projects"), ("project.new", "new_project"),
         ("project.open", "open_project"), ("project.save", "save_now"), ("editbrain.new_sequence", "new_sequence"),
         ("editbrain.sequence_settings", "sequence_settings"), ("output.window", "output"), ("output.render", "render"),
         ("output.render_again", "render_again"), ("frames.export_frame", "export_frame"), ("frames.export_marked", "export_marked_frames"),
         ("window.interchange", "interchange")]),
-    ("Interface", [
+    (TX.tr_later("Interface"), [
         ("shell.buttons", "buttons"), ("shell.palette", "command_palette"), ("shell.settings", "settings"),
         ("shell.keyboard", "keyboard"), ("shell.text_larger", "larger_text"), ("shell.text_smaller", "smaller_text"),
         ("shell.default_layout", "default_layout"), ("shell.save_layout_as", "save_layout_as"),
@@ -232,7 +233,7 @@ SVG["gang_monitors_on"] = SVG["gang_monitors"].replace('stroke="{source}"/>', 's
     'stroke="{record}"/>', 'stroke="{record}" fill="{record}"/>')
 
 # Actions with no button, and why: what icons_check holds every other action to.
-NOT_BUTTONS = {
+NOT_BUTTONS = {  # not text: notes the check reads
     "timeline.scene_grouping": "the timeline's Scene grouping switch, in its header",
     "timeline.scene_size": "the timeline's scene sizes, in its header while Scene grouping is on",
     "timeline.group_scene": "a scene block's right-click in the timeline, for the pieces chosen",
@@ -539,7 +540,8 @@ NOT_BUTTONS = {
     "media.find_faces_not_done": "once in a while, on a whole library: the Project media tab's right-click and Clip ▸ Transcript and faces",
     "media.transcribe_not_done": "once in a while, on a whole library: the Project media tab's right-click and Clip ▸ Transcript and faces",
 }
-NOT_BUTTONS_PREFIXES = {"find.": "the Find panel's own: its field, a click on a result and its right-click", "paper.": "the Paper shell's own pages, gutter and strip: their buttons, keys and menus", "plugins.": "Settings ▸ Plugins (buttons in words) and Sequence ▸ Sound ▸ Plugins", "captions.": "the Captions panel's bar, rows and footer, and Sequence ▸ Captions", "keyer.": "the Keyer panel's own controls, and Sequence ▸ Picture ▸ Key", "paint.": "the record monitor's paint tools, the Inspector's Paint section, and Sequence ▸ Picture ▸ Paint",
+NOT_BUTTONS_PREFIXES = {  # not text: notes the check reads
+    "find.": "the Find panel's own: its field, a click on a result and its right-click", "paper.": "the Paper shell's own pages, gutter and strip: their buttons, keys and menus", "plugins.": "Settings ▸ Plugins (buttons in words) and Sequence ▸ Sound ▸ Plugins", "captions.": "the Captions panel's bar, rows and footer, and Sequence ▸ Captions", "keyer.": "the Keyer panel's own controls, and Sequence ▸ Picture ▸ Key", "paint.": "the record monitor's paint tools, the Inspector's Paint section, and Sequence ▸ Picture ▸ Paint",
                         "stabilize.": "the Inspector's Stabilize section, a picture item's right-click, and Effects ▸ Stabilize", "multicam.": "the multicam bar's own buttons, across the top of the source monitor", "speed.": "a clip's right-click Speed submenu, the Edit menu's Speed and the Inspector's Speed section", "shot.": "Clip ▸ Shot: commands in words, on the clip chosen", "shell.scale_": "a menu of sizes", "shell.unpatched_": "a choice of three, in Settings",
                         "shell.match_first_": "a choice of three, in Settings", "clip.channels_": "a choice of channel roles",
                         "transition.picture_length_": "a setting: Settings ▸ Editing", "transition.sound_length_": "a setting: Settings ▸ Editing",
@@ -563,7 +565,7 @@ def not_a_button(name):
 
 # A name under a button where neither the drawing's (shared with another action) nor the
 # title (a sentence) will do in two short lines.
-SHORT = {"transition.remove": "Remove transition"}
+SHORT = {"transition.remove": TX.tr_later("Remove transition")}
 
 
 def short(name):
@@ -572,11 +574,11 @@ def short(name):
     the drawing, else the title."""
     from editbrain_shell import actions as A
     if name in SHORT:
-        return SHORT[name]
+        return TX.tr(SHORT[name])
     a = A.ACTIONS.get(name)
     title = a.title if a else name
     d = ICONS.get(name)
-    if d is None:
+    if d is None or TX.language() != TX.ENGLISH:  # a drawing's name is English: another language has the title
         return title
     words = d.replace("_s_", "'s_").replace("_", " ").replace("colour", "color")  # a drawing's name is kept; shown spelled as the rest is
     if name.startswith(("timeline.keep_tracks_", "timeline.recall_tracks_")):
@@ -671,7 +673,7 @@ def _draw_own(path, px, ink):
                 text = f.read().replace("currentColor", ink)
             r = QtSvg.QSvgRenderer(QtCore.QByteArray(text.encode()))
             if not r.isValid():
-                raise ValueError("not an SVG that can be drawn")
+                raise ValueError(TX.tr("not an SVG that can be drawn"))
             img = QtGui.QImage(px, px, QtGui.QImage.Format.Format_ARGB32_Premultiplied)
             img.fill(QtCore.Qt.GlobalColor.transparent)
             p = QtGui.QPainter(img)
@@ -681,7 +683,7 @@ def _draw_own(path, px, ink):
             return img
         img = QtGui.QImage(path)
         if img.isNull():
-            raise ValueError("not a picture that can be read")
+            raise ValueError(TX.tr("not a picture that can be read"))
         return img.scaled(px, px, QtCore.Qt.AspectRatioMode.KeepAspectRatio, QtCore.Qt.TransformationMode.SmoothTransformation)
     except (OSError, ValueError, UnicodeDecodeError) as ex:
         _mine["problems"][path] = str(ex)

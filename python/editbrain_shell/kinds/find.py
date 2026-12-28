@@ -10,6 +10,7 @@ import threading
 from PySide6 import QtCore, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import controls as C
 from editbrain_shell import help as H
 from editbrain_shell import menus as M
@@ -37,12 +38,12 @@ class Find(registry.Panel):
         v.setSpacing(int(t.size("space_2")))
         self.field = QtWidgets.QLineEdit()
         self.field.setObjectName("find_field")
-        self.field.setPlaceholderText("Words said, a clip's name, who is in the shot, a marker")
+        self.field.setPlaceholderText(TX.tr("Words said, a clip's name, who is in the shot, a marker"))
         self.field.setClearButtonEnabled(True)
         self.field.setProperty("editbrain_takes_keys", True)
         H.tag(self.field, "panel/find")
         v.addWidget(self.field)
-        self.said = C.dim(QtWidgets.QLabel("Type what to look for."))
+        self.said = C.dim(QtWidgets.QLabel(TX.tr("Type what to look for.")))
         self.said.setWordWrap(True)
         self.said.setMinimumWidth(1)
         v.addWidget(self.said)
@@ -84,11 +85,11 @@ class Find(registry.Panel):
         if not text:
             self.groups = []
             self.list.clear()
-            self.said.setText("Type what to look for.")
+            self.said.setText(TX.tr("Type what to look for."))
             return
         mine, path = self.asked, self.ctx.engine.path
         seq = self.ctx.monitors["record"].sequence or 0
-        self.said.setText(f"Looking for “{text}”…")
+        self.said.setText(TX.tr("Looking for “{text_}”…", text_=text))
 
         def work():
             from editbrain.client import Engine
@@ -112,7 +113,7 @@ class Find(registry.Panel):
             return
         self.groups = got
         n = sum(len(rows) for _, rows in got)
-        self.said.setText(f"{n} found" if n else "Nothing found.")
+        self.said.setText(f"{n} found" if n else TX.tr("Nothing found."))
         for title, rows in got:
             g = QtWidgets.QTreeWidgetItem([f"{title} · {len(rows)}"])
             g.setFlags(QtCore.Qt.ItemFlag.ItemIsEnabled)
@@ -155,7 +156,7 @@ class Find(registry.Panel):
             if play:
                 e.play()
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"Find: {ex}")
+            self.ctx.say(TX.tr("Find: {problem}", problem=ex))
 
     def row_menu(self, at, item):
         r = item.data(0, ROW) if item is not None else None
@@ -163,12 +164,12 @@ class Find(registry.Panel):
             return self.ctx.panel_menu(at)
         self.list.setCurrentItem(item)
         m = M.Menu(self.ctx, "find.row", r["label"][:60], help="panel/find", parent=self.list, own=True)
-        m.command("find.load", "Load in the source monitor")
-        m.command("find.play", "Play it")
+        m.command("find.load", TX.tr("Load in the source monitor"))
+        m.command("find.play", TX.tr("Play it"))
         m.exec(at)
 
     def more_menu(self, at):
-        m = M.Menu(self.ctx, "find", "Find", help="panel/find", parent=self.list)
-        m.command("find.search", "Find again")
+        m = M.Menu(self.ctx, "find", TX.tr("Find"), help="panel/find", parent=self.list)
+        m.command("find.search", TX.tr("Find again"))
         m.exec(at)
         return True

@@ -18,6 +18,7 @@ import uuid
 from PySide6 import QtCore, QtWidgets
 
 from editbrain import runtime
+from editbrain import text as TX
 
 from . import actions as A
 from .actions import action
@@ -34,7 +35,7 @@ def handle(shell, key, value_json):
         name, args = req.get("action"), req.get("args") or {}
         a = A.ACTIONS.get(name)
         if a is None:
-            raise LookupError(f"no action {name!r} (shell.actions lists them)")
+            raise LookupError(TX.tr("no action {name} (shell.actions lists them)", name=repr(name)))
         result = a.fn(A.Context(shell, None), **{**a.args, **args})
         reply = {"ok": True, "result": json.loads(json.dumps(result, default=str))}
     except Exception as e:  # noqa: BLE001  (any failure is the asker's to see)
@@ -56,9 +57,9 @@ def ask(engine, name, /, timeout=10.0, **args):
             if got is not None:
                 if got.get("ok"):
                     return got.get("result")
-                raise RuntimeError(got.get("error") or "the shell refused")
+                raise RuntimeError(got.get("error") or TX.tr("the shell refused"))
             time.sleep(0.02)
-        raise TimeoutError(f"no shell answered {name!r} in {timeout:g} s (is editbrain's shell running?)")
+        raise TimeoutError(TX.tr("no shell answered {name} in {timeout} s (is editbrain's shell running?)", name=repr(name), timeout=f"{timeout:g}"))
     finally:
         engine.set_preference(REQUEST + rid, remove=True)
         engine.set_preference(REPLY + rid, remove=True)
@@ -97,8 +98,9 @@ def show_connected(shell, value=...):
     debug = any(v.get("mode") == "debug" for v in live.values())
     lab.setText("AI: " + ", ".join(f"{n} ({v.get('mode', 'helper')})" for n, v in live.items()))
     lab.setStyleSheet(f"color: {shell.theme.color('error' if debug else 'text_dim').name()}; padding: 0 8px")
-    lab.setToolTip("Connected to editbrain since " + ", ".join(f"{n}: {v.get('since', '?')}" for n, v in live.items())
-                   + (". Debug mode: it reads the logs and playback statistics too." if debug else ". Helper mode."))
+    since = ", ".join(f"{n}: {v.get('since', '?')}" for n, v in live.items())
+    lab.setToolTip(TX.tr("Connected to editbrain since {since}. Debug mode: it reads the logs and playback statistics too.", since=since) if debug
+                   else TX.tr("Connected to editbrain since {since}. Helper mode.", since=since))
     lab.show()
     shell.ai_timer.start()
 
@@ -117,11 +119,11 @@ def restart(ctx):
     open again."""
     sh = ctx.shell
     if sh.playing:
-        raise RuntimeError("playing: stop first (the monitors close and open again)")
+        raise RuntimeError(TX.tr("playing: stop first (the monitors close and open again)"))
     if sh.relaunch is None:
-        raise RuntimeError("this shell can't start itself again (it runs inside something else)")
+        raise RuntimeError(TX.tr("this shell can't start itself again (it runs inside something else)"))
     QtCore.QTimer.singleShot(0, lambda: sh.quit(relaunch=True))
-    return "starting again"
+    return "starting again"  # not text
 
 
 def grab(w):
@@ -153,8 +155,8 @@ def screenshot(ctx, path="", window=0):
         os.makedirs(folder, exist_ok=True)
         path = os.path.join(folder, time.strftime("%Y-%m-%d %H.%M.%S") + ".png")
     if not grab(w).save(path, "PNG"):
-        raise OSError(f"could not save {path}")
-    sh.say(f"Saved a picture of the interface: {path}")
+        raise OSError(TX.tr("could not save {path}", path=path))
+    sh.say(TX.tr("Saved a picture of the interface: {path}", path=path))
     return path
 
 

@@ -18,6 +18,7 @@
 //! plugin's atom output given it. While the window is open and the chain isn't
 //! running it, the plugin is run on silence, so the editor's messages are answered.
 
+use text::tx;
 use std::collections::HashMap;
 use std::ffi::{CString, c_char, c_int, c_void};
 use std::rc::Rc;
@@ -213,9 +214,9 @@ impl Instance {
     }
 
     fn with_world(world: Rc<World>, uri: &str, sample_rate: f64, max_frames: usize) -> Result<Instance> {
-        let plugin = world.plugin_by_uri(uri).ok_or_else(|| anyhow!("its bundle has no plugin {uri} (or one needing features not offered)"))?;
+        let plugin = world.plugin_by_uri(uri).ok_or_else(|| anyhow!(tx!("its bundle has no plugin {uri} (or one needing features not offered)")))?;
         let features = world.try_build_features(FeaturesBuilder { min_block_length: 1, max_block_length: max_frames }).map_err(|e| anyhow!("{e:?}"))?;
-        let inst = unsafe { plugin.instantiate(features.clone(), sample_rate) }.map_err(|e| anyhow!("it wouldn't start: {e:?}"))?;
+        let inst = unsafe { plugin.instantiate(features.clone(), sample_rate) }.map_err(|e| anyhow!(tx!("it wouldn't start: {e:?}")))?;
         let p = ports(&world, &plugin);
         let atoms_in = p.atom_in_sizes.iter().map(|n| LV2AtomSequence::new(&features, *n)).collect();
         let atoms_out = p.atom_out_sizes.iter().map(|n| LV2AtomSequence::new(&features, *n)).collect();
@@ -294,7 +295,7 @@ impl Instance {
             .with_atom_sequence_outputs(self.atoms_out.iter_mut())
             .with_cv_inputs(cv_in.iter().map(|b| &b[..frames]))
             .with_cv_outputs(cv_out.iter_mut().map(|b| &mut b[..frames]));
-        unsafe { self.inst.run(frames, ports) }.map_err(|e| anyhow!("it wouldn't run: {e:?}"))?;
+        unsafe { self.inst.run(frames, ports) }.map_err(|e| anyhow!(tx!("it wouldn't run: {e:?}")))?;
         // What it said, for its editor.
         if let Some(ui) = self.ui.as_mut() {
             for (k, seq) in self.atoms_out.iter().enumerate() {
@@ -378,17 +379,17 @@ impl crate::Hosted for Instance {
     fn reset(&mut self) {}
 
     fn state(&mut self) -> Result<Vec<u8>> {
-        let st = self.inst.state().map_err(|e| anyhow!("it wouldn't give its state: {e:?}"))?;
-        Ok(st.to_string(STATE_URI).map_err(|e| anyhow!("its state couldn't be written: {e:?}"))?.into_bytes())
+        let st = self.inst.state().map_err(|e| anyhow!(tx!("it wouldn't give its state: {e:?}")))?;
+        Ok(st.to_string(STATE_URI).map_err(|e| anyhow!(tx!("its state couldn't be written: {e:?}")))?.into_bytes())
     }
 
     fn set_state(&mut self, state: &[u8]) -> Result<()> {
         if state.is_empty() {
             return Ok(());
         }
-        let text = std::str::from_utf8(state).map_err(|_| anyhow!("an LV2 state is Turtle text"))?;
-        let st = self.world.state_from_string(&self.features, text).map_err(|e| anyhow!("its kept state couldn't be read: {e:?}"))?;
-        self.inst.restore_state(&st).map_err(|e| anyhow!("it refused the state kept with it: {e:?}"))?;
+        let text = std::str::from_utf8(state).map_err(|_| anyhow!(tx!("an LV2 state is Turtle text")))?;
+        let st = self.world.state_from_string(&self.features, text).map_err(|e| anyhow!(tx!("its kept state couldn't be read: {e:?}")))?;
+        self.inst.restore_state(&st).map_err(|e| anyhow!(tx!("it refused the state kept with it: {e:?}")))?;
         Ok(())
     }
 
@@ -571,20 +572,20 @@ struct Ui {
 
 impl Instance {
     fn ui_open(&mut self, parent: u32) -> Result<Ui> {
-        let plugin = self.world.plugin_by_uri(&self.uri).ok_or_else(|| anyhow!("its plugin {} is gone from its bundle", self.uri))?;
+        let plugin = self.world.plugin_by_uri(&self.uri).ok_or_else(|| anyhow!(tx!("its plugin {uri} is gone from its bundle", uri = self.uri)))?;
         let x11 = self.world.raw().new_uri(&format!("{UI}X11UI"));
-        let ui = plugin.raw().uis().and_then(|us| us.iter().find(|u| u.is_a(&x11))).ok_or_else(|| anyhow!("it has no X11 window (its other kinds aren't hosted)"))?;
+        let ui = plugin.raw().uis().and_then(|us| us.iter().find(|u| u.is_a(&x11))).ok_or_else(|| anyhow!(tx!("it has no X11 window (its other kinds aren't hosted)")))?;
         let path_of = |n: Option<livi::lilv::node::Node>| n.and_then(|n| n.path()).map(|(_, p)| p);
-        let binary = path_of(ui.binary_uri()).ok_or_else(|| anyhow!("its window's library isn't named"))?;
-        let mut bundle = path_of(ui.bundle_uri()).ok_or_else(|| anyhow!("its window's bundle isn't named"))?;
+        let binary = path_of(ui.binary_uri()).ok_or_else(|| anyhow!(tx!("its window's library isn't named")))?;
+        let mut bundle = path_of(ui.bundle_uri()).ok_or_else(|| anyhow!(tx!("its window's bundle isn't named")))?;
         if !bundle.ends_with('/') {
             bundle.push('/');
         }
         let ui_uri = ui.uri().as_uri().unwrap_or("").to_string();
         // Its library is kept loaded (an editor's library unloaded can leave its threads
         // and atexit handlers pointing nowhere).
-        let lib = unsafe { libloading::Library::new(&binary) }.map_err(|e| anyhow!("its window's library wouldn't load: {e}"))?;
-        let entry = unsafe { lib.get::<unsafe extern "C" fn(u32) -> *const UiDescriptor>(b"lv2ui_descriptor\0") }.map_err(|_| anyhow!("its window's library has no lv2ui_descriptor"))?;
+        let lib = unsafe { libloading::Library::new(&binary) }.map_err(|e| anyhow!(tx!("its window's library wouldn't load: {e}")))?;
+        let entry = unsafe { lib.get::<unsafe extern "C" fn(u32) -> *const UiDescriptor>(b"lv2ui_descriptor\0") }.map_err(|_| anyhow!(tx!("its window's library has no lv2ui_descriptor")))?;
         let mut desc = std::ptr::null();
         for i in 0..4096 {
             let d = unsafe { entry(i) };
@@ -598,7 +599,7 @@ impl Instance {
         }
         std::mem::forget(lib);
         if desc.is_null() {
-            bail!("its window's library doesn't have {ui_uri}");
+            bail!(tx!("its window's library doesn't have {ui_uri}"));
         }
         let mut said = Box::new(Said::default());
         for lp in plugin.ports() {
@@ -637,12 +638,12 @@ impl Instance {
         let mut widget: *mut c_void = std::ptr::null_mut();
         let Some(inst_fn) = (unsafe { (*desc).instantiate }) else {
             drop(unsafe { Box::from_raw(said) });
-            bail!("its window can't be made (no instantiate)")
+            bail!(tx!("its window can't be made (no instantiate)"))
         };
         let h = unsafe { inst_fn(desc, plugin_uri.as_ptr(), bundle_c.as_ptr(), ui_write, said as *mut c_void, &mut widget, f.list.as_ptr()) };
         if h.is_null() {
             drop(unsafe { Box::from_raw(said) });
-            bail!("its window wouldn't open");
+            bail!(tx!("its window wouldn't open"));
         }
         let ext = |name: &str| -> *const c_void {
             let u = CString::new(format!("{UI}{name}")).unwrap();
@@ -760,7 +761,7 @@ fn unit_of(u: &str) -> &'static str {
 /// The plugins in the LV2 bundle `path`, as the catalog keeps them.
 pub fn probe(path: &str) -> Result<Vec<Json>> {
     if !std::path::Path::new(path).join("manifest.ttl").exists() {
-        bail!("it has no manifest.ttl: not an LV2 bundle");
+        bail!(tx!("it has no manifest.ttl: not an LV2 bundle"));
     }
     let world = Rc::new(world_of(path));
     let w = world.raw();

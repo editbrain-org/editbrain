@@ -5,6 +5,7 @@
 //! closes the editor first, then the window); a new size is said back as Linux's are.
 //! Its messages, and the editor's, run when the host pumps them (`pump`).
 
+use text::tx;
 use std::cell::RefCell;
 
 use anyhow::{Result, bail};
@@ -114,7 +115,7 @@ impl Window {
             let _ = transient_for;
             let hwnd = CreateWindowExW(0, class.as_ptr(), wide(title).as_ptr(), st, 100, 100, ow, oh, std::ptr::null_mut(), std::ptr::null_mut(), module, std::ptr::null());
             if hwnd.is_null() {
-                bail!("no window for the plugin's editor: {}", std::io::Error::last_os_error());
+                bail!(tx!("no window for the plugin's editor: {why}", why = std::io::Error::last_os_error()));
             }
             ShowWindow(hwnd, SW_SHOWNOACTIVATE);
             Ok(Window { hwnd, id: hwnd as usize as u32, size: (w, h) })

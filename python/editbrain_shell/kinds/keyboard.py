@@ -26,6 +26,7 @@ import json
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import actions as A
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
@@ -57,20 +58,20 @@ def _keys():
     def k(c, label=None, w=1):
         return (c, label or c.upper(), w)
 
-    row(0, 0, [k("escape", "Esc"), 1] + [k(f"f{i}") for i in range(1, 5)] + [0.5] + [k(f"f{i}") for i in range(5, 9)] + [0.5]
+    row(0, 0, [k("escape", "Esc"), 1] + [k(f"f{i}") for i in range(1, 5)] + [0.5] + [k(f"f{i}") for i in range(5, 9)] + [0.5]  # not text
         + [k(f"f{i}") for i in range(9, 13)])
     y = 1.5
-    row(y, 0, [k(c) for c in "`1234567890-="] + [k("backspace", "Backspace", 2), 0.25, k("insert", "Ins"), k("home", "Home"),
-                                                 k("pageup", "PgUp"), 0.25, ("", "Num", 1), k("numslash", "/"), k("numstar", "*"), k("numminus", "−")])
-    row(y + 1, 0, [k("tab", "Tab", 1.5)] + [k(c) for c in "qwertyuiop[]"] + [k("\\", "\\", 1.5), 0.25, k("delete", "Del"), k("end", "End"),
+    row(y, 0, [k(c) for c in "`1234567890-="] + [k("backspace", "Backspace", 2), 0.25, k("insert", "Ins"), k("home", "Home"),  # not text
+                                                 k("pageup", "PgUp"), 0.25, ("", "Num", 1), k("numslash", "/"), k("numstar", "*"), k("numminus", "−")])  # not text
+    row(y + 1, 0, [k("tab", "Tab", 1.5)] + [k(c) for c in "qwertyuiop[]"] + [k("\\", "\\", 1.5), 0.25, k("delete", "Del"), k("end", "End"),  # not text
                                                                            k("pagedown", "PgDn"), 0.25, k("num7", "7"), k("num8", "8"), k("num9", "9"),
                                                                            ("numplus", "+", 1, 2)])
-    row(y + 2, 0, [("", "Caps", 1.75)] + [k(c) for c in "asdfghjkl;'"] + [k("enter", "Enter", 2.25), 3.5, k("num4", "4"), k("num5", "5"),
+    row(y + 2, 0, [("", "Caps", 1.75)] + [k(c) for c in "asdfghjkl;'"] + [k("enter", "Enter", 2.25), 3.5, k("num4", "4"), k("num5", "5"),  # not text
                                                                        k("num6", "6")])
-    row(y + 3, 0, [("@shift", "Shift", 2.25)] + [k(c) for c in "zxcvbnm,./"] + [("@shift", "Shift", 2.75), 1.25, k("arrowup", "↑"), 1.25,
-                                                                              k("num1", "1"), k("num2", "2"), k("num3", "3"), ("numenter", "Enter", 1, 2)])
-    row(y + 4, 0, [("@ctrl", "Ctrl", 1.25), ("@meta", "Super", 1.25), ("@alt", "Alt", 1.25), k("space", "Space", 6.25), ("@alt", "Alt", 1.25),
-                   ("@meta", "Super", 1.25), ("", "Menu", 1.25), ("@ctrl", "Ctrl", 1.25), 0.25, k("arrowleft", "←"), k("arrowdown", "↓"),
+    row(y + 3, 0, [("@shift", "Shift", 2.25)] + [k(c) for c in "zxcvbnm,./"] + [("@shift", "Shift", 2.75), 1.25, k("arrowup", "↑"), 1.25,  # not text
+                                                                              k("num1", "1"), k("num2", "2"), k("num3", "3"), ("numenter", "Enter", 1, 2)])  # not text
+    row(y + 4, 0, [("@ctrl", "Ctrl", 1.25), ("@meta", "Super", 1.25), ("@alt", "Alt", 1.25), k("space", "Space", 6.25), ("@alt", "Alt", 1.25),  # not text
+                   ("@meta", "Super", 1.25), ("", "Menu", 1.25), ("@ctrl", "Ctrl", 1.25), 0.25, k("arrowleft", "←"), k("arrowdown", "↓"),  # not text
                    k("arrowright", "→"), 0.25, ("num0", "0", 2), k("numdot", ".")])
     return out
 
@@ -223,8 +224,8 @@ class Picture(QtWidgets.QWidget):
         key = full(o.layer(), name)
         own, _ = o.at(name)
         m = M.Menu(o.ctx, "keyboard.key", A.shown(key), help="panel/keyboard", thing={"key": key}, parent=self)
-        m.do("Take the key off", lambda: o.unbind(key), why=None if own else "nothing is on it")
-        m.do("Reset the key", lambda: o.reset(key))
+        m.do(TX.tr("Take the key off"), lambda: o.unbind(key), why=None if own else TX.tr("nothing is on it"))
+        m.do(TX.tr("Reset the key"), lambda: o.reset(key))
         o.edits_entries(m)
         m.exec(at)
 
@@ -371,8 +372,8 @@ class Keyboard(registry.Panel):
         v.setContentsMargins(4, 4, 4, 4)
         bar = FlowLayout()  # wraps when the panel is narrow
         # Keyboard / List in the header (docs/design-guide.md).
-        self.views = CT.Segmented(self.ctx, [("keyboard", "Keyboard"), ("list", "List")], "keyboard", on_change=self.show_view)
-        bar.addWidget(QtWidgets.QLabel("Keys for"))
+        self.views = CT.Segmented(self.ctx, [("keyboard", TX.tr("Keyboard")), ("list", TX.tr("List"))], "keyboard", on_change=self.show_view)
+        bar.addWidget(QtWidgets.QLabel(TX.tr("Keys for")))
         self.sections = QtWidgets.QComboBox()
         self.sections.currentIndexChanged.connect(lambda _: self.set_section(self.sections.currentData()))
         bar.addWidget(self.sections)
@@ -382,18 +383,18 @@ class Keyboard(registry.Panel):
         lb.setContentsMargins(0, 0, 0, 0)
         lb.setSpacing(2)
         for i, layer in enumerate(LAYERS):
-            b = QtWidgets.QToolButton(text="+".join(m.capitalize() for m in layer.split("+")) if layer else "None", checkable=True)
+            b = QtWidgets.QToolButton(text="+".join(m.capitalize() for m in layer.split("+")) if layer else TX.tr("None"), checkable=True)
             self.layers.addButton(b, i)
             lb.addWidget(b)
         self.layers.idClicked.connect(lambda i: self.set_layer(LAYERS[i]))
         bar.addWidget(self.layer_buttons)
         bar.addStretch(1)
-        for text, act in (("Undo", "keyboard.undo"), ("Redo", "keyboard.redo"), ("Reset key", "keyboard.reset_key"),
-                          ("Reset all", "keyboard.reset_all")):
+        for text, act in ((TX.tr("Undo"), "keyboard.undo"), (TX.tr("Redo"), "keyboard.redo"), (TX.tr("Reset key"), "keyboard.reset_key"),
+                          (TX.tr("Reset all"), "keyboard.reset_all")):
             b = H.tag(QtWidgets.QToolButton(text=text), act)
             b.clicked.connect(lambda _=False, act=act: self.ctx.run(act))
             bar.addWidget(b)
-        self.named = QtWidgets.QToolButton(text="Keymaps", popupMode=QtWidgets.QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.named = QtWidgets.QToolButton(text=TX.tr("Keymaps"), popupMode=QtWidgets.QToolButton.ToolButtonPopupMode.InstantPopup)
         menu = QtWidgets.QMenu(self.named)
         menu.aboutToShow.connect(lambda: self.fill_named(menu))
         self.named.setMenu(menu)
@@ -408,7 +409,7 @@ class Keyboard(registry.Panel):
         left = QtWidgets.QWidget()
         lv = QtWidgets.QVBoxLayout(left)
         lv.setContentsMargins(0, 0, 0, 0)
-        self.find = QtWidgets.QLineEdit(placeholderText="Find a command")
+        self.find = QtWidgets.QLineEdit(placeholderText=TX.tr("Find a command"))
         self.find.textChanged.connect(lambda _: self.fill_commands())
         lv.addWidget(self.find)
         self.commands = Commands()
@@ -433,15 +434,15 @@ class Keyboard(registry.Panel):
         lwv = QtWidgets.QVBoxLayout(lw)
         lwv.setContentsMargins(0, 0, 0, 0)
         fl = QtWidgets.QHBoxLayout()
-        self.search = QtWidgets.QLineEdit(placeholderText="Find by name or key")
+        self.search = QtWidgets.QLineEdit(placeholderText=TX.tr("Find by name or key"))
         self.search.textChanged.connect(lambda _: self.fill_list())
         fl.addWidget(self.search)
-        self.by_key = QtWidgets.QToolButton(text="⌨", toolTip="Press keys to find what is on them")
-        self.by_key.clicked.connect(lambda: self.catcher.catch("Press the keys to find…", self.find_key))
+        self.by_key = QtWidgets.QToolButton(text="⌨", toolTip=TX.tr("Press keys to find what is on them"))
+        self.by_key.clicked.connect(lambda: self.catcher.catch(TX.tr("Press the keys to find…"), self.find_key))
         fl.addWidget(self.by_key)
         lwv.addLayout(fl)
         self.table = QtWidgets.QTableWidget(0, 3)
-        self.table.setHorizontalHeaderLabels(["Command", "Keys for", "Key"])
+        self.table.setHorizontalHeaderLabels([TX.tr("Command"), TX.tr("Keys for"), TX.tr("Key")])
         self.table.horizontalHeader().setStretchLastSection(True)
         self.table.verticalHeader().hide()
         self.table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
@@ -505,9 +506,9 @@ class Keyboard(registry.Panel):
 
     def section_title(self, section):
         if section == ANYWHERE:
-            return "Anywhere"
+            return TX.tr("Anywhere")
         k = registry.panels.get(section)
-        return k.title if k is not None else section
+        return k.shown if k is not None else section
 
     def layer(self):
         return self.held if self.held is not None else self.chosen
@@ -525,15 +526,15 @@ class Keyboard(registry.Panel):
         own = action_of((self.in_use.get(self.section) or {}).get(key))
         under = action_of(self.in_use.get(ANYWHERE, {}).get(key)) if self.section != ANYWHERE else None
         where = self.section_title(self.section)
-        lines = [f"{A.shown(key)} · {where}: {self.title(own) if own else 'nothing'}"]
+        lines = [f"{A.shown(key)} · {where}: {self.title(own) if own else TX.tr('nothing')}"]
         if own and own in self.docs and self.docs[own]:
             lines.append(self.docs[own].split("\n")[0])
         if under and own and under != own:
-            lines.append(f"It covers {self.title(under)} (Anywhere) while a {where} panel is focused.")
+            lines.append(TX.tr("It covers {command} (Anywhere) while a {panel} panel is focused.", command=self.title(under), panel=where))
         elif under and not own:
-            lines.append(f"Anywhere: {self.title(under)}")
+            lines.append(TX.tr("Anywhere: {command}", command=self.title(under)))
         if (self.changes.get(self.section) or {}).get(key, ...) is not ...:
-            lines.append("Changed from the default.")
+            lines.append(TX.tr("Changed from the default."))
         return "\n".join(lines)
 
     # Showing.
@@ -584,7 +585,7 @@ class Keyboard(registry.Panel):
         mods ^= {m}
         layer = "+".join(x for x in A.MODIFIERS if x in mods)
         if layer not in LAYERS:
-            self.ctx.say(f"{A.shown(layer + '+x')[:-1 if A.MAC else -2]} has no layer here")
+            self.ctx.say(TX.tr("{keys} has no layer here", keys=A.shown(layer + "+x")[:-1 if A.MAC else -2]))
             return
         self.set_layer(layer)
 
@@ -610,7 +611,7 @@ class Keyboard(registry.Panel):
             self.fill_list()
 
     def chose(self, name):
-        self.info.setText(self.describe(name) if name else "Drag a command onto a key; drag a key off the keyboard to take it off.")
+        self.info.setText(self.describe(name) if name else TX.tr("Drag a command onto a key; drag a key off the keyboard to take it off."))
 
     def fill_commands(self):
         t = self.ctx.theme
@@ -660,7 +661,7 @@ class Keyboard(registry.Panel):
                 if j == 0:
                     it.setToolTip(f"{name}\n{self.docs.get(name, '')}".strip())
                 if j == 2 and s and k and (self.changes.get(s) or {}).get(k, ...) is not ...:
-                    it.setToolTip("Changed from the default")
+                    it.setToolTip(TX.tr("Changed from the default"))
                 self.table.setItem(i, j, it)
         self.table.resizeColumnToContents(0)
         self.table.resizeColumnToContents(1)
@@ -697,7 +698,7 @@ class Keyboard(registry.Panel):
         none gets a key in the section shown."""
         name, s, k = self.list_rows[row]
         section = s or self.section
-        self.catcher.catch(f"Press the keys for {self.title(name)} ({self.section_title(section)})… Escape gives up",
+        self.catcher.catch(TX.tr("Press the keys for {command} ({where})… Escape gives up", command=self.title(name), where=self.section_title(section)),
                            lambda key: self.bind(key, name, section=section, instead=k))
 
     def row_menu(self, at):
@@ -706,12 +707,12 @@ class Keyboard(registry.Panel):
             return self.ctx.panel_menu(self.table.viewport().mapToGlobal(at))
         name, s, k = self.list_rows[row]
         m = M.Menu(self.ctx, "keyboard.row", self.title(name), help=f"action/{name}", thing={"action": name}, parent=self.table)
-        m.do("Press a new key…" if k else "Press a key…", lambda: self.press_for(row))
+        m.do(TX.tr("Press a new key…") if k else TX.tr("Press a key…"), lambda: self.press_for(row))
         if k:
-            m.do("Add another key…", lambda: self.catcher.catch(
-                f"Press another key for {self.title(name)} ({self.section_title(s)})…", lambda key: self.bind(key, name, section=s)))
-            m.do("Take the key off", lambda: self.unbind(k, section=s))
-            m.do("Reset the key", lambda: self.reset(k, section=s))
+            m.do(TX.tr("Add another key…"), lambda: self.catcher.catch(
+                TX.tr("Press another key for {command} ({where})…", command=self.title(name), where=self.section_title(s)), lambda key: self.bind(key, name, section=s)))
+            m.do(TX.tr("Take the key off"), lambda: self.unbind(k, section=s))
+            m.do(TX.tr("Reset the key"), lambda: self.reset(k, section=s))
         self.edits_entries(m)
         m.exec(self.table.viewport().mapToGlobal(at))
 
@@ -723,7 +724,7 @@ class Keyboard(registry.Panel):
         name = it.data(QtCore.Qt.ItemDataRole.UserRole)
         section = self.section
         m = M.Menu(self.ctx, "keyboard.command", self.title(name), help=f"action/{name}", thing={"action": name}, parent=self.commands)
-        m.do("Press a key for it…", lambda: self.catcher.catch(f"Press the keys for {self.title(name)} ({self.section_title(section)})… Escape gives up",
+        m.do(TX.tr("Press a key for it…"), lambda: self.catcher.catch(TX.tr("Press the keys for {command} ({where})… Escape gives up", command=self.title(name), where=self.section_title(section)),
                                                                lambda key: self.bind(key, name, section=section)))
         self.edits_entries(m)
         m.exec(self.commands.viewport().mapToGlobal(at))
@@ -736,14 +737,14 @@ class Keyboard(registry.Panel):
 
     def fill_named(self, menu):
         menu.clear()
-        menu.addAction("Save keymap as…", lambda: self.ctx.run("shell.save_keymap_as"))
+        menu.addAction(TX.tr("Save keymap as…"), lambda: self.ctx.run("shell.save_keymap_as"))
         named = self.ctx.engine.preferences(A_KEYMAPS).get(A_KEYMAPS) or {}
         if named:
             menu.addSeparator()
         for n in sorted(named):
             menu.addAction(n, lambda n=n: self.ctx.run("shell.use_keymap", name=n))
         menu.addSeparator()
-        menu.addAction("Default keymap", lambda: self.ctx.run("shell.default_keymap"))
+        menu.addAction(TX.tr("Default keymap"), lambda: self.ctx.run("shell.default_keymap"))
 
     # Changing: each change is one step back and forth here, written to the engine.
 
@@ -799,13 +800,14 @@ class Keyboard(registry.Panel):
         c.setdefault(section, {})[key] = name
         self.write(c)
         under = action_of(self.in_use.get(ANYWHERE, {}).get(key)) if section != ANYWHERE else None
-        note = f"; it covers {self.title(under)} (Anywhere) while a {self.section_title(section)} panel is focused" if under and under != name else ""
+        v = {"key": A.shown(key), "command": self.title(name), "where": self.section_title(section)}
+        said = TX.tr("{key} is {command} ({where}); it covers {under} (Anywhere) while a {where} panel is focused", under=self.title(under), **v) if under and under != name else TX.tr("{key} is {command} ({where})", **v)
         if section == ANYWHERE:
             # A panel's default on the same key gives way (actions.applied): said, so its command is not lost unseen.
             lost = next((l for k, l in A.given_way(self.changes, self.defaults) if k == key), [])
             if lost:
-                note = "; it takes the key from " + ", ".join(f"{self.title(action_of(b))} ({self.section_title(s)})" for s, b in lost)
-        self.ctx.say(f"{A.shown(key)} is {self.title(name)} ({self.section_title(section)}){note}")
+                said = TX.tr("{key} is {command} ({where}); it takes the key from {others}", others=", ".join(f"{self.title(action_of(b))} ({self.section_title(s)})" for s, b in lost), **v)
+        self.ctx.say(said)
 
     def unbind(self, key, section=None):
         section = section or self.section

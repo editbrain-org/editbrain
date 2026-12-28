@@ -11,6 +11,7 @@ beside."""
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
 from .actions import action
 
 
@@ -37,8 +38,8 @@ def follow(sh, status):
                 sh.places_notice = None
             continue
         from . import controls as C
-        box = C.Banner(C.ShellCtx(sh), "Media not found on this machine", "in " + ", ".join(names), tone="warn",
-                       buttons=[("Say where…", "media.say_where", "primary", False)])
+        box = C.Banner(C.ShellCtx(sh), TX.tr("Media not found on this machine"), "in " + ", ".join(names), tone="warn",
+                       buttons=[(TX.tr("Say where…"), "media.say_where", "primary", False)])
         bar.setCornerWidget(box, QtCore.Qt.Corner.TopRightCorner)
         box.show()
         sh.places_notice = box
@@ -54,7 +55,7 @@ def say_where(ctx, places=None):
     e = ctx.engine
     names = unknown(ctx.shell)
     if not names:
-        ctx.shell.say("Every media location this project names is known here")
+        ctx.shell.say(TX.tr("Every media location this project names is known here"))
         return []
     said = []
     for name in names:
@@ -63,11 +64,11 @@ def say_where(ctx, places=None):
         folder = (places or {}).get(name)
         if folder is None and places is None:
             from . import choosers as CH
-            folder = CH.folder(ctx, f"Where is {name} on this machine? Choose the folder that is {name}", "/mnt", over=QtWidgets.QApplication.activeWindow())
+            folder = CH.folder(ctx, TX.tr("Where is {name} on this machine? Choose the folder that is {name}", name=name), "/mnt", over=QtWidgets.QApplication.activeWindow())
         if not folder:
             continue
         e.set_media_location(name, folder, read_only=True)
         said.append(name)
     left = unknown(ctx.shell)
-    ctx.shell.say(f"{len(said)} media location{'s' if len(said) != 1 else ''} set" + (f"; still not known: {', '.join(left)}" if left else ""))
+    ctx.shell.say(TX.trn("{n} media location set", "{n} media locations set", len(said)) + ("; " + TX.tr("still not known: {names}", names=', '.join(left)) if left else ""))
     return said

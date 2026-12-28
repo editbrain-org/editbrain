@@ -24,6 +24,7 @@ import time
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import automation as AU
 from editbrain_shell import buttons as B
 from editbrain_shell import correction as C
@@ -100,7 +101,7 @@ class Fader(QtWidgets.QWidget):
         self.setMinimumSize(34, 80)
         self.setCursor(QtCore.Qt.CursorShape.SizeVerCursor)
         H.tag(self, "audio.mixer")
-        self.setToolTip("Level: drag (Shift: finely), click a number of the scale to go there, double-click for 0 dB; the selected tracks move together (Alt: this one alone)")
+        self.setToolTip(TX.tr("Level: drag (Shift: finely), click a number of the scale to go there, double-click for 0 dB; the selected tracks move together (Alt: this one alone)"))
 
     def y_of(self, db):
         return 6 + (self.height() - 12) * (1 - V.frac_of(db))
@@ -143,10 +144,10 @@ class Fader(QtWidgets.QWidget):
             to = self.tick_at(e.position())
             if to is not None:  # a number of the scale: the level there, one undo step
                 group = self.owner.group(self.strip, alone)
-                self.owner.change_by(group, to - group[0][1], label="Level")
+                self.owner.change_by(group, to - group[0][1], label=TX.tr("Level"))
                 return
             self.held = (e.position().y(), self.owner.group(self.strip, alone))
-            self.owner.begin(self.strip, "Level", self.held[1])
+            self.owner.begin(self.strip, TX.tr("Level"), self.held[1])
 
     def mouseMoveEvent(self, e):
         if self.held is None:
@@ -168,7 +169,7 @@ class Fader(QtWidgets.QWidget):
         if self.isEnabled():
             steps = e.angleDelta().y() / 120
             group = self.owner.group(self.strip, bool(e.modifiers() & QtCore.Qt.KeyboardModifier.AltModifier))
-            self.owner.change_by(group, steps * V.STEP_DB, label="Level")
+            self.owner.change_by(group, steps * V.STEP_DB, label=TX.tr("Level"))
 
 
 class Pan(QtWidgets.QWidget):
@@ -184,7 +185,7 @@ class Pan(QtWidgets.QWidget):
         self.setFixedHeight(14)
         self.setMinimumWidth(40)
         self.setCursor(QtCore.Qt.CursorShape.SizeHorCursor)
-        self.setToolTip("Pan: drag (Shift: finely), double-click for where it plays by default; the selected tracks or its pair move together (Alt: this one alone)")
+        self.setToolTip(TX.tr("Pan: drag (Shift: finely), double-click for where it plays by default; the selected tracks or its pair move together (Alt: this one alone)"))
 
     def paintEvent(self, _):
         t = self.owner.ctx.theme
@@ -200,7 +201,7 @@ class Pan(QtWidgets.QWidget):
         if e.button() == QtCore.Qt.MouseButton.LeftButton and self.isEnabled():
             alone = bool(e.modifiers() & QtCore.Qt.KeyboardModifier.AltModifier)
             self.held = (e.position().x(), self.owner.group(self.strip, alone, pan=True))
-            self.owner.begin(self.strip, "Pan", self.held[1])
+            self.owner.begin(self.strip, TX.tr("Pan"), self.held[1])
 
     def mouseMoveEvent(self, e):
         if self.held is None:
@@ -277,7 +278,7 @@ class Strip(QtWidgets.QFrame):
         self.auto = H.tag(CT.Lit(owner.ctx, "", "", checkable=False), "mixer.automation")
         self.auto.clicked.connect(self.choose_automation)
         ms.addWidget(self.auto, 1)
-        self.mute, self.solo = CT.Lit(owner.ctx, "M", "mute", "Mute this track"), CT.Lit(owner.ctx, "S", "solo", "Solo this track")
+        self.mute, self.solo = CT.Lit(owner.ctx, "M", "mute", TX.tr("Mute this track")), CT.Lit(owner.ctx, "S", "solo", TX.tr("Solo this track"))
         for b, which in ((self.mute, "muted"), (self.solo, "soloed")):
             b.clicked.connect(lambda on, w=which: owner.monitoring(self.track, **{w: on}))
             ms.addWidget(b, 1)
@@ -291,10 +292,10 @@ class Strip(QtWidgets.QFrame):
         # size to work on, with Center and LFE send) and on a pad.
         self.where = H.tag(CT.Button(owner.ctx, "", kind="ghost", key=False), "mixer.surround_panner")
         self.where.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Fixed)
-        self.where.setToolTip("Where it sits in the surround mix: click for the panner, with Center and LFE send")
+        self.where.setToolTip(TX.tr("Where it sits in the surround mix: click for the panner, with Center and LFE send"))
         self.where.clicked.connect(lambda: owner.surround_panner(self.track))
         lay.addWidget(self.where)
-        self.pad = S.Pad(owner.ctx, on_begin=lambda: owner.begin(self, "Pan"), on_move=lambda pan, depth: owner.place(self, pan=pan, depth=depth),
+        self.pad = S.Pad(owner.ctx, on_begin=lambda: owner.begin(self, TX.tr("Pan")), on_move=lambda pan, depth: owner.place(self, pan=pan, depth=depth),
                          on_end=owner.finish, on_reset=lambda: owner.reset_pan(self.track, alone=True))
         lay.addWidget(self.pad)
         self.where.hide()
@@ -315,8 +316,8 @@ class Strip(QtWidgets.QFrame):
         self.number.setKeyboardTracking(False)
         self.number.setFocusPolicy(QtCore.Qt.FocusPolicy.ClickFocus)
         self.number.setButtonSymbols(QtWidgets.QAbstractSpinBox.ButtonSymbols.NoButtons)
-        self.number.setToolTip("The level, typed in")
-        self.number.valueChanged.connect(lambda v: None if owner.filling else owner.change(self, level=v, label="Level"))
+        self.number.setToolTip(TX.tr("The level, typed in"))
+        self.number.valueChanged.connect(lambda v: None if owner.filling else owner.change(self, level=v, label=TX.tr("Level")))
         lay.addWidget(self.number)
         # The bus it feeds (Tracks): the master, or a submix bus.
         self.route = H.tag(CT.Button(owner.ctx, "→ Master", kind="ghost", key=False), "audio.route")
@@ -327,9 +328,9 @@ class Strip(QtWidgets.QFrame):
 
     def choose_route(self):
         o = self.owner
-        m = M.Menu(o.ctx, "mixer.strip", "Feeds", help="panel/mixer", thing={"track": self.track}, parent=self)
+        m = M.Menu(o.ctx, "mixer.strip", TX.tr("Feeds"), help="panel/mixer", thing={"track": self.track}, parent=self)
         now = o.routes.get(self.track, "")
-        m.command("audio.route", "Master", checked=not now, track=self.track, bus="")
+        m.command("audio.route", TX.tr("Master"), checked=not now, track=self.track, bus="")
         for b in o.bus_rows:
             m.command("audio.route", b["name"], checked=now == b["id"], track=self.track, bus=b["id"])
         m.sep()
@@ -340,46 +341,46 @@ class Strip(QtWidgets.QFrame):
         o = self.owner
         from editbrain_shell import menus as M
         now = o.automation_mode(self.track)
-        m = M.Menu(o.ctx, "mixer.automation", "Automation", help="panel/mixer", thing={"track": self.track}, parent=self)
+        m = M.Menu(o.ctx, "mixer.automation", TX.tr("Automation"), help="panel/mixer", thing={"track": self.track}, parent=self)
         for mode in AU.MODES:
-            m.command("mixer.automation", AU.TITLES[mode], checked=mode == now, track=self.track, mode=mode)
+            m.command("mixer.automation", TX.tr(AU.TITLES[mode]), checked=mode == now, track=self.track, mode=mode)
         m.exec(self.auto.mapToGlobal(QtCore.QPoint(0, self.auto.height())))
 
     def show_automation(self, mode, shown):
         self.auto.setVisible(shown)
         self.auto.setText(AU.LETTERS[mode])
-        self.auto.setToolTip(f"Automation: {AU.TITLES[mode]}. Off: the track's keys don't play; Read: they play and the fader follows; "
-                             "Touch: holding the fader while playing writes over them; Latch: as Touch, writing on after letting go "
-                             "until playback stops; Write: everything played over is written")
+        self.auto.setToolTip(TX.tr("Automation: {mode}. Off: the track's keys don't play; Read: they play and the fader follows; "
+                                   "Touch: holding the fader while playing writes over them; Latch: as Touch, writing on after letting go "
+                                   "until playback stops; Write: everything played over is written", mode=TX.tr(AU.TITLES[mode])))
         colour = {"touch": "solo", "latch": "solo", "write": "mute"}.get(mode)
         self.auto.set_colour(colour or "", lit=bool(colour))
 
     def contextMenuEvent(self, e):
         o = self.owner
         tid = self.track
-        m = M.Menu(o.ctx, "mixer.strip", self.name.text() or "Track", help="panel/mixer", thing={"track": tid}, parent=self, own=True)
-        clip = "a clip's own levels: mute and solo are a sequence's" if tid < 0 else None
-        m.command("timeline.mute_tracks", "Unmute" if tid in o.muted else "Mute", why=clip, track=tid)
-        m.command("timeline.solo_tracks", "Unsolo" if tid in o.soloed else "Solo", why=clip, track=tid)
-        nothing = None if self.target else "nothing here to set"
-        m.command("mixer.reset_level", "Reset the level to 0 dB", why=nothing, track=tid)
-        m.command("mixer.reset_pan", "Reset the pan", why=nothing, track=tid)
+        m = M.Menu(o.ctx, "mixer.strip", self.name.text() or TX.tr("Track"), help="panel/mixer", thing={"track": tid}, parent=self, own=True)
+        clip = TX.tr("a clip's own levels: mute and solo are a sequence's") if tid < 0 else None
+        m.command("timeline.mute_tracks", TX.tr("Unmute") if tid in o.muted else TX.tr("Mute"), why=clip, track=tid)
+        m.command("timeline.solo_tracks", TX.tr("Unsolo") if tid in o.soloed else TX.tr("Solo"), why=clip, track=tid)
+        nothing = None if self.target else TX.tr("nothing here to set")
+        m.command("mixer.reset_level", TX.tr("Reset the level to 0 dB"), why=nothing, track=tid)
+        m.command("mixer.reset_pan", TX.tr("Reset the pan"), why=nothing, track=tid)
         if self.surround:
-            m.command("mixer.surround_panner", "Surround panner…", why=nothing, track=tid)
+            m.command("mixer.surround_panner", TX.tr("Surround panner…"), why=nothing, track=tid)
         # This strip's own: the bus it feeds and its automation, as its two buttons give.
         if not self.route.isHidden():
             now = o.routes.get(tid, "")
-            feeds = m.sub("Feeds")
-            feeds.command("audio.route", "Master", checked=not now, track=tid, bus="")
+            feeds = m.sub(TX.tr("Feeds"))
+            feeds.command("audio.route", TX.tr("Master"), checked=not now, track=tid, bus="")
             for b in o.bus_rows:
                 feeds.command("audio.route", b["name"], checked=now == b["id"], track=tid, bus=b["id"])
             feeds.sep()
             feeds.command("audio.add_bus")
         if not self.auto.isHidden():
             now = o.automation_mode(tid)
-            auto = m.sub("Automation")
+            auto = m.sub(TX.tr("Automation"))
             for mode in AU.MODES:
-                auto.command("mixer.automation", AU.TITLES[mode], checked=mode == now, track=tid, mode=mode)
+                auto.command("mixer.automation", TX.tr(AU.TITLES[mode]), checked=mode == now, track=tid, mode=mode)
         o.panel_entries(m, tid)
         m.exec(e.globalPos())
 
@@ -391,7 +392,7 @@ class Strip(QtWidgets.QFrame):
         """Lit across a stereo pair's strips, joining them."""
         self.pair_bar.lit = on
         self.pair_bar.update()
-        self.pair_bar.setToolTip("A stereo pair: its level and pan move together (Alt: one alone)" if on else "")
+        self.pair_bar.setToolTip(TX.tr("A stereo pair: its level and pan move together (Alt: one alone)") if on else "")
 
     def show_colour(self, colour):
         """The track's color (a name or #rrggbb, or none) shown under its name."""
@@ -427,7 +428,7 @@ class Strip(QtWidgets.QFrame):
         if self.surround:
             self.pad.show_place(self.place[0], self.place[1])
             self.where.setText(S.place_text(*self.place))
-            self.where.setToolTip(f"It sits {S.place_words(*self.place)}. Click for the surround panner, with Center and LFE send")
+            self.where.setToolTip(TX.tr("It sits {where}. Click for the surround panner, with Center and LFE send", where=S.place_words(*self.place)))
 
 
 class BusFader(Fader):
@@ -437,7 +438,7 @@ class BusFader(Fader):
     def __init__(self, owner, strip):
         super().__init__(owner, strip)
         H.tag(self, "audio.add_bus")
-        self.setToolTip("The bus's level: drag (Shift: finely), click a number of the scale to go there, double-click for 0 dB")
+        self.setToolTip(TX.tr("The bus's level: drag (Shift: finely), click a number of the scale to go there, double-click for 0 dB"))
 
     def mousePressEvent(self, e):
         if e.button() == QtCore.Qt.MouseButton.LeftButton and self.isEnabled():
@@ -448,7 +449,7 @@ class BusFader(Fader):
                 self.update()
                 return
             self.held = (e.position().y(), self.db if self.db > -math.inf else V.BOTTOM_DB)
-            self.owner.ctx.engine.begin(f"Level {self.strip.title}", preview=True)
+            self.owner.ctx.engine.begin(TX.tr("Level {strip}", strip=self.strip.title), preview=True)
 
     def mouseMoveEvent(self, e):
         if self.held is None:
@@ -487,7 +488,7 @@ class BusStrip(QtWidgets.QFrame):
     def __init__(self, owner, bus, master=False):
         super().__init__()
         self.owner, self.bus, self.master = owner, bus, master
-        self.title = "Master" if master else bus
+        self.title = TX.tr("Master") if master else bus
         self.setFrameShape(QtWidgets.QFrame.Shape.StyledPanel)
         lay = QtWidgets.QVBoxLayout(self)
         lay.setContentsMargins(3, 3, 3, 3)
@@ -496,14 +497,14 @@ class BusStrip(QtWidgets.QFrame):
         self.name.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
         lay.addWidget(self.name)
         self.layout_button = H.tag(CT.Button(owner.ctx, "stereo", kind="ghost", key=False), "audio.bus_layout")
-        self.layout_button.setToolTip("Its channel layout")
+        self.layout_button.setToolTip(TX.tr("Its channel layout"))
         self.layout_button.clicked.connect(self.choose_layout)
         lay.addWidget(self.layout_button)
         self.inserts = IU.InsertList(owner.ctx, compact=True)
         lay.addWidget(self.inserts)
         ms = QtWidgets.QHBoxLayout()
         ms.setSpacing(2)
-        self.mute, self.solo = CT.Lit(owner.ctx, "M", "mute", "Mute this bus"), CT.Lit(owner.ctx, "S", "solo", "Solo this bus: the other buses, and the tracks fed straight to the master, left out")
+        self.mute, self.solo = CT.Lit(owner.ctx, "M", "mute", TX.tr("Mute this bus")), CT.Lit(owner.ctx, "S", "solo", TX.tr("Solo this bus: the other buses, and the tracks fed straight to the master, left out"))
         self.mute.clicked.connect(lambda on: self.set_bus(mute=on))
         self.solo.clicked.connect(lambda on: self.set_bus(solo=on))
         for b in (self.mute, self.solo):
@@ -528,7 +529,7 @@ class BusStrip(QtWidgets.QFrame):
 
     def show_row(self, row, seq):
         self.seq = seq
-        self.title = "Master" if self.master else row["name"]
+        self.title = TX.tr("Master") if self.master else row["name"]
         self.name.setText(self.title)
         self.layout_button.setText(row["layout"])
         self.inserts.show_for(seq, self.bus, rows=row["inserts"])
@@ -539,12 +540,12 @@ class BusStrip(QtWidgets.QFrame):
         self.level.setText(V.db_text(self.fader.db))
         self.fader.update()
         names = [str(t) for t in row["tracks"]]
-        self.fed.setText("→ Output (stereo)" if self.master else f"Fed by {len(names)} track{'s' if len(names) != 1 else ''} → Master")
+        self.fed.setText(TX.tr("→ Output (stereo)") if self.master else TX.trn("Fed by {n} track → Master", "Fed by {n} tracks → Master", len(names)))
 
     def send_gain(self):
         self.level.setText(V.db_text(self.fader.db))
         try:
-            self.owner.ctx.engine.set_fader(self.seq, V.gain_of(self.fader.db), bus=self.bus, label=f"Level {self.title}")
+            self.owner.ctx.engine.set_fader(self.seq, V.gain_of(self.fader.db), bus=self.bus, label=TX.tr("Level {strip}", strip=self.title))
         except Exception as ex:  # noqa: BLE001
             self.owner.ctx.say(f"mixer: {ex}")
 
@@ -555,7 +556,7 @@ class BusStrip(QtWidgets.QFrame):
             self.owner.ctx.say(f"mixer: {ex}")
 
     def choose_layout(self):
-        m = M.Menu(self.owner.ctx, "mixer.strip", f"{self.title}: layout", help="panel/mixer", thing={"bus": self.bus}, parent=self)
+        m = M.Menu(self.owner.ctx, "mixer.strip", TX.tr("{panel}: layout", panel=self.title), help="panel/mixer", thing={"bus": self.bus}, parent=self)
         now = self.layout_button.text()
         for name in ("mono", "stereo", "5.1", "7.1"):
             m.command("audio.bus_layout", name, checked=name == now, bus=self.bus, layout=name)
@@ -564,7 +565,7 @@ class BusStrip(QtWidgets.QFrame):
     def contextMenuEvent(self, e):
         o = self.owner
         m = M.Menu(o.ctx, "mixer.strip", self.title, help="panel/mixer", thing={"bus": self.bus}, parent=self, own=True)
-        sub = m.sub("Layout")
+        sub = m.sub(TX.tr("Layout"))
         for name in ("mono", "stereo", "5.1", "7.1"):
             sub.command("audio.bus_layout", name, checked=name == self.layout_button.text(), bus=self.bus, layout=name)
         IU.chain_entries(m, self.seq, self.bus)
@@ -627,7 +628,7 @@ class Mixer(registry.Panel):
         # The bar: what the Mixer does (a bus added), and the latency its inserts make up.
         bar = QtWidgets.QHBoxLayout()
         bar.setSpacing(self.ctx.theme.size("space_2"))
-        self.add_bus = CT.Button(self.ctx, "Add bus", command="audio.add_bus", key=False)
+        self.add_bus = CT.Button(self.ctx, TX.tr("Add bus"), command="audio.add_bus", key=False)
         bar.addWidget(self.add_bus)
         self.latency = CT.dim(QtWidgets.QLabel())
         self.latency.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Preferred)
@@ -635,7 +636,7 @@ class Mixer(registry.Panel):
         outer.addLayout(bar)
         # Tracks / Clips in the header (docs/design-guide.md).
         names = {"track": "audio.mixer_tracks", "clip": "audio.mixer_clips"}
-        self.mode_seg = CT.Segmented(self.ctx, [("track", "Tracks"), ("clip", "Clips")], self.mode(), on_change=lambda m: self.ctx.run(names[m]))
+        self.mode_seg = CT.Segmented(self.ctx, [("track", TX.tr("Tracks")), ("clip", TX.tr("Clips"))], self.mode(), on_change=lambda m: self.ctx.run(names[m]))
         self.modes = dict(self.mode_seg.buttons)
         for m, b in self.modes.items():
             H.tag(b, names[m])
@@ -658,8 +659,8 @@ class Mixer(registry.Panel):
         self.master = self.master_strip.meter
         self.loud = QtWidgets.QLabel()
         self.loud.setFont(self.ctx.theme.font("mono"))
-        self.loud.setToolTip("The mix's loudness (EBU R128): momentary (400 ms), short-term (3 s), "
-                             "integrated since playing began, and its highest true peak")
+        self.loud.setToolTip(TX.tr("The mix's loudness (EBU R128): momentary (400 ms), short-term (3 s), "
+                             "integrated since playing began, and its highest true peak"))
         self.master_strip.layout().addWidget(self.loud)
         body.addWidget(self.master_strip)
         outer.addLayout(body, 1)
@@ -678,17 +679,17 @@ class Mixer(registry.Panel):
         track's automation, what the Mixer sets, a new bus."""
         if tid >= 0 and self.mode() == "track":
             m.sep()
-            every = m.sub("All tracks")
+            every = m.sub(TX.tr("All tracks"))
             for mode in AU.MODES:
-                every.command("mixer.automation_all", AU.TITLES[mode], mode=mode)
+                every.command("mixer.automation_all", TX.tr(AU.TITLES[mode]), mode=mode)
         m.sep()
         mode = self.ctx.args.get("mode", "track")
-        m.command("audio.mixer_tracks", "The Mixer sets the tracks", checked=mode != "clip")
-        m.command("audio.mixer_clips", "The Mixer sets the clips", checked=mode == "clip")
+        m.command("audio.mixer_tracks", TX.tr("The Mixer sets the tracks"), checked=mode != "clip")
+        m.command("audio.mixer_clips", TX.tr("The Mixer sets the clips"), checked=mode == "clip")
 
     def more_menu(self, at):
         """⋯, and a right-click between the strips: the Mixer's own."""
-        m = M.Menu(self.ctx, "mixer.strip", "Audio Mixer", help="panel/mixer", thing={}, parent=self.ctx._host, own=True)
+        m = M.Menu(self.ctx, "mixer.strip", TX.tr("Audio Mixer"), help="panel/mixer", thing={}, parent=self.ctx._host, own=True)
         m.command("audio.add_bus")
         self.panel_entries(m)
         m.exec(at)
@@ -757,11 +758,11 @@ class Mixer(registry.Panel):
             self.show_clip(self.clip)
             return
         if not seq:
-            self.what.setText("The record monitor's sequence's sound tracks show here.")
+            self.what.setText(TX.tr("The record monitor's sequence's sound tracks show here."))
         elif self.mode() == "track":
-            self.what.setText("Each track's own level and pan: everything on it.")
+            self.what.setText(TX.tr("Each track's own level and pan: everything on it."))
         else:
-            self.what.setText("The level and pan of the clip on each track at the record playhead, or the one chosen there.")
+            self.what.setText(TX.tr("The level and pan of the clip on each track at the record playhead, or the one chosen there."))
         keep = {t["id"] for t in sound}
         for tid in [k for k in self.strips if k not in keep]:
             self.strips.pop(tid).deleteLater()
@@ -783,10 +784,10 @@ class Mixer(registry.Panel):
                     props = t.get("props") or {}
                     s.inserts.show_for(t["id"], rows=IU.rows_of(self.ctx.engine, props))
                     s.route.setVisible(True)
-                    s.route.setText("→ " + next((b["name"] for b in self.bus_rows if b["id"] == props.get("editbrain.bus")), "Master"))
+                    s.route.setText("→ " + next((b["name"] for b in self.bus_rows if b["id"] == props.get("editbrain.bus")), TX.tr("Master")))
                     self.track_keys[t["id"]] = K.of(props)
                     fed = next((b.get("layout", "") for b in self.bus_rows if b["id"] == props.get("editbrain.bus")), self.master_layout)
-                    s.show(name, t["id"], V.db_of(V.number(props, V.GAIN, 1.0)), V.number(props, V.PAN, 0.0), f"{name}: its own level and pan",
+                    s.show(name, t["id"], V.db_of(V.number(props, V.GAIN, 1.0)), V.number(props, V.PAN, 0.0), TX.tr("{name}: its own level and pan", name=name),
                            surround=fed if S.is_surround(fed) else "", place=S.place_of(props)[1:])
                     self.ask_keys(at)
                     self.follow_keys(s, at)
@@ -796,14 +797,14 @@ class Mixer(registry.Panel):
                 s.route.setVisible(False)
                 if it is None:
                     s.inserts.show_for(0, rows=[])
-                    s.show(name, 0, 0.0, 0.0, f"{name}: no clip at the playhead")
+                    s.show(name, 0, 0.0, 0.0, TX.tr("{name}: no clip at the playhead", name=name))
                     continue
                 props = it.get("props") or {}
                 s.inserts.show_for(it["id"], rows=IU.rows_of(self.ctx.engine, props))
                 role = it.get("role")
                 default = V.role_pan(role, t)
                 s.show(f"{name} {V.ROLE_SHORT.get(role, role)}" if role else name, it["id"], V.db_of(V.number(props, V.GAIN, 1.0)),
-                       float(it.get("pan", V.number(props, V.PAN, default))), f"{name}: this clip's own level and pan" + (f" ({role})" if role else ""),
+                       float(it.get("pan", V.number(props, V.PAN, default))), TX.tr("{name}: this clip's own level and pan ({role})", name=name, role=role) if role else TX.tr("{name}: this clip's own level and pan", name=name),
                        default_pan=default)
             if self.panner is not None and self.panner.isVisible() and not self.panner.pad.held and self.panner.strip in self.strips.values():
                 self.panner.fill()
@@ -842,13 +843,13 @@ class Mixer(registry.Panel):
         self.master_strip.layout_button.setVisible(bool(got) and shown)
         self.add_bus.setEnabled(bool(seq) and not self.clip)
         most = max([t["latency"] + t["items"] for t in (lat or {}).get("tracks", [])] + [b["latency"] for b in (lat or {}).get("buses", [])] + [0])
-        self.latency.setText(f"Inserts' latency up to {most} samples, made up: nothing held back" if most else "")
+        self.latency.setText(TX.tr("Inserts' latency up to {samples} samples, made up: nothing held back", samples=most) if most else "")
 
     def show_clip(self, clip):
         """A strip for each of the source clip's sound tracks, its own level and pan."""
         tracks, levels = self.clip_tracks(clip)
         self.show_buses(0, [])  # a clip's own levels: no buses, no inserts
-        self.what.setText("The source clip's own level and pan for each sound track: played so, and cut in so from now on.")
+        self.what.setText(TX.tr("The source clip's own level and pan for each sound track: played so, and cut in so from now on."))
         keep = {-(n + 1) for n in range(len(tracks))}  # strips of a clip: -1 for its first sound track
         for tid in [k for k in self.strips if k not in keep]:
             self.strips.pop(tid).deleteLater()
@@ -870,7 +871,7 @@ class Mixer(registry.Panel):
                 own = levels.get(name) or {}
                 default = V.role_pan(role, {})
                 s.show(f"{name} {V.ROLE_SHORT.get(role, role)}" if role else name, clip, V.db_of(V.number(own, "gain", 1.0)),
-                       V.number(own, "pan", default), f"{name}: the clip's own level and pan, for cuts made from now on", default_pan=default)
+                       V.number(own, "pan", default), TX.tr("{name}: the clip's own level and pan, for cuts made from now on", name=name), default_pan=default)
         finally:
             self.filling = False
 
@@ -925,7 +926,7 @@ class Mixer(registry.Panel):
         if (self.mode() == "track" and not self.clip and strip.track > 0 and self.side() == "record"
                 and self.ctx._shell.monitor_states["record"].moving and self.automation_mode(strip.track) == "read"):
             # Playing on Read: the move sets the track's one level, recording nothing; said.
-            self.ctx.say(f"{strip.name.text()} is on Read: choose Touch, Latch or Write on its strip to record keyframes")
+            self.ctx.say(TX.tr("{track} is on Read: choose Touch, Latch or Write on its strip to record keyframes", track=strip.name.text()))
         if self.open or not strip.target:
             return
         self.ctx.engine.begin(f"{label} {strip.name.text()}", preview=True)
@@ -981,7 +982,7 @@ class Mixer(registry.Panel):
                 self.pending[(s.target, S.DEPTH)] = None
                 s.place = (s.default_pan, 0.0, s.place[2], s.place[3])
                 s.show_where()
-        self.change_by([], 0, label="Pan")
+        self.change_by([], 0, label=TX.tr("Pan"))
 
     def place(self, strip, pan=None, depth=None, center=None, lfe=None):
         """Where a strip's track sits in a surround mix, those given (pan -1 to 1, the
@@ -1008,7 +1009,7 @@ class Mixer(registry.Panel):
         if self.pass_ is not None and self.pass_["held"]:
             self.values_timer.start()
             return
-        self.flush("Pan")
+        self.flush(TX.tr("Pan"))
 
     @registry.panel_action("mixer.surround_panner", "Surround panner…")
     def surround_panner(self, track=0):
@@ -1018,7 +1019,7 @@ class Mixer(registry.Panel):
         over the strip's pad."""
         st = self.strips.get(int(track))
         if st is None or not st.target or not st.surround:
-            self.ctx.say("The surround panner is for a track that feeds a 5.1 or 7.1 bus: set the master's or a bus's layout on its strip")
+            self.ctx.say(TX.tr("The surround panner is for a track that feeds a 5.1 or 7.1 bus: set the master's or a bus's layout on its strip"))
             return
         self.panner = S.Panner(self, st)
         self.panner.move(st.mapToGlobal(QtCore.QPoint(st.width(), 0)))
@@ -1060,7 +1061,7 @@ class Mixer(registry.Panel):
         if self.open:
             self.send_timer.start()
         else:
-            self.label = label or "Level"
+            self.label = label or TX.tr("Level")
             self.send()
             self.refresh()
 
@@ -1307,8 +1308,8 @@ class Mixer(registry.Panel):
             return []
         wrote = [(s, name) for s, name in asked if (s.track, name) in self.pass_["held"]]
         if wrote and got["moving"] and got.get("outside"):
-            self.ctx.say(f"Automation records between In and Out only ({self.marks_text()}): "
-                         + ("it begins at the In" if got["outside"] == "before_in" else "past the Out, nothing is written"))
+            self.ctx.say(TX.tr("Automation records between In and Out only ({marks}): it begins at the In", marks=self.marks_text()) if got["outside"] == "before_in"
+                         else TX.tr("Automation records between In and Out only ({marks}): past the Out, nothing is written", marks=self.marks_text()))
         return wrote
 
     def marks_text(self):

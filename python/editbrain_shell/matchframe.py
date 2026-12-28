@@ -11,6 +11,7 @@ the record monitor's sequence, on the selected tracks; the record playhead goes 
 next place it plays after the playhead (round to the first), so pressing again goes on
 to the next."""
 
+from editbrain import text as TX
 from .actions import action
 
 
@@ -43,18 +44,18 @@ def find_bin(ctx, clip=0):
     from . import actions as A
     got = ctx.engine.playing(clip=int(clip or 0))
     if not got["clip"]:
-        raise RuntimeError("no clip under the playhead on the selected tracks")
+        raise RuntimeError(TX.tr("no clip under the playhead on the selected tracks"))
     show = A.ACTIONS.get("bin.show")
     if show is None:
-        raise RuntimeError("the bins are not open")
+        raise RuntimeError(TX.tr("the bins are not open"))
     for held in got["in"]:
         if not held["bins"]:
             continue
         shown = show.fn(ctx, ids=[held["clip"]])
         if shown:
-            ctx.shell.say(f"{held['name'] or 'the clip'} is in {held['bins'][0]['name'] or 'its bin'}")
+            ctx.shell.say(TX.tr("{clip} is in {bin}", clip=held['name'] or TX.tr("the clip"), bin=held['bins'][0]['name'] or TX.tr("its bin")))
             return {"clip": held["clip"], "bin": shown[held["clip"]]}
-    raise RuntimeError("that clip is in no bin")
+    raise RuntimeError(TX.tr("that clip is in no bin"))
 
 
 @action("editbrain.match_frame_by_monitor", "Match frame by monitor")

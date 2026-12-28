@@ -10,9 +10,10 @@ is one undo step (SetClipColour)."""
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
 from .actions import action
 
-NO_CAMERA = "No camera named"
+NO_CAMERA = TX.tr_later("No camera named")
 # Words in a camera's make, and the start of its log curves' ids, offered first.
 MAKERS = (("sony", "slog"), ("arri", "logc"), ("canon", "clog"), ("panasonic", "vlog"), ("red", "log3g10"), ("blackmagic", "bmd"),
           ("fuji", "flog"), ("nikon", "nlog"), ("dji", "dlog"), ("apple", "applelog"), ("gopro", "protune"))
@@ -56,17 +57,17 @@ class ListDialog(QtWidgets.QDialog):
         said.setWordWrap(True)
         lay.addWidget(said)
         self.tree = QtWidgets.QTreeWidget()
-        self.tree.setHeaderLabels(["Clip", "Now", "Will be"])
+        self.tree.setHeaderLabels([TX.tr("Clip"), TX.tr("Now"), TX.tr("Will be")])
         self.tree.setColumnWidth(0, 280)
         self.tree.setColumnWidth(1, 150)
         lay.addWidget(self.tree, 1)
         tick = QtCore.Qt.ItemFlag.ItemIsUserCheckable | QtCore.Qt.ItemFlag.ItemIsAutoTristate
         self.auto_items, self.hand_items = [], []
         if auto:
-            top = QtWidgets.QTreeWidgetItem(self.tree, [f"Back to Automatic: the file names its curve ({len(auto)})", "", ""])
+            top = QtWidgets.QTreeWidgetItem(self.tree, [TX.tr("Back to Automatic: the file names its curve ({n})", n=len(auto)), "", ""])
             top.setFlags(top.flags() | tick)
             for r in auto:
-                it = QtWidgets.QTreeWidgetItem(top, [r["name"], self.now(r), "Automatic: " + self.labels.get(r["detected"], r["detected"])])
+                it = QtWidgets.QTreeWidgetItem(top, [r["name"], self.now(r), TX.tr("Automatic: {space}", space=self.labels.get(r["detected"], r["detected"]))])
                 it.setFlags(it.flags() | QtCore.Qt.ItemFlag.ItemIsUserCheckable)
                 it.setCheckState(0, QtCore.Qt.CheckState.Checked)
                 it.setData(0, QtCore.Qt.ItemDataRole.UserRole, r)
@@ -76,7 +77,7 @@ class ListDialog(QtWidgets.QDialog):
         for r in by_hand:
             cameras.setdefault(r["camera"], []).append(r)
         for camera in sorted(cameras, key=lambda c: (c == NO_CAMERA, c.lower())):
-            top = QtWidgets.QTreeWidgetItem(self.tree, [f"{camera} ({len(cameras[camera])})", "", ""])
+            top = QtWidgets.QTreeWidgetItem(self.tree, [f"{TX.tr(camera) if camera == NO_CAMERA else camera} ({len(cameras[camera])})", "", ""])
             top.setFlags(top.flags() | tick)
             for r in cameras[camera]:
                 it = QtWidgets.QTreeWidgetItem(top, [r["name"], self.now(r), ""])
@@ -86,8 +87,8 @@ class ListDialog(QtWidgets.QDialog):
                 self.hand_items.append(it)
             top.setExpanded(len(cameras[camera]) <= 12)
         row = QtWidgets.QHBoxLayout()
-        self.set_b = QtWidgets.QPushButton("Set color space…")
-        self.set_b.setToolTip("Give the ticked clips that have no curve named a color space")
+        self.set_b = QtWidgets.QPushButton(TX.tr("Set color space…"))
+        self.set_b.setToolTip(TX.tr("Give the ticked clips that have no curve named a color space"))
         self.set_b.clicked.connect(self.choose_space)
         self.set_b.setEnabled(bool(self.hand_items))
         row.addWidget(self.set_b)
@@ -99,7 +100,7 @@ class ListDialog(QtWidgets.QDialog):
         lay.addLayout(row)
 
     def now(self, r):
-        return "Automatic" if r["input"] == "auto" else r["input"].replace("lut:", "LUT ") if r["input"].startswith("lut:") else self.labels.get(r["input"], r["input"])
+        return TX.tr("Automatic") if r["input"] == "auto" else r["input"].replace("lut:", "LUT ") if r["input"].startswith("lut:") else self.labels.get(r["input"], r["input"])
 
     def ticked(self, items):
         return [it for it in items if it.checkState(0) == QtCore.Qt.CheckState.Checked]
@@ -107,7 +108,7 @@ class ListDialog(QtWidgets.QDialog):
     def choose_space(self):
         chosen = self.ticked(self.hand_items)
         if not chosen:
-            QtWidgets.QToolTip.showText(self.set_b.mapToGlobal(QtCore.QPoint(0, self.set_b.height())), "Tick the clips, or a camera's row, first")
+            QtWidgets.QToolTip.showText(self.set_b.mapToGlobal(QtCore.QPoint(0, self.set_b.height())), TX.tr("Tick the clips, or a camera's row, first"))
             return
         cameras = {it.data(0, QtCore.Qt.ItemDataRole.UserRole)["camera"] for it in chosen}
         offered = spaces_for(next(iter(cameras)) if len(cameras) == 1 else "", self.spaces)
@@ -170,7 +171,7 @@ def _run(ctx, title, text, pick, clips, changes, label, none):
     changes = {"auto": [c for c in changes.get("auto") or [] if int(c) in {r["id"] for r in auto}],
                "spaces": {s: [c for c in cs if int(c) in listed] for s, cs in (changes.get("spaces") or {}).items()}}
     n = apply(ctx.engine, changes, label)
-    ctx.shell.say(f"{n} clip{'s' if n != 1 else ''} set" if n else "Nothing set")
+    ctx.shell.say(TX.trn("{n} clip set", "{n} clips set", n) if n else TX.tr("Nothing set"))
     return n
 
 
@@ -185,11 +186,11 @@ def camera_luts_auto(ctx, clips=None, changes=None):
         luts = [r for r in rows if r["input"].startswith("lut:")]
         return [r for r in luts if r["named"]], [r for r in luts if not r["named"]]
 
-    return _run(ctx, "Camera LUTs back to Automatic",
-                "These clips are set to a camera LUT. Those whose file names a log curve are ticked: Automatic converts them from that curve, and in an ACES "
-                "project keeps the highlights the LUT clips. Those below name no curve, so Automatic would take them as Rec. 709: tick them, or a camera's row, "
-                "and give them a color space. The LUT files stay in the library.",
-                pick, clips, changes, "camera LUTs to automatic", "No clip here is set to a camera LUT")
+    return _run(ctx, TX.tr("Camera LUTs back to Automatic"),
+                TX.tr("These clips are set to a camera LUT. Those whose file names a log curve are ticked: Automatic converts them from that curve, and in an ACES "
+                      "project keeps the highlights the LUT clips. Those below name no curve, so Automatic would take them as Rec. 709: tick them, or a camera's row, "
+                      "and give them a color space. The LUT files stay in the library."),
+                pick, clips, changes, TX.tr("camera LUTs to automatic"), TX.tr("No clip here is set to a camera LUT"))
 
 
 @action("clip.no_named_colour", "Clips with no named color…")
@@ -202,7 +203,7 @@ def no_named_colour(ctx, clips=None, changes=None):
     def pick(rows):
         return [], [r for r in rows if r["input"] == "auto" and not r["named"]]
 
-    return _run(ctx, "Clips with no named color",
-                "These clips' files name no log or HDR curve, and nothing is set for them: they play as Rec. 709. If a camera recorded them in a log curve, "
-                "tick them, or the camera's row, and give them its color space.",
-                pick, clips, changes, "color space", "Every clip here names its color, or has one set")
+    return _run(ctx, TX.tr("Clips with no named color"),
+                TX.tr("These clips' files name no log or HDR curve, and nothing is set for them: they play as Rec. 709. If a camera recorded them in a log curve, "
+                      "tick them, or the camera's row, and give them its color space."),
+                pick, clips, changes, TX.tr("color space"), TX.tr("Every clip here names its color, or has one set"))

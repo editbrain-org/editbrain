@@ -14,6 +14,8 @@ by what it did, whatever command made it:
 A piece is known by its id, which a trim, a move or a slip keeps; a cut gives the part
 after it a new id whose origin is the piece cut. Lengths are seconds:frames."""
 
+from editbrain import text as TX
+
 FLICKS = 705_600_000
 QUIET = {"editbrain.origin", "editbrain.link", "editbrain.name"}  # props that aren't a change to tell
 RIPPLE = 3  # this many pieces or more moved alike are one line
@@ -131,13 +133,14 @@ def changes(kept, shown, name_of=lambda clip: None, told=()):
         if at < _end(a):
             gone.append((at, _end(a)))
         for t in cuts:
-            say(f"{n} ({{tracks}}) cut at {tc(t, rate)}", ta, t)
+            say(TX.tr("{name} ({tracks}) cut at {timecode}", name=n, tracks="{tracks}", timecode=tc(t, rate)), ta, t)
         for g0, g1 in gone:
-            say(f"{n} ({{tracks}}): {tc(g0, rate)}–{tc(g1, rate)} taken out", ta, g0)
+            say(TX.tr("{name} ({tracks}): {start}–{end} taken out", name=n, tracks="{tracks}", start=tc(g0, rate), end=tc(g1, rate)), ta, g0)
         for was, p in spans:
             if p["start"] != was:
                 by = p["start"] - was
-                say(f"{n} ({{tracks}}): the part from {tc(was, rate)} now {length(by, rate)} {'later' if by > 0 else 'earlier'}, at {tc(p['start'], rate)}", ta, p["start"])
+                say(TX.tr("{name} ({tracks}): the part from {was} now {length} later, at {timecode}", name=n, tracks="{tracks}", was=tc(was, rate), length=length(by, rate), timecode=tc(p['start'], rate)) if by > 0 else
+                    TX.tr("{name} ({tracks}): the part from {was} now {length} earlier, at {timecode}", name=n, tracks="{tracks}", was=tc(was, rate), length=length(by, rate), timecode=tc(p['start'], rate)), ta, p["start"])
     moved = {}  # by how much -> [(start, track)]: pieces only moved, a ripple's
     for i, (track, b) in new.items():
         if i not in old or i in whole:
@@ -145,17 +148,19 @@ def changes(kept, shown, name_of=lambda clip: None, told=()):
         ta, a = old[i]
         n = name(b)
         if ta != track:
-            say(f"{n} ({{tracks}}): from {ta} to {track}" + (f", at {tc(b['start'], rate)}" if b["start"] != a["start"] else ""), track, b["start"])
+            say(TX.tr("{name} ({tracks}): from {was} to {track}, at {timecode}", name=n, tracks="{tracks}", was=ta, track=track, timecode=tc(b['start'], rate)) if b["start"] != a["start"] else
+                TX.tr("{name} ({tracks}): from {was} to {track}", name=n, tracks="{tracks}", was=ta, track=track), track, b["start"])
             continue
         ds = (b.get("source_in") or 0) - (a.get("source_in") or 0)
         if b["start"] != a["start"] and ds == 0 and b.get("dur") == a.get("dur"):
             moved.setdefault(b["start"] - a["start"], []).append((a["start"], track, n, a, b))
         elif _end(b) != _end(a) and b["start"] == a["start"] and ds == 0:
-            say(f"{n} ({{tracks}}): out {tc(_end(a), rate)} → {tc(_end(b), rate)}", track, b["start"])
+            say(TX.tr("{name} ({tracks}): out {was} → {now}", name=n, tracks="{tracks}", was=tc(_end(a), rate), now=tc(_end(b), rate)), track, b["start"])
         elif b["start"] != a["start"] and _end(b) == _end(a) and ds == b["start"] - a["start"]:
-            say(f"{n} ({{tracks}}): in {tc(a['start'], rate)} → {tc(b['start'], rate)}", track, b["start"])
+            say(TX.tr("{name} ({tracks}): in {was} → {now}", name=n, tracks="{tracks}", was=tc(a['start'], rate), now=tc(b['start'], rate)), track, b["start"])
         elif b["start"] == a["start"] and b.get("dur") == a.get("dur") and ds:
-            say(f"{n} ({{tracks}}): slipped {length(ds, rate)} {'later' if ds > 0 else 'earlier'} in its clip", track, b["start"])
+            say(TX.tr("{name} ({tracks}): slipped {length} later in its clip", name=n, tracks="{tracks}", length=length(ds, rate)) if ds > 0 else
+                TX.tr("{name} ({tracks}): slipped {length} earlier in its clip", name=n, tracks="{tracks}", length=length(ds, rate)), track, b["start"])
         elif b["start"] != a["start"] or b.get("dur") != a.get("dur") or ds:
             say(f"{n} ({{tracks}}): {tc(a['start'], rate)}–{tc(_end(a), rate)} → {tc(b['start'], rate)}–{tc(_end(b), rate)}", track, b["start"])
         for k in ("slip", "pan", "role"):
@@ -165,31 +170,32 @@ def changes(kept, shown, name_of=lambda clip: None, told=()):
             pa, pb = a.get("props") or {}, b.get("props") or {}
             for k in sorted((set(pa) | set(pb)) - QUIET):
                 if pa.get(k) != pb.get(k):
-                    say(f"{n} ({{tracks}}): {k.split('.')[-1].replace('_', ' ')} changed", track, b["start"])
+                    say(TX.tr("{name} ({tracks}): {what} changed", name=n, tracks="{tracks}", what=k.split('.')[-1].replace('_', ' ')), track, b["start"])
     for by, ps in sorted(moved.items()):
-        way = "later" if by > 0 else "earlier"
         if len(ps) >= RIPPLE:
             first = min(p[0] for p in ps)
             tracks = list(dict.fromkeys(p[1] for p in ps))
-            order.append((first, f"{len(ps)} pieces from {tc(first, rate)} on {', '.join(tracks)} moved {length(by, rate)} {way}"))
+            order.append((first, TX.tr("{count} pieces from {timecode} on {tracks} moved {length} later", count=len(ps), timecode=tc(first, rate), tracks=', '.join(tracks), length=length(by, rate)) if by > 0 else
+                          TX.tr("{count} pieces from {timecode} on {tracks} moved {length} earlier", count=len(ps), timecode=tc(first, rate), tracks=', '.join(tracks), length=length(by, rate))))
             said[order[-1][1]] = None
         else:
             for start, track, n, a, b in ps:
-                say(f"{n} ({{tracks}}): moved {length(by, rate)} {way}, to {tc(b['start'], rate)}", track, b["start"])
+                say(TX.tr("{name} ({tracks}): moved {length} later, to {timecode}", name=n, tracks="{tracks}", length=length(by, rate), timecode=tc(b['start'], rate)) if by > 0 else
+                    TX.tr("{name} ({tracks}): moved {length} earlier, to {timecode}", name=n, tracks="{tracks}", length=length(by, rate), timecode=tc(b['start'], rate)), track, b["start"])
     for i, (track, b) in new.items():
         if i in old or i in whole:
             continue
-        say(f"{name(b)} added on {{tracks}} at {tc(b['start'], rate)}, {length(b.get('dur') or 0, rate)} long", track, b["start"])
+        say(TX.tr("{name} added on {tracks} at {timecode}, {length} long", name=name(b), tracks="{tracks}", timecode=tc(b['start'], rate), length=length(b.get('dur') or 0, rate)), track, b["start"])
     for i, (track, a) in old.items():
         if i not in new and i not in whole:
-            say(f"{name(a)} taken off {{tracks}} ({tc(a['start'], rate)}–{tc(_end(a), rate)})", track, a["start"])
+            say(TX.tr("{name} taken off {tracks} ({start}–{end})", name=name(a), tracks="{tracks}", start=tc(a['start'], rate), end=tc(_end(a), rate)), track, a["start"])
     for tid, label in new_tracks.items():
         if tid not in old_tracks:
-            order.append((-1, f"Track {label} added"))
+            order.append((-1, TX.tr("Track {label} added", label=label)))
             said[order[-1][1]] = None
     for tid, label in old_tracks.items():
         if tid not in new_tracks:
-            order.append((-1, f"Track {label} taken away"))
+            order.append((-1, TX.tr("Track {label} taken away", label=label)))
             said[order[-1][1]] = None
     out = []
     for _at, text in sorted(order, key=lambda o: o[0]):

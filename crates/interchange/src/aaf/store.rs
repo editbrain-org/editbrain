@@ -11,6 +11,7 @@
 //! the one meant. Laid out as pyaaf2 lays it (MIT, github.com/markreidvfx/pyaaf2), whose
 //! files Media Composer and Pro Tools open.
 
+use text::tx;
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::{Read, Seek, Write};
@@ -213,8 +214,8 @@ pub fn clsid(a: &Auid) -> uuid::Uuid {
 /// Writes `root`'s properties at "/", the MetaDictionary from `metadict` (see
 /// metadict.bin) and the table, into a new file at `path`.
 pub fn write_file(path: &Path, root_class: Auid, root: Vec<(u16, &'static str, Val)>, metadict: &[u8], table: &Table) -> Result<()> {
-    let file = File::create(path).with_context(|| format!("creating {}", path.display()))?;
-    let mut cf = CompoundFile::create_with_version(cfb::Version::V4, file).with_context(|| format!("starting {}", path.display()))?;
+    let file = File::create(path).with_context(|| tx!("creating {path}", path = path.display()))?;
+    let mut cf = CompoundFile::create_with_version(cfb::Version::V4, file).with_context(|| tx!("starting {path}", path = path.display()))?;
     cf.set_storage_clsid("/", clsid(&root_class))?;
     write_metadict(&mut cf, metadict)?;
     let obj = Obj { class: root_class, props: root };
@@ -229,7 +230,7 @@ pub fn write_file(path: &Path, root_class: Auid, root: Vec<(u16, &'static str, V
 fn write_metadict<F: Read + Write + Seek>(cf: &mut CompoundFile<F>, blob: &[u8]) -> Result<()> {
     let mut at = 0;
     let take = |at: &mut usize, n: usize| -> Result<&[u8]> {
-        let s = blob.get(*at..*at + n).ok_or_else(|| anyhow!("the MetaDictionary data is cut short"))?;
+        let s = blob.get(*at..*at + n).ok_or_else(|| anyhow!("the MetaDictionary data is cut short"))?;  // not text
         *at += n;
         Ok(s)
     };
@@ -290,7 +291,7 @@ fn write_props<F: Read + Write + Seek>(cf: &mut CompoundFile<F>, dir: &str, obj:
                 index.extend_from_slice(&key_pid.to_le_bytes());
                 index.push(*key_size);
                 for (k, (key, child)) in items.iter().enumerate() {
-                    ensure!(key.len() == *key_size as usize, "a set key of {} bytes, not {key_size}", key.len());
+                    ensure!(key.len() == *key_size as usize, "a set key of {key} bytes, not {key_size}", key = key.len());  // not text
                     write_child(cf, &format!("{dir}/{n}{{{k:x}}}"), child)?;
                     index.extend_from_slice(&(k as u32).to_le_bytes());
                     index.extend_from_slice(&1u32.to_le_bytes());
@@ -326,9 +327,9 @@ fn write_props<F: Read + Write + Seek>(cf: &mut CompoundFile<F>, dir: &str, obj:
                 match data {
                     StreamData::Bytes(b) => s.write_all(b)?,
                     StreamData::File(path, skip) => {
-                        let mut f = File::open(path).with_context(|| format!("opening {}", path.display()))?;
+                        let mut f = File::open(path).with_context(|| tx!("opening {path}", path = path.display()))?;
                         f.seek(std::io::SeekFrom::Start(*skip))?;
-                        std::io::copy(&mut f, &mut s).with_context(|| format!("copying {} in", path.display()))?;
+                        std::io::copy(&mut f, &mut s).with_context(|| tx!("copying {path} in", path = path.display()))?;
                     }
                 }
                 drop(s);
@@ -341,7 +342,7 @@ fn write_props<F: Read + Write + Seek>(cf: &mut CompoundFile<F>, dir: &str, obj:
     let mut out = vec![0x4c, 0x20];
     out.extend_from_slice(&(heads.len() as u16).to_le_bytes());
     for (pid, form, d) in &heads {
-        ensure!(d.len() <= u16::MAX as usize, "property {pid:#x} is too long to store ({} bytes)", d.len());
+        ensure!(d.len() <= u16::MAX as usize, "property {pid:#x} is too long to store ({what} bytes)", what = d.len());  // not text
         out.extend_from_slice(&pid.to_le_bytes());
         out.extend_from_slice(&form.to_le_bytes());
         out.extend_from_slice(&(d.len() as u16).to_le_bytes());
@@ -354,7 +355,7 @@ fn write_props<F: Read + Write + Seek>(cf: &mut CompoundFile<F>, dir: &str, obj:
 }
 
 fn write_child<F: Read + Write + Seek>(cf: &mut CompoundFile<F>, path: &str, obj: &Obj) -> Result<()> {
-    cf.create_storage(path).with_context(|| format!("making {path}"))?;
+    cf.create_storage(path).with_context(|| format!("making {path}"))?;  // not text
     cf.set_storage_clsid(path, clsid(&obj.class))?;
     write_props(cf, path, obj)
 }
@@ -455,8 +456,8 @@ pub struct Reader {
 
 impl Reader {
     pub fn open(path: &Path) -> Result<Reader> {
-        let file = File::open(path).with_context(|| format!("opening {}", path.display()))?;
-        let cf = CompoundFile::open(file).with_context(|| format!("{} is not an AAF file (not a compound file)", path.display()))?;
+        let file = File::open(path).with_context(|| tx!("opening {path}", path = path.display()))?;
+        let cf = CompoundFile::open(file).with_context(|| tx!("{path} is not an AAF file (not a compound file)", path = path.display()))?;
         let mut r = Reader { cf, parents: HashMap::new(), dynamic: HashMap::new() };
         r.read_metadict()?;
         Ok(r)
@@ -482,7 +483,7 @@ impl Reader {
     }
 
     fn read_stream(&mut self, path: &str) -> Result<Vec<u8>> {
-        let mut s = self.cf.open_stream(path).with_context(|| format!("no {path} in the file"))?;
+        let mut s = self.cf.open_stream(path).with_context(|| format!("no {path} in the file"))?;  // not text
         let mut out = Vec::new();
         s.read_to_end(&mut out)?;
         Ok(out)
@@ -490,21 +491,21 @@ impl Reader {
 
     /// The object at `dir` ("" the root).
     pub fn obj(&mut self, dir: &str) -> Result<RObj> {
-        let entry = self.cf.entry(if dir.is_empty() { "/" } else { dir }).with_context(|| format!("no {dir} in the file"))?;
+        let entry = self.cf.entry(if dir.is_empty() { "/" } else { dir }).with_context(|| format!("no {dir} in the file"))?;  // not text
         let class = entry.clsid().to_bytes_le();
         let data = self.read_stream(&format!("{dir}/properties"))?;
-        ensure!(data.len() >= 4, "{dir}/properties is too short");
+        ensure!(data.len() >= 4, "{dir}/properties is too short");  // not text
         if data[0] != 0x4c {
-            bail!("a big-endian AAF file, which editbrain can't read yet");
+            bail!(tx!("a big-endian AAF file, which editbrain can't read yet"));
         }
         let n = u16::from_le_bytes([data[2], data[3]]) as usize;
         let mut at = 4 + 6 * n;
-        ensure!(data.len() >= at, "{dir}/properties is cut short");
+        ensure!(data.len() >= at, "{dir}/properties is cut short");  // not text
         let mut props = HashMap::new();
         for i in 0..n {
             let h = &data[4 + 6 * i..10 + 6 * i];
             let (pid, form, size) = (u16::from_le_bytes([h[0], h[1]]), u16::from_le_bytes([h[2], h[3]]), u16::from_le_bytes([h[4], h[5]]) as usize);
-            let d = data.get(at..at + size).ok_or_else(|| anyhow!("{dir}/properties is cut short"))?;
+            let d = data.get(at..at + size).ok_or_else(|| anyhow!("{dir}/properties is cut short"))?;  // not text
             props.insert(pid, (form, d.to_vec()));
             at += size;
         }
@@ -530,22 +531,22 @@ impl Reader {
         };
         let n = Self::name_of(o, pid, form).unwrap_or_default();
         let index = self.read_stream(&format!("{}/{n} index", o.dir))?;
-        ensure!(index.len() >= 12, "{}/{n} index is too short", o.dir);
+        ensure!(index.len() >= 12, "{dir}/{n} index is too short", dir = o.dir);  // not text
         let count = u32::from_le_bytes(index[..4].try_into()?) as usize;
         // No more than the index has room for, whatever a damaged file's count says.
         let mut out = Vec::with_capacity(count.min(index.len() / 4));
         if set {
-            let size = *index.get(14).ok_or_else(|| anyhow!("{}/{n} index is too short", o.dir))? as usize;
+            let size = *index.get(14).ok_or_else(|| anyhow!("{dir}/{n} index is too short", dir = o.dir))? as usize;  // not text
             let mut at = 15;
             for _ in 0..count {
-                let e = index.get(at..at + 8 + size).ok_or_else(|| anyhow!("{}/{n} index is cut short", o.dir))?;
+                let e = index.get(at..at + 8 + size).ok_or_else(|| anyhow!("{dir}/{n} index is cut short", dir = o.dir))?;  // not text
                 let local = u32::from_le_bytes(e[..4].try_into()?);
                 out.push(self.obj(&format!("{}/{n}{{{local:x}}}", o.dir))?);
                 at += 8 + size;
             }
         } else {
             for k in 0..count {
-                let e = index.get(12 + 4 * k..16 + 4 * k).ok_or_else(|| anyhow!("{}/{n} index is cut short", o.dir))?;
+                let e = index.get(12 + 4 * k..16 + 4 * k).ok_or_else(|| anyhow!("{dir}/{n} index is cut short", dir = o.dir))?;  // not text
                 let local = u32::from_le_bytes(e.try_into()?);
                 out.push(self.obj(&format!("{}/{n}{{{local:x}}}", o.dir))?);
             }
@@ -565,10 +566,10 @@ impl Reader {
         }
         let n = from_utf16z(d);
         let index = self.read_stream(&format!("{}/{n} index", o.dir))?;
-        ensure!(index.len() >= 9, "{}/{n} index is too short", o.dir);
+        ensure!(index.len() >= 9, "{dir}/{n} index is too short", dir = o.dir);  // not text
         let count = u32::from_le_bytes(index[..4].try_into()?) as usize;
         let size = index[8] as usize;
-        ensure!(size > 0, "{}/{n} index has keys of no size", o.dir);
+        ensure!(size > 0, "{dir}/{n} index has keys of no size", dir = o.dir);  // not text
         let count = count.min((index.len() - 9) / size);
         Ok((0..count).filter_map(|k| index.get(9 + k * size..9 + (k + 1) * size).map(<[u8]>::to_vec)).collect())
     }

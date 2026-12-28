@@ -27,6 +27,7 @@ import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "editbrain_api"))
 from editbrain import runtime  # noqa: E402  (the standard library only: a tool's environment has no more)
+from editbrain import text as TX  # noqa: E402  (the standard library only)
 
 
 def say(**kw):
@@ -40,6 +41,7 @@ def model_path():
 
 
 def main():
+    TX.set_language(os.environ.get("EDITBRAIN_LANGUAGE"))  # the engine's, which started this (docs/text.md)
     job = json.loads(sys.stdin.readline())
     import cv2
     import numpy as np
@@ -111,7 +113,7 @@ def main():
         part = todo[base:base + chunk]
         for f in sorted(part):  # in file order, read on
             if read(f) is None:
-                say(error=f"couldn't read frame {f}")
+                say(error=TX.tr("couldn't read frame {frame}", frame=f))
                 return
         if refine and pattern[0] is None:
             # The point's pattern, on the first frame, where it was put.

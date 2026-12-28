@@ -34,11 +34,12 @@ from editbrain_shell import spelling
 
 from editbrain import registry
 from editbrain.client import Engine
+from editbrain import text as TX
 from editbrain_shell.overflow import FlowLayout, narrow_combo
 
 FLICKS = 705_600_000
-PASSAGE = ("When the sun rose over the harbor, the fishing boats were already heading out past the lighthouse. "
-           "I could hear gulls, and somewhere a radio playing an old song. It was going to be a long, warm day.")
+PASSAGE = TX.tr_later("When the sun rose over the harbor, the fishing boats were already heading out past the lighthouse. "
+                      "I could hear gulls, and somewhere a radio playing an old song. It was going to be a long, warm day.")
 
 
 class Player(QtCore.QObject):
@@ -112,7 +113,7 @@ class Dialogue(registry.Panel):
         tabs.setSpacing(4)
         self.tab_buttons = {}
         group = QtWidgets.QButtonGroup(root)
-        for key, label in (("fix", "Fix"), ("vo", "Voice-over"), ("voices", "Voices")):
+        for key, label in (("fix", TX.tr("Fix")), ("vo", TX.tr("Voice-over")), ("voices", TX.tr("Voices"))):
             b = QtWidgets.QToolButton(text=label, checkable=True)
             b.clicked.connect(lambda _=False, k=key: self.show_tab(k))
             group.addButton(b)
@@ -126,8 +127,8 @@ class Dialogue(registry.Panel):
         self.pages.addWidget(self.build_vo())
         self.pages.addWidget(self.build_voices())
         rep_row = QtWidgets.QHBoxLayout()
-        rep_btn = QtWidgets.QPushButton("Synthetic speech in this sequence…")
-        rep_btn.setToolTip("Every piece of synthetic speech in the record monitor's sequence: where, what it says, its voice and whether its speaker agreed")
+        rep_btn = QtWidgets.QPushButton(TX.tr("Synthetic speech in this sequence…"))
+        rep_btn.setToolTip(TX.tr("Every piece of synthetic speech in the record monitor's sequence: where, what it says, its voice and whether its speaker agreed"))
         rep_btn.clicked.connect(self.show_report)
         rep_row.addWidget(rep_btn)
         rep_row.addStretch(1)
@@ -157,23 +158,23 @@ class Dialogue(registry.Panel):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(8)
         top = QtWidgets.QHBoxLayout()
-        top.addWidget(heading("The line at the playhead"), 1)
+        top.addWidget(heading(TX.tr("The line at the playhead")), 1)
         self.where = QtWidgets.QLabel("")
         CT.dim(self.where)
         top.addWidget(self.where)
         again = QtWidgets.QToolButton(text="↻")
-        again.setToolTip("The line at the record playhead again (what you typed is replaced)")
+        again.setToolTip(TX.tr("The line at the record playhead again (what you typed is replaced)"))
         again.clicked.connect(lambda: self.follow_playhead(force=True))
         top.addWidget(again)
         lay.addLayout(top)
-        self.line_view = QtWidgets.QLabel("Stop on a line in the record monitor (a sequence with a transcribed take)")
+        self.line_view = QtWidgets.QLabel(TX.tr("Stop on a line in the record monitor (a sequence with a transcribed take)"))
         self.line_view.setWordWrap(True)
         self.line_view.setTextFormat(QtCore.Qt.TextFormat.RichText)
         lay.addWidget(self.line_view)
-        lay.addWidget(heading("Say instead"))
+        lay.addWidget(heading(TX.tr("Say instead")))
         self.say = QtWidgets.QPlainTextEdit()
         self.say.setMaximumHeight(90)
-        self.say.setToolTip("The line as it should be. Enter makes takes (Shift+Enter a new line)")
+        self.say.setToolTip(TX.tr("The line as it should be. Enter makes takes (Shift+Enter a new line)"))
         self.say.textChanged.connect(self.said_changed)
         self.enter = EnterMakes(self.say, self.make_takes)
         self.say.installEventFilter(self.enter)
@@ -183,20 +184,20 @@ class Dialogue(registry.Panel):
         lay.addWidget(self.plan_label)
         grid = QtWidgets.QGridLayout()
         grid.setHorizontalSpacing(8)
-        grid.addWidget(QtWidgets.QLabel("Voice"), 0, 0)
+        grid.addWidget(QtWidgets.QLabel(TX.tr("Voice")), 0, 0)
         self.fix_voice = narrow_combo(QtWidgets.QComboBox())
         self.fix_voice.currentIndexChanged.connect(lambda _i: self.voice_chosen(self.fix_voice, self.fix_accent))
         grid.addWidget(self.fix_voice, 0, 1)
         self.fix_accent = narrow_combo(QtWidgets.QComboBox())
         grid.addWidget(self.fix_accent, 0, 2)
-        self.take_agreed = QtWidgets.QCheckBox("The actor agreed")
-        self.take_agreed.setToolTip("The actor agreed to their voice being used. Recorded with the fix: exporting a sequence with synthetic "
-                                    "speech whose speaker didn't agree warns first")
+        self.take_agreed = QtWidgets.QCheckBox(TX.tr("The actor agreed"))
+        self.take_agreed.setToolTip(TX.tr("The actor agreed to their voice being used. Recorded with the fix: exporting a sequence with synthetic "
+                                    "speech whose speaker didn't agree warns first"))
         self.take_agreed.toggled.connect(lambda _on: self.engine_changed())
         grid.addWidget(self.take_agreed, 2, 1, 1, 2)
-        grid.addWidget(QtWidgets.QLabel("Made by"), 1, 0)
+        grid.addWidget(QtWidgets.QLabel(TX.tr("Made by")), 1, 0)
         self.engine_box = narrow_combo(QtWidgets.QComboBox())
-        self.engine_box.setToolTip("This machine: Chatterbox here, free, nothing leaves it. Elsewhere: a service with your key (Settings ▸ Generative AI)")
+        self.engine_box.setToolTip(TX.tr("This machine: Chatterbox here, free, nothing leaves it. Elsewhere: a service with your key (Settings ▸ Generative AI)"))
         self.engine_box.currentIndexChanged.connect(lambda _i: self.engine_changed())
         grid.addWidget(self.engine_box, 1, 1, 1, 2)
         grid.setColumnStretch(1, 1)
@@ -208,13 +209,13 @@ class Dialogue(registry.Panel):
         lay.addWidget(self.sends)
         self.price = None  # (engine, text, n): the quote shown on the button
         self.quote_box = None
-        self.make = QtWidgets.QPushButton("Make 3 takes")
+        self.make = QtWidgets.QPushButton(TX.tr("Make 3 takes"))
         self.make.setProperty("kind", "primary")
         self.make.clicked.connect(self.make_takes)
         lay.addWidget(self.make)
         head = QtWidgets.QHBoxLayout()
-        head.addWidget(heading("Takes"), 1)
-        hint = QtWidgets.QLabel("[ ] next · \\ the line as it was")
+        head.addWidget(heading(TX.tr("Takes")), 1)
+        hint = QtWidgets.QLabel(TX.tr("[ ] next · \\ the line as it was"))
         CT.dim(hint)
         head.addWidget(hint)
         lay.addLayout(head)
@@ -225,28 +226,28 @@ class Dialogue(registry.Panel):
         self.take_list.itemDoubleClicked.connect(lambda _it: self.play_take())
         lay.addWidget(self.take_list)
         more = QtWidgets.QHBoxLayout()
-        self.more = QtWidgets.QPushButton("More takes")
+        self.more = QtWidgets.QPushButton(TX.tr("More takes"))
         self.more.clicked.connect(lambda: self.make_takes(more=True))
         more.addWidget(self.more)
-        self.read_btn = QtWidgets.QPushButton("A read of your own…")
-        self.read_btn.setToolTip("A recording of the line with the read you want (yours, anyone's), turned into the voice: its timing and delivery kept")
+        self.read_btn = QtWidgets.QPushButton(TX.tr("A read of your own…"))
+        self.read_btn.setToolTip(TX.tr("A recording of the line with the read you want (yours, anyone's), turned into the voice: its timing and delivery kept"))
         self.read_btn.clicked.connect(self.use_read)
         more.addWidget(self.read_btn)
         more.addStretch(1)
         lay.addLayout(more)
-        self.room = QtWidgets.QCheckBox("Room tone under the new words")
+        self.room = QtWidgets.QCheckBox(TX.tr("Room tone under the new words"))
         self.room.setChecked(True)
-        self.loud = QtWidgets.QCheckBox("Match the line's loudness")
+        self.loud = QtWidgets.QCheckBox(TX.tr("Match the line's loudness"))
         self.loud.setChecked(True)
-        self.fit = QtWidgets.QCheckBox("Fit to the original's length (up to 15%)")
-        self.fit.setToolTip("The new words made as long as the ones they replace, faster or slower by up to 15%, their pitch kept: the line keeps its length")
+        self.fit = QtWidgets.QCheckBox(TX.tr("Fit to the original's length (up to 15%)"))
+        self.fit.setToolTip(TX.tr("The new words made as long as the ones they replace, faster or slower by up to 15%, their pitch kept: the line keeps its length"))
         for w in (self.room, self.loud, self.fit):
             w.toggled.connect(self.options_changed)
             lay.addWidget(w)
-        self.put = QtWidgets.QPushButton("Put the take in")
+        self.put = QtWidgets.QPushButton(TX.tr("Put the take in"))
         self.put.clicked.connect(self.put_in)
         lay.addWidget(self.put)
-        note = QtWidgets.QLabel("On the Synth track over the line, the original keyed silent under it. One undo step; nothing cut.")
+        note = QtWidgets.QLabel(TX.tr("On the Synth track over the line, the original keyed silent under it. One undo step; nothing cut."))
         note.setWordWrap(True)
         CT.dim(note)
         lay.addWidget(note)
@@ -258,14 +259,14 @@ class Dialogue(registry.Panel):
         lay = QtWidgets.QVBoxLayout(page)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(8)
-        lay.addWidget(heading("Script"))
+        lay.addWidget(heading(TX.tr("Script")))
         self.script = QtWidgets.QPlainTextEdit()
-        self.script.setPlaceholderText("The words to say. A blank line between paragraphs: each comes in as a clip of its own.")
+        self.script.setPlaceholderText(TX.tr("The words to say. A blank line between paragraphs: each comes in as a clip of its own."))
         spelling.attach(self.script, self.ctx.theme, self.ctx.engine)  # misspelled words marked; put right from its right-click
         lay.addWidget(self.script, 1)
         grid = QtWidgets.QGridLayout()
         grid.setHorizontalSpacing(8)
-        grid.addWidget(QtWidgets.QLabel("Voice"), 0, 0)
+        grid.addWidget(QtWidgets.QLabel(TX.tr("Voice")), 0, 0)
         self.vo_voice = narrow_combo(QtWidgets.QComboBox())
         self.vo_voice.currentIndexChanged.connect(lambda _i: self.voice_chosen(self.vo_voice, self.vo_accent))
         self.vo_accent = narrow_combo(QtWidgets.QComboBox())
@@ -273,61 +274,61 @@ class Dialogue(registry.Panel):
         voice_row.addWidget(self.vo_voice, 1)
         voice_row.addWidget(self.vo_accent)
         grid.addLayout(voice_row, 0, 1, 1, 2)
-        grid.addWidget(QtWidgets.QLabel("Between sentences"), 1, 0)
+        grid.addWidget(QtWidgets.QLabel(TX.tr("Between sentences")), 1, 0)
         self.sent_pause = QtWidgets.QSpinBox()
         self.sent_pause.setRange(0, 3000)
         self.sent_pause.setSingleStep(50)
         self.sent_pause.setValue(350)
         self.sent_pause.setSuffix(" ms")
         grid.addWidget(self.sent_pause, 1, 1)
-        grid.addWidget(QtWidgets.QLabel("Between paragraphs"), 2, 0)
+        grid.addWidget(QtWidgets.QLabel(TX.tr("Between paragraphs")), 2, 0)
         self.para_pause = QtWidgets.QSpinBox()
         self.para_pause.setRange(0, 5000)
         self.para_pause.setSingleStep(100)
         self.para_pause.setValue(700)
         self.para_pause.setSuffix(" ms")
         grid.addWidget(self.para_pause, 2, 1)
-        grid.addWidget(QtWidgets.QLabel("Loudness"), 3, 0)
+        grid.addWidget(QtWidgets.QLabel(TX.tr("Loudness")), 3, 0)
         self.vo_lufs = QtWidgets.QSpinBox()
         self.vo_lufs.setRange(-36, -10)
         self.vo_lufs.setValue(-23)
         self.vo_lufs.setSuffix(" LUFS")
         grid.addWidget(self.vo_lufs, 3, 1)
-        grid.addWidget(QtWidgets.QLabel("Pace"), 4, 0)
+        grid.addWidget(QtWidgets.QLabel(TX.tr("Pace")), 4, 0)
         self.vo_pace = QtWidgets.QSpinBox()
         self.vo_pace.setRange(50, 200)
         self.vo_pace.setSingleStep(5)
         self.vo_pace.setValue(100)
         self.vo_pace.setSuffix(" %")
-        self.vo_pace.setToolTip("How fast it is said: 100 % as the voice speaks it, 90 % a little slower, 115 % faster. The pitch stays as it is")
+        self.vo_pace.setToolTip(TX.tr("How fast it is said: 100 % as the voice speaks it, 90 % a little slower, 115 % faster. The pitch stays as it is"))
         self.vo_pace.valueChanged.connect(lambda _n: self.script_changed())
         grid.addWidget(self.vo_pace, 4, 1)
-        grid.addWidget(QtWidgets.QLabel("Versions"), 5, 0)
+        grid.addWidget(QtWidgets.QLabel(TX.tr("Versions")), 5, 0)
         self.vo_versions = QtWidgets.QSpinBox()
         self.vo_versions.setRange(1, 6)
         self.vo_versions.setValue(1)
-        self.vo_versions.setToolTip("How many readings of the script to make. One goes straight in. With more, each is listed here to hear, and the ones you tick are cut in")
+        self.vo_versions.setToolTip(TX.tr("How many readings of the script to make. One goes straight in. With more, each is listed here to hear, and the ones you tick are cut in"))
         self.vo_versions.valueChanged.connect(lambda _n: self.script_changed())
         grid.addWidget(self.vo_versions, 5, 1)
         grid.setColumnStretch(1, 1)
         lay.addLayout(grid)
-        self.vo_about = QtWidgets.QLabel("Onto a VO track at the record playhead.")
+        self.vo_about = QtWidgets.QLabel(TX.tr("Onto a VO track at the record playhead."))
         CT.dim(self.vo_about)
         self.vo_about.setWordWrap(True)
         lay.addWidget(self.vo_about)
-        self.vo_make = QtWidgets.QPushButton("Make the voice-over")
+        self.vo_make = QtWidgets.QPushButton(TX.tr("Make the voice-over"))
         self.vo_make.setProperty("kind", "primary")
         self.vo_make.clicked.connect(self.make_vo)
         lay.addWidget(self.vo_make)
         # The versions made, to hear and choose: shown once there are some.
         self.vo_made = None  # (the job, its versions, where it goes in)
         self.vo_list = QtWidgets.QListWidget()
-        self.vo_list.setToolTip("Click a version to hear it. Tick the ones to cut in: the first ticked sounds, the others go on VO tracks of their own under it, turned off")
+        self.vo_list.setToolTip(TX.tr("Click a version to hear it. Tick the ones to cut in: the first ticked sounds, the others go on VO tracks of their own under it, turned off"))
         self.vo_list.itemClicked.connect(lambda it: self.hear_version(self.vo_list.row(it)))
         self.vo_list.itemChanged.connect(lambda _it: self.enable())
         self.vo_list.hide()
         lay.addWidget(self.vo_list)
-        self.vo_put = QtWidgets.QPushButton("Cut the ticked in")
+        self.vo_put = QtWidgets.QPushButton(TX.tr("Cut the ticked in"))
         self.vo_put.clicked.connect(self.put_versions_in)
         self.vo_put.hide()
         lay.addWidget(self.vo_put)
@@ -341,25 +342,25 @@ class Dialogue(registry.Panel):
         lay = QtWidgets.QVBoxLayout(page)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(6)
-        for text, tip, fn in (("+ From the marked range", "The speech between the marks of the monitor in use (a take in the source monitor, or the record monitor's sequence): 5 to 15 seconds of one person, clean", self.voice_from_marks),
-                              ("+ From a file…", "A recording of the voice: 5 to 15 seconds of one person speaking", self.voice_from_file),
-                              ("+ Record my voice…", "Read a short passage aloud into your microphone: your own voice, to narrate with", self.record_voice),
-                              ("+ Design a voice…", "A new voice made from a description: no one's recording behind it", self.design_voice)):
+        for text, tip, fn in ((TX.tr("+ From the marked range"), TX.tr("The speech between the marks of the monitor in use (a take in the source monitor, or the record monitor's sequence): 5 to 15 seconds of one person, clean"), self.voice_from_marks),
+                              (TX.tr("+ From a file…"), TX.tr("A recording of the voice: 5 to 15 seconds of one person speaking"), self.voice_from_file),
+                              (TX.tr("+ Record my voice…"), TX.tr("Read a short passage aloud into your microphone: your own voice, to narrate with"), self.record_voice),
+                              (TX.tr("+ Design a voice…"), TX.tr("A new voice made from a description: no one's recording behind it"), self.design_voice)):
             b = QtWidgets.QPushButton(text)
             b.setToolTip(tip)
             b.setStyleSheet("text-align: left; padding-left: 10px;")
             b.clicked.connect(fn)
             lay.addWidget(b)
         self.voice_list = QtWidgets.QTreeWidget()
-        self.voice_list.setHeaderLabels(["Voice", "", "Agreed"])
+        self.voice_list.setHeaderLabels([TX.tr("Voice"), "", TX.tr("Agreed")])
         self.voice_list.setRootIsDecorated(True)
         self.voice_list.itemDoubleClicked.connect(lambda it, _c: self.play_voice(it))
         self.voice_list.itemChanged.connect(self.consent_changed)
         self.voice_list.header().setStretchLastSection(False)
         self.voice_list.header().setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.Stretch)
         lay.addWidget(self.voice_list, 1)
-        tip = QtWidgets.QLabel("Double-click a voice to hear it. Agreed: its speaker agreed to their voice being used "
-                               "(built-in voices are no one's). An engine elsewhere is offered only for those.")
+        tip = QtWidgets.QLabel(TX.tr("Double-click a voice to hear it. Agreed: its speaker agreed to their voice being used "
+                               "(built-in voices are no one's). An engine elsewhere is offered only for those."))
         tip.setWordWrap(True)
         CT.dim(tip)
         lay.addWidget(tip)
@@ -389,11 +390,11 @@ class Dialogue(registry.Panel):
             box.blockSignals(True)
             box.clear()
             if with_take:
-                box.addItem("From the line's own take", {"kind": "take"})
+                box.addItem(TX.tr("From the line's own take"), {"kind": "take"})
             for v in mine:
                 box.addItem(f"{v['name']}{'' if v['consent'] else ' (not agreed)'}", {**v, "kind": "project", "made_from": v["kind"]})
             for v in stock["voices"]:
-                box.addItem(f"{v['label']} (built in)", {"kind": "stock", "id": v["id"], "label": v["label"], "accents": v["accents"]})
+                box.addItem(TX.tr("{label} (built in)", label=v['label']), {"kind": "stock", "id": v["id"], "label": v["label"], "accents": v["accents"]})
             k = next((i for i in range(box.count()) if box.itemData(i) == keep), 0)
             box.setCurrentIndex(k)
             box.blockSignals(False)
@@ -402,11 +403,11 @@ class Dialogue(registry.Panel):
         keep = self.engine_box.currentData()
         self.engine_box.blockSignals(True)
         self.engine_box.clear()
-        self.engine_box.addItem("This machine", "here")
+        self.engine_box.addItem(TX.tr("This machine"), "here")
         # A service the production's AI policy doesn't allow stays listed, grayed, saying why.
         for x in vs.get("engines") or []:
             not_here = x.get("why_not")
-            self.engine_box.addItem(f"{x['title']} · not in this production" if not_here else x["title"], x["id"])
+            self.engine_box.addItem(TX.tr("{title} · not in this production", title=x['title']) if not_here else x["title"], x["id"])
             if not_here:
                 it = self.engine_box.model().item(self.engine_box.count() - 1)
                 it.setEnabled(False)
@@ -416,7 +417,7 @@ class Dialogue(registry.Panel):
         self.engine_changed()
         self.voice_list.blockSignals(True)
         self.voice_list.clear()
-        top = QtWidgets.QTreeWidgetItem(["This project"])
+        top = QtWidgets.QTreeWidgetItem([TX.tr("This project")])
         self.voice_list.addTopLevelItem(top)
         for v in mine:
             made = {"take": "from a take", "file": "from a file", "recorded": "recorded", "designed": "designed"}.get(v["kind"], v["kind"])
@@ -427,12 +428,12 @@ class Dialogue(registry.Panel):
             it.setToolTip(0, v.get("about") or "")
             top.addChild(it)
         if not mine:
-            top.addChild(QtWidgets.QTreeWidgetItem(["(none yet)"]))
+            top.addChild(QtWidgets.QTreeWidgetItem([TX.tr("(none yet)")]))
         groups = {}
         for v in stock["voices"]:
             g = groups.get(v["group"])
             if g is None:
-                g = groups[v["group"]] = QtWidgets.QTreeWidgetItem([f"Built in: {v['group'].lower()}"])
+                g = groups[v["group"]] = QtWidgets.QTreeWidgetItem([TX.tr("Built in: {group}", group=v['group'].lower())])
                 self.voice_list.addTopLevelItem(g)
             for acc, path in v["accents"].items():
                 it = QtWidgets.QTreeWidgetItem([v["label"], self.accent_names.get(acc, ""), "—"])
@@ -455,14 +456,15 @@ class Dialogue(registry.Panel):
         accent_box.setVisible(accent_box.count() > 1)
 
     def fix_agreed(self):
-        """(whether the Fix voice's speaker agreed, its name, its reference's seconds)."""
+        """(whether the Fix voice's speaker agreed, the voice's kind and name, its
+        reference's seconds)."""
         v = self.fix_voice.currentData() or {"kind": "take"}
         if v["kind"] == "take":
             secs = None
-            return self.take_agreed.isChecked(), "the actor's", secs
+            return self.take_agreed.isChecked(), ("take", ""), secs
         if v["kind"] == "project":
-            return bool(v.get("consent")), f"{v['name']}'s", v.get("seconds")
-        return True, f"the built-in {v.get('label', '')}", None
+            return bool(v.get("consent")), ("project", v["name"]), v.get("seconds")
+        return True, ("stock", v.get("label", "")), None
 
     def engine_changed(self):
         """Made by chosen: what leaves the machine said, the price asked, and an engine
@@ -472,19 +474,27 @@ class Dialogue(registry.Panel):
         made_by = self.engine_box.currentData() or "here"
         if made_by == "here":
             self.sends.hide()
-            self.make.setText("Make 3 takes")
+            self.make.setText(TX.tr("Make 3 takes"))
             self.enable()
             return
         title = self.engine_box.currentText()
-        ok, whose, secs = self.fix_agreed()
-        if not ok:
-            self.sends.setText(f"{whose[:1].upper() + whose[1:]} voice isn't sent anywhere until its speaker is marked as agreeing "
-                               "(The actor agreed, or Agreed in Voices). This machine can still make it.")
+        ok, (whose, name), secs = self.fix_agreed()
+        if not ok and whose == "take":
+            self.sends.setText(TX.tr("The actor's voice isn't sent anywhere until its speaker is marked as agreeing "
+                                     "(The actor agreed, or Agreed in Voices). This machine can still make it."))
+        elif not ok:
+            self.sends.setText(TX.tr("{name}'s voice isn't sent anywhere until its speaker is marked as agreeing "
+                                     "(The actor agreed, or Agreed in Voices). This machine can still make it.", name=name[:1].upper() + name[1:]))
+        elif whose == "take":
+            self.sends.setText(TX.tr("Sends the actor's voice (a stretch of it) and the line to {service}. What they keep is up to their terms.", service=title))
+        elif whose == "project" and secs:
+            self.sends.setText(TX.tr("Sends {name}'s voice ({seconds} s of it) and the line to {service}. What they keep is up to their terms.", name=name, seconds=f"{secs:.0f}", service=title))
+        elif whose == "project":
+            self.sends.setText(TX.tr("Sends {name}'s voice (a stretch of it) and the line to {service}. What they keep is up to their terms.", name=name, service=title))
         else:
-            self.sends.setText(f"Sends {whose} voice ({f'{secs:.0f} s of it' if secs else 'a stretch of it'}) and the line to {title}. "
-                               "What they keep is up to their terms.")
+            self.sends.setText(TX.tr("Sends the built-in {voice} voice (a stretch of it) and the line to {service}. What they keep is up to their terms.", voice=name, service=title))
         self.sends.show()
-        self.make.setText("Make 3 takes · asking the price…")
+        self.make.setText(TX.tr("Make 3 takes · asking the price…"))
         text = self.plan["text"] if self.plan else ""
         if text and ok:
             # The price is the engine's to ask (QuoteVoice), on a connection of its own:
@@ -501,7 +511,7 @@ class Dialogue(registry.Panel):
             threading.Thread(target=ask, daemon=True).start()
             QtCore.QTimer.singleShot(200, self.root, self.show_quote)
         else:
-            self.make.setText("Make 3 takes")
+            self.make.setText(TX.tr("Make 3 takes"))
         self.enable()
 
     def show_quote(self):
@@ -515,15 +525,16 @@ class Dialogue(registry.Panel):
             return
         q = box.get("q") or {}
         if "error" in box:
-            self.make.setText("Make 3 takes")
+            self.make.setText(TX.tr("Make 3 takes"))
             self.said(box["error"])
         elif q.get("credits") is not None:
             left = q.get("left")
-            self.make.setText(f"Make 3 takes · about {q['credits']} credits" + (f" ({left} left)" if left is not None else ""))
+            self.make.setText(TX.tr("Make 3 takes · about {credits} credits ({left} left)", credits=q['credits'], left=left) if left is not None else
+                              TX.tr("Make 3 takes · about {credits} credits", credits=q['credits']))
         elif q.get("usd") is not None:
-            self.make.setText(f"Make 3 takes · ${q['usd']:.2f}")
+            self.make.setText(TX.tr("Make 3 takes · ${price}", price=f"{q['usd']:.2f}"))
         else:
-            self.make.setText("Make 3 takes · price not said")
+            self.make.setText(TX.tr("Make 3 takes · price not said"))
         if q.get("over"):
             self.wrong(q["over"])
         self.quote = q
@@ -543,7 +554,7 @@ class Dialogue(registry.Panel):
         if v.get("path"):
             self.player.play(v["path"])
         elif v.get("clip"):
-            self.said("the voice's file can't be found")
+            self.said(TX.tr("the voice's file can't be found"))
 
     def consent_changed(self, item, column):
         v = item.data(0, QtCore.Qt.ItemDataRole.UserRole) or {}
@@ -552,7 +563,8 @@ class Dialogue(registry.Panel):
         on = item.checkState(2) == QtCore.Qt.CheckState.Checked
         try:
             self.ctx.engine.set_voice_consent(v["clip"], on)
-            self.said(f"{v['name']}: {'agreed' if on else 'not agreed'} (an engine elsewhere is {'offered' if on else 'never offered'} for it)")
+            self.said(TX.tr("{name}: agreed (an engine elsewhere is offered for it)", name=v['name']) if on else
+                      TX.tr("{name}: not agreed (an engine elsewhere is never offered for it)", name=v['name']))
         except Exception as ex:  # noqa: BLE001
             self.said(str(ex))
         QtCore.QTimer.singleShot(0, self.root, self.fill_voices)
@@ -572,7 +584,7 @@ class Dialogue(registry.Panel):
         rec = self.record()
         if rec is None:
             self.line = None
-            self.line_view.setText("Stop on a line in the record monitor (a sequence with a transcribed take)")
+            self.line_view.setText(TX.tr("Stop on a line in the record monitor (a sequence with a transcribed take)"))
             return
         seq, at, moving = rec
         if moving and not force:
@@ -621,7 +633,7 @@ class Dialogue(registry.Panel):
         words = [w["text"] for w in self.line["words"]]
         if p is None:
             self.line_view.setText(html.escape(" ".join(words)))
-            self.plan_label.setText("Type the line as it should be.")
+            self.plan_label.setText(TX.tr("Type the line as it should be."))
         else:
             a, b = p["gone"]
             parts = [html.escape(w) for w in words]
@@ -630,9 +642,9 @@ class Dialogue(registry.Panel):
             self.line_view.setText(" ".join(parts))
             new = p["new"]
             gone = words[a:b]
-            what = {"replace": f"Replace: {' '.join(gone)} → {' '.join(new)}", "insert": f"Put in: {' '.join(new)}",
-                    "extend_end": f"Add at the end: {' '.join(new)}", "extend_start": f"Add at the start: {' '.join(new)}"}[p["mode"]]
-            self.plan_label.setText(f"<span style='background:#2a3f63;color:#e8efff;padding:2px 6px'>{html.escape(what)}</span>  Enter to make takes")
+            what = {"replace": TX.tr("Replace: {gone} → {words}", gone=' '.join(gone), words=' '.join(new)), "insert": TX.tr("Put in: {words}", words=' '.join(new)),
+                    "extend_end": TX.tr("Add at the end: {words}", words=' '.join(new)), "extend_start": TX.tr("Add at the start: {words}", words=' '.join(new))}[p["mode"]]
+            self.plan_label.setText(f"<span style='background:#2a3f63;color:#e8efff;padding:2px 6px'>{html.escape(what)}</span>  {TX.tr('Enter to make takes')}")
         self.enable()
 
     # Takes.
@@ -652,11 +664,11 @@ class Dialogue(registry.Panel):
         self.read_btn.setEnabled(idle and self.plan is not None)
         n = self.take_list.currentRow()
         self.put.setEnabled(idle and 0 <= n < len(self.takes) and bool(self.takes[n].get("path")))
-        self.put.setText(f"Put take {n + 1} in" if 0 <= n < len(self.takes) else "Put the take in")
+        self.put.setText(TX.tr("Put take {number} in", number=n + 1) if 0 <= n < len(self.takes) else TX.tr("Put the take in"))
         self.vo_make.setEnabled(idle and bool(self.script.toPlainText().strip()))
         ticked = len(self.ticked_versions())
         self.vo_put.setEnabled(idle and ticked > 0)
-        self.vo_put.setText(f"Cut the {ticked} ticked in" if ticked > 1 else "Cut the ticked one in" if ticked else "Cut the ticked in")
+        self.vo_put.setText(TX.tr("Cut the {ticked} ticked in", ticked=ticked) if ticked > 1 else TX.tr("Cut the ticked one in") if ticked else TX.tr("Cut the ticked in"))
         self.fit.setEnabled(idle and self.plan is not None and self.plan["mode"] == "replace")
         # The production's AI policy (docs/ai-policy.md): making speech grayed, saying why.
         why = self.why_not["service" if elsewhere else "local"]
@@ -727,7 +739,7 @@ class Dialogue(registry.Panel):
         voice = self.voice_of(self.fix_voice, self.fix_accent)
         made_by = self.engine_box.currentData() or "here"
         if made_by != "here" and not self.fix_agreed()[0]:
-            self.said("That voice isn't sent anywhere until its speaker is marked as agreeing.")
+            self.said(TX.tr("That voice isn't sent anywhere until its speaker is marked as agreeing."))
             return
         more = more and self.job is not None
         if not more:
@@ -746,9 +758,10 @@ class Dialogue(registry.Panel):
             self.fill_takes()
             new = [t for t in got["takes"] if t["seed"] not in had]
             whole = sum(1 for t in new if t.get("match", 0) >= 0.99)
-            self.said(f"{len(new)} takes, {whole} said every word. ▶ or double-click to hear one in the line; [ ] next; \\ the line as it was.")
+            self.said(TX.trn("{n} take, {whole} said every word. ▶ or double-click to hear one in the line; [ ] next; \\ the line as it was.",
+                              "{n} takes, {whole} said every word. ▶ or double-click to hear one in the line; [ ] next; \\ the line as it was.", len(new), whole=whole))
 
-        self.run("Making takes", start, done)
+        self.run(TX.tr("Making takes"), start, done)
 
     def fill_takes(self):
         self.take_list.blockSignals(True)
@@ -758,11 +771,11 @@ class Dialogue(registry.Panel):
             missing = ""
             if not whole and t.get("heard") is not None:
                 lost = t.get("missing") or []
-                missing = f"left out “{' '.join(lost[:3])}”" if lost else "said differently"
+                missing = TX.tr("left out “{words}”", words=' '.join(lost[:3])) if lost else TX.tr("said differently")
             ch = t.get("change")
-            it = QtWidgets.QListWidgetItem(f"▶  Take {k + 1}    {'every word' if whole else missing}    {'' if ch is None else f'{ch:+.2f} s'}")
+            it = QtWidgets.QListWidgetItem(f"▶  {TX.tr('Take {number}', number=k + 1)}    {TX.tr('every word') if whole else missing}    {'' if ch is None else TX.tr('{seconds} s', seconds=f'{ch:+.2f}')}")
             it.setForeground(QtGui.QBrush(QtGui.QColor("#a6e3b4" if whole else "#f2b45b")))
-            it.setToolTip(f"Heard: {t.get('heard', '')}")
+            it.setToolTip(TX.tr("Heard: {words}", words=t.get('heard', '')))
             self.take_list.addItem(it)
         self.take_list.blockSignals(False)
         if self.takes:
@@ -804,21 +817,21 @@ class Dialogue(registry.Panel):
         def done(got):
             self.takes = got["takes"]
             self.fill_takes()
-            self.said("The takes joined in again.")
-        self.run("Joining the takes in again", lambda: e.join_takes(job, **opts), done)
+            self.said(TX.tr("The takes joined in again."))
+        self.run(TX.tr("Joining the takes in again"), lambda: e.join_takes(job, **opts), done)
 
     def use_read(self):
         """A recording of the line (any read) turned into the voice, used as a take."""
         if self.line is None or self.plan is None:
             return
         from editbrain_shell import choosers
-        path = choosers.file(self.ctx, "A read of the line (a sound or video file)")
+        path = choosers.file(self.ctx, TX.tr("A read of the line (a sound or video file)"))
         if not path:
             return
         voice = self.voice_of(self.fix_voice, self.fix_accent)
         made_by = self.engine_box.currentData() or "here"
         if made_by != "here" and not self.fix_agreed()[0]:
-            self.said("That voice isn't sent anywhere until its speaker is marked as agreeing.")
+            self.said(TX.tr("That voice isn't sent anywhere until its speaker is marked as agreeing."))
             return
         e, (seq, at), text, opts, job = self.ctx.engine, self.line_at, self.plan["text"], self.options(), self.job
 
@@ -831,8 +844,8 @@ class Dialogue(registry.Panel):
             self.job = self.busy_job
             self.takes = got["takes"]
             self.fill_takes()
-            self.said("Your read, in the voice, is take 1.")
-        self.run("Turning the read into the voice", start, done)
+            self.said(TX.tr("Your read, in the voice, is take 1."))
+        self.run(TX.tr("Turning the read into the voice"), start, done)
 
     def put_in(self):
         n = self.take_list.currentRow()
@@ -842,14 +855,14 @@ class Dialogue(registry.Panel):
         text = self.say.toPlainText()
 
         def done(_got):
-            self.said(f"Take {n + 1} is in, on the Synth track (one undo step: Edit ▸ Undo takes it out).")
+            self.said(TX.tr("Take {number} is in, on the Synth track (one undo step: Edit ▸ Undo takes it out).", number=n + 1))
             if self.say.toPlainText() == text:  # a change typed while it went in is kept
                 self.dirty = False
             self.line_key = None
             self.clear_takes()
             # The line again as it is now, unless a change was typed meanwhile (kept).
             QtCore.QTimer.singleShot(300, self.root, lambda: None if self.dirty else self.follow_playhead(force=True))
-        self.run(f"Putting take {n + 1} in", lambda: e.put_take_in(job, seed), done)
+        self.run(TX.tr("Putting take {number} in", number=n + 1), lambda: e.put_take_in(job, seed), done)
 
     # Voice-over.
 
@@ -862,17 +875,20 @@ class Dialogue(registry.Panel):
         if n:
             v = self.vo_versions.value()
             pace = self.vo_pace.value() / 100
-            where = "Onto a VO track at the record playhead." if v == 1 else f"{v} versions to hear and choose from, none cut in until you say."
-            self.vo_about.setText(f"{len(paras)} paragraph{'s' if len(paras) != 1 else ''}, {n} sentence{'s' if n != 1 else ''}: "
-                                  f"about {got['seconds_spoken'] / pace:.0f} s spoken, about {got['seconds_to_make'] * v:.0f} s to make here. {where}")
+            where = TX.tr("Onto a VO track at the record playhead.") if v == 1 else \
+                TX.trn("{n} version to hear and choose from, none cut in until you say.", "{n} versions to hear and choose from, none cut in until you say.", v)
+            about = TX.tr("{paragraphs}, {sentences}: about {spoken} s spoken, about {making} s to make here.",
+                          paragraphs=TX.trn("{n} paragraph", "{n} paragraphs", len(paras)), sentences=TX.trn("{n} sentence", "{n} sentences", n),
+                          spoken=f"{got['seconds_spoken'] / pace:.0f}", making=f"{got['seconds_to_make'] * v:.0f}")
+            self.vo_about.setText(f"{about} {where}")
         else:
-            self.vo_about.setText("Onto a VO track at the record playhead.")
+            self.vo_about.setText(TX.tr("Onto a VO track at the record playhead."))
         self.enable()
 
     def make_vo(self):
         rec = self.record()
         if rec is None:
-            self.said("Put a sequence in the record monitor first: the voice-over goes in at its playhead.")
+            self.said(TX.tr("Put a sequence in the record monitor first: the voice-over goes in at its playhead."))
             return
         seq, at, _ = rec
         voice = self.voice_of(self.vo_voice, self.vo_accent)
@@ -892,10 +908,12 @@ class Dialogue(registry.Panel):
         def done(g):
             if g.get("waiting"):
                 self.show_versions(started["job"], g["versions"], seq, at)
-                self.said(f"{len(g['versions'])} versions are made and in the Dialogue bin. Click one to hear it, tick the ones you want, then Cut the ticked in.")
+                self.said(TX.trn("{n} version is made and in the Dialogue bin. Click one to hear it, tick the ones you want, then Cut the ticked in.",
+                                  "{n} versions are made and in the Dialogue bin. Click one to hear it, tick the ones you want, then Cut the ticked in.", len(g['versions'])))
                 return
-            self.said(f"The voice-over is in: {len(g['clips'])} clip{'s' if len(g['clips']) != 1 else ''} on the VO track, a marker at each sentence (one undo step).")
-        self.run("Making the voice-over" if versions == 1 else f"Making {versions} versions of the voice-over", start, done)
+            self.said(TX.trn("The voice-over is in: {n} clip on the VO track, a marker at each sentence (one undo step).",
+                              "The voice-over is in: {n} clips on the VO track, a marker at each sentence (one undo step).", len(g['clips'])))
+        self.run(TX.tr("Making the voice-over") if versions == 1 else TX.tr("Making {count} versions of the voice-over", count=versions), start, done)
 
     def show_versions(self, job, versions, seq, at):
         """The versions a voice-over job made, listed to hear and tick."""
@@ -903,7 +921,7 @@ class Dialogue(registry.Panel):
         self.vo_list.blockSignals(True)
         self.vo_list.clear()
         for v in versions:
-            it = QtWidgets.QListWidgetItem(f"Version {v['version']} · {v['seconds']:.1f} s")
+            it = QtWidgets.QListWidgetItem(TX.tr("Version {number} · {seconds} s", number=v['version'], seconds=f"{v['seconds']:.1f}"))
             it.setFlags(it.flags() | QtCore.Qt.ItemFlag.ItemIsUserCheckable)
             it.setCheckState(QtCore.Qt.CheckState.Unchecked)
             self.vo_list.addItem(it)
@@ -939,11 +957,15 @@ class Dialogue(registry.Panel):
             self.wrong(str(ex))
             return
         if len(chosen) == 1:
-            self.said(f"Version {chosen[0]} is in on the VO track, a marker at each sentence (one undo step).")
+            self.said(TX.tr("Version {number} is in on the VO track, a marker at each sentence (one undo step).", number=chosen[0]))
         else:
             rest = ", ".join(str(n) for n in chosen[1:])
-            self.said(f"Version {chosen[0]} is in on the VO track and sounds; {rest} {'is' if len(chosen) == 2 else 'are'} on VO {'2' if len(chosen) == 2 else f'2 to {len(chosen)}'}, "
-                      f"turned off: turn one on (and the first off) to hear it in the cut. One undo step.")
+            if len(chosen) == 2:
+                self.said(TX.tr("Version {number} is in on the VO track and sounds; {other} is on VO 2, turned off: turn one on (and the first off) to hear it in the cut. One undo step.",
+                                number=chosen[0], other=rest))
+            else:
+                self.said(TX.tr("Version {number} is in on the VO track and sounds; {others} are on VO 2 to {last}, turned off: turn one on (and the first off) to hear it in the cut. One undo step.",
+                                number=chosen[0], others=rest, last=len(chosen)))
         self.show_versions(job, [], 0, 0)
         self.vo_made = None
 
@@ -952,40 +974,40 @@ class Dialogue(registry.Panel):
         e = self.ctx.engine
 
         def done(g):
-            self.said(f"Said again ({g['change']:+.2f} s): the paragraph is back in its place, its markers with it (one undo step).")
-        self.run("Saying the sentence again", lambda: e.say_again(sequence, row, text=text or ""), done)
+            self.said(TX.tr("Said again ({change} s): the paragraph is back in its place, its markers with it (one undo step).", change=f"{g['change']:+.2f}"))
+        self.run(TX.tr("Saying the sentence again"), lambda: e.say_again(sequence, row, text=text or ""), done)
 
     def show_report(self):
         rec = self.record()
         if rec is None:
-            self.said("Put a sequence in the record monitor.")
+            self.said(TX.tr("Put a sequence in the record monitor."))
             return
         seq = rec[0]
         rows = self.ctx.engine.synthetic_speech(seq)["rows"]
         d = QtWidgets.QDialog(self.root)
-        d.setWindowTitle("Synthetic speech in this sequence")
+        d.setWindowTitle(TX.tr("Synthetic speech in this sequence"))
         d.resize(900, 420)
         lay = QtWidgets.QVBoxLayout(d)
-        lay.addWidget(QtWidgets.QLabel(f"{len(rows)} piece{'s' if len(rows) != 1 else ''} of synthetic speech" + ("" if rows else ": none")))
-        cols = ["Track", "In", "Out", "What", "Voice", "Agreed", "Says", "Replaced", "Made by"]
+        lay.addWidget(QtWidgets.QLabel(TX.trn("{n} piece of synthetic speech", "{n} pieces of synthetic speech", len(rows)) if rows else TX.tr("0 pieces of synthetic speech: none")))
+        cols = [TX.tr("Track"), TX.tr("In"), TX.tr("Out"), TX.tr("What"), TX.tr("Voice"), TX.tr("Agreed"), TX.tr("Says"), TX.tr("Replaced"), TX.tr("Made by")]
         t = QtWidgets.QTableWidget(len(rows), len(cols))
         t.setHorizontalHeaderLabels(cols)
         for i, r in enumerate(rows):
-            for j, v in enumerate([r["track"], r["in"], r["out"], r["what"], r["voice"], "yes" if r["agreed"] else "NO", r["said"], r["replaced"], r["engine"]]):
+            for j, v in enumerate([r["track"], r["in"], r["out"], r["what"], r["voice"], TX.tr("yes") if r["agreed"] else TX.tr("NO"), r["said"], r["replaced"], r["engine"]]):
                 t.setItem(i, j, QtWidgets.QTableWidgetItem(v))
         t.horizontalHeader().setStretchLastSection(False)
         t.horizontalHeader().setSectionResizeMode(6, QtWidgets.QHeaderView.ResizeMode.Stretch)
         lay.addWidget(t, 1)
         bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.StandardButton.Close)
-        save = bb.addButton("Save as CSV…", QtWidgets.QDialogButtonBox.ButtonRole.ActionRole)
+        save = bb.addButton(TX.tr("Save as CSV…"), QtWidgets.QDialogButtonBox.ButtonRole.ActionRole)
 
         def save_csv():
             from editbrain_shell import choosers
-            path = choosers.file(self.ctx, "Save the list", save=True, filters="CSV (*.csv)")
+            path = choosers.file(self.ctx, TX.tr("Save the list"), save=True, filters="CSV (*.csv)")
             if path:
                 try:
                     self.ctx.engine.write_synthetic_speech(seq, path)
-                    self.said(f"The list is in {path}.")
+                    self.said(TX.tr("The list is in {path}.", path=path))
                 except Exception as ex:  # noqa: BLE001
                     self.wrong(str(ex))
         save.clicked.connect(save_csv)
@@ -1009,12 +1031,12 @@ class Dialogue(registry.Panel):
         d.setWindowTitle(title)
         lay = QtWidgets.QFormLayout(d)
         name = QtWidgets.QLineEdit(default_name)
-        lay.addRow("Name", name)
-        agreed = QtWidgets.QCheckBox("This is my own voice" if own else "The speaker agreed to their voice being used")
+        lay.addRow(TX.tr("Name"), name)
+        agreed = QtWidgets.QCheckBox(TX.tr("This is my own voice") if own else TX.tr("The speaker agreed to their voice being used"))
         agreed.setChecked(own or nobody)
         if nobody:
             agreed.hide()
-            lay.addRow("", QtWidgets.QLabel("No one's voice: made from a description."))
+            lay.addRow("", QtWidgets.QLabel(TX.tr("No one's voice: made from a description.")))
         else:
             lay.addRow("", agreed)
         if about:
@@ -1038,20 +1060,20 @@ class Dialogue(registry.Panel):
         def done(v):
             job = self.busy_job
             warn = "; ".join(v["warnings"])
-            got = self.ask_name("Keep the voice", v["name"], own=own, nobody=nobody,
-                                about=f"{v['seconds']:.1f} s. {warn}" if warn else f"{v['seconds']:.1f} s of speech.")
+            got = self.ask_name(TX.tr("Keep the voice"), v["name"], own=own, nobody=nobody,
+                                about=f"{v['seconds']:.1f} s. {warn}" if warn else TX.tr("{seconds} s of speech.", seconds=f"{v['seconds']:.1f}"))
             if got is None:
-                self.said("The voice wasn't kept.")
+                self.said(TX.tr("The voice wasn't kept."))
                 return
             self.keep_named(lambda: e.keep_voice(got[0], job=job, consent=got[1]), got[0])
-        self.run("Checking the voice", look, done)
+        self.run(TX.tr("Checking the voice"), look, done)
 
     def keep_named(self, keep, name):
         """`keep()` asks the engine to keep a voice called `name` (a KeepVoice job)."""
         def kept(_got):
             self.fill_voices()
-            self.said(f"{name} is a voice of this project (in the Voices bin).")
-        QtCore.QTimer.singleShot(0, self.root, lambda: self.run(f"Keeping {name}", keep, kept))
+            self.said(TX.tr("{name} is a voice of this project (in the Voices bin).", name=name))
+        QtCore.QTimer.singleShot(0, self.root, lambda: self.run(TX.tr("Keeping {name}", name=name), keep, kept))
 
 
 
@@ -1064,7 +1086,7 @@ class Dialogue(registry.Panel):
 
     def voice_from_file(self):
         from editbrain_shell import choosers
-        path = choosers.file(self.ctx, "A recording of the voice (5 to 15 seconds of one person)")
+        path = choosers.file(self.ctx, TX.tr("A recording of the voice (5 to 15 seconds of one person)"))
         if path:
             self.keep_voice(lambda: self.ctx.engine.check_voice(path=path))
 
@@ -1080,7 +1102,7 @@ class Dialogue(registry.Panel):
     def design_voice(self):
         ok, why = self.design
         if not ok:
-            QtWidgets.QMessageBox.information(self.root, "Design a voice", why + ".\n\nIt makes a new voice from a description, on this machine; set it up once, then try again.")
+            QtWidgets.QMessageBox.information(self.root, TX.tr("Design a voice"), TX.tr("{why}.\n\nIt makes a new voice from a description, on this machine; set it up once, then try again.", why=why))
             return
         d = DesignDialog(self)
         d.exec()
@@ -1114,13 +1136,13 @@ class RecordDialog(QtWidgets.QDialog):
     def __init__(self, parent):
         super().__init__(parent)
         from PySide6 import QtMultimedia as M
-        self.setWindowTitle("Record my voice")
+        self.setWindowTitle(TX.tr("Record my voice"))
         self.path = ""
         lay = QtWidgets.QVBoxLayout(self)
-        lab = QtWidgets.QLabel("Read this aloud, in the voice you want to narrate with, somewhere quiet. About 15 seconds.")
+        lab = QtWidgets.QLabel(TX.tr("Read this aloud, in the voice you want to narrate with, somewhere quiet. About 15 seconds."))
         lab.setWordWrap(True)
         lay.addWidget(lab)
-        passage = QtWidgets.QLabel(PASSAGE)
+        passage = QtWidgets.QLabel(TX.tr(PASSAGE))
         passage.setWordWrap(True)
         passage.setAutoFillBackground(True)  # set apart from the dialog, from the theme's palette
         passage.setBackgroundRole(QtGui.QPalette.ColorRole.AlternateBase)
@@ -1130,7 +1152,7 @@ class RecordDialog(QtWidgets.QDialog):
         passage.setFont(f)
         lay.addWidget(passage)
         row = QtWidgets.QHBoxLayout()
-        row.addWidget(QtWidgets.QLabel("Microphone"))
+        row.addWidget(QtWidgets.QLabel(TX.tr("Microphone")))
         self.mics = QtWidgets.QComboBox()
         for dev in M.QMediaDevices.audioInputs():
             self.mics.addItem(dev.description(), dev)
@@ -1138,10 +1160,10 @@ class RecordDialog(QtWidgets.QDialog):
         lay.addLayout(row)
         self.time = QtWidgets.QLabel("")
         lay.addWidget(self.time)
-        self.button = QtWidgets.QPushButton("Record")
+        self.button = QtWidgets.QPushButton(TX.tr("Record"))
         self.button.clicked.connect(self.toggle)
         lay.addWidget(self.button)
-        self.use = QtWidgets.QPushButton("Use it")
+        self.use = QtWidgets.QPushButton(TX.tr("Use it"))
         self.use.setEnabled(False)
         self.use.clicked.connect(self.accept)
         lay.addWidget(self.use)
@@ -1164,7 +1186,7 @@ class RecordDialog(QtWidgets.QDialog):
         from PySide6 import QtMultimedia as M
         if self.recorder.recorderState() == M.QMediaRecorder.RecorderState.RecordingState:
             self.recorder.stop()
-            self.button.setText("Record again")
+            self.button.setText(TX.tr("Record again"))
             self.path = self.recorder.actualLocation().toLocalFile()
             self.use.setEnabled(bool(self.path))
             return
@@ -1174,7 +1196,7 @@ class RecordDialog(QtWidgets.QDialog):
         out = os.path.join(tempfile.gettempdir(), f"editbrain-my-voice-{uuid.uuid4().hex[:8]}.wav")
         self.recorder.setOutputLocation(QtCore.QUrl.fromLocalFile(out))
         self.recorder.record()
-        self.button.setText("Stop")
+        self.button.setText(TX.tr("Stop"))
         self.use.setEnabled(False)
 
 
@@ -1184,22 +1206,22 @@ class DesignDialog(QtWidgets.QDialog):
     def __init__(self, panel):
         super().__init__(panel.root)
         self.panel = panel
-        self.setWindowTitle("Design a voice")
+        self.setWindowTitle(TX.tr("Design a voice"))
         self.resize(520, 420)
         self.versions = []
         self.busy = None
         lay = QtWidgets.QVBoxLayout(self)
-        lab = QtWidgets.QLabel("Describe who is speaking: age, man or woman, how the voice sounds and how they speak. "
-                               "A new voice is made from it, no one's recording behind it.")
+        lab = QtWidgets.QLabel(TX.tr("Describe who is speaking: age, man or woman, how the voice sounds and how they speak. "
+                               "A new voice is made from it, no one's recording behind it."))
         lab.setWordWrap(True)
         lay.addWidget(lab)
-        self.description = QtWidgets.QPlainTextEdit("A woman in her forties with a warm, husky voice, unhurried")
+        self.description = QtWidgets.QPlainTextEdit(TX.tr("A woman in her forties with a warm, husky voice, unhurried"))
         self.description.setMaximumHeight(80)
         lay.addWidget(self.description)
         row = QtWidgets.QHBoxLayout()
-        row.addWidget(QtWidgets.QLabel("Accent"))
+        row.addWidget(QtWidgets.QLabel(TX.tr("Accent")))
         self.accent = QtWidgets.QComboBox()
-        for key, label in (("english", "English"), ("american", "American"), ("australian", "Australian"), ("", "As described")):
+        for key, label in (("english", TX.tr("English")), ("american", TX.tr("American")), ("australian", TX.tr("Australian")), ("", TX.tr("As described"))):
             self.accent.addItem(label, key)
         row.addWidget(self.accent, 1)
         lay.addLayout(row)
@@ -1209,10 +1231,10 @@ class DesignDialog(QtWidgets.QDialog):
         self.list = QtWidgets.QListWidget()
         self.list.itemDoubleClicked.connect(lambda _it: self.play())
         lay.addWidget(self.list, 1)
-        self.status = QtWidgets.QLabel("About a minute on this machine.")
+        self.status = QtWidgets.QLabel(TX.tr("About a minute on this machine."))
         CT.dim(self.status)
         lay.addWidget(self.status)
-        self.keep = QtWidgets.QPushButton("Keep this one")
+        self.keep = QtWidgets.QPushButton(TX.tr("Keep this one"))
         self.keep.setEnabled(False)
         self.keep.clicked.connect(self.kept)
         lay.addWidget(self.keep)
@@ -1238,7 +1260,7 @@ class DesignDialog(QtWidgets.QDialog):
             j = {"state": "failed", "error": str(ex)}
         if j["state"] in ("queued", "running"):
             CT.working(self.status, self.panel.ctx.theme)
-            self.status.setText((j.get("stage") or "Starting") + "…")
+            self.status.setText((j.get("stage") or TX.tr("Starting")) + "…")
             return
         job, self.busy = self.busy, None
         self.poll.stop()
@@ -1254,7 +1276,7 @@ class DesignDialog(QtWidgets.QDialog):
             self.list.addItem(f"▶  Version {k + 1}    {c['seconds']:.0f} s")
         self.list.setCurrentRow(len(self.versions) - len(made))
         self.keep.setEnabled(True)
-        self.status.setText("Double-click a version to hear it; Make 3 versions again for more.")
+        self.status.setText(TX.tr("Double-click a version to hear it; Make 3 versions again for more."))
 
     def play(self):
         n = self.list.currentRow()
@@ -1268,8 +1290,8 @@ class DesignDialog(QtWidgets.QDialog):
         c = self.versions[n]
         self.accept()
         p = self.panel
-        got = p.ask_name("Keep the voice", "Designed voice", about=f"{c['seconds']:.1f} s of speech.", nobody=True)
+        got = p.ask_name(TX.tr("Keep the voice"), TX.tr("Designed voice"), about=TX.tr("{seconds} s of speech.", seconds=f"{c['seconds']:.1f}"), nobody=True)
         if got is None:
-            p.said("The voice wasn't kept.")
+            p.said(TX.tr("The voice wasn't kept."))
             return
         p.keep_named(lambda: p.ctx.engine.keep_voice(got[0], job=c["job"], version=c["version"]), got[0])

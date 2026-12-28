@@ -29,6 +29,7 @@ import time
 from PySide6 import QtCore, QtGui
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import keyframes as K
 from editbrain_shell import levels as V
 
@@ -301,12 +302,12 @@ class KeyDrawers:
         to = {(m["target"], m["setting"], m["from"]): m["to"] for m in got["moved"]}
         return {(m["target"], m["setting"], to[(m["target"], m["setting"], at)], p) for m in moves for at in m["at"] for p in m["parts"] if (m["target"], m["setting"], at) in to}
 
-    def nudge_keys(self, dt=0, dv=0.0, label="Move keyframes"):
+    def nudge_keys(self, dt=0, dv=0.0, label=None):
         if not self.key_chosen:
-            self.ctx.tip("No keyframes are chosen: click one in a keyframe drawer (Alt+K opens them)", self.canvas)
+            self.ctx.tip(TX.tr("No keyframes are chosen: click one in a keyframe drawer (Alt+K opens them)"), self.canvas)
             return
         moves = self.key_moves(dv)
-        got = self.key_edit(lambda e: e.move_keys(moves, dt, label))
+        got = self.key_edit(lambda e: e.move_keys(moves, dt, label or TX.tr("Move keyframes")))
         if got is not None:
             self.key_chosen = self.chosen_after(moves, got)
             self.canvas.update()
@@ -315,12 +316,12 @@ class KeyDrawers:
     def keys_up(self, steps=1):
         """The chosen keyframes' values up `steps` steps (a step: 1% of opacity, 1 dB of
         level, a pixel of position...)."""
-        self.nudge_keys(dv=self.value_step() * steps, label="Keyframes up")
+        self.nudge_keys(dv=self.value_step() * steps, label=TX.tr("Keyframes up"))
 
     @registry.panel_action("timeline.keys_down", "Lower the chosen keyframes' values a step")
     def keys_down(self, steps=1):
         """The chosen keyframes' values down `steps` steps."""
-        self.nudge_keys(dv=-self.value_step() * steps, label="Keyframes down")
+        self.nudge_keys(dv=-self.value_step() * steps, label=TX.tr("Keyframes down"))
 
     def value_step(self):
         names = {n for _, n, _, _ in self.key_chosen}
@@ -329,12 +330,12 @@ class KeyDrawers:
     @registry.panel_action("timeline.keys_earlier", "Move the chosen keyframes a frame earlier")
     def keys_earlier(self, frames=1):
         """The chosen keyframes `frames` frames earlier."""
-        self.nudge_keys(dt=-self.frame_flicks() * frames, label="Keyframes earlier")
+        self.nudge_keys(dt=-self.frame_flicks() * frames, label=TX.tr("Keyframes earlier"))
 
     @registry.panel_action("timeline.keys_later", "Move the chosen keyframes a frame later")
     def keys_later(self, frames=1):
         """The chosen keyframes `frames` frames later."""
-        self.nudge_keys(dt=self.frame_flicks() * frames, label="Keyframes later")
+        self.nudge_keys(dt=self.frame_flicks() * frames, label=TX.tr("Keyframes later"))
 
     @registry.panel_action("timeline.reduce_keys", "Reduce keyframes")
     def reduce_keys(self, strength="", track=None):
@@ -355,19 +356,19 @@ class KeyDrawers:
                     spans[(owner["id"], "")] = (None, None)
         asked = [(iid, name, lo, hi) for (iid, name), (lo, hi) in spans.items() if iid in items]
         if not asked:
-            self.ctx.say("Reduce keyframes: no keyframes here")
+            self.ctx.say(TX.tr("Reduce keyframes: no keyframes here"))
             return False
         got = self.key_edit(lambda e: e.reduce_keys(asked, strength if strength in AU.STRENGTHS else ""))
         if got is None:
             return False
         before, after = got["before"], got["after"]
         if before == after:
-            self.ctx.say("Reduce keyframes: nothing to take away" if before else "Reduce keyframes: no keyframes here")
+            self.ctx.say(TX.tr("Reduce keyframes: nothing to take away") if before else TX.tr("Reduce keyframes: no keyframes here"))
             return False
         kept = {(iid, n, k["at"]) for iid, keys in self.keys_given(got).items() for n, ks in keys.items() for k in ks}
         self.key_chosen = {c for c in self.key_chosen if c[:3] in kept}
         self.canvas.update()
-        self.ctx.say(f"Reduce keyframes ({AU.STRENGTH_TITLES[got['strength']]}): {before} → {after} keys")
+        self.ctx.say(TX.tr("Reduce keyframes ({strength}): {before} → {after} keys", strength=TX.tr(AU.STRENGTH_TITLES[got["strength"]]), before=before, after=after))
         return True
 
     @registry.panel_action("timeline.delete_keyframes", "Delete the chosen keyframes")
@@ -400,13 +401,13 @@ class KeyDrawers:
             asked[(it["id"], K.target(t, self.drawer_view()))] = True
             self.drawer_h.setdefault(t["id"], DRAWER_H)
         if not asked:
-            self.ctx.tip("Nothing under the playhead on the chosen tracks to key", self.canvas)
+            self.ctx.tip(TX.tr("Nothing under the playhead on the chosen tracks to key"), self.canvas)
             return
         self.keep_drawers()
         (iid, name), also = next(iter(asked)), list(asked)[1:]
         chosen, shown = set(), {}
         try:
-            got = self.ctx.engine.set_key(iid, name, at, sequence_time=True, label="Add keyframes" if also else "Add keyframe", also=also)
+            got = self.ctx.engine.set_key(iid, name, at, sequence_time=True, label=TX.tr("Add keyframes") if also else TX.tr("Add keyframe"), also=also)
         except Exception as ex:  # noqa: BLE001
             self.ctx.say(f"keyframes: {ex}")
             return
@@ -420,7 +421,7 @@ class KeyDrawers:
     def add_key_at(self, track, it, name, t):
         """Ctrl+click on a line: a key on `it`'s `name` at timeline time `t` (a frame), at
         the line's value there."""
-        got = self.key_edit(lambda e: e.set_key(it["id"], name, t, sequence_time=True, label="Add keyframe"))
+        got = self.key_edit(lambda e: e.set_key(it["id"], name, t, sequence_time=True, label=TX.tr("Add keyframe")))
         if got is not None:
             self.key_chosen = {(it["id"], name, got["at"], p) for p in range(len(K.info(name)[1]))}
             self.canvas.update()
@@ -445,7 +446,7 @@ class KeyDrawers:
         items = self.items_by_id()
         self.key_base = {iid: self.keys_of(items[iid][1]) for iid in self.chosen_by_item()}
         try:
-            self.ctx.engine.begin("Move keyframes", preview=True)
+            self.ctx.engine.begin(TX.tr("Move keyframes"), preview=True)
             self.key_open = True
         except Exception as ex:  # noqa: BLE001
             self.ctx.say(f"keyframes: {ex}")
@@ -459,7 +460,7 @@ class KeyDrawers:
         except Exception:  # noqa: BLE001
             pass
         moves = self.key_moves(dv)
-        got = self.key_edit(lambda e: e.move_keys(moves, dt, "Move keyframes"))
+        got = self.key_edit(lambda e: e.move_keys(moves, dt, TX.tr("Move keyframes")))
         if got is not None:
             self.key_ghost = (self.keys_given(got), self.chosen_after(moves, got))
 
@@ -482,7 +483,7 @@ class KeyDrawers:
 
     def begin_handle_drag(self):
         try:
-            self.ctx.engine.begin("Bezier handle", preview=True)
+            self.ctx.engine.begin(TX.tr("Bezier handle"), preview=True)
             self.key_open = True
         except Exception as ex:  # noqa: BLE001
             self.ctx.say(f"keyframes: {ex}")
@@ -496,7 +497,7 @@ class KeyDrawers:
             return None
         try:
             self.ctx.engine.abort(reopen=True)
-            return self.keys_given(self.ctx.engine.set_key_handle(it["id"], name, at, part, side, slope, both=both, label="Bezier handle"))
+            return self.keys_given(self.ctx.engine.set_key_handle(it["id"], name, at, part, side, slope, both=both, label=TX.tr("Bezier handle")))
         except Exception:  # noqa: BLE001  (the key is gone: the drag does nothing)
             return None
 
@@ -516,10 +517,10 @@ class KeyDrawers:
     def keys_interp(self, interp="linear"):
         """The chosen keyframes' way: linear, hold, bezier, auto, ease_in or ease_out."""
         if interp not in K.INTERPS:
-            self.ctx.say(f"keyframes move {', '.join(K.INTERPS)}, not {interp!r}")
+            self.ctx.say(TX.tr("keyframes move {ways}, not {way}", ways=", ".join(K.INTERPS), way=repr(interp)))
             return
         if not self.key_chosen:
-            self.ctx.tip("No keyframes are chosen: click one in a keyframe drawer (Alt+K opens them)", self.canvas)
+            self.ctx.tip(TX.tr("No keyframes are chosen: click one in a keyframe drawer (Alt+K opens them)"), self.canvas)
             return
         picks = {}
         for iid, by in self.chosen_by_item().items():
@@ -881,7 +882,7 @@ class DrawerCanvas:
         if pos.x() < TL.HEADER_W:
             return True  # its labels: the menu is on the right button
         if o.side == "source" and not getattr(o, "clip_view", 0):
-            o.ctx.tip(o.SOURCE_ONLY_LOOKS, self)
+            o.ctx.tip(TX.tr(o.SOURCE_ONLY_LOOKS), self)
             return True
         label = next((v for v in getattr(self, "value_hits", []) if v[0].contains(pos)), None)
         if label is not None and not mods:
@@ -942,7 +943,7 @@ class DrawerCanvas:
                 return
             v = parse_value(name, text)
             if v is None:
-                o.ctx.tip(f"{K.label(name)} is a number: -6 or -6 dB for level, L30, C or R50 for pan", self)
+                o.ctx.tip(TX.tr("{what} is a number: -6 or -6 dB for level, L30, C or R50 for pan", what=K.label(name)), self)
                 return
             o.set_key_value(it, name, at, v)
         ed.finished = finish
@@ -1035,33 +1036,33 @@ class DrawerCanvas:
         M = _tl(self).M
         f = o.frame_flicks()
         at = round(self.flicks_at(pos.x()) / f) * f
-        m = M.Menu(o.ctx, "timeline.keys", "Keyframes", help="panel/timeline", thing={"track": track["id"], "at": at})
+        m = M.Menu(o.ctx, "timeline.keys", TX.tr("Keyframes"), help="panel/timeline", thing={"track": track["id"], "at": at})
         names = K.drawn(track, {})  # every line it has, soloed or not
         solo = K.solo_of(o.drawer_view(), track)
-        s = m.sub("Solo")
+        s = m.sub(TX.tr("Solo"))
         for name in names:
             s.command("timeline.solo_keys", K.label(name), checked=solo == name, track=track["id"], setting="" if solo == name else name)
         s.sep()
-        s.command("timeline.solo_keys", "Off on this track", track=track["id"], setting="", why=None if solo else "nothing is soloed here")
-        m.command("timeline.solo_keys_off", why=None if o.key_solo else "nothing is soloed")
+        s.command("timeline.solo_keys", TX.tr("Off on this track"), track=track["id"], setting="", why=None if solo else TX.tr("nothing is soloed here"))
+        m.command("timeline.solo_keys_off", why=None if o.key_solo else TX.tr("nothing is soloed"))
         m.sep()
-        m.command("timeline.add_keyframe", "Add keyframe at the playhead", track=track["id"])
-        m.command("timeline.delete_keyframes", why=None if o.key_chosen else "no keyframes are chosen")
+        m.command("timeline.add_keyframe", TX.tr("Add keyframe at the playhead"), track=track["id"])
+        m.command("timeline.delete_keyframes", why=None if o.key_chosen else TX.tr("no keyframes are chosen"))
         from editbrain_shell import automation as AU
-        red = m.sub("Reduce keyframes")
+        red = m.sub(TX.tr("Reduce keyframes"))
         for st in AU.STRENGTHS:
-            red.command("timeline.reduce_keys", f"{AU.STRENGTH_TITLES[st]} ({'the chosen' if o.key_chosen else 'this track'})", strength=st,
+            red.command("timeline.reduce_keys", (TX.tr("{strength} (the chosen)", strength=TX.tr(AU.STRENGTH_TITLES[st])) if o.key_chosen else TX.tr("{strength} (this track)", strength=TX.tr(AU.STRENGTH_TITLES[st]))), strength=st,
                         **({} if o.key_chosen else {"track": track["id"]}))
         if o.key_chosen:
-            way = m.sub("How the chosen keys move")
+            way = m.sub(TX.tr("How the chosen keys move"))
             for interp in K.INTERPS:
-                way.command(f"timeline.keys_{interp}", K.INTERP_TITLES[interp])
+                way.command(f"timeline.keys_{interp}", TX.tr(K.INTERP_TITLES[interp]))
         m.sep()
         mine = K.track_keys(track, o.drawer_view())
-        whole = "its mix" if track["kind"] == "Audio" else "its montage"
-        m.command("timeline.key_mode", "Show the clips' keyframes" if mine else f"Show the track's keyframes ({whole})", track=track["id"])
+        whole = TX.tr("Show the track's keyframes (its mix)") if track["kind"] == "Audio" else TX.tr("Show the track's keyframes (its montage)")
+        m.command("timeline.key_mode", TX.tr("Show the clips' keyframes") if mine else whole, track=track["id"])
         if track["kind"] == "Audio":
-            m.command("timeline.key_values", "Values by the keys", checked=o.key_values)
-        m.command("timeline.keyframes", "Close this drawer", track=track["id"])
+            m.command("timeline.key_values", TX.tr("Values by the keys"), checked=o.key_values)
+        m.command("timeline.keyframes", TX.tr("Close this drawer"), track=track["id"])
         return m
 

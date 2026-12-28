@@ -1,0 +1,21 @@
+{
+ "crates/api/src/lib.rs": 1,
+ "crates/color/src/lut.rs": 9,
+ "crates/engine/src/automation.rs": 3,
+ "crates/engine/src/controller.rs": 3,
+ "crates/engine/src/generate_glue.rs": 1,
+ "crates/engine/src/locks.rs": 2,
+ "crates/engine/src/output_picture.rs": 1,
+ "crates/engine/src/particle_glue.rs": 1,
+ "crates/engine/src/playback.rs": 1,
+ "crates/engine/src/titles_glue.rs": 1,
+ "crates/ingest/src/raw.rs": 2,
+ "crates/platform/src/realtime.rs": 2,
+ "crates/platform/src/thread.rs": 3,
+ "crates/plugins/src/catalogue.rs": 2,
+ "crates/project/src/lib.rs": 2,
+ "crates/project/src/store.rs": 1,
+ "crates/title/src/fill.rs": 8,
+ "crates/title/src/generated.rs": 1,
+ "crates/title/src/lib.rs": 3
+}

@@ -29,7 +29,7 @@ pub mod shared;
 pub mod stage;
 
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use anyhow::{Result, bail, ensure};
 use bytemuck::{Pod, Zeroable};
@@ -923,9 +923,21 @@ impl Compositor {
         let layer = &mut self.layers[i];
         let t0 = Instant::now();
         let mut enc = self.gpu.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("staged upload") });
+        let t1 = Instant::now();
         let Some(buffer) = stager.copy_into(&mut enc, i, id, &layer.variants[v].planes) else { return Ok(None) };
+        let t2 = Instant::now();
         self.gpu.queue.submit([enc.finish()]);
+        let t3 = Instant::now();
         stager.release(i, &buffer);
+        // Each is a moment's work: one that takes milliseconds waited for something
+        // another thread held, and which says what.
+        if t0.elapsed() > Duration::from_millis(4) {
+            let ms = |a: Instant, b: Instant| b.duration_since(a).as_secs_f64() * 1e3;
+            eprintln!(
+                "slow staged upload, layer {i}: its encoder {:.1} ms, the copy recorded {:.1}, submitted {:.1}, its buffer asked back {:.1}",
+                ms(t0, t1), ms(t1, t2), ms(t2, t3), ms(t3, Instant::now())
+            );
+        }
         layer.shown = Some(id);
         layer.current = v;
         self.stats.uploads += 1;

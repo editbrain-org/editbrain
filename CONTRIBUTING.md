@@ -46,6 +46,7 @@ The checks run on an engine, settings and libraries of their own, so they never 
 - Read [docs/design-guide.md](docs/design-guide.md) before changing anything a person sees, and run `python/style_check.py`.
 - Every action is a named action in a menu, with its key beside it. Every setting is reachable from Settings. Every key and gesture is in [docs/keys-and-mouse.md](docs/keys-and-mouse.md). Checks enforce all three.
 - A panel is one Python file on the panel API: [docs/panels.md](docs/panels.md).
+- Text a person reads is written inside `tr()` so it can be translated, and a help page is checked in a second with `python/help_pages_check.py`: [docs/text.md](docs/text.md).
 
 **Edits keep sync, and one action is one undo step.** The sync rules are the engine's, the same for every client (`crates/sync`).
 

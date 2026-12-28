@@ -15,6 +15,7 @@ the person's message, never a yes)."""
 
 import json
 
+from editbrain import text as TX
 from editbrain_shell import controls as C
 
 CONSENT, ANSWER = "ai.consent", "ai.consent_answer."
@@ -26,8 +27,8 @@ class Bar(C.Banner):
 
     def __init__(self, shell):
         super().__init__(C.ShellCtx(shell), "", "", tone="warn",
-                         buttons=[("Allow", lambda: answer(self.shell, "allow"), "primary", False),
-                                  ("Refuse", lambda: answer(self.shell, "refuse"), "secondary", "Esc")])
+                         buttons=[(TX.tr("Allow"), lambda: answer(self.shell, "allow"), "primary", False),
+                                  (TX.tr("Refuse"), lambda: answer(self.shell, "refuse"), "secondary", TX.tr("Esc"))])
         self.shell = shell
         self.setObjectName("aiConsentBar")
         self.allow, self.refuse = self.buttons
@@ -37,10 +38,10 @@ class Bar(C.Banner):
         if not value:
             self.hide()
             return
-        who = value.get("from") or "The Assistant"
-        self.title.setText(f"{who} asks")
+        who = value.get("from") or TX.tr("The Assistant")
+        self.title.setText(TX.tr("{who} asks", who=who))
         self.title.show()
-        self.text.setText(value.get("what") or "to do something")
+        self.text.setText(value.get("what") or TX.tr("to do something"))
         self.text.setToolTip(value.get("detail") or "")
         self.setToolTip(value.get("detail") or "")
         self.show()

@@ -26,6 +26,7 @@ import re
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain.text import tr, tr_later, trn
 
 from . import actions as A
 from . import layout as L
@@ -39,7 +40,8 @@ HELP = os.path.join(DOCS, "help")
 KEYS_FILE = os.path.join(DOCS, "keys-and-mouse.md")
 TUTORIALS_FILE = os.path.join(HELP, "tutorials.json")
 TUTORIALS_DIR = os.path.join(os.path.dirname(DOCS), "tutorials")  # where an install puts the videos
-SECTIONS = ("Getting started", "Tasks", "Panels", "Keys and mouse", "Commands")
+# By these names in the code; shown through tr().
+SECTIONS = (tr_later("Getting started"), tr_later("Tasks"), tr_later("Panels"), tr_later("Keys and mouse"), tr_later("Commands"))
 
 
 def tag(widget, name):
@@ -84,7 +86,7 @@ def watch(pid):
     if not vids:
         return ""
     links = ", ".join(f"[{v['title']}](tutorial:{n}) ({int(v['seconds']) // 60}:{int(v['seconds']) % 60:02d})" for n, v in vids)
-    return f"**Watch the tutorial{'s' if len(vids) > 1 else ''}:** {links}\n\n"
+    return trn("**Watch the tutorial:** {links}", "**Watch the tutorials:** {links}", len(vids), links=links) + "\n\n"
 
 
 def tutorial_url(name):
@@ -113,13 +115,14 @@ def pages(shell):
         title, body = read(os.path.join(HELP, "tasks", f))
         pid = "task/" + f[:-3]
         out[pid] = Page(pid, title, SECTIONS[1], f"# {title}\n\n{watch(pid)}{body}")
-    for kind in sorted(registry.panels, key=lambda k: registry.panels[k].title.lower()):
+    for kind in sorted(registry.panels, key=lambda k: registry.panels[k].shown.lower()):
         pid = "panel/" + kind
-        out[pid] = Page(pid, registry.panels[kind].title, SECTIONS[2], lambda kind=kind: panel_text(shell, kind))
+        out[pid] = Page(pid, registry.panels[kind].shown, SECTIONS[2], lambda kind=kind: panel_text(shell, kind))
     title, body = read(KEYS_FILE)
     for face in L.HIDDEN_FACES:  # a face not loaded: its section of the keys left out
         body = re.sub(rf"(?ms)^## The {face.capitalize()} shell\n.*?(?=^## |\Z)", "", body)
-    out["keys"] = Page("keys", title, SECTIONS[3], f"# {title}\n\nThe starting keys. Yours, as you have changed them, are on each panel's page.\n\n{body}")
+    starting = tr("The starting keys. Yours, as you have changed them, are on each panel's page.")
+    out["keys"] = Page("keys", title, SECTIONS[3], f"# {title}\n\n{starting}\n\n{body}")
     for name in sorted(A.ACTIONS, key=lambda n: A.ACTIONS[n].title.lower()):
         pid = "action/" + name
         out[pid] = Page(pid, A.ACTIONS[name].title, SECTIONS[4], lambda name=name: action_text(shell, name))
@@ -134,8 +137,10 @@ def keys_text(shell, name):
     """An action's keys as the keymap has them now: "Ctrl+K", "U (in the timeline)"."""
     out = []
     for section, key in A.keys_for(shell.keymap, name):
-        where = "" if section == "anywhere" else f" (in {(registry.panels[section].title if section in registry.panels else section).lower()})"
-        out.append(A.shown(key) + where)
+        shown = A.shown(key)
+        if section != "anywhere":
+            shown = tr("{key} (in {panel})", key=shown, panel=(registry.panels[section].shown if section in registry.panels else section).lower())
+        out.append(shown)
     return ", ".join(out)
 
 
@@ -149,19 +154,19 @@ def panel_text(shell, kind):
     if os.path.exists(path):
         title, body = read(path)
     else:
-        title, body = k.title, k.doc
+        title, body = k.shown, k.doc
     out = [f"# {title}", "", watch("panel/" + kind) + body, ""]
     keys = sorted((shell.keymap.get(kind) or {}).items(), key=lambda kb: (len(kb[0]), kb[0]))
     if keys:
-        out += ["## Your keys here", "", "Keys of this panel's own, as your keymap has them; the keys that work anywhere are on [Keys and mouse](help:keys).", "",
-                "| Key | |", "| --- | --- |"]
+        out += ["## " + tr("Your keys here"), "", tr("Keys of this panel's own, as your keymap has them; the keys that work anywhere are on [Keys and mouse](help:keys)."), "",
+                f"| {tr('Key')} | |", "| --- | --- |"]
         for key, b in keys:
             name = b if isinstance(b, str) else b.get("action")
             a = A.ACTIONS.get(name)
             out.append(f"| {A.shown(key)} | [{cell(a.title)}](help:action/{name}) |" if a else f"| {A.shown(key)} | {name} |")
         out.append("")
     if k.actions:
-        out += ["## Commands", "", "| Command | Keys |", "| --- | --- |"]
+        out += ["## " + tr("Commands"), "", f"| {tr('Command')} | {tr('Keys')} |", "| --- | --- |"]
         for pa in sorted(k.actions, key=lambda pa: pa.title.lower()):
             out.append(f"| [{cell(pa.title)}](help:action/{pa.name}) | {keys_text(shell, pa.name)} |")
         out.append("")
@@ -187,17 +192,17 @@ def action_text(shell, name):
     a = A.ACTIONS[name]
     out = [f"# {a.title}", "", a.doc or "", ""]
     keys = keys_text(shell, name)
-    out.append(f"**Keys:** {keys}" if keys else "**Keys:** none (the Keyboard panel puts one on it)")
+    out.append(tr("**Keys:** {keys}", keys=keys) if keys else tr("**Keys:** none (the Keyboard panel puts one on it)"))
     out.append("")
     menu = menu_of(shell, name)
     if menu:
-        out += [f"**Menu:** {menu}", ""]
+        out += [tr("**Menu:** {menu}", menu=menu), ""]
     elif name in A.NOT_IN_BAR:  # not in the menu bar: where it lives
-        out += [f"**Where:** {A.NOT_IN_BAR[name][2]}", ""]
+        out += [tr("**Where:** {place}", place=A.NOT_IN_BAR[name][2]), ""]
     kind = kind_of_action(name)
     if kind:
-        out += [f"**Panel:** [{registry.panels[kind].title}](help:panel/{kind}), on the one focused (else the one used last)", ""]
-    out += [f"Also in the command palette (Ctrl+K). Its name, for scripts and keymaps: `{name}`."]
+        out += [tr("**Panel:** [{panel}](help:panel/{kind}), on the one focused (else the one used last)", panel=registry.panels[kind].shown, kind=kind), ""]
+    out += [tr("Also in the command palette (Ctrl+K). Its name, for scripts and keymaps: `{name}`.", name=name)]
     return "\n".join(out)
 
 
@@ -236,13 +241,13 @@ def show(ctx, page=None):
     sh = ctx.shell
     before = sh.focused if sh.focused != PANEL else None
     if PANEL not in sh.widgets:
-        sh.open_panel({"id": PANEL, "kind": PANEL, "title": "Help"}, next_to="bins" if "bins" in sh.widgets else None)
+        sh.open_panel({"id": PANEL, "kind": PANEL, "title": tr("Help")}, next_to="bins" if "bins" in sh.widgets else None)
     h = sh.widgets.get(PANEL)
     g = sh.group_of(PANEL) if h is not None else None
     behind = g.currentWidget() if g is not None and g.currentWidget() is not h else None
     sh.show_panel(PANEL)
     if h is None or h.instance is None:
-        raise RuntimeError("the Help panel did not open")
+        raise RuntimeError(tr("the Help panel did not open"))
     if before is not None:
         h.instance.came_from = (before, behind.panel["id"] if behind is not None else None)
     try:
@@ -251,7 +256,7 @@ def show(ctx, page=None):
             sh.engine.set_preference(PREF, {"seen": True})
             page = "start"  # the first time, Getting started
     except Exception as e:  # noqa: BLE001
-        sh.say(f"help: {e}")
+        sh.say(tr("help: {error}", error=e))
     if page is not None:
         h.instance.open(page)
     return h

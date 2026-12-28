@@ -4,6 +4,7 @@
 //! despill (SetDespill), and many clips' input color from a LUT file (SetClipColour
 //! with lut_file).
 
+use text::{tx, tx_later};
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
@@ -42,14 +43,14 @@ fn picture_groups(compositing: &Value) -> Map<String, Value> {
 /// they are said; one that is no group is refused.
 fn groups_to_paste(asked: &[String], copy: &Map<String, Value>) -> Result<Vec<&'static str>> {
     if let Some(g) = asked.iter().find(|g| !GROUPS.contains(&g.as_str())) {
-        bail!("no settings {g:?}: {}", GROUPS.join(", "));
+        bail!(tx!("no settings {g:?}: {groups}", groups = GROUPS.join(", ")));
     }
     Ok(GROUPS.iter().copied().filter(|g| copy.contains_key(*g) && (asked.is_empty() || asked.iter().any(|a| a == g))).collect())
 }
 
 /// "2.39" or "4:3" as width over height.
 fn aspect_of(aspect: &str) -> Result<f64> {
-    ensure!(ASPECTS.contains(&aspect), "a matte's aspect is one of {}", ASPECTS.join(", "));
+    ensure!(ASPECTS.contains(&aspect), tx!("a matte's aspect is one of {aspects}", aspects = ASPECTS.join(", ")));
     Ok(match aspect.split_once(':') {
         Some((w, h)) => w.parse::<f64>()? / h.parse::<f64>()?,
         None => aspect.parse()?,
@@ -58,7 +59,7 @@ fn aspect_of(aspect: &str) -> Result<f64> {
 
 /// The name a new title gets: "Title <n>", the first number no clip has.
 fn title_name(taken: &std::collections::BTreeSet<String>) -> String {
-    (1..).map(|n| format!("Title {n}")).find(|n| !taken.contains(n)).unwrap_or_default()
+    (1..).map(|n| tx!("Title {n}").shown()).find(|n| !taken.contains(n)).unwrap_or_default()
 }
 
 /// Eight boxes round a canvas's edges: its corners and the middle of each side.
@@ -103,7 +104,7 @@ impl Controller {
     pub(super) fn item_settings(&mut self, item: u64) -> Result<Value> {
         self.editing.ensure_named(&item.to_string(), false)?;
         let p = self.editing.playing()?;
-        let (t, it) = p.item(item).map_err(|_| anyhow!("{item} is not an item of a sequence"))?;
+        let (t, it) = p.item(item).map_err(|_| anyhow!(tx!("{item} is not an item of a sequence")))?;
         let kind = t.kind;
         let clip = match &it.source {
             timeline::Source::Clip { clip, .. } => Some(*clip),
@@ -118,30 +119,30 @@ impl Controller {
                 groups.insert("correction".into(), self.correction(item)?["correction"].clone());
                 ("Video", Value::Object(groups))
             }
-            _ => bail!("item {item} is a caption: it has no settings to copy"),
+            _ => bail!(tx!("item {item} is a caption: it has no settings to copy")),
         };
         Ok(json!({"item": item, "kind": kind, "name": name, "groups": groups}))
     }
 
     /// PasteSettings.
     pub(super) fn paste_settings(&mut self, x: &v1::PasteSettings) -> Result<(u64, String)> {
-        let copy: Value = serde_json::from_str(&x.settings_json).context("settings_json must be JSON")?;
-        let copy = copy.as_object().ok_or_else(|| anyhow!("settings_json is the groups GetItemSettings gave"))?.clone();
+        let copy: Value = serde_json::from_str(&x.settings_json).context(tx!("settings_json must be JSON"))?;
+        let copy = copy.as_object().ok_or_else(|| anyhow!(tx!("settings_json is the groups GetItemSettings gave")))?.clone();
         let groups = groups_to_paste(&x.groups, &copy)?;
-        ensure!(!x.items.is_empty(), "name the items to paste onto");
+        ensure!(!x.items.is_empty(), tx!("name the items to paste onto"));
         self.editing.ensure_named(&x.items.iter().map(u64::to_string).collect::<Vec<_>>().join(" "), true)?;
         let (mut pics, mut sounds) = (Vec::new(), Vec::new());
         {
             let p = self.editing.playing()?;
             for &i in &x.items {
-                match p.item(i).map_err(|_| anyhow!("{i} is not an item of a sequence"))?.0.kind {
+                match p.item(i).map_err(|_| anyhow!(tx!("{i} is not an item of a sequence")))?.0.kind {
                     TrackKind::Video => pics.push(i),
                     TrackKind::Audio => sounds.push(i),
                     _ => {}
                 }
             }
         }
-        let label = "Paste settings";
+        let label = &text::tr(tx_later!("Paste settings"));
         let (changed, notes) = self.one_step(label, |c| {
             let mut changed = std::collections::BTreeSet::new();
             let mut notes: Vec<String> = Vec::new();
@@ -186,7 +187,7 @@ impl Controller {
     /// DeliveryMatte.
     pub(super) fn delivery_matte(&mut self, x: &v1::DeliveryMatte) -> Result<(u64, String)> {
         let seq = if x.sequence != 0 { x.sequence } else { self.monitor_of(v1::MonitorRole::Record).sequence };
-        ensure!(seq != 0, "load a sequence in the record monitor");
+        ensure!(seq != 0, tx!("load a sequence in the record monitor"));
         self.editing.ensure_named(&seq.to_string(), true)?;
         let tl = self.timeline_json(seq, 0, i64::MAX, &[])?;
         let tracks = tl["tracks"].as_array().cloned().unwrap_or_default();
@@ -198,8 +199,8 @@ impl Controller {
             .map(|(t, it)| (t["id"].as_u64().unwrap_or(0), it["id"].as_u64().unwrap_or(0), it["start"].as_i64().unwrap_or(0), it["dur"].as_i64().unwrap_or(0)))
             .collect();
         if x.aspect.is_empty() {
-            ensure!(!have.is_empty(), "the sequence has no delivery matte");
-            let label = "Remove delivery matte";
+            ensure!(!have.is_empty(), tx!("the sequence has no delivery matte"));
+            let label = &text::tr(tx_later!("Remove delivery matte"));
             self.one_step(label, |c| {
                 for (track, _, start, dur) in &have {
                     c.sub(K::Lift(v1::Lift { track: *track, from: *start, to: start + dur, label: label.into(), ..Default::default() }))?;
@@ -211,21 +212,21 @@ impl Controller {
         let spec = json!({"matte": {"aspect": aspect_of(&x.aspect)?}});
         if !have.is_empty() {
             let targets: Vec<u64> = have.iter().map(|h| h.1).collect();
-            self.sub(K::SetTitle(v1::SetTitle { targets: targets.clone(), changes_json: spec.to_string(), label: format!("Delivery matte {}", x.aspect) }))?;
+            self.sub(K::SetTitle(v1::SetTitle { targets: targets.clone(), changes_json: spec.to_string(), label: tx!("Delivery matte {aspect}", aspect = x.aspect).shown() }))?;
             return Ok((0, json!({"sequence": seq, "item": targets[0], "clip": 0, "aspect": x.aspect, "made": false}).to_string()));
         }
         let end = tracks.iter().filter_map(|t| t["end"].as_i64()).max().unwrap_or(0);
-        ensure!(end > 0, "the sequence is empty: cut something in first");
+        ensure!(end > 0, tx!("the sequence is empty: cut something in first"));
         let rate = self.editing.model()?.sequence(seq)?.rate;
         let (aspect, bin) = (x.aspect.clone(), x.bin);
-        let (clip, item) = self.one_step(&format!("Delivery matte {aspect}"), |c| {
+        let (clip, item) = self.one_step(&tx!("Delivery matte {aspect}").shown(), |c| {
             let (clip, _) = c.sub(K::AddTitle(v1::AddTitle { name: format!("Matte {aspect}"), title_json: spec.to_string(), length: end, rate_num: rate.0, rate_den: rate.1, ..Default::default() }))?;
             if bin != 0 {
                 c.put_in_bin(&v1::PutInBin { bin, ids: vec![clip], ..Default::default() })?;
             }
             let (track, _) = c.sub(K::AddTrack(v1::AddTrack { sequence: seq, kind: v1::TrackKind::Video as i32, name: String::new(), number: 0, close_gaps: false, ..Default::default() }))?;
             let edit = json!({"kind": "overwrite", "sequence": seq, "clip": clip, "tracks": ["V1"], "source_in": 0, "dur": end, "at": 0, "patch": {"V1": track}, "precision": null, "props": {}, "unpatched": null});
-            let (_, said) = c.sub(K::EditSource(v1::EditSource { edit_json: edit.to_string(), label: "Delivery matte".into(), rules: Some(v1::EditRules::default()) }))?;
+            let (_, said) = c.sub(K::EditSource(v1::EditSource { edit_json: edit.to_string(), label: text::tr(tx_later!("Delivery matte")), rules: Some(v1::EditRules::default()) }))?;
             let said: Value = serde_json::from_str(&said)?;
             Ok((clip, said["source"]["placed"][0]["item"].as_u64().unwrap_or(0)))
         })?;
@@ -246,7 +247,7 @@ impl Controller {
         let rec = self.monitor_of(v1::MonitorRole::Record);
         let bin = x.bin;
         if !x.cut_in || rec.sequence == 0 {
-            let (clip, _) = self.one_step("new title", |c| {
+            let (clip, _) = self.one_step(&text::tr(tx_later!("new title")), |c| {
                 let made = c.sub(K::AddTitle(v1::AddTitle { name: name.clone(), title_json: spec.to_string(), ..Default::default() }))?;
                 if bin != 0 {
                     c.put_in_bin(&v1::PutInBin { bin, ids: vec![made.0], ..Default::default() })?;
@@ -261,7 +262,7 @@ impl Controller {
         let at = rec.frame * frame;
         let dur = (5.0 * rate.0 as f64 / rate.1 as f64).round() as i64 * frame;
         let called = name.clone();
-        let (clip, item, track) = self.one_step(&format!("New title {name}"), |c| {
+        let (clip, item, track) = self.one_step(&tx!("New title {name}").shown(), |c| {
             let (clip, _) = c.sub(K::AddTitle(v1::AddTitle { name: called.clone(), title_json: spec.to_string(), length: dur, rate_num: rate.0, rate_den: rate.1, ..Default::default() }))?;
             if bin != 0 {
                 c.put_in_bin(&v1::PutInBin { bin, ids: vec![clip], ..Default::default() })?;
@@ -279,7 +280,7 @@ impl Controller {
                 }
             };
             let edit = json!({"kind": "overwrite", "sequence": seq, "clip": clip, "tracks": ["V1"], "source_in": 0, "dur": dur, "at": at, "patch": {"V1": track}, "precision": null, "props": {}, "unpatched": null});
-            let (_, said) = c.sub(K::EditSource(v1::EditSource { edit_json: edit.to_string(), label: "Title".into(), rules: Some(v1::EditRules::default()) }))?;
+            let (_, said) = c.sub(K::EditSource(v1::EditSource { edit_json: edit.to_string(), label: text::tr(tx_later!("Title")), rules: Some(v1::EditRules::default()) }))?;
             let said: Value = serde_json::from_str(&said)?;
             Ok((clip, said["source"]["placed"][0]["item"].as_u64().unwrap_or(0), track))
         })?;
@@ -291,7 +292,7 @@ impl Controller {
     fn screen_box(&mut self, item: u64) -> Result<Option<[f32; 4]>> {
         let canvas = &self.compositing(item)?["canvas"];
         let (w, h) = (canvas[0].as_f64().unwrap_or(0.0) as f32, canvas[1].as_f64().unwrap_or(0.0) as f32);
-        ensure!(w > 0.0 && h > 0.0, "the item is not showing on the monitor");
+        ensure!(w > 0.0 && h > 0.0, tx!("the item is not showing on the monitor"));
         let mut best: Option<(f64, [f32; 4])> = None;
         for b in edge_boxes(w, h) {
             // Off the picture, or transparent there: not a box to read.
@@ -309,13 +310,17 @@ impl Controller {
 
     /// AddKey.
     pub(super) fn add_key(&mut self, x: &v1::AddKey) -> Result<(u64, String)> {
-        ensure!(matches!(x.keyer.as_str(), "chroma" | "luma" | "difference"), "a key is \"chroma\", \"luma\" or \"difference\", not {:?}", x.keyer);
-        let (source, _) = self.add_matte_source(&v1::AddMatteSource { item: x.item, source_json: json!({"kind": "key", "keyer": x.keyer}).to_string(), at: -1, label: format!("Add a {} key", x.keyer) })?;
+        ensure!(matches!(x.keyer.as_str(), "chroma" | "luma" | "difference"), tx!("a key is \"chroma\", \"luma\" or \"difference\", not {keyer:?}", keyer = x.keyer));
+        let (source, _) = self.add_matte_source(&v1::AddMatteSource { item: x.item, source_json: json!({"kind": "key", "keyer": x.keyer}).to_string(), at: -1, label: text::tr(match x.keyer.as_str() {
+            "chroma" => tx_later!("Add a chroma key"),
+            "luma" => tx_later!("Add a luma key"),
+            _ => tx_later!("Add a difference key"),
+        }) })?;
         let mut said = json!({"source": source, "colour": null, "box": null, "note": ""});
         if x.keyer == "chroma" {
             let found = self.screen_box(x.item).and_then(|b| match b {
                 Some(b) => {
-                    let pick = v1::PickKeyColour { item: x.item, source: source as u32, monitor: 0, x0: b[0], y0: b[1], x1: b[2], y1: b[3], label: "Pick the screen's color".into() };
+                    let pick = v1::PickKeyColour { item: x.item, source: source as u32, monitor: 0, x0: b[0], y0: b[1], x1: b[2], y1: b[3], label: text::tr(tx_later!("Pick the screen's color")) };
                     let got: Value = serde_json::from_str(&self.pick_key_colour(&pick)?.1)?;
                     Ok(Some((got["colour"].clone(), b)))
                 }
@@ -335,7 +340,7 @@ impl Controller {
 
     /// SetDespill.
     pub(super) fn set_despill(&mut self, x: &v1::SetDespill) -> Result<(u64, String)> {
-        let fields: Map<String, Value> = if x.fields_json.trim().is_empty() { Map::new() } else { serde_json::from_str(&x.fields_json).context("fields_json must be a JSON object")? };
+        let fields: Map<String, Value> = if x.fields_json.trim().is_empty() { Map::new() } else { serde_json::from_str(&x.fields_json).context(tx!("fields_json must be a JSON object"))? };
         let mut fx: Vec<Value> = self.compositing(x.item)?["compositing"]["effects"].as_array().cloned().unwrap_or_default();
         let at = fx.iter().position(|e| e["effect"] == "despill");
         let is_on = at.is_some_and(|k| fx[k]["on"].as_bool().unwrap_or(true));
@@ -351,7 +356,7 @@ impl Controller {
                     return Ok((0, json!({"on": false, "added": false, "despill": null}).to_string()));
                 }
                 let sources = self.get_matte(x.item)?["sources"].as_array().cloned().unwrap_or_default();
-                let key = sources.iter().find(|s| s["kind"] == "key" && (x.source == 0 || s["id"].as_u64() == Some(x.source as u64))).ok_or_else(|| anyhow!("This item has no key: add one in the Keyer"))?;
+                let key = sources.iter().find(|s| s["kind"] == "key" && (x.source == 0 || s["id"].as_u64() == Some(x.source as u64))).ok_or_else(|| anyhow!(tx!("This item has no key: add one in the Keyer")))?;
                 let c = match key["colour"].as_array() {
                     Some(c) if c.len() == 3 => [0, 1, 2].map(|k| c[k].as_f64().unwrap_or(0.0)),
                     _ => [0.0, 1.0, 0.0],
@@ -372,8 +377,8 @@ impl Controller {
         }
         let label = match (x.label.is_empty(), x.on.is_none() && !fields.is_empty()) {
             (false, _) => x.label.clone(),
-            (true, true) => "Despill".into(),
-            (true, false) => if want { "Despill on" } else { "Despill off" }.into(),
+            (true, true) => text::tr(tx_later!("Despill")),
+            (true, false) => text::tr(if want { tx_later!("Despill on") } else { tx_later!("Despill off") }),
         };
         self.sub(K::SetCompositing(v1::SetCompositing { targets: vec![x.item], compositing_json: json!({"effects": fx}).to_string(), replace: false, label, ..Default::default() }))?;
         let now = self.compositing(x.item)?["compositing"]["effects"].as_array().and_then(|l| l.iter().find(|e| e["effect"] == "despill").cloned());
@@ -383,7 +388,7 @@ impl Controller {
     /// SetClipColour with a LUT file: the file into each clip's library, the clips of
     /// each name it got set together, one undo step.
     pub(super) fn set_clips_lut_file(&mut self, c: &v1::SetClipColour) -> Result<(u64, String)> {
-        ensure!(!c.clips.is_empty(), "SetClipColour needs clips");
+        ensure!(!c.clips.is_empty(), tx!("SetClipColour needs clips"));
         let mut names: BTreeMap<String, Vec<u64>> = BTreeMap::new();
         for &clip in &c.clips {
             let takes = if c.gives.is_empty() { String::new() } else { self.lut_takes(clip)? };
@@ -391,7 +396,7 @@ impl Controller {
             let said: Value = serde_json::from_str(&said)?;
             names.entry(said["name"].as_str().unwrap_or_default().to_string()).or_default().push(clip);
         }
-        let label = if c.label.is_empty() { "color".to_string() } else { c.label.clone() };
+        let label = crate::editing::step_name(&c.label, tx_later!("color"));
         self.one_step(&label, |s| {
             for (name, group) in &names {
                 s.set_clip_colour(&v1::SetClipColour { clips: group.clone(), input: format!("lut:{name}"), label: label.clone(), ..Default::default() })?;

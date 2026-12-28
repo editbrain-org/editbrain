@@ -10,6 +10,7 @@ name = "editbrain-plughost"
 path = "src/main.rs"
 
 [dependencies]
+text = { path = "../text" }
 platform = { path = "../platform" }
 anyhow = "1"
 plugins = { path = "../plugins" }

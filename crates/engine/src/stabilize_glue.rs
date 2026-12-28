@@ -1,6 +1,7 @@
 //! Stabilization's commands (docs/compositing-audio-spec.md, step 9; crate::stabilize):
 //! SetStabilize and GetStabilize. The analysis is a pass (StartPass kind "stabilize").
 
+use text::{tx, tx_later};
 use anyhow::{Result, anyhow, ensure};
 use serde_json::{Value as Json, json};
 use timeline::Change;
@@ -17,21 +18,21 @@ impl Controller {
     pub(super) fn set_stabilize(&mut self, x: &v1::SetStabilize) -> Result<(u64, String)> {
         let p = self.editing.playing()?;
         let (track, it) = p.item(x.item)?;
-        ensure!(track.kind == timeline::TrackKind::Video, "item {} isn't a picture", x.item);
-        let timeline::Source::Clip { clip, .. } = &it.source else { return Err(anyhow!("item {} plays no clip", x.item)) };
+        ensure!(track.kind == timeline::TrackKind::Video, tx!("item {item} isn't a picture", item = x.item));
+        let timeline::Source::Clip { clip, .. } = &it.source else { return Err(anyhow!(tx!("item {item} plays no clip", item = x.item))) };
         let clip = *clip;
-        let v: Json = if x.settings_json.trim().is_empty() { json!({}) } else { serde_json::from_str(&x.settings_json).map_err(|e| anyhow!("settings_json: {e}"))? };
+        let v: Json = if x.settings_json.trim().is_empty() { json!({}) } else { serde_json::from_str(&x.settings_json).map_err(|e| anyhow!(tx!("settings_json: {e}")))? };
         let value = if v.is_null() {
             None
         } else {
             let s = S::Settings::of(&it.props).unwrap_or_default().merged(&v)?;
             if s.track != 0 {
-                let a = p.annotations.get(&s.track).ok_or_else(|| anyhow!("no track {}", s.track))?;
-                ensure!(a.kind == timeline::tracks::PLANE && a.target == clip, "track {} isn't a stabilize (plane) track of the item's clip", s.track);
+                let a = p.annotations.get(&s.track).ok_or_else(|| anyhow!(tx!("no track {track}", track = s.track)))?;
+                ensure!(a.kind == timeline::tracks::PLANE && a.target == clip, tx!("track {track} isn't a stabilize (plane) track of the item's clip", track = s.track));
             }
             serde_json::from_value(s.to_json()).ok()
         };
-        let label = if !x.label.is_empty() { x.label.clone() } else if value.is_none() { "Stabilize off".into() } else { "Stabilize".into() };
+        let label = crate::editing::step_name(&x.label, if value.is_none() { tx_later!("Stabilize off") } else { tx_later!("Stabilize") });
         let changes = vec![Change::SetProp { target: x.item, key: S::PROP.into(), value }];
         let apply = v1::ApplyChanges { label, changes_json: serde_json::to_string(&changes)? };
         self.command(v1::Command { id: 0, transaction: 0, kind: Some(v1::command::Kind::ApplyChanges(apply)) })?;

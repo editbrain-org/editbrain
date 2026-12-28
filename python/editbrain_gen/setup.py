@@ -13,6 +13,7 @@ free model files, and only after the user said yes to what look() reported.
 
 from editbrain import ai_policy as AIP
 from editbrain import runtime
+from editbrain import text as TX
 import os
 import shutil
 import subprocess
@@ -115,19 +116,19 @@ def look(folder=None, floor=None):
     fresh = 0 if install else SOFTWARE_GB
     blockers = []
     if not card:
-        blockers.append("no NVIDIA card (or its driver isn't installed): use Comfy Cloud or a rented GPU instead")
+        blockers.append(TX.tr("no NVIDIA card (or its driver isn't installed): use Comfy Cloud or a rented GPU instead"))
     elif not names:
-        blockers.append(fits["why"] or f"the {card['name']} ({card['gb']} GB) is too small for local generation")
+        blockers.append(fits["why"] or TX.tr("the {card} ({gb} GB) is too small for local generation", card=card['name'], gb=card['gb']))
     if not install:
         if not torch_index(major):
-            blockers.append(f"the NVIDIA driver ({major}) is older than PyTorch needs (560 or later): update it first")
+            blockers.append(TX.tr("the NVIDIA driver ({major}) is older than PyTorch needs (560 or later): update it first", major=major))
         if not shutil.which("git"):
-            blockers.append("git isn't installed (on Mint: sudo apt install git; elsewhere your system's package manager)")
+            blockers.append(TX.tr("git isn't installed (on Mint: sudo apt install git; elsewhere your system's package manager)"))
         if not python_or_uv():
-            blockers.append("no Python 3.10 to 3.13 with venv (on Mint: sudo apt install python3-venv; elsewhere install uv, which brings one)")
+            blockers.append(TX.tr("no Python 3.10 to 3.13 with venv (on Mint: sudo apt install python3-venv; elsewhere install uv, which brings one)"))
     free = free_gb(install or folder)
     if fresh + need_models + 5 > free:
-        blockers.append(f"{fresh + need_models:.0f} GB needed and {free:.0f} GB free")
+        blockers.append(TX.tr("{needed} GB needed and {free} GB free", needed=f"{fresh + need_models:.0f}", free=f"{free:.0f}"))
     return {"card": card, "driver": major, "workflows": list(names), "tested_on": tested, "install": install, "folder": install or folder,
             "torch": ".".join(map(str, torch)) if torch else None, "need_newer_torch": held,
             "first": first[0] if first else None, "fresh_gb": fresh, "models_gb": round(need_models, 1), "free_gb": round(free), "blockers": blockers}
@@ -141,7 +142,7 @@ def _run(cmd, cwd, log, what, on_progress):
         f.flush()
         r = subprocess.run(cmd, cwd=cwd, stdout=f, stderr=subprocess.STDOUT)
     if r.returncode:
-        raise RuntimeError(f"{what} failed (exit {r.returncode}): see {log}")
+        raise RuntimeError(TX.tr("{what} failed (exit {code}): see {log}", what=what, code=r.returncode, log=log))
 
 
 def install(folder, on_progress=None, repo=REPO, tag=TAG, index=None):
@@ -152,22 +153,22 @@ def install(folder, on_progress=None, repo=REPO, tag=TAG, index=None):
     log = os.path.join(L.STATE, "comfyui-setup.log")
     if not os.path.exists(os.path.join(folder, "main.py")):
         if os.path.exists(folder) and os.listdir(folder):
-            raise RuntimeError(f"{folder} has other things in it: choose an empty folder")
-        _run(["git", "clone", "--depth", "1", "--branch", tag, repo, folder], None, log, f"getting ComfyUI {tag}", on_progress)
+            raise RuntimeError(TX.tr("{folder} has other things in it: choose an empty folder", folder=folder))
+        _run(["git", "clone", "--depth", "1", "--branch", tag, repo, folder], None, log, TX.tr("getting ComfyUI {tag}", tag=tag), on_progress)
     py = runtime.venv_python(os.path.join(folder, "venv"))
     if not os.path.exists(py):
         py_made = python()
         if py_made is None and shutil.which("uv"):
-            _run(["uv", "python", "install", "3.12"], folder, log, "getting a Python for it", on_progress)
+            _run(["uv", "python", "install", "3.12"], folder, log, TX.tr("getting a Python for it"), on_progress)
             py_made = python()
-        _run([py_made, "-m", "venv", "venv"], folder, log, "making its Python environment", on_progress)
+        _run([py_made, "-m", "venv", "venv"], folder, log, TX.tr("making its Python environment"), on_progress)
     done = os.path.join(folder, "venv", ".editbrain-installed")
     if not os.path.exists(done):
         index = index or torch_index(driver())
-        _run([py, "-m", "pip", "install", "--upgrade", "pip"], folder, log, "updating pip", on_progress)
+        _run([py, "-m", "pip", "install", "--upgrade", "pip"], folder, log, TX.tr("updating pip"), on_progress)
         _run([py, "-m", "pip", "install", "torch", "torchvision", "torchaudio", "--index-url", index], folder, log,
-             "installing PyTorch (about 3 GB)", on_progress)
-        _run([py, "-m", "pip", "install", "-r", "requirements.txt"], folder, log, "installing ComfyUI's other parts", on_progress)
+             TX.tr("installing PyTorch (about 3 GB)"), on_progress)
+        _run([py, "-m", "pip", "install", "-r", "requirements.txt"], folder, log, TX.tr("installing ComfyUI's other parts"), on_progress)
         open(done, "w", encoding="utf-8").write(f"{tag} {index}\n")
     if on_progress:
         on_progress("installed", 1.0)
@@ -180,7 +181,7 @@ def update_torch(folder, on_progress=None, index=None):
     log = os.path.join(L.STATE, "comfyui-setup.log")
     os.makedirs(L.STATE, exist_ok=True)
     _run([L.python_of(folder), "-m", "pip", "install", "--upgrade", "torch", "torchvision", "torchaudio", "--index-url", index or torch_index(driver())],
-         folder, log, "updating PyTorch (about 3 GB)", on_progress)
+         folder, log, TX.tr("updating PyTorch (about 3 GB)"), on_progress)
 
 
 def fetch(url, path, size=None, on_progress=None, chunk=1 << 22):
@@ -205,7 +206,7 @@ def fetch(url, path, size=None, on_progress=None, chunk=1 << 22):
                 if on_progress:
                     on_progress(have, total)
     if size is not None and os.path.getsize(part) != size:
-        raise RuntimeError(f"{os.path.basename(path)} came to {os.path.getsize(part)} bytes, not {size}: try again to pick up where it stopped")
+        raise RuntimeError(TX.tr("{name} came to {got} bytes, not {size}: try again to pick up where it stopped", name=os.path.basename(path), got=os.path.getsize(part), size=size))
     os.replace(part, path)
     return path
 
@@ -227,27 +228,27 @@ def test(folder, workflow, port=8188):
     """A one-second shot, small, to show it works, fetched and then removed (nothing is
     kept outside the libraries): {"bytes"}. ComfyUI is left running if it already was,
     else started and stopped again."""
-    AIP.check(None, "local", "A test shot")
+    AIP.check(None, "local", TX.tr("A test shot"))
     from editbrain_gen.comfy import Comfy
     was = Comfy(f"http://127.0.0.1:{port}").alive() is not None
     comfy = L.start(folder, port=port)
     try:
-        prompt, _ = W.fill(workflow, prompt="A calm lake at dawn, mist over the water, gentle ripples.", seconds=1, width=512, height=320, seed=1)
+        prompt, _ = W.fill(workflow, prompt="A calm lake at dawn, mist over the water, gentle ripples.", seconds=1, width=512, height=320, seed=1)  # not text
         pid = comfy.queue(prompt)
         h = comfy.wait(pid, timeout=1800)
         outs = comfy.outputs(h)
         if not outs:
-            raise RuntimeError("ComfyUI ran the test but saved nothing")
+            raise RuntimeError(TX.tr("ComfyUI ran the test but saved nothing"))
         import tempfile
         work = tempfile.mkdtemp(prefix="comfyui-test-")
         try:
-            got = comfy.fetch(outs[0], work, "ComfyUI test.mp4")
+            got = comfy.fetch(outs[0], work, "ComfyUI test.mp4")  # not text
             size = os.path.getsize(got)
         finally:
             shutil.rmtree(work, ignore_errors=True)
             L.tidy_comfy(folder, outs)
         if not size:
-            raise RuntimeError("ComfyUI's test shot was empty")
+            raise RuntimeError(TX.tr("ComfyUI's test shot was empty"))
         return {"bytes": size}
     finally:
         if not was:
@@ -282,20 +283,20 @@ def run(plan, workflows, torch_update=False, on_step=None, engine=None):
     step = on_step or (lambda *_: None)
     folder = plan["folder"]
     if not plan["install"]:
-        step("installing ComfyUI", None)
-        install(folder, lambda what, frac=None: step(f"installing ComfyUI: {what}", frac))
+        step(TX.tr("installing ComfyUI"), None)
+        install(folder, lambda what, frac=None: step(TX.tr("installing ComfyUI: {what}", what=what), frac))
     elif torch_update:
-        step("updating PyTorch", None)
-        update_torch(folder, lambda what, frac=None: step(f"updating PyTorch: {what}", frac))
+        step(TX.tr("updating PyTorch"), None)
+        update_torch(folder, lambda what, frac=None: step(TX.tr("updating PyTorch: {what}", what=what), frac))
     models = os.path.join(folder, "models")
     for wf in workflows:
-        title = W.WORKFLOWS[wf]["title"]
+        title = TX.tr(W.WORKFLOWS[wf]["title"])
         download(models, wf, lambda name, got, total, t=title: step(f"{t}: {name}", got / total if total else 1.0))
-        step(f"{title}: ready", 1.0)
+        step(TX.tr("{title}: ready", title=title), 1.0)
     first = next((w for w in workflows if W.WORKFLOWS[w]["kind"] == "video"), workflows[0] if workflows else None)
     if first is None:
         return {"tested": None}
-    step("a test shot (one second, not kept)", None)
+    step(TX.tr("a test shot (one second, not kept)"), None)
     import time as _time
     import uuid
     if engine is not None:

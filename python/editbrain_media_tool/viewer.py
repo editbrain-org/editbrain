@@ -16,6 +16,7 @@ import time
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain_library_worker import work as W
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 
 from . import drives as D
@@ -53,7 +54,7 @@ class ViewerEngine:
             shutil.copy(src, os.path.join(conf_dir, "engine.conf"))
         exe = W.program("editbrain-engine")
         if not exe:
-            raise RuntimeError("editbrain's engine isn't built: no editbrain-engine")
+            raise RuntimeError(TX.tr("editbrain's engine isn't built: no editbrain-engine"))
         os.makedirs(os.path.dirname(self.socket), exist_ok=True)
         env = dict(os.environ, EDITBRAIN_SOCKET=self.socket, EDITBRAIN_CONFIG=conf_dir)
         log = open(os.path.join(self.dir, "engine.log"), "a")
@@ -61,14 +62,14 @@ class ViewerEngine:
         t0 = time.time()
         while time.time() - t0 < timeout:
             if self.proc.poll() is not None:
-                raise RuntimeError(f"the viewer's engine stopped as it started (see {log.name})")
+                raise RuntimeError(TX.tr("the viewer's engine stopped as it started (see {name})", name=log.name))
             try:
                 self.engine = Engine(self.socket)
                 break
             except (OSError, ConnectionError):
                 time.sleep(0.1)
         else:
-            raise RuntimeError("the viewer's engine didn't start in a minute")
+            raise RuntimeError(TX.tr("the viewer's engine didn't start in a minute"))
         self.engine.open_project(os.path.join(self.dir, "viewer.ebp"))
         self.clips = {}
         return self.engine
@@ -162,7 +163,7 @@ class Viewer(QtWidgets.QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(int(t.size("space_2")))
         top = QtWidgets.QHBoxLayout()
-        self.title = CT.strong(QtWidgets.QLabel("Choose a clip to play it"))
+        self.title = CT.strong(QtWidgets.QLabel(TX.tr("Choose a clip to play it")))
         top.addWidget(self.title, 1)
         self.from_what = CT.dim(QtWidgets.QLabel())
         top.addWidget(self.from_what)
@@ -187,10 +188,10 @@ class Viewer(QtWidgets.QWidget):
         lay.addLayout(marks)
         row = QtWidgets.QHBoxLayout()
         self.back = CT.Button(self.ctx, "◀", key="←", on_click=lambda: self.step(-1))
-        self.play_b = CT.Button(self.ctx, "Play", key="Space", on_click=self.toggle)
+        self.play_b = CT.Button(self.ctx, TX.tr("Play"), key="Space", on_click=self.toggle)
         self.fwd = CT.Button(self.ctx, "▶", key="→", on_click=lambda: self.step(1))
-        self.in_b = CT.Button(self.ctx, "Mark in", key="I", on_click=self.mark_in_here)
-        self.out_b = CT.Button(self.ctx, "Mark out", key="O", on_click=self.mark_out_here)
+        self.in_b = CT.Button(self.ctx, TX.tr("Mark in"), key="I", on_click=self.mark_in_here)
+        self.out_b = CT.Button(self.ctx, TX.tr("Mark out"), key="O", on_click=self.mark_out_here)
         for b in (self.back, self.play_b, self.fwd):
             row.addWidget(b)
         row.addStretch(1)
@@ -199,14 +200,14 @@ class Viewer(QtWidgets.QWidget):
         row.addWidget(self.in_b)
         row.addWidget(self.out_b)
         row.addStretch(1)
-        self.keep_b = CT.Button(self.ctx, "Keep this range", kind="primary", key=False, on_click=self.keep_range)
+        self.keep_b = CT.Button(self.ctx, TX.tr("Keep this range"), kind="primary", key=False, on_click=self.keep_range)
         row.addWidget(self.keep_b)
         lay.addLayout(row)
         self.said = CT.dim(QtWidgets.QLabel(""))
         self.said.setWordWrap(True)
         lay.addWidget(self.said)
-        self.note = CT.dim(QtWidgets.QLabel("J K L, space, ← → and I O as in editbrain. Picture and sound from the same engine as editbrain; "
-                                            "it runs only while the viewer is in use."))
+        self.note = CT.dim(QtWidgets.QLabel(TX.tr("J K L, space, ← → and I O as in editbrain. Picture and sound from the same engine as editbrain; "
+                                            "it runs only while the viewer is in use.")))
         self.note.setWordWrap(True)
         lay.addWidget(self.note)
         self.poll = QtCore.QTimer(self, interval=40)
@@ -237,16 +238,16 @@ class Viewer(QtWidgets.QWidget):
         self.rate = (m.rate_num or 24, m.rate_den or 1)
         self.frame, self.mark_in, self.mark_out = 0, None, None
         self.title.setText(name)
-        self.tc.setText("Starting the viewer's engine…")
+        self.tc.setText(TX.tr("Starting the viewer's engine…"))
         QtWidgets.QApplication.processEvents()
         try:
             self.clip = self.ve.play(m.key, name)
             e = self.ve.engine
             if QtGui.QGuiApplication.platformName() == "xcb":  # presented into the picture's window by its X11 id
                 e.show_in(int(self.picture.winId()), "source")
-            self.from_what.setText("playing the proxy" if m.proxies_made else "playing the original")
+            self.from_what.setText(TX.tr("playing the proxy") if m.proxies_made else TX.tr("playing the original"))
         except Exception as ex:  # noqa: BLE001
-            self.tc.setText(f"Can't play it: {ex}")
+            self.tc.setText(TX.tr("Can't play it: {problem}", problem=ex))
             self.key = None
             self.show_state()
             return
@@ -269,7 +270,7 @@ class Viewer(QtWidgets.QWidget):
             return
         self.frame = st.frame
         playing = st.motion_num != 0
-        self.play_b.setText("Pause" if playing else "Play")
+        self.play_b.setText(TX.tr("Pause") if playing else TX.tr("Play"))
         self.tc.setText(self.tc_text(self.frame))
         if playing:
             self.idle.start()
@@ -359,7 +360,7 @@ class Viewer(QtWidgets.QWidget):
         self.idle.stop()
         self.ve.stop()
         self.key = None
-        self.title.setText("Choose a clip to play it")
+        self.title.setText(TX.tr("Choose a clip to play it"))
         self.from_what.setText("")
         self.tc.setText("")
         self.said.setText("")

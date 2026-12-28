@@ -19,6 +19,7 @@ import time
 import traceback
 
 from editbrain import registry
+from editbrain import text as TX
 
 # Each event a panel is sent takes less than this, on average, or the shell keeps up
 # with 30 playhead updates a second across many panels only just.
@@ -32,7 +33,7 @@ class NoEngine:
     def __getattr__(self, name):
         def refuse(*a, **k):
             from editbrain.client import EngineError
-            raise EngineError(f"no engine (checking): {name}")
+            raise EngineError(TX.tr("no engine (checking): {name}", name=name))
         return refuse
 
 
@@ -63,7 +64,7 @@ class Shell:
         self.said.append(text)
 
     def open_panel(self, panel, next_to=None):
-        raise RuntimeError("the checker opens no other panels: try opening it in the shell")
+        raise RuntimeError(TX.tr("the checker opens no other panels: try opening it in the shell"))
 
     def say(self, text):
         self.said.append(text)
@@ -82,7 +83,7 @@ class Shell:
 
 class Host:
     def __init__(self, kind):
-        self.panel = {"id": "check", "kind": kind, "title": "Check", "args": {}}
+        self.panel = {"id": "check", "kind": kind, "title": "Check", "args": {}}  # not text
 
 
 def events(n):
@@ -119,18 +120,18 @@ def check_kind(r, kind, engine, built_in):
     print(f"== panel {kind.kind!r} ({kind.title})")
     ns = kind.kind.split(".")[0]
     r.line(built_in or ("." in kind.kind and ns != "editbrain"),
-           f"its name is the plugin's own (\"plugin.name\", not \"editbrain.\"): {kind.kind}")
+           f"its name is the plugin's own (\"plugin.name\", not \"editbrain.\"): {kind.kind}")  # not text
     names = [a.name for a in kind.actions]
     for a in kind.actions:
-        r.line(built_in or a.name.startswith(ns + "."), f"action {a.name} is named for the plugin ({ns}.…)")
+        r.line(built_in or a.name.startswith(ns + "."), f"action {a.name} is named for the plugin ({ns}.…)")  # not text
         r.line(bool(a.title), f"action {a.name} has a title")
-        r.line(bool(a.doc), f"action {a.name} has its help text (a docstring: Help shows it, and F1 on it)")
-        r.line(a.name not in A.ACTIONS, f"action {a.name} is not the interface's own")
-    r.line(len(set(names)) == len(names), "no action is named twice")
+        r.line(bool(a.doc), f"action {a.name} has its help text (a docstring: Help shows it, and F1 on it)")  # not text
+        r.line(a.name not in A.ACTIONS, f"action {a.name} is not the interface's own")  # not text
+    r.line(len(set(names)) == len(names), "no action is named twice")  # not text
     for key, b in (kind.cls.keys or {}).items():
         name = b if isinstance(b, str) else (b.get("action") if isinstance(b, dict) else None)
-        r.line(A.normal(key) == key, f"key {key!r} is written as keymaps write keys ({A.normal(key)!r})")
-        r.line(name in names or name in A.ACTIONS, f"key {key} runs an action there is ({name})")
+        r.line(A.normal(key) == key, f"key {key!r} is written as keymaps write keys ({A.normal(key)!r})")  # not text
+        r.line(name in names or name in A.ACTIONS, f"key {key} runs an action there is ({name})")  # not text
     shell = Shell(engine, Theme())
     host = Host(kind.kind)
 
@@ -143,48 +144,48 @@ def check_kind(r, kind, engine, built_in):
             return None, None
         return out, (time.perf_counter() - t0) * 1e3
 
-    inst, ms = timed("it is made", lambda: kind.cls(Context(shell, host)))
+    inst, ms = timed("it is made", lambda: kind.cls(Context(shell, host)))  # not text
     if inst is None:
         return
-    w, ms = timed("it builds", inst.build)
+    w, ms = timed("it builds", inst.build)  # not text
     if ms is None:
         return
     r.line(isinstance(w, QtWidgets.QWidget), f"build() gives a widget ({type(w).__name__})")
-    r.line(ms < BUILD_BUDGET_MS, f"it builds in {ms:.1f} ms (under {BUILD_BUDGET_MS:.0f})")
+    r.line(ms < BUILD_BUDGET_MS, f"it builds in {ms:.1f} ms (under {BUILD_BUDGET_MS:.0f})")  # not text
     if not isinstance(w, QtWidgets.QWidget):
         return
     w.resize(640, 360)
     w.show()
     QtWidgets.QApplication.processEvents()
     evs = events(250)
-    _, ms = timed(f"it takes {len(evs)} events", lambda: [inst.on_event(e) for e in evs] and QtWidgets.QApplication.processEvents())
+    _, ms = timed(f"it takes {len(evs)} events", lambda: [inst.on_event(e) for e in evs] and QtWidgets.QApplication.processEvents())  # not text
     if ms is not None:
         each = ms / len(evs)
-        r.line(each < EVENT_BUDGET_MS, f"it takes {len(evs)} events, {each * 1e3:.0f} µs each (under {EVENT_BUDGET_MS * 1e3:.0f})")
+        r.line(each < EVENT_BUDGET_MS, f"it takes {len(evs)} events, {each * 1e3:.0f} µs each (under {EVENT_BUDGET_MS * 1e3:.0f})")  # not text
     shell.theme = Theme({"colors": {"window": "#203040", "text": "#ffeecc"}, "sizes": {"divider": 7}})
-    _, ms = timed("it takes a theme change", inst.on_theme)
+    _, ms = timed("it takes a theme change", inst.on_theme)  # not text
     if ms is not None:
-        r.line(True, f"it takes a theme change ({ms:.1f} ms)")
-    state, ms = timed("it says its state", inst.state)
+        r.line(True, f"it takes a theme change ({ms:.1f} ms)")  # not text
+    state, ms = timed("it says its state", inst.state)  # not text
     if ms is not None:
         try:
             json.dumps(state)
-            r.line(True, f"its state is JSON ({len(json.dumps(state))} bytes)")
+            r.line(True, f"its state is JSON ({len(json.dumps(state))} bytes)")  # not text
         except (TypeError, ValueError) as e:
-            r.line(False, f"its state is JSON: {e}")
+            r.line(False, f"its state is JSON: {e}")  # not text
             state = None
-    again, _ = timed("a new one is made", lambda: kind.cls(Context(shell, host)))
+    again, _ = timed("a new one is made", lambda: kind.cls(Context(shell, host)))  # not text
     if again is not None:
-        w2, _ = timed("the new one builds", again.build)
+        w2, _ = timed("the new one builds", again.build)  # not text
         if w2 is not None:
-            _, ms = timed("the new one restores the state", lambda: again.restore(state or {}))
+            _, ms = timed("the new one restores the state", lambda: again.restore(state or {}))  # not text
             if ms is not None:
-                r.line(True, f"a new one restores the state ({ms:.1f} ms)")
-            timed("the new one closes", again.close)
+                r.line(True, f"a new one restores the state ({ms:.1f} ms)")  # not text
+            timed("the new one closes", again.close)  # not text
             w2.deleteLater()
-    _, ms = timed("it closes", inst.close)
+    _, ms = timed("it closes", inst.close)  # not text
     if ms is not None:
-        r.line(True, "it closes")
+        r.line(True, "it closes")  # not text
     w.deleteLater()
     QtWidgets.QApplication.processEvents()
     if shell.said:
@@ -221,11 +222,11 @@ def main(argv):
         try:
             registry.load(path, reload=True)
         except Exception:  # noqa: BLE001
-            r.line(False, "it loads:\n" + traceback.format_exc())
+            r.line(False, "it loads:\n" + traceback.format_exc())  # not text
             continue
-        r.line(True, f"it loads ({(time.perf_counter() - t0) * 1e3:.1f} ms)")
+        r.line(True, f"it loads ({(time.perf_counter() - t0) * 1e3:.1f} ms)")  # not text
         kinds = [registry.panels[n] for w, n in registry.owned(path) if w == "panel"]
-        r.line(bool(kinds), f"it registers a panel kind ({', '.join(k.kind for k in kinds) or 'none'})")
+        r.line(bool(kinds), f"it registers a panel kind ({', '.join(k.kind for k in kinds) or 'none'})")  # not text
         for k in kinds:
             check_kind(r, k, engine, os.path.dirname(path) == BUILT_IN)
     print(f"panel check: {'FAIL (' + str(len(r.fails)) + ')' if r.fails else 'PASS'}")

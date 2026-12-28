@@ -15,6 +15,7 @@ import threading
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import characters as CH
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
@@ -82,11 +83,11 @@ class Performances(registry.Panel):
         self.banner = None
 
         head = QtWidgets.QHBoxLayout()
-        head.addWidget(CT.heading(QtWidgets.QLabel("Between the marks"), th), 1)
-        self.find_button = CT.Button(self.ctx, "Find", command="performances.find")
+        head.addWidget(CT.heading(QtWidgets.QLabel(TX.tr("Between the marks")), th), 1)
+        self.find_button = CT.Button(self.ctx, TX.tr("Find"), command="performances.find")
         head.addWidget(self.find_button)
         lay.addLayout(head)
-        self.words = QtWidgets.QLabel("Mark in and out round the words in the cut, then Find.")
+        self.words = QtWidgets.QLabel(TX.tr("Mark in and out round the words in the cut, then Find."))
         self.words.setWordWrap(True)
         self.words.setMinimumWidth(1)
         f = self.words.font()
@@ -98,22 +99,22 @@ class Performances(registry.Panel):
         self.where.setMinimumWidth(1)
         lay.addWidget(self.where)
 
-        lay.addWidget(CT.heading(QtWidgets.QLabel("Look in"), th))
+        lay.addWidget(CT.heading(QtWidgets.QLabel(TX.tr("Look in")), th))
         self.scope_slot = QtWidgets.QHBoxLayout()
         lay.addLayout(self.scope_slot)
         self.scope_seg = None
         self.make_scopes("", "")
-        self.close_toggle = CT.Toggle(self.ctx, "Close readings too", self.close_too, self.set_close)
-        self.camera_seg = CT.Segmented(self.ctx, [("both", "Both"), ("on", "On camera"), ("off", "Off camera")], self.camera, self.set_camera)
-        self.camera_seg.setToolTip(PF.CAMERA_TIP)
+        self.close_toggle = CT.Toggle(self.ctx, TX.tr("Close readings too"), self.close_too, self.set_close)
+        self.camera_seg = CT.Segmented(self.ctx, [("both", TX.tr("Both")), ("on", TX.tr("On camera")), ("off", TX.tr("Off camera"))], self.camera, self.set_camera)
+        self.camera_seg.setToolTip(TX.tr(PF.CAMERA_TIP))
         lay.addWidget(self.camera_seg, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
         # The Characters panel's filters, here too (docs/characters-spec.md): the shot the
         # reading is said in, and who is in it.
         shot_row = QtWidgets.QHBoxLayout()
         shot_row.setSpacing(sp)
-        self.shot_seg = CT.Segmented(self.ctx, [(k, CH.SHOT_SHORT[k]) for k in CH.SIZE_KEYS + ["two"]], self.shots, self.set_shots, multi=True)
-        self.shot_seg.setToolTip("Only readings said in these kinds of shot (none chosen: any): extreme close-up, close-up, medium close-up, medium, wide, "
-                                 "two-shot; a size and 2-shot together, a two-shot of that size. From the faces found (the Characters panel)")
+        self.shot_seg = CT.Segmented(self.ctx, [(k, TX.tr(CH.SHOT_SHORT[k])) for k in CH.SIZE_KEYS + ["two"]], self.shots, self.set_shots, multi=True)
+        self.shot_seg.setToolTip(TX.tr("Only readings said in these kinds of shot (none chosen: any): extreme close-up, close-up, medium close-up, medium, wide, "
+                                 "two-shot; a size and 2-shot together, a two-shot of that size. From the faces found (the Characters panel)"))
         shot_row.addWidget(self.shot_seg)
         shot_row.addStretch(1)
         lay.addLayout(shot_row)
@@ -121,16 +122,16 @@ class Performances(registry.Panel):
         # the panel wider than 400 px where the interface's font runs a little wide.
         who_row = QtWidgets.QHBoxLayout()
         who_row.setSpacing(sp)
-        who_row.addWidget(CT.dim(QtWidgets.QLabel("In the shot")))
+        who_row.addWidget(CT.dim(QtWidgets.QLabel(TX.tr("In the shot"))))
         self.who_box = QtWidgets.QComboBox()
-        self.who_box.setToolTip("Only readings with this character in the shot")
+        self.who_box.setToolTip(TX.tr("Only readings with this character in the shot"))
         self.who_box.activated.connect(lambda i: self.set_who(self.who_box.itemData(i)))
         who_row.addWidget(self.who_box)
         who_row.addStretch(1)
         lay.addLayout(who_row)
         self.fill_who()
-        self.close_toggle.setToolTip("Takes that say the words a little differently too: a word changed, added or left out "
-                                     "(six in ten of them at least, in order)")
+        self.close_toggle.setToolTip(TX.tr("Takes that say the words a little differently too: a word changed, added or left out "
+                                     "(six in ten of them at least, in order)"))
         lay.addWidget(self.close_toggle)
 
         self.count = CT.dim(QtWidgets.QLabel(""))
@@ -138,7 +139,7 @@ class Performances(registry.Panel):
         self.count.setMinimumWidth(1)
         lay.addWidget(self.count)
         self.list = QtWidgets.QTreeWidget()
-        self.list.setHeaderLabels(["Take", "Reading", "Length"])
+        self.list.setHeaderLabels([TX.tr("Take"), TX.tr("Reading"), TX.tr("Length")])
         self.list.setRootIsDecorated(False)
         self.list.setUniformRowHeights(True)
         self.list.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.SingleSelection)
@@ -155,43 +156,43 @@ class Performances(registry.Panel):
         H.tag(self.list, "panel/performances")
         lay.addWidget(self.list, 1)
 
-        self.what_seg = CT.Segmented(self.ctx, [("both", "Picture and sound"), ("picture", "Picture"), ("sound", "Sound")], self.what, self.set_what)
+        self.what_seg = CT.Segmented(self.ctx, [("both", TX.tr("Picture and sound")), ("picture", TX.tr("Picture")), ("sound", TX.tr("Sound"))], self.what, self.set_what)
         lay.addWidget(self.what_seg, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
         hand = QtWidgets.QHBoxLayout()
         hand.setSpacing(sp)
-        hand.addWidget(QtWidgets.QLabel("Handles"))
+        hand.addWidget(QtWidgets.QLabel(TX.tr("Handles")))
         self.head_field = CT.NumberField(self.ctx, self.head, 0, 240, 0, "fr", on_change=lambda v, final: final and self.set_handles(head=v), width=64)
-        self.head_field.setToolTip("Frames before each take's first word")
+        self.head_field.setToolTip(TX.tr("Frames before each take's first word"))
         self.tail_field = CT.NumberField(self.ctx, self.tail, 0, 240, 0, "fr", on_change=lambda v, final: final and self.set_handles(tail=v), width=64)
-        self.tail_field.setToolTip("Frames after each take's last word")
-        hand.addWidget(CT.dim(QtWidgets.QLabel("head")))
+        self.tail_field.setToolTip(TX.tr("Frames after each take's last word"))
+        hand.addWidget(CT.dim(QtWidgets.QLabel(TX.trc("handle", "head"))))
         hand.addWidget(self.head_field)
-        hand.addWidget(CT.dim(QtWidgets.QLabel("tail")))
+        hand.addWidget(CT.dim(QtWidgets.QLabel(TX.trc("handle", "tail"))))
         hand.addWidget(self.tail_field)
         hand.addStretch(1)
         lay.addLayout(hand)
         roll = QtWidgets.QHBoxLayout()
         roll.setSpacing(sp)
-        roll.addWidget(QtWidgets.QLabel("Hear"))
+        roll.addWidget(QtWidgets.QLabel(TX.tr("Hear")))
         self.pre_field = CT.NumberField(self.ctx, self.pre_roll, 0, ROLL_MOST, 1, "s", on_change=lambda v, final: final and self.set_rolls(pre=v), width=64)
-        self.pre_field.setToolTip("Seconds of the take played before a reading's words when it is heard")
+        self.pre_field.setToolTip(TX.tr("Seconds of the take played before a reading's words when it is heard"))
         self.post_field = CT.NumberField(self.ctx, self.post_roll, 0, ROLL_MOST, 1, "s", on_change=lambda v, final: final and self.set_rolls(post=v), width=64)
-        self.post_field.setToolTip("Seconds of the take played after a reading's words when it is heard")
-        roll.addWidget(CT.dim(QtWidgets.QLabel("before")))
+        self.post_field.setToolTip(TX.tr("Seconds of the take played after a reading's words when it is heard"))
+        roll.addWidget(CT.dim(QtWidgets.QLabel(TX.trc("roll", "before"))))
         roll.addWidget(self.pre_field)
-        roll.addWidget(CT.dim(QtWidgets.QLabel("after")))
+        roll.addWidget(CT.dim(QtWidgets.QLabel(TX.trc("roll", "after"))))
         roll.addWidget(self.post_field)
         roll.addStretch(1)
         lay.addLayout(roll)
         foot = QtWidgets.QHBoxLayout()
-        self.hear_button = CT.Button(self.ctx, "Hear", command="performances.hear")
+        self.hear_button = CT.Button(self.ctx, TX.tr("Hear"), command="performances.hear")
         foot.addWidget(self.hear_button)
         foot.addStretch(1)
-        self.cut_button = CT.Button(self.ctx, "Cut in, stacked", kind="primary", command="performances.cut_in")
+        self.cut_button = CT.Button(self.ctx, TX.tr("Cut in, stacked"), kind="primary", command="performances.cut_in")
         foot.addWidget(self.cut_button)
         lay.addLayout(foot)
-        note = CT.dim(QtWidgets.QLabel("At the in mark, each on tracks of its own above the cut, the best lowest, lined up with the cut by its "
-                                       "sound, its handles either side. One undo step."))
+        note = CT.dim(QtWidgets.QLabel(TX.tr("At the in mark, each on tracks of its own above the cut, the best lowest, lined up with the cut by its "
+                                       "sound, its handles either side. One undo step.")))
         note.setWordWrap(True)
         note.setMinimumWidth(1)
         lay.addWidget(note)
@@ -216,7 +217,7 @@ class Performances(registry.Panel):
         items = [(s, PF.scope_short(s, scene or "…", setup or "…")) for s in PF.SCOPES]
         self.scope_seg = CT.Segmented(self.ctx, items, self.scope, self.set_scope)
         for s, b in self.scope_seg.buttons.items():
-            b.setToolTip("Look in: " + PF.scope_label(s, scene or "…", setup or "…").lower())
+            b.setToolTip(TX.tr("Look in: {where}", where=PF.scope_label(s, scene or "…", setup or "…").lower()))
         # The slot emptied first: each search made the buttons again and added another
         # stretch before them, so they walked across the panel a step a click.
         while self.scope_slot.count():
@@ -264,7 +265,7 @@ class Performances(registry.Panel):
             names = []
         self.who_box.blockSignals(True)
         self.who_box.clear()
-        self.who_box.addItem("Anyone", "")
+        self.who_box.addItem(TX.tr("Anyone"), "")
         for n in names:
             self.who_box.addItem(n, n)
         self.who_box.setCurrentIndex(max(0, self.who_box.findData(self.who)))
@@ -308,7 +309,7 @@ class Performances(registry.Panel):
         rec = self.ctx.monitors.get("record")
         seq = getattr(rec, "sequence", 0) if rec is not None else 0
         if not seq:
-            self.say("Load a sequence in the record monitor, and mark in and out round the words")
+            self.say(TX.tr("Load a sequence in the record monitor, and mark in and out round the words"))
             return False
         e = self.ctx.engine
         try:
@@ -327,7 +328,7 @@ class Performances(registry.Panel):
         if not quietly:  # a filter changed: the list stays as it is until the engine has answered
             self.list.clear()
             CT.working(self.count, self.ctx.theme)
-            self.count.setText("Reading the takes…")
+            self.count.setText(TX.tr("Reading the takes…"))
         self.look_timer.start()
         scope, close, mine = self.scope, self.close_too, self.search_n
         camera, shots, who = self.camera, list(self.shots), self.who
@@ -364,7 +365,7 @@ class Performances(registry.Panel):
 
     def reading(self, k, n):
         if self.busy and not getattr(self, "closed", False) and not self.list.topLevelItemCount():
-            self.count.setText(f"Reading the takes… {k} of {n}")
+            self.count.setText(TX.tr("Reading the takes… {k} of {n}", k=k, n=n))
 
     def found_them(self, got, found):
         self.busy = False
@@ -397,7 +398,7 @@ class Performances(registry.Panel):
             self.list.addTopLevelItem(head)
             for k, rd in by[setup]:
                 name = rd["name"] + (f" · {rd['n']}" if rd["n"] > 1 else "")
-                reading = "as written" if rd["status"] == PF.AS_WRITTEN else f"“{rd['said']}”"
+                reading = TX.tr("as written") if rd["status"] == PF.AS_WRITTEN else f"“{rd['said']}”"
                 where = PF.camera_words(rd)
                 if where:
                     reading = where + (f" ({', '.join(rd['people'])})" if rd.get("camera") and rd["people"] else "") + " · " + reading
@@ -408,15 +409,19 @@ class Performances(registry.Panel):
                 it.setCheckState(0, QtCore.Qt.CheckState.Unchecked)
                 if rd["status"] != PF.AS_WRITTEN:
                     it.setForeground(1, th.color("warn"))
-                it.setToolTip(1, f"{rd['said']}\n{rd['exact']} of {len(self.got['tokens'])} words as marked"
-                                 + (f", {rd['extra']} more said" if rd["extra"] else "") + (f" · {rate}" if rate else ""))
+                it.setToolTip(1, f"{rd['said']}\n" + TX.tr("{exact} of {total} words as marked", exact=rd["exact"], total=len(self.got["tokens"]))
+                                 + (", " + TX.tr("{n} more said", n=rd["extra"]) if rd["extra"] else "") + (f" · {rate}" if rate else ""))
                 self.list.addTopLevelItem(it)
         self.list.blockSignals(False)
         n = sum(len(v) for v in by.values())
         hidden = PF.left_out_words(self.found, unread) + PF.unread_words(unread)
-        self.count.setText(f"{n} reading{'s' if n != 1 else ''} found" + (f" in {len({r['clip'] for k_, r in (x for v in by.values() for x in v)})} takes" if n else "")
-                           + (" · click to load, double-click or Space to hear, tick to cut in" if n else
-                              "" if hidden else " · try the whole scene or project, or close readings too") + hidden)
+        if n:
+            takes = len({r["clip"] for k_, r in (x for v in by.values() for x in v)})
+            found = (TX.trn("{n} reading found in {takes} takes", "{n} readings found in {takes} takes", n, takes=takes)
+                     + " · " + TX.tr("click to load, double-click or Space to hear, tick to cut in"))
+        else:
+            found = TX.tr("0 readings found") + ("" if hidden else " · " + TX.tr("try the whole scene or project, or close readings too"))
+        self.count.setText(found + hidden)
         self.chosen_changed()
 
     def rate(self):
@@ -438,7 +443,7 @@ class Performances(registry.Panel):
 
     def chosen_changed(self):
         n = len(self.chosen())
-        self.cut_button.setText(f"Cut {n} in, stacked" if n else "Cut in, stacked")
+        self.cut_button.setText(TX.tr("Cut {n} in, stacked", n=n) if n else TX.tr("Cut in, stacked"))
         self.cut_button.setEnabled(bool(n))
         self.hear_button.setEnabled(bool(self.list.currentItem() and self.list.currentItem().data(0, QtCore.Qt.ItemDataRole.UserRole) is not None))
 
@@ -480,7 +485,7 @@ class Performances(registry.Panel):
         """The reading chosen in the list played in the source monitor, marked round its words."""
         it = it if isinstance(it, QtWidgets.QTreeWidgetItem) else self.list.currentItem()
         if self.reading_of(it) is None:
-            self.ctx.tip("Choose a reading in the list first", self.list)
+            self.ctx.tip(TX.tr("Choose a reading in the list first"), self.list)
             return False
         self.load(it, play=True)
         return True
@@ -492,19 +497,19 @@ class Performances(registry.Panel):
         (else its first word): picture and sound, picture or sound as chosen. One undo step."""
         chosen = self.chosen()
         if not chosen or self.got is None:
-            self.ctx.tip("Tick the takes to cut in", self.list)
+            self.ctx.tip(TX.tr("Tick the takes to cut in"), self.list)
             return False
         chosen.sort(key=lambda r: (-r["score"], r["name"], r["n"]))
         try:
             placed = PF.cut_in(self.ctx.engine, self.got["sequence"], self.got, chosen, self.what, head=self.head, tail=self.tail)
         except Exception as ex:  # noqa: BLE001
-            self.say(f"Couldn't cut them in: {ex}")
+            self.say(TX.tr("Couldn't cut them in: {problem}", problem=ex))
             return False
         self.say("")
         by_words = [x["name"] for x in placed if x.get("by") == "words"]
-        how = (" · lined up by their waveforms" if not by_words else
-               f" · {', '.join(by_words)} by {'its' if len(by_words) == 1 else 'their'} words alone (no clear match in the sound)")
-        self.ctx.say(f"Cut {len(placed)} performance{'s' if len(placed) != 1 else ''} in, stacked over the cut" + how)
+        how = (TX.tr("lined up by their waveforms") if not by_words else
+               TX.trn("{names} by its words alone (no clear match in the sound)", "{names} by their words alone (no clear match in the sound)", len(by_words), names=", ".join(by_words)))
+        self.ctx.say(TX.trn("Cut {n} performance in, stacked over the cut", "Cut {n} performances in, stacked over the cut", len(placed)) + " · " + how)
         return placed
 
     # Its menu: ⋯, and a right-click anywhere in it.
@@ -523,21 +528,21 @@ class Performances(registry.Panel):
         it = self.list.currentItem()
         rd = self.reading_of(it) if it is not None else None
         n = len(self.chosen())
-        m = M.Menu(self.ctx, "performances.panel", rd["name"] if rd else "Performances", help="panel/performances", parent=self.list, own=True)
+        m = M.Menu(self.ctx, "performances.panel", rd["name"] if rd else TX.tr("Performances"), help="panel/performances", parent=self.list, own=True)
         m.command("performances.find")
-        m.command("performances.hear", why=None if rd else "choose a reading first")
+        m.command("performances.hear", why=None if rd else TX.tr("choose a reading first"))
         if rd is not None and it.flags() & QtCore.Qt.ItemFlag.ItemIsUserCheckable:
             ticked = it.checkState(0) == QtCore.Qt.CheckState.Checked
-            m.do("Untick it" if ticked else "Tick it to cut in",
+            m.do(TX.tr("Untick it") if ticked else TX.tr("Tick it to cut in"),
                  lambda: it.setCheckState(0, QtCore.Qt.CheckState.Unchecked if ticked else QtCore.Qt.CheckState.Checked))
-        m.command("performances.cut_in", f"Cut {n} in, stacked" if n else None, why=None if n else "tick the takes to cut in")
+        m.command("performances.cut_in", TX.tr("Cut {n} in, stacked", n=n) if n else None, why=None if n else TX.tr("tick the takes to cut in"))
         m.sep()
         scene, setup = (self.got["scene"], self.got["setup"]) if self.got else ("", "")
-        m.choice("Look in", [(s, PF.scope_label(s, scene or "…", setup or "…")) for s in PF.SCOPES], self.scope, self.set_scope)
-        m.do("Close readings too", lambda: self.close_toggle.setChecked(not self.close_too), checked=self.close_too)
-        m.choice("Faces", [("both", "Both"), ("on", "On camera"), ("off", "Off camera")], self.camera,
+        m.choice(TX.tr("Look in"), [(s, PF.scope_label(s, scene or "…", setup or "…")) for s in PF.SCOPES], self.scope, self.set_scope)
+        m.do(TX.tr("Close readings too"), lambda: self.close_toggle.setChecked(not self.close_too), checked=self.close_too)
+        m.choice(TX.tr("Faces"), [("both", TX.tr("Both")), ("on", TX.tr("On camera")), ("off", TX.tr("Off camera"))], self.camera,
                  lambda v: (self.camera_seg.set_value(v), self.set_camera(v)))
-        m.choice("Cut in", [("both", "Picture and sound"), ("picture", "Picture"), ("sound", "Sound")], self.what,
+        m.choice(TX.tr("Cut in"), [("both", TX.tr("Picture and sound")), ("picture", TX.tr("Picture")), ("sound", TX.tr("Sound"))], self.what,
                  lambda v: (self.what_seg.set_value(v), self.set_what(v)))
         m.exec(at)
 
@@ -549,5 +554,5 @@ class Performances(registry.Panel):
         self.search_n = getattr(self, "search_n", 0) + 1
 
 
-registry.menu_entry("timeline.clip", "performances.find_marked", "Find performances of the marked words")
-registry.menu_entry("timeline.lane", "performances.find_marked", "Find performances of the marked words")
+registry.menu_entry("timeline.clip", "performances.find_marked", TX.tr_later("Find performances of the marked words"))
+registry.menu_entry("timeline.lane", "performances.find_marked", TX.tr_later("Find performances of the marked words"))

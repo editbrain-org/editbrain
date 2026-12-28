@@ -29,6 +29,7 @@ from . import icons as I
 from . import settings as S
 from . import theme as T
 from editbrain import runtime
+from editbrain import text as TX
 from .actions import action
 
 EXT = ".ebsettings"
@@ -36,7 +37,7 @@ EXT = ".ebsettings"
 ENGINE_PARTS = ("format", "version", "made", "machine", "preferences", "engine", "render_presets")
 
 # The shell's own Settings rows (area, title) that belong to this machine: never exported.
-MACHINE = {
+MACHINE = {  # not text
     ("General", "Panel folders"): "folders on this machine",
     ("Media and ingest", "Files dropped on a bin go into"): "a library on this machine",
 }
@@ -46,7 +47,7 @@ PUBLISHED = {k for k, why in S.NOT_SETTINGS.items() if why.startswith("published
 # The sections the shell's own rows are in: (name, the rows in it as (area, title), or an
 # area). Rows not named in one are in their area's section. The names and their order
 # are the engine's (GetSettingsTable).
-SECTIONS = [
+SECTIONS = [  # not text
     ("Keyboard", ["Keyboard"]),
     ("Layouts and toolbars", [("Appearance and scale", "Layout"), ("Appearance and scale", "Default layout"),
                               ("Appearance and scale", "Toolbars and buttons")]),
@@ -68,7 +69,8 @@ SECTIONS = [
     ("Generative AI", ["Generative AI"]),
     ("Icons", [("Appearance and scale", "Icons")]),
 ]
-OTHER = "Choices remembered"  # preferences no row shows: what was last used, offered again
+# Preferences no row shows: what was last used, offered again.
+OTHER = "Choices remembered"  # not text
 
 
 def section_of(s):
@@ -145,7 +147,7 @@ def read(path):
         with open(path, encoding="utf-8") as f:
             return json.load(f)
     except json.JSONDecodeError as ex:
-        raise ValueError(f"{os.path.basename(path)} is not a settings file: {ex}") from None
+        raise ValueError(TX.tr("{file} is not a settings file: {problem}", file=os.path.basename(path), problem=ex)) from None
 
 
 def engine_part(data):
@@ -176,9 +178,9 @@ def sections(e, data, name=""):
         if k not in leave:
             part(by_key.get(k, OTHER))["preferences"].append(k)
     if data.get("themes"):
-        part("Colors")["themes"] = True
+        part("Colors")["themes"] = True  # not text
     if data.get("icons"):
-        part("Icons")["icons"] = True
+        part("Icons")["icons"] = True  # not text
     order = e.settings_table()["sections"]
     return {n: out[n] for n in order if n in out}
 
@@ -200,7 +202,7 @@ def take(ctx, data, chosen, parts=None):
             os.makedirs(T.themes_dir(), exist_ok=True)
             for theme, values in data["themes"].items():
                 if "/" in theme or os.sep in theme or theme.startswith("."):
-                    problems.append((f"theme {theme}", "not a name a file can have"))
+                    problems.append((TX.tr("theme {name}", name=theme), TX.tr("not a name a file can have")))
                     continue
                 write(os.path.join(T.themes_dir(), f"{theme}.json"), values)
     for name in chosen:
@@ -220,15 +222,15 @@ def take(ctx, data, chosen, parts=None):
         for name, body in data["icons"].items():
             stem, ext = os.path.splitext(name)
             if "/" in name or os.sep in name or name.startswith(".") or ext.lower() not in I.KINDS:
-                problems.append((f"icon {name}", "not a name an icon file can have"))
+                problems.append((TX.tr("icon {name}", name=name), TX.tr("not a name an icon file can have")))
                 continue
             try:
                 raw = body["svg"].encode() if "svg" in body else base64.b64decode(body["png"])
             except (KeyError, ValueError, TypeError) as ex:
-                problems.append((f"icon {name}", f"not an icon the file can hold: {ex}"))
+                problems.append((TX.tr("icon {name}", name=name), TX.tr("not an icon the file can hold: {problem}", problem=ex)))
                 continue
             if b"<svg" not in raw if ext.lower() == ".svg" else QtGui.QImage.fromData(raw).isNull():
-                problems.append((f"icon {name}", "not a picture"))
+                problems.append((TX.tr("icon {name}", name=name), TX.tr("not a picture")))
                 continue
             good.append((name, raw))
         if good:
@@ -249,11 +251,18 @@ class ImportDialog(QtWidgets.QDialog):
 
     def __init__(self, parent, path, data, parts):
         super().__init__(parent)
-        self.setWindowTitle("Import settings")
+        self.setWindowTitle(TX.tr("Import settings"))
         lay = QtWidgets.QVBoxLayout(self)
-        head = QtWidgets.QLabel(f"<b>{os.path.basename(path)}</b><br>Made {data.get('made', '?')} on {data.get('machine') or 'a machine'}."
-                                "<br>The ticked settings replace this machine's; the rest stay as they are. "
-                                "This machine's own (its folders, drives, screen and sound timing) are never in a settings file.")
+        if data.get("machine"):
+            head = QtWidgets.QLabel(TX.tr("<b>{file}</b><br>Made {made} on {machine}."
+                                          "<br>The ticked settings replace this machine's; the rest stay as they are. "
+                                          "This machine's own (its folders, drives, screen and sound timing) are never in a settings file.",
+                                          file=os.path.basename(path), made=data.get("made", "?"), machine=data["machine"]))
+        else:
+            head = QtWidgets.QLabel(TX.tr("<b>{file}</b><br>Made {made} on a machine."
+                                          "<br>The ticked settings replace this machine's; the rest stay as they are. "
+                                          "This machine's own (its folders, drives, screen and sound timing) are never in a settings file.",
+                                          file=os.path.basename(path), made=data.get("made", "?")))
         head.setWordWrap(True)
         lay.addWidget(head)
         self.ticks = {}
@@ -263,9 +272,9 @@ class ImportDialog(QtWidgets.QDialog):
             t.setChecked(True)
             self.ticks[name] = t
             lay.addWidget(t)
-        lay.addWidget(QtWidgets.QLabel("Your settings now are saved in a backup first."))
+        lay.addWidget(QtWidgets.QLabel(TX.tr("Your settings now are saved in a backup first.")))
         box = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.StandardButton.Cancel)
-        self.ok = box.addButton("Import", QtWidgets.QDialogButtonBox.ButtonRole.AcceptRole)
+        self.ok = box.addButton(TX.tr("Import"), QtWidgets.QDialogButtonBox.ButtonRole.AcceptRole)
         self.ok.clicked.connect(self.accept)
         box.rejected.connect(self.reject)
         lay.addWidget(box)
@@ -287,13 +296,13 @@ def export_settings(ctx, path=None):
     if path is None:
         start = os.path.join(os.path.expanduser("~"), f"editbrain settings{EXT}")
         from . import choosers as CH
-        path = CH.file(ctx, "Export settings", start, f"editbrain settings (*{EXT})", save=True, over=parent_of(ctx))
+        path = CH.file(ctx, TX.tr("Export settings"), start, TX.tr("editbrain settings (*{EXT})", EXT=EXT), save=True, over=parent_of(ctx))
         if not path:
             return None
         if not path.endswith(EXT):
             path += EXT
     write(path, gather(ctx))
-    ctx.shell.say(f"Settings exported to {path}")
+    ctx.shell.say(TX.tr("Settings exported to {path}", path=path))
     return path
 
 
@@ -305,7 +314,7 @@ def import_settings(ctx, path=None, only=None):
     asked)."""
     if path is None:
         from . import choosers as CH
-        path = CH.file(ctx, "Import settings", os.path.expanduser("~"), f"editbrain settings (*{EXT});;All files (*)", over=parent_of(ctx))
+        path = CH.file(ctx, TX.tr("Import settings"), os.path.expanduser("~"), TX.tr("editbrain settings (*{EXT});;All files (*)", EXT=EXT), over=parent_of(ctx))
         if not path:
             return None
     data = read(path)
@@ -317,12 +326,14 @@ def import_settings(ctx, path=None, only=None):
         only = d.chosen()
     unknown = [n for n in only if n not in parts]
     if unknown:
-        raise ValueError(f"the file has no {', '.join(unknown)}: it has {', '.join(parts)}")
+        raise ValueError(TX.tr("the file has no {unknown}: it has {parts}", unknown=", ".join(unknown), parts=", ".join(parts)))
     if not only:
         return None
     got = take(A.Context(ctx.shell, None), data, only, parts)
-    text = f"Settings imported ({', '.join(only)}); the ones before are in {got['backup']}"
     if got["problems"]:
-        text += ". Not set: " + "; ".join(f"{w} ({why})" for w, why in got["problems"])
+        text = TX.tr("Settings imported ({sections}); the ones before are in {backup}. Not set: {problems}", sections=", ".join(only), backup=got["backup"],
+                     problems="; ".join(f"{w} ({why})" for w, why in got["problems"]))
+    else:
+        text = TX.tr("Settings imported ({sections}); the ones before are in {backup}", sections=", ".join(only), backup=got["backup"])
     ctx.shell.say(text)
     return got

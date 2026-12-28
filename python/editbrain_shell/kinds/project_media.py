@@ -18,13 +18,14 @@ import shiboken6
 from PySide6 import QtCore, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 from editbrain_shell import menus as M
 
 MEDIA_MIME = "application/x-editbrain-media"  # as kinds/bins.py takes it: [{"key", "name"}]
 KEY = QtCore.Qt.ItemDataRole.UserRole
 SORT = QtCore.Qt.ItemDataRole.UserRole + 1
-COLUMNS = ("Name", "Picture · sound", "Length", "Added", "Used in", "Transcript", "Faces", "Other projects")
+COLUMNS = (TX.tr_later("Name"), TX.tr_later("Picture · sound"), TX.tr_later("Length"), TX.tr_later("Added"), TX.tr_later("Used in"), TX.tr_later("Transcript"), TX.tr_later("Faces"), TX.tr_later("Other projects"))
 OTHERS = len(COLUMNS) - 1
 TRANSCRIPT = COLUMNS.index("Transcript")
 FACES = COLUMNS.index("Faces")
@@ -69,33 +70,33 @@ def transcript_words(m, job=None):
     what its transcript holds."""
     if job is not None:
         if job.state == "running":
-            doing = job.stage or ("finding who speaks" if job.speakers_only else "transcribing")
+            doing = job.stage or (TX.tr("finding who speaks") if job.speakers_only else TX.tr("transcribing"))
             pct = f" {job.progress * 100:.0f}%" if doing == "hearing the words" and 0.01 <= job.progress < 1 else ""
             return doing + pct
-        return "waiting to find speakers" if job.speakers_only else "waiting to transcribe"
+        return TX.tr("waiting to find speakers") if job.speakers_only else TX.tr("waiting to transcribe")
     if not m.get("transcribed"):
         return ""
     words = int(m.get("transcript_words") or 0)
     if not words:
-        return "no speech"
-    text = f"{words:,} words"
+        return TX.tr("no speech")
+    text = TX.tr("{words} words", words=f"{words:,}")
     n = int(m.get("transcript_speakers") or 0)
-    text += f", {n} speaker{'s' if n != 1 else ''}" if n else ""
+    text += ", " + TX.trn("{n} speaker", "{n} speakers", n) if n else ""
     fixed = int(m.get("transcript_fixed") or 0)
-    return text + (f", {fixed} fixed" if fixed else "")
+    return text + (", " + TX.tr("{fixed} fixed", fixed=fixed) if fixed else "")
 
 
 # The work band: each kind of work the project's files may still want, in the engine's
 # counts (GetProjectMedia's summary "work"), with the command that does the rest.
-WORK = (("transcripts", "Transcripts", "media.transcribe_not_done", "Transcribe {n:,}", "no_transcript"),
-        ("faces", "Faces", "media.find_faces_not_done", "Find faces in {n:,}", "no_faces"),
-        ("proxies", "Proxies", "project_media.make_proxies", "Make {n:,}", "no_proxies"),
-        ("waveforms", "Waveforms", "project_media.make_waveforms", "Make {n:,}", "no_waveform"))
-DONE_WORDS = {"transcripts": "all transcribed", "faces": "all found", "proxies": "all made", "waveforms": "all made"}
+WORK = (("transcripts", TX.tr_later("Transcripts"), "media.transcribe_not_done", TX.tr_later("Transcribe {files}"), "no_transcript"),
+        ("faces", TX.tr_later("Faces"), "media.find_faces_not_done", TX.tr_later("Find faces in {files}"), "no_faces"),
+        ("proxies", TX.tr_later("Proxies"), "project_media.make_proxies", TX.tr_later("Make {files}"), "no_proxies"),
+        ("waveforms", TX.tr_later("Waveforms"), "project_media.make_waveforms", TX.tr_later("Make {files}"), "no_waveform"))
+DONE_WORDS = {"transcripts": TX.tr_later("all transcribed"), "faces": TX.tr_later("all found"), "proxies": TX.tr_later("all made"), "waveforms": TX.tr_later("all made")}
 
 # Show: which files the list shows. Each tests one file row by what the engine says of it.
-SHOWS = (("all", "All"), ("no_transcript", "Not transcribed"), ("no_faces", "No faces"), ("no_proxies", "No proxies"),
-         ("missing", "Missing"), ("not_used", "Not used"))
+SHOWS = (("all", TX.tr_later("All")), ("no_transcript", TX.tr_later("Not transcribed")), ("no_faces", TX.tr_later("No faces")), ("no_proxies", TX.tr_later("No proxies")),
+         ("missing", TX.tr_later("Missing")), ("not_used", TX.tr_later("Not used")))
 
 
 def shows(f, which):
@@ -132,7 +133,7 @@ def checked_words(s):
     c = s.get("checked")
     files = f"{s.get('files', 0):,} file{'s' if s.get('files', 0) != 1 else ''}"
     if not c:
-        return f"{files} · not checked yet"
+        return TX.tr("{files} · not checked yet", files=files)
     stamp = c.get("at")
     if isinstance(stamp, (int, float)):  # the file check's own record: seconds since 1970
         stamp = datetime.datetime.fromtimestamp(stamp, datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
@@ -142,7 +143,9 @@ def checked_words(s):
     except (TypeError, ValueError):
         hm = ""
     gone = int(c.get("missing") or 0)
-    return f"{files} · checked {at} {hm}: " + (f"{gone:,} missing" if gone else "all there")
+    if gone:
+        return TX.tr("{files} · checked {at} {time}: {gone} missing", files=files, at=at, time=hm, gone=f"{gone:,}")
+    return TX.tr("{files} · checked {at} {time}: all there", files=files, at=at, time=hm)
 
 
 class Item(QtWidgets.QTreeWidgetItem):
@@ -168,7 +171,7 @@ class Table(QtWidgets.QTreeWidget):
         self.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.ExtendedSelection)
         self.setDragEnabled(True)
         self.setDragDropMode(QtWidgets.QAbstractItemView.DragDropMode.DragOnly)
-        self.setHeaderLabels(list(COLUMNS))
+        self.setHeaderLabels([TX.tr(c) for c in COLUMNS])
         self.setSortingEnabled(True)
         self.sortByColumn(0, QtCore.Qt.SortOrder.AscendingOrder)
         self.itemDoubleClicked.connect(lambda *_: self.panel.make_clips())
@@ -232,19 +235,19 @@ class ProjectMedia(registry.Panel):
         for w in (self.name, self.parts, self.checked):
             words.addWidget(w)
         hl.addLayout(words, 1)
-        self.check = CT.Button(self.ctx, "Check files", on_click=self.check_files, key=False)
+        self.check = CT.Button(self.ctx, TX.tr("Check files"), on_click=self.check_files, key=False)
         hl.addWidget(self.check, 0, QtCore.Qt.AlignmentFlag.AlignTop)
         lay.addWidget(head)
-        self.none = CT.Banner(self.ctx, "No media yet", "Files ingested into this project's bins show here.", tone="info",
-                              buttons=[("Ingest files into the bin…", "bin.ingest", "secondary", False)])
+        self.none = CT.Banner(self.ctx, TX.tr("No media yet"), TX.tr("Files ingested into this project's bins show here."), tone="info",
+                              buttons=[(TX.tr("Ingest files into the bin…"), "bin.ingest", "secondary", False)])
         lay.addWidget(self.none)
         self.none.hide()
         # Files put in the library's folder by hand, and files it plays where they lie: said,
         # with taking or bringing them in offered (docs/design-guide.md, notices as Banners).
-        self.strays_bar = CT.Banner(self.ctx, "", "", tone="warn", buttons=[("Take them in…", "media.take_in", "primary")])
+        self.strays_bar = CT.Banner(self.ctx, "", "", tone="warn", buttons=[(TX.tr("Take them in…"), "media.take_in", "primary")])
         self.strays_bar.hide()
         lay.addWidget(self.strays_bar)
-        self.outside_bar = CT.Banner(self.ctx, "", "", tone="info", buttons=[("Bring into the library…", "media.bring_in", "secondary")])
+        self.outside_bar = CT.Banner(self.ctx, "", "", tone="info", buttons=[(TX.tr("Bring into the library…"), "media.bring_in", "secondary")])
         self.outside_bar.hide()
         lay.addWidget(self.outside_bar)
         lay.addWidget(self.work_band(m))
@@ -252,11 +255,11 @@ class ProjectMedia(registry.Panel):
         sl = QtWidgets.QHBoxLayout(self.show_bar)
         sl.setContentsMargins(m, 0, m, m)
         sl.setSpacing(int(t.size("space_3")))
-        show_label = QtWidgets.QLabel("Show")
+        show_label = QtWidgets.QLabel(TX.tr("Show"))
         CT.dim(show_label)
         sl.addWidget(show_label)
         self.showing = "all"
-        self.show_choice = CT.Segmented(self.ctx, list(SHOWS), "all", lambda k: self.ctx.run("project_media.show", which=k))
+        self.show_choice = CT.Segmented(self.ctx, [(k, TX.tr(title)) for k, title in SHOWS], "all", lambda k: self.ctx.run("project_media.show", which=k))
         sl.addWidget(self.show_choice)
         self.shown_count = QtWidgets.QLabel("")
         CT.dim(self.shown_count)
@@ -281,7 +284,7 @@ class ProjectMedia(registry.Panel):
         g.setVerticalSpacing(int(t.size("space_1")))
         self.work_rows = {}
         for r, (kind, title, command, _label, which) in enumerate(WORK):
-            name = QtWidgets.QLabel(title)
+            name = QtWidgets.QLabel(TX.tr(title))
             done = QtWidgets.QLabel("")
             CT.dim(done)
             left = CT.Button(self.ctx, "", kind="ghost", on_click=lambda _=False, w=which: self.ctx.run("project_media.show", which=w), key=False)
@@ -308,24 +311,28 @@ class ProjectMedia(registry.Panel):
         from editbrain_shell import activity
         fj = getattr(self.ctx._shell, "face_jobs", None)
         live = {
-            "transcripts": activity.transcribing_line(tr) if any(j.state in ("queued", "running") for j in tr) else "",
-            "faces": activity.faces_line(fj) if fj is not None and fj.busy() else "",
-            "proxies": (f"making: {len(st.proxy_maker.queued) + (1 if st.proxy_maker.making else 0):,} queued"
-                        + (" (waiting while it plays)" if st.proxy_maker.paused else "")) if st is not None and (st.proxy_maker.queued or st.proxy_maker.making) else "",
-            "waveforms": (f"making: {st.waveforms.left:,} to go" + (" (waiting while it plays)" if st.waveforms.held else ""))
-                         if st is not None and st.waveforms.left else "",
+            "transcripts": activity.transcribing_line(tr).split(": ", 1)[-1] if any(j.state in ("queued", "running") for j in tr) else "",
+            "faces": activity.faces_line(fj).split(": ", 1)[-1] if fj is not None and fj.busy() else "",
+            "proxies": "",
+            "waveforms": "",
         }
+        if st is not None and (st.proxy_maker.queued or st.proxy_maker.making):
+            queued = f"{len(st.proxy_maker.queued) + (1 if st.proxy_maker.making else 0):,}"
+            live["proxies"] = TX.tr("{files} queued (waiting while it plays)", files=queued) if st.proxy_maker.paused else TX.tr("{files} queued", files=queued)
+        if st is not None and st.waveforms.left:
+            left = f"{st.waveforms.left:,}"
+            live["waveforms"] = TX.tr("{files} to go (waiting while it plays)", files=left) if st.waveforms.held else TX.tr("{files} to go", files=left)
         for kind, _title, _command, label, _which in WORK:
             done, left, do, going = self.work_rows[kind]
             w = work.get(kind) or {"done": 0, "left": 0}
             n = int(w["left"])
-            done.setText(f"{int(w['done']):,} done")
-            left.setText(f"{n:,} to do" if n else DONE_WORDS[kind])
+            done.setText(TX.tr("{files} done", files=f"{int(w['done']):,}"))
+            left.setText(TX.tr("{files} to do", files=f"{n:,}") if n else TX.tr(DONE_WORDS[kind]))
             left.setEnabled(bool(n))
             now = live.get(kind, "")
-            going.setText(now.split(": ", 1)[-1] if now else "")
+            going.setText(now)
             if do is not None:
-                do.setText(label.format(n=n))
+                do.setText(TX.tr(label, files=f"{n:,}"))
                 do.setVisible(bool(n) and not now)
         self.band.setVisible(bool(self.files))
 
@@ -334,7 +341,7 @@ class ProjectMedia(registry.Panel):
         """Make every proxy the open project's picture files are missing (as listed here),
         at the size forced, else half, in the background; it pauses while the picture moves."""
         self.ctx.engine.make_proxies(project=True, missing=True)
-        self.ctx.say("Making the missing proxies of the project's files")
+        self.ctx.say(TX.tr("Making the missing proxies of the project's files"))
         self.again.start()
 
     @registry.panel_action("project_media.make_waveforms", "Make the missing waveforms of the project's files")
@@ -342,7 +349,7 @@ class ProjectMedia(registry.Panel):
         """Make every waveform the open project's files with sound are missing (as listed
         here), in the background; it waits while the picture moves."""
         n = self.ctx.engine.make_waveforms(project=True).get("queued", 0)
-        self.ctx.say(f"Making {n:,} waveform{'s' if n != 1 else ''}" if n else "Every file with sound has its waveform")
+        self.ctx.say(TX.trn("Making {files} waveform", "Making {files} waveforms", n, files=f"{n:,}") if n else TX.tr("Every file with sound has its waveform"))
 
     @registry.panel_action("project_media.show", "Show only some of the files")
     def show_only(self, which="all"):
@@ -375,7 +382,7 @@ class ProjectMedia(registry.Panel):
         if mine != self.asked or not shiboken6.isValid(self.name):
             return  # asked again since, or the tab closed while it was read
         if isinstance(got, Exception):
-            self.ctx.say(f"Project media: {got}")
+            self.ctx.say(TX.tr("Project media: {got}", got=got))
             return
         self.files, self.summary = got["files"], got["summary"]
         self.show_files()
@@ -431,8 +438,12 @@ class ProjectMedia(registry.Panel):
         n = len(strays)
         if n:
             found = sum(1 for f in strays if f["from"])
-            text = (f"{n} file{'s' if n != 1 else ''} in this library's folder {'were' if n != 1 else 'was'} put there by hand "
-                    f"and {'are' if n != 1 else 'is'} not in it yet" + (f" ({found} from another library)" if found else "") + ".")
+            if found:
+                text = TX.trn("{n} file in this library's folder was put there by hand and is not in it yet ({found} from another library).",
+                              "{n} files in this library's folder were put there by hand and are not in it yet ({found} from another library).", n, found=found)
+            else:
+                text = TX.trn("{n} file in this library's folder was put there by hand and is not in it yet.",
+                              "{n} files in this library's folder were put there by hand and are not in it yet.", n)
             self.strays_bar.text.setText(text)
         self.strays_bar.setVisible(bool(n))
         if self.look:
@@ -474,19 +485,19 @@ class ProjectMedia(registry.Panel):
     def show_files(self):
         s = self.summary
         lib = s.get("library")
-        self.name.setText(f"{s.get('name') or 'This project'}'s library" if lib else "No library yet")
+        self.name.setText((TX.tr("{name}'s library", name=s["name"]) if s.get("name") else TX.tr("This project's library")) if lib else TX.tr("No library yet"))
         bits = []
         parts = s.get("parts") or []
         if parts:
-            each = [f"{p.get('location') or os.path.basename((p.get('path') or '').rstrip('/'))} · {gb(int(p.get('bytes') or 0))}"
-                    + ("" if p.get("online", True) else " (not connected)") for p in parts]
-            bits.append((f"{len(parts)} parts: " if len(parts) > 1 else "") + ", ".join(each))
+            each = [f"{p.get('location') or os.path.basename((p.get('path') or '').rstrip('/'))} · {gb(int(p.get('bytes') or 0))}" for p in parts]
+            each = [part if p.get("online", True) else TX.tr("{part} (not connected)", part=part) for p, part in zip(parts, each)]
+            bits.append(TX.tr("{count} parts: {parts}", count=len(parts), parts=", ".join(each)) if len(parts) > 1 else ", ".join(each))
         out = s.get("outside") or []
         if out:
-            bits.append("also uses, where it lies: " + ", ".join(f"{os.path.basename(o['place'].rstrip('/')) or o['place']} · {o['files']:,} files" for o in out))
+            bits.append(TX.tr("also uses, where it lies: {places}", places=", ".join(TX.tr("{place} · {files} files", place=os.path.basename(o["place"].rstrip("/")) or o["place"], files=f"{o['files']:,}") for o in out)))
         other = s.get("others") or []
         if other:
-            bits.append("and other libraries' files: " + ", ".join(f"{o['name']} · {o['files']:,}" for o in other))
+            bits.append(TX.tr("and other libraries' files: {libraries}", libraries=", ".join(f"{o['name']} · {o['files']:,}" for o in other)))
         self.parts.setText(" · ".join(bits))
         self.parts.setVisible(bool(bits))
         self.checked.setText(checked_words(s) if lib else "")
@@ -506,9 +517,9 @@ class ProjectMedia(registry.Panel):
             m = f["media"]
             used = list(f["sequences"]) + [b for b in f["bins"] if b not in f["sequences"]]
             ln, secs = length(m)
-            texts = (f["name"], picture_sound(m), ln, when(m.get("added", "")), " · ".join(used) or "not used",
+            texts = (f["name"], picture_sound(m), ln, when(m.get("added", "")), " · ".join(used) or TX.tr("not used"),
                      transcript_words(m, self.transcribing.get(m["key"])), faces_words(m, states), ", ".join(f["projects"]))
-            tip = m.get("path", "") + ("\nNot found by the last file check" if f["missing"] else "") + ("" if f["own"] else f"\nIn another library ({f['library']})")
+            tip = m.get("path", "") + ("\n" + TX.tr("Not found by the last file check") if f["missing"] else "") + ("" if f["own"] else "\n" + TX.tr("In another library ({library})", library=f["library"]))
             want[m["key"]] = (texts, secs, m.get("added", ""), tip, bool(f["missing"]), not used)
         self.table.setSortingEnabled(False)
         self.table.setUpdatesEnabled(False)
@@ -564,9 +575,9 @@ class ProjectMedia(registry.Panel):
         self.ctx.run("media.check_files", library=lib or "")
 
     def files_menu(self, at):
-        chosen = None if self.chosen_keys() else "choose files"
+        chosen = None if self.chosen_keys() else TX.tr("choose files")
         lib = self.summary.get("library") or ""
-        m = M.Menu(self.ctx, "project_media", "Project media", help="panel/project_media")
+        m = M.Menu(self.ctx, "project_media", TX.tr("Project media"), help="panel/project_media")
         m.command("project_media.make_clips", why=chosen)
         m.sep()
         m.command("media.transcribe", why=chosen)
@@ -575,31 +586,31 @@ class ProjectMedia(registry.Panel):
         m.command("media.find_faces", why=chosen)
         m.command("media.delete_transcript", why=chosen)
         m.sep()
-        m.command("media.move_to_library", "Move to library…", why=chosen)
-        m.command("media.trash", "Move to Trash…", why=chosen)
+        m.command("media.move_to_library", TX.tr("Move to library…"), why=chosen)
+        m.command("media.trash", TX.tr("Move to Trash…"), why=chosen)
         m.sep()
         self.library_commands(m, lib)
         m.exec(at)
 
     def library_commands(self, m, lib):
-        none = None if lib else "this project has no library yet"
+        none = None if lib else TX.tr("this project has no library yet")
         m.command("media.transcribe_not_done", why=none)
         m.command("media.find_faces_not_done", why=none)
         m.command("media.check_files", why=none, library=lib)
-        m.command("media.take_in", "Take in files put in its folder by hand…", why=none, library=lib or None)
-        m.command("media.bring_in", "Bring in the files it uses where they lie…",
-                  why=none or (None if self.summary.get("outside") else "every file of it is in its own folders"), library=lib or None)
+        m.command("media.take_in", TX.tr("Take in files put in its folder by hand…"), why=none, library=lib or None)
+        m.command("media.bring_in", TX.tr("Bring in the files it uses where they lie…"),
+                  why=none or (None if self.summary.get("outside") else TX.tr("every file of it is in its own folders")), library=lib or None)
 
     def more_menu(self, at):
-        m = M.Menu(self.ctx, "project_media", "Project media", help="panel/project_media")
+        m = M.Menu(self.ctx, "project_media", TX.tr("Project media"), help="panel/project_media")
         m.command("project_media.others", checked=self.others)
         m.command("project_media.read_again")
         m.sep()
         lib = self.summary.get("library") or ""
         self.library_commands(m, lib)
         m.sep()
-        m.command("media.gather", why=None if lib else "this project has no library yet",)
-        m.command("library.rename_folders", "Rename its folders to match…", why=None if lib else "this project has no library yet", library=lib or None)
+        m.command("media.gather", why=None if lib else TX.tr("this project has no library yet"),)
+        m.command("library.rename_folders", TX.tr("Rename its folders to match…"), why=None if lib else TX.tr("this project has no library yet"), library=lib or None)
         m.exec(at)
         return True
 
@@ -621,7 +632,7 @@ class ProjectMedia(registry.Panel):
         pid = sh.last_focused.get("bin") or next((p for p in sh.widgets if p.startswith("bin-")), None)
         host = sh.widgets.get(pid) if pid else None
         if host is None or host.instance is None:
-            self.ctx.say("open a bin to make the clips in")
+            self.ctx.say(TX.tr("open a bin to make the clips in"))
             return []
         return host.instance.add_media(items)
 

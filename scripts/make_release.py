@@ -348,6 +348,7 @@ def folder(cache, built, dest):
             copy(lib, os.path.join(dest, "lib", os.path.basename(lib)))
     tree(os.path.join(ROOT, "python"), os.path.join(dest, "python"), skip=("tutorials", "style_baseline.json"), top=("*_check.py",))  # the checks are python/'s own files: a module of the shell may end the same
     tree(os.path.join(ROOT, "docs"), os.path.join(dest, "docs"))
+    tree(os.path.join(ROOT, "text"), os.path.join(dest, "text"))  # the languages' catalogs (docs/text.md)
     for pattern in SCRIPTS:
         for s in glob.glob(os.path.join(ROOT, "scripts", pattern)):
             to = os.path.join(dest, "scripts", os.path.basename(s))

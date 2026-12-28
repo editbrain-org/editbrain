@@ -21,6 +21,8 @@ from PySide6 import QtCore, QtWidgets
 
 from editbrain import runtime
 from editbrain import registry
+from editbrain import text as TX
+from editbrain_shell import layout as L
 
 FLICKS = 705_600_000
 MARK_IN, MARK_OUT = "editbrain.mark_in", "editbrain.mark_out"
@@ -87,7 +89,7 @@ class MonitorState:
         t = t[len(sign):]
         if t.lower().endswith("f"):
             if not t[:-1].isdigit():
-                raise ValueError(f"not a frame count: {text!r}")
+                raise ValueError(TX.tr("not a frame count: {text_}", text_=repr(text)))
             n = int(t[:-1])
             frame = self.frame + (n if sign == "+" else -n) if sign else n
         else:
@@ -194,7 +196,7 @@ class Context:
         while w is not None and not isinstance(w, QtWidgets.QTabWidget):
             w = w.parentWidget()
         if w is not None and w.indexOf(self._host) >= 0:
-            w.setTabText(w.indexOf(self._host), title)
+            w.setTabText(w.indexOf(self._host), L.shown(self._host.panel))
             if hasattr(w, "dress"):
                 w.dress(w.indexOf(self._host))
         self._shell.changed()
@@ -240,7 +242,7 @@ class ErrorView(QtWidgets.QWidget):
         head = QtWidgets.QHBoxLayout()
         title = QtWidgets.QLabel(f"{host.panel['title']}: {what}")
         title.setStyleSheet(f"color: {host.shell.theme.colors['error']}; font-weight: bold;")
-        again = QtWidgets.QPushButton("Reload")
+        again = QtWidgets.QPushButton(TX.tr("Reload"))
         again.clicked.connect(host.reload)
         head.addWidget(title, 1)
         head.addWidget(again)
@@ -363,9 +365,8 @@ class Host(QtWidgets.QWidget):
         if kind is None:
             failed = self.shell.kind_errors.get(self.panel["kind"])
             if failed:
-                return self.fail("its file did not load", failed)
-            return self.fail("no such panel kind", f"no panel kind {self.panel['kind']!r} is registered; the kinds are "
-                                                   f"{', '.join(sorted(registry.panels))}")
+                return self.fail(TX.tr("its file did not load"), failed)
+            return self.fail(TX.tr("no such panel kind"), TX.tr("no panel kind {kind} is registered; the kinds are {kinds}", kind=repr(self.panel['kind']), kinds=', '.join(sorted(registry.panels))))
         t0 = time.perf_counter()
         try:
             inst = kind.cls(Context(self.shell, self))
@@ -375,7 +376,7 @@ class Host(QtWidgets.QWidget):
             if state:
                 inst.restore(state)
         except Exception:  # noqa: BLE001  (shown in its place)
-            return self.fail("it failed to build", traceback.format_exc())
+            return self.fail(TX.tr("it failed to build"), traceback.format_exc())
         self.build_ms = (time.perf_counter() - t0) * 1e3
         self.instance, self.error = inst, None
         w.setFont(self.shell.panel_font(self.panel["kind"]))
@@ -424,7 +425,7 @@ class Host(QtWidgets.QWidget):
         try:
             return getattr(self.instance, method)(*args)
         except Exception:  # noqa: BLE001
-            self.fail(f"it failed in {what}", traceback.format_exc())
+            self.fail(TX.tr("it failed in {what}", what=what), traceback.format_exc())
             return None
 
     def event_(self, event):
@@ -484,7 +485,7 @@ class Kinds(QtCore.QObject):
         try:
             extra = self.shell.engine.preferences(PANEL_PATHS).get(PANEL_PATHS) or []
         except Exception as e:  # noqa: BLE001
-            self.shell.say(f"panel folders: {e}")
+            self.shell.say(TX.tr("panel folders: {problem}", problem=e))
         return [BUILT_IN, user_dir()] + [p for p in extra if isinstance(p, str)]
 
     def load_all(self):
@@ -507,7 +508,7 @@ class Kinds(QtCore.QObject):
             text = traceback.format_exc()
             for k in before:
                 self.shell.kind_errors[k] = text
-            self.shell.say(f"{os.path.basename(path)} did not load")
+            self.shell.say(TX.tr("{file} did not load", file=os.path.basename(path)))
             ok = False
         kinds = [n for w, n in registry.owned(path) if w == "panel"] if ok else before
         for k in kinds:

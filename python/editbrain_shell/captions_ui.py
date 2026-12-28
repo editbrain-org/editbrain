@@ -13,6 +13,7 @@ import sys
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import choosers
 from editbrain_shell import controls as CT
 from editbrain_shell import menus as M
@@ -23,18 +24,19 @@ STANDARD = "editbrain.caption_standard"
 TRACK_STYLE = "editbrain.caption_style"
 LANGUAGE = "editbrain.language"
 PURPOSE = "editbrain.purpose"
-STANDARDS = [("us_broadcast", "US broadcast"), ("uk_broadcast", "UK broadcast"), ("streaming", "Streaming")]
-PURPOSES = [("captions", "Captions"), ("subtitles", "Subtitles"), ("forced", "Forced")]
+STANDARDS = [("us_broadcast", TX.tr_later("US broadcast")), ("uk_broadcast", TX.tr_later("UK broadcast")), ("streaming", TX.tr_later("Streaming"))]
+PURPOSES = [("captions", TX.tr_later("Captions")), ("subtitles", TX.tr_later("Subtitles")), ("forced", TX.tr_later("Forced"))]
 FORMATS = [("srt", "SRT"), ("vtt", "WebVTT"), ("scc", "SCC"), ("ttml", "TTML"), ("sbv", "SBV")]
 FORMAT_NOTES = {
-    "srt": "SubRip: plain timed text, read nearly everywhere.",
-    "vtt": "WebVTT: for the web, with places, speakers and italics.",
-    "scc": "SCC is CEA-608 for broadcast: 29.97 fps drop-frame, 32 columns, 4 rows, pop-on. Cues re-broken to fit are listed after.",
-    "ttml": "TTML (IMSC1): the broadcast and streaming delivery format.",
-    "sbv": "SBV: plain timed text for video sites.",
+    "srt": TX.tr_later("SubRip: plain timed text, read nearly everywhere."),
+    "vtt": TX.tr_later("WebVTT: for the web, with places, speakers and italics."),
+    "scc": TX.tr_later("SCC is CEA-608 for broadcast: 29.97 fps drop-frame, 32 columns, 4 rows, pop-on. Cues re-broken to fit are listed after."),
+    "ttml": TX.tr_later("TTML (IMSC1): the broadcast and streaming delivery format."),
+    "sbv": TX.tr_later("SBV: plain timed text for video sites."),
 }
-LANGUAGES = [("en-US", "English (US)"), ("en-GB", "English (UK)"), ("fr-FR", "French"), ("de-DE", "German"), ("es-ES", "Spanish"),
-             ("it-IT", "Italian"), ("pt-BR", "Portuguese (Brazil)"), ("nl-NL", "Dutch"), ("ja-JP", "Japanese"), ("zh-CN", "Chinese (simplified)")]
+LANGUAGES = [("en-US", TX.tr_later("English (US)")), ("en-GB", TX.tr_later("English (UK)")), ("fr-FR", TX.tr_later("French")), ("de-DE", TX.tr_later("German")),
+             ("es-ES", TX.tr_later("Spanish")), ("it-IT", TX.tr_later("Italian")), ("pt-BR", TX.tr_later("Portuguese (Brazil)")), ("nl-NL", TX.tr_later("Dutch")),
+             ("ja-JP", TX.tr_later("Japanese")), ("zh-CN", TX.tr_later("Chinese (simplified)"))]
 LAST = "shell.captions"  # what Make and Export used last: {"standard", "speaker", "break_at_cuts", "language", "purpose", "format"}
 
 
@@ -46,11 +48,14 @@ def shell_of(ctx):
 
 
 def language_name(code):
-    return dict(LANGUAGES).get(code, code or "No language")
+    name = dict(LANGUAGES).get(code)
+    return TX.tr(name) if name else code or TX.tr("No language")
 
 
 def standard_name(sid):
-    return dict(STANDARDS).get(sid, "US broadcast")
+    names = dict(STANDARDS)
+    name = names[sid] if sid in names else names["us_broadcast"]
+    return TX.tr(name)
 
 
 def last(e):
@@ -108,7 +113,7 @@ def the_track(ctx, track=0):
         return p.track
     tracks = caption_tracks(ctx.engine, record_sequence(ctx))
     if not tracks:
-        raise RuntimeError("the sequence has no caption track: Make captions… or New caption track first")
+        raise RuntimeError(TX.tr("the sequence has no caption track: Make captions… or New caption track first"))
     return tracks[0]["id"]
 
 
@@ -153,7 +158,7 @@ def selected_cue(ctx, item=0):
         return p.selected
     c = cue_at(ctx.engine, the_track(ctx), playhead(ctx))
     if c is None:
-        raise RuntimeError("no cue chosen, and none at the playhead")
+        raise RuntimeError(TX.tr("no cue chosen, and none at the playhead"))
     return c["item"]
 
 
@@ -161,7 +166,7 @@ def say_report(ctx, what, report):
     """What a command couldn't keep to: said in the status bar (its first), the rest
     in the panel's banner."""
     if report:
-        shell_of(ctx).say(f"{what}: {len(report)} to look at - {report[0]}")
+        shell_of(ctx).say(TX.tr("{what}: {count} to look at - {first}", what=what, count=len(report), first=report[0]))
     p = panel(ctx)
     if p is not None:
         p.report = list(report or [])
@@ -179,7 +184,7 @@ def make(ctx, sequence=0, track=0, range="", language="", purpose="", standard="
     e = ctx.engine
     seq = sequence or record_sequence(ctx)
     if not seq:
-        raise RuntimeError("load a sequence in the record monitor")
+        raise RuntimeError(TX.tr("load a sequence in the record monitor"))
     s = {"range": "marks", "language": "en-US", "purpose": "captions", "standard": "us_broadcast", "speaker": "dash", "break_at_cuts": True, "track": 0}
     s.update({k: v for k, v in last(e).items() if k in s and k != "track"})
     s.update({k: v for k, v in dict(range=range, language=language, purpose=purpose, standard=standard, speaker=speaker, break_at_cuts=break_at_cuts,
@@ -195,11 +200,11 @@ def make(ctx, sequence=0, track=0, range="", language="", purpose="", standard="
         if a is not None and b is not None and b > a:
             frm, to = int(a), int(b)
     rules = {"standard": s["standard"], "speaker": s["speaker"], "break_at_cuts": bool(s["break_at_cuts"])}
-    r = e.make_captions(seq, track=int(s["track"] or 0), frm=frm, to=to, rules=rules, language=s["language"], purpose=s["purpose"], label="Make captions")
+    r = e.make_captions(seq, track=int(s["track"] or 0), frm=frm, to=to, rules=rules, language=s["language"], purpose=s["purpose"], label=TX.tr("Make captions"))
     keep_last(e, **{k: s[k] for k in ("range", "language", "purpose", "standard", "speaker", "break_at_cuts")})
-    shell_of(ctx).say(f"{r['cues']} caption cues made to {standard_name(r.get('standard'))}" + (f"; {len(r['report'])} to look at" if r["report"] else ""))
+    shell_of(ctx).say(TX.tr("{count} caption cues made to {standard}", count=r['cues'], standard=standard_name(r.get('standard'))) + ("; " + TX.tr("{count} to look at", count=len(r['report'])) if r["report"] else ""))
     show(ctx, track=r["track"])
-    say_report(ctx, "Make captions", r["report"])
+    say_report(ctx, TX.tr("Make captions"), r["report"])
     return r["track"]
 
 
@@ -210,7 +215,7 @@ def new_track(ctx, sequence=0, language="en-US", purpose="captions"):
     e = ctx.engine
     seq = sequence or record_sequence(ctx)
     if not seq:
-        raise RuntimeError("load a sequence in the record monitor")
+        raise RuntimeError(TX.tr("load a sequence in the record monitor"))
     tid = e.add_track(seq, "caption", props={LANGUAGE: language, PURPOSE: purpose})
     show(ctx, track=tid)
     return tid
@@ -227,10 +232,10 @@ def add(ctx, track=0, at=None, text=""):
     at = at // f * f
     after = [c["start"] for c in cues(e, tid) if c["start"] > at]
     if cue_at(e, tid, at) is not None:
-        raise RuntimeError("there is a cue at the playhead already: Split it, or move off it")
+        raise RuntimeError(TX.tr("there is a cue at the playhead already: Split it, or move off it"))
     dur = min(2 * FLICKS, (min(after) - at) if after else 2 * FLICKS)
     dur = max(f, dur // f * f)
-    item = e.add_caption(tid, at, dur, text or "…", label="Add cue")
+    item = e.add_caption(tid, at, dur, text or "…", label=TX.tr("Add cue"))
     p = panel(ctx)
     if p is not None:
         p.selected = item
@@ -247,8 +252,8 @@ def split(ctx, item=0, at=None):
     at = playhead(ctx) if at is None else int(at)
     c = next((c for c in cues(e, tid) if c["item"] == int(item)), None) if item else cue_at(e, tid, at)
     if c is None:
-        raise RuntimeError("no cue under the playhead to split")
-    second = e.split_caption(c["item"], at, label="Split cue")
+        raise RuntimeError(TX.tr("no cue under the playhead to split"))
+    second = e.split_caption(c["item"], at, label=TX.tr("Split cue"))
     p = panel(ctx)
     if p is not None:
         p.selected = second
@@ -265,8 +270,8 @@ def join(ctx, item=0):
     rows = cues(e, tid)
     k = next((i for i, c in enumerate(rows) if c["item"] == first), None)
     if k is None or k + 1 >= len(rows):
-        raise RuntimeError("no cue after this one to join")
-    joined = e.join_captions([first, rows[k + 1]["item"]], label="Join cues")
+        raise RuntimeError(TX.tr("no cue after this one to join"))
+    joined = e.join_captions([first, rows[k + 1]["item"]], label=TX.tr("Join cues"))
     p = panel(ctx)
     if p is not None:
         p.selected = joined
@@ -280,10 +285,10 @@ def _nudge(ctx, side, frames, item=0):
     cid = selected_cue(ctx, item)
     c = next((c for c in cues(e, tid) if c["item"] == cid), None)
     if c is None:
-        raise RuntimeError("no such cue")
+        raise RuntimeError(TX.tr("no such cue"))
     f = frame_of(ctx)
     at = c["start"] if side == "in" else c["end"]
-    e.trim([(tid, at, side)], frames * f, label="Nudge cue", overwrite=True)
+    e.trim([(tid, at, side)], frames * f, label=TX.tr("Nudge cue"), overwrite=True)
     p = panel(ctx)
     if p is not None:
         p.reload()
@@ -318,8 +323,8 @@ def set_cue(ctx, item=0, **fields):
     """Change a cue: its text, speaker, style, place [x, y] (None: its style's), sound
     description, italics. One undo step."""
     cid = selected_cue(ctx, item)
-    what = "text" if set(fields) == {"text"} else next(iter(fields), "cue")
-    ctx.engine.set_caption(cid, label=f"Change cue {what}", **fields)
+    what = "text" if set(fields) == {"text"} else next(iter(fields), "cue")  # not text: the field's name
+    ctx.engine.set_caption(cid, label=TX.tr("Change cue {what}", what=what), **fields)
     p = panel(ctx)
     if p is not None:
         p.reload()
@@ -348,8 +353,8 @@ def remove(ctx, item=0):
     cid = selected_cue(ctx, item)
     c = next((c for c in cues(e, tid) if c["item"] == cid), None)
     if c is None:
-        raise RuntimeError("no such cue")
-    e.lift([tid], c["start"], c["end"], label="Remove cue")
+        raise RuntimeError(TX.tr("no such cue"))
+    e.lift([tid], c["start"], c["end"], label=TX.tr("Remove cue"))
     p = panel(ctx)
     if p is not None:
         p.selected = 0
@@ -364,9 +369,9 @@ def conform(ctx, track=0, standard=""):
     One undo step."""
     tid = the_track(ctx, track)
     r = ctx.engine.conform_captions(tid, standard=standard)
-    shell_of(ctx).say(f"Conformed to {standard_name(r['standard'])}" + ("" if r["changed"] else ": nothing to change")
-                      + (f"; {len(r['report'])} still to look at" if r["report"] else ""))
-    say_report(ctx, "Conform", r["report"])
+    shell_of(ctx).say((TX.tr("Conformed to {standard}", standard=standard_name(r['standard'])) if r["changed"] else TX.tr("Conformed to {standard}: nothing to change", standard=standard_name(r['standard'])))
+                      + ("; " + TX.tr("{count} still to look at", count=len(r['report'])) if r["report"] else ""))
+    say_report(ctx, TX.tr("Conform"), r["report"])
     return r
 
 
@@ -375,7 +380,7 @@ def set_standard(ctx, track=0, standard="us_broadcast"):
     """Choose the caption track's broadcast standard (US broadcast, UK broadcast or
     streaming): what its cues are checked against. Nothing is changed until Conform."""
     if standard not in dict(STANDARDS):
-        raise RuntimeError(f"no caption standard {standard!r}")
+        raise RuntimeError(TX.tr("no caption standard {standard}", standard=repr(standard)))
     tid = the_track(ctx, track)
     ctx.engine.set_property(tid, STANDARD, standard)
     p = panel(ctx)
@@ -410,15 +415,15 @@ def import_file(ctx, path="", sequence=0, track=0):
     e = ctx.engine
     seq = sequence or record_sequence(ctx)
     if not seq:
-        raise RuntimeError("load a sequence in the record monitor")
+        raise RuntimeError(TX.tr("load a sequence in the record monitor"))
     if not path:
-        path = choosers.file(ctx, "Import captions", None, "Caption files (*.srt *.vtt *.sbv *.scc)")
+        path = choosers.file(ctx, TX.tr("Import captions"), None, TX.tr("Caption files (*.srt *.vtt *.sbv *.scc)"))
         if not path:
             return None
-    r = e.import_captions(seq, path, track=int(track or 0), label="Import captions")
-    shell_of(ctx).say(f"{r['cues']} cues read from {os.path.basename(path)}")
+    r = e.import_captions(seq, path, track=int(track or 0), label=TX.tr("Import captions"))
+    shell_of(ctx).say(TX.tr("{count} cues read from {file}", count=r['cues'], file=os.path.basename(path)))
     show(ctx, track=r["track"])
-    say_report(ctx, "Import", r.get("report") or [])
+    say_report(ctx, TX.tr("Import"), r.get("report") or [])
     return r["track"]
 
 
@@ -445,8 +450,8 @@ def export_file(ctx, track=0, path="", format="", speakers=None, styling=None, a
         s.update(got)
     r = e.export_captions(int(s["track"]), s["path"], format=s["format"], strip_styling=not s["styling"], speakers=bool(s["speakers"]))
     keep_last(e, format=s["format"])
-    shell_of(ctx).say(f"{r['cues']} cues written to {os.path.basename(r['path'])}" + (f"; {len(r['report'])} re-broken" if r["report"] else ""))
-    say_report(ctx, "Export", r["report"])
+    shell_of(ctx).say(TX.tr("{count} cues written to {file}", count=r['cues'], file=os.path.basename(r['path'])) + ("; " + TX.tr("{count} re-broken", count=len(r['report'])) if r["report"] else ""))
+    say_report(ctx, TX.tr("Export"), r["report"])
     return r["path"]
 
 
@@ -471,7 +476,7 @@ def show(ctx, track=0):
     """Show the Captions panel: a caption track's cues, to read, edit and keep to its
     broadcast standard."""
     sh = shell_of(ctx)
-    sh.open_panel({"id": "captions", "kind": "captions", "title": "Captions", "args": {}}, next_to="transcript" if "transcript" in getattr(sh, "widgets", {}) else None)
+    sh.open_panel({"id": "captions", "kind": "captions", "title": TX.tr_later("Captions"), "args": {}}, next_to="transcript" if "transcript" in getattr(sh, "widgets", {}) else None)
     p = panel(ctx)
     if p is not None and track:
         p.track = int(track)
@@ -532,12 +537,12 @@ def mouse(sh, w, ev):
         ny = min(max(fy - _drag["grab"][1], 0.0), 1.0)
         if not _drag["moved"]:
             _drag["moved"] = True
-            sh.engine.begin("Move cue", preview=True)
+            sh.engine.begin(TX.tr("Move cue"), preview=True)
             try:
                 sh.engine.set_monitor_guides("record", safe="90/80")
             except Exception:  # noqa: BLE001
                 pass
-        sh.engine.set_caption(_drag["item"], label="Move cue", position=[round(nx, 4), round(ny, 4)])
+        sh.engine.set_caption(_drag["item"], label=TX.tr("Move cue"), position=[round(nx, 4), round(ny, 4)])
         return True
     if t == Ty.MouseButtonRelease:
         d = dict(_drag)
@@ -595,7 +600,7 @@ class Box(QtWidgets.QDialog):
         foot.setSpacing(int(t.size("space_2")))
         self.foot_note = CT.dim(QtWidgets.QLabel())
         foot.addWidget(self.foot_note, 1)
-        cancel = CT.Button(self.ctx, "Cancel", key=False, on_click=self.reject)
+        cancel = CT.Button(self.ctx, TX.tr("Cancel"), key=False, on_click=self.reject)
         self.ok = CT.Button(self.ctx, primary, kind="primary", key=False, on_click=self.accept)
         self.ok.setDefault(True)
         foot.addWidget(cancel)
@@ -639,28 +644,28 @@ class MakeBox(Box):
     (its rules said under it), and how speakers and shot changes break cues."""
 
     def __init__(self, ctx, seq, s):
-        super().__init__(ctx, "Make captions", "Make")
+        super().__init__(ctx, TX.tr("Make captions"), TX.tr("Make"))
         e = shell_of(ctx).engine
-        self.note("Cues from the transcript of what is cut in, kept to a broadcast standard. What can't keep to it is listed when they're made.")
-        self.section("From")
-        self.range = CT.Segmented(self.ctx, [("marks", "In to out"), ("whole", "Whole sequence")], s["range"])
-        self.form.addRow("Range", self.range)
-        tracks = [(0, "A new caption track")] + [(t["id"], track_title(t)) for t in caption_tracks(e, seq)]
+        self.note(TX.tr("Cues from the transcript of what is cut in, kept to a broadcast standard. What can't keep to it is listed when they're made."))
+        self.section(TX.tr("From"))
+        self.range = CT.Segmented(self.ctx, [("marks", TX.tr("In to out")), ("whole", TX.tr("Whole sequence"))], s["range"])
+        self.form.addRow(TX.tr("Range"), self.range)
+        tracks = [(0, TX.tr("A new caption track"))] + [(t["id"], track_title(t)) for t in caption_tracks(e, seq)]
         self.track = self.chooser(tracks, s.get("track") or 0)
-        self.form.addRow("Onto", self.track)
-        self.language = self.chooser(LANGUAGES, s["language"])
-        self.form.addRow("Language", self.language)
-        self.purpose = CT.Segmented(self.ctx, PURPOSES, s["purpose"])
-        self.form.addRow("Purpose", self.purpose)
-        self.section("Standard")
-        self.standard = CT.Segmented(self.ctx, STANDARDS, s["standard"], on_change=lambda _k: self.changed())
+        self.form.addRow(TX.tr("Onto"), self.track)
+        self.language = self.chooser([(k, TX.tr(n)) for k, n in LANGUAGES], s["language"])
+        self.form.addRow(TX.tr("Language"), self.language)
+        self.purpose = CT.Segmented(self.ctx, [(k, TX.tr(n)) for k, n in PURPOSES], s["purpose"])
+        self.form.addRow(TX.tr("Purpose"), self.purpose)
+        self.section(TX.tr("Standard"))
+        self.standard = CT.Segmented(self.ctx, [(k, TX.tr(n)) for k, n in STANDARDS], s["standard"], on_change=lambda _k: self.changed())
         self.form.addRow(self.standard)
         self.rules = self.note()
-        self.section("Breaking")
-        self.speaker = CT.Segmented(self.ctx, [("dash", "Dash"), ("name", "Name"), ("none", "Nothing")], s["speaker"])
-        self.form.addRow("Speaker change", self.speaker)
-        self.cuts = CT.Toggle(self.ctx, "End a cue at a picture edit", bool(s["break_at_cuts"]))
-        self.form.addRow("At shot changes", self.cuts)
+        self.section(TX.tr("Breaking"))
+        self.speaker = CT.Segmented(self.ctx, [("dash", TX.tr("Dash")), ("name", TX.tr("Name")), ("none", TX.tr("Nothing"))], s["speaker"])
+        self.form.addRow(TX.tr("Speaker change"), self.speaker)
+        self.cuts = CT.Toggle(self.ctx, TX.tr("End a cue at a picture edit"), bool(s["break_at_cuts"]))
+        self.form.addRow(TX.tr("At shot changes"), self.cuts)
         self.standards = {}
         try:
             got = e.captions(caption_tracks(e, seq)[0]["id"]) if caption_tracks(e, seq) else None
@@ -673,13 +678,15 @@ class MakeBox(Box):
         sid = self.standard.value()
         x = self.standards.get(sid)
         if x:
-            speed = f"{x['max_cps']:.0f} characters a second" if x.get("max_cps") else f"{x['max_wpm']:.0f} words a minute"
-            self.rules.setText(f"{x['max_chars']} characters a line · {x['max_lines']} lines · {speed} · {x['min_seconds']:g} to {x['max_seconds']:g} s on screen · "
-                               f"{x['min_gap_frames']} frames between cues · on shot changes within {x['snap_frames']} frames · inside title-safe")
+            speed = TX.tr("{count} characters a second", count=f"{x['max_cps']:.0f}") if x.get("max_cps") else TX.tr("{count} words a minute", count=f"{x['max_wpm']:.0f}")
+            self.rules.setText(" · ".join([TX.tr("{count} characters a line", count=x['max_chars']), TX.tr("{count} lines", count=x['max_lines']), speed,
+                                           TX.tr("{low} to {high} s on screen", low=f"{x['min_seconds']:g}", high=f"{x['max_seconds']:g}"),
+                                           TX.tr("{count} frames between cues", count=x['min_gap_frames']),
+                                           TX.tr("on shot changes within {count} frames", count=x['snap_frames']), TX.tr("inside title-safe")]))
         else:
-            self.rules.setText({"us_broadcast": "FCC caption quality, CEA-608: 32 characters a line, 2 lines, 20 characters a second, 1 to 6 s.",
-                                "uk_broadcast": "Ofcom: 37 characters a line, 2 lines, 180 words a minute, 1 to 7 s.",
-                                "streaming": "42 characters a line, 2 lines, 20 characters a second, 5/6 to 7 s."}.get(sid, ""))
+            self.rules.setText({"us_broadcast": TX.tr("FCC caption quality, CEA-608: 32 characters a line, 2 lines, 20 characters a second, 1 to 6 s."),
+                                "uk_broadcast": TX.tr("Ofcom: 37 characters a line, 2 lines, 180 words a minute, 1 to 7 s."),
+                                "streaming": TX.tr("42 characters a line, 2 lines, 20 characters a second, 5/6 to 7 s.")}.get(sid, ""))
 
     def values(self):
         return {"range": self.range.value(), "track": self.track.value, "language": self.language.value, "purpose": self.purpose.value(),
@@ -691,36 +698,37 @@ class ExportBox(Box):
     styling, the file; whether the track keeps to its standard, said before."""
 
     def __init__(self, ctx, seq, s):
-        super().__init__(ctx, "Export captions", "Export")
+        super().__init__(ctx, TX.tr("Export captions"), TX.tr("Export"))
         self.e = shell_of(ctx).engine
         self.track = self.chooser([(t["id"], track_title(t)) for t in caption_tracks(self.e, seq)], s["track"])
-        self.form.addRow("Track", self.track)
+        self.form.addRow(TX.tr("Track"), self.track)
         self.format = CT.Segmented(self.ctx, FORMATS, s["format"], on_change=lambda _k: self.changed())
-        self.form.addRow("Format", self.format)
+        self.form.addRow(TX.tr("Format"), self.format)
         self.about = self.note()
-        self.speakers = CT.Toggle(self.ctx, "Before each change of speaker", bool(s["speakers"]))
-        self.form.addRow("Speaker names", self.speakers)
-        self.styling = CT.Toggle(self.ctx, "Keep italics and places", bool(s["styling"]))
-        self.form.addRow("Styling", self.styling)
+        self.speakers = CT.Toggle(self.ctx, TX.tr("Before each change of speaker"), bool(s["speakers"]))
+        self.form.addRow(TX.tr("Speaker names"), self.speakers)
+        self.styling = CT.Toggle(self.ctx, TX.tr("Keep italics and places"), bool(s["styling"]))
+        self.form.addRow(TX.tr("Styling"), self.styling)
         row = QtWidgets.QHBoxLayout()
         self.path = QtWidgets.QLineEdit(s["path"])
-        choose = CT.Button(self.ctx, "Choose…", key=False, on_click=self.choose)
+        choose = CT.Button(self.ctx, TX.tr("Choose…"), key=False, on_click=self.choose)
         row.addWidget(self.path, 1)
         row.addWidget(choose)
-        self.form.addRow("File", row)
+        self.form.addRow(TX.tr("File"), row)
         self.state = CT.Banner(self.ctx, "", "", tone="ok")
         self.state.text.setWordWrap(True)
         self.form.addRow(self.state)
         self.changed()
 
     def choose(self):
-        got = choosers.file(self.ctx, "Export captions", self.path.text(), save=True, over=self)
+        got = choosers.file(self.ctx, TX.tr("Export captions"), self.path.text(), save=True, over=self)
         if got:
             self.path.setText(got)
 
     def changed(self):
         fmt = self.format.value()
-        self.about.setText(FORMAT_NOTES.get(fmt, ""))
+        note = FORMAT_NOTES.get(fmt)
+        self.about.setText(TX.tr(note) if note else "")
         p = self.path.text()
         if p:
             self.path.setText(os.path.splitext(p)[0] + "." + fmt)
@@ -730,10 +738,10 @@ class ExportBox(Box):
             name = standard_name(got.get("standard"))
             if warned:
                 self.state.set_tone("warn")
-                self.state.set_text(f"{warned} cues break {name}", "They are written as they are: Conform first to fix them.")
+                self.state.set_text(TX.tr("{count} cues break {name}", count=warned, name=name), TX.tr("They are written as they are: Conform first to fix them."))
             else:
                 self.state.set_tone("ok")
-                self.state.set_text(f"The track keeps to {name}", f"{len(got['cues'])} cues, none warned of.")
+                self.state.set_text(TX.tr("The track keeps to {name}", name=name), TX.tr("{count} cues, none warned of.", count=len(got['cues'])))
         except Exception:  # noqa: BLE001
             self.state.hide()
 
@@ -751,13 +759,13 @@ class StylesBox(QtWidgets.QDialog):
         super().__init__(QtWidgets.QApplication.activeWindow())
         self.ctx = ctx if hasattr(ctx, "theme") else CT.ShellCtx(shell_of(ctx))
         self.e = shell_of(ctx).engine
-        self.setWindowTitle("Caption styles")
+        self.setWindowTitle(TX.tr("Caption styles"))
         t = self.ctx.theme
         lay = QtWidgets.QVBoxLayout(self)
         m = int(t.size("space_5"))
         lay.setContentsMargins(m, m, m, m)
         lay.setSpacing(int(t.size("space_4")))
-        head = QtWidgets.QLabel("Caption styles")
+        head = QtWidgets.QLabel(TX.tr("Caption styles"))
         head.setFont(t.font("heading"))
         lay.addWidget(head)
         body = QtWidgets.QHBoxLayout()
@@ -767,45 +775,45 @@ class StylesBox(QtWidgets.QDialog):
         self.list.setFixedWidth(int(t.size("row_h")) * 6)
         self.list.currentRowChanged.connect(lambda _r: self.show_style())
         left.addWidget(self.list, 1)
-        left.addWidget(CT.Button(self.ctx, "New style", key=False, on_click=self.new_style))
+        left.addWidget(CT.Button(self.ctx, TX.tr("New style"), key=False, on_click=self.new_style))
         body.addLayout(left)
         right = QtWidgets.QVBoxLayout()
         right.setSpacing(int(t.size("space_2")))
         self.preview = Preview(self.ctx)
         right.addWidget(self.preview)
-        right.addWidget(CT.heading(QtWidgets.QLabel("Text"), t))
+        right.addWidget(CT.heading(QtWidgets.QLabel(TX.tr("Text")), t))
         self.font_b = CT.Button(self.ctx, "", key=False, on_click=self.font_menu)
         fr = QtWidgets.QHBoxLayout()
-        fr.addWidget(CT.dim(QtWidgets.QLabel("Font")))
+        fr.addWidget(CT.dim(QtWidgets.QLabel(TX.tr("Font"))))
         fr.addWidget(self.font_b, 1)
         right.addLayout(fr)
         self.rows = {}
-        for key, name, lo, hi, unit, dec, k in (("size", "Size", 2, 15, "%", 1, 100), ("outline", "Outline", 0, 1, "", 2, 1), ("shadow", "Shadow", 0, 1, "", 2, 1)):
+        for key, name, lo, hi, unit, dec, k in (("size", TX.tr("Size"), 2, 15, "%", 1, 100), ("outline", TX.tr("Outline"), 0, 1, "", 2, 1), ("shadow", TX.tr("Shadow"), 0, 1, "", 2, 1)):
             self.rows[key] = (CT.ParamRow(self.ctx, name, lo, hi, lo, lo, unit, dec, on_change=lambda v, f, key=key, k=k: self.set_value(key, v / k, f)), k)
             right.addWidget(self.rows[key][0])
         cr = QtWidgets.QHBoxLayout()
-        cr.addWidget(CT.dim(QtWidgets.QLabel("Color")))
+        cr.addWidget(CT.dim(QtWidgets.QLabel(TX.tr("Color"))))
         self.colour_b = CT.Button(self.ctx, "", key=False, on_click=lambda: self.pick_colour("colour"))
         cr.addWidget(self.colour_b, 1)
         right.addLayout(cr)
-        right.addWidget(CT.heading(QtWidgets.QLabel("Box"), t))
-        self.box = CT.Toggle(self.ctx, "Box behind the text", True, lambda v: self.set_value("box", bool(v), True))
+        right.addWidget(CT.heading(QtWidgets.QLabel(TX.tr("Box")), t))
+        self.box = CT.Toggle(self.ctx, TX.tr("Box behind the text"), True, lambda v: self.set_value("box", bool(v), True))
         right.addWidget(self.box)
-        self.rows["box_opacity"] = (CT.ParamRow(self.ctx, "Opacity", 0, 100, 60, 60, "%", 0, on_change=lambda v, f: self.set_value("box_opacity", v / 100, f)), 100)
+        self.rows["box_opacity"] = (CT.ParamRow(self.ctx, TX.tr("Opacity"), 0, 100, 60, 60, "%", 0, on_change=lambda v, f: self.set_value("box_opacity", v / 100, f)), 100)
         right.addWidget(self.rows["box_opacity"][0])
-        right.addWidget(CT.heading(QtWidgets.QLabel("Place"), t))
-        self.rows["margin"] = (CT.ParamRow(self.ctx, "From foot", 0, 40, 10, 10, "%", 0, on_change=lambda v, f: self.set_value("margin", v / 100, f)), 100)
+        right.addWidget(CT.heading(QtWidgets.QLabel(TX.tr("Place")), t))
+        self.rows["margin"] = (CT.ParamRow(self.ctx, TX.tr("From foot"), 0, 40, 10, 10, "%", 0, on_change=lambda v, f: self.set_value("margin", v / 100, f)), 100)
         right.addWidget(self.rows["margin"][0])
-        self.safe = CT.dim(QtWidgets.QLabel("Below 10 % is outside title-safe: cues are warned of."))
+        self.safe = CT.dim(QtWidgets.QLabel(TX.tr("Below 10 % is outside title-safe: cues are warned of.")))
         self.safe.setWordWrap(True)
         right.addWidget(self.safe)
         body.addLayout(right, 1)
         lay.addLayout(body, 1)
         foot = QtWidgets.QHBoxLayout()
-        self.remove_b = CT.Button(self.ctx, "Remove style", kind="danger", key=False, on_click=self.remove_style)
+        self.remove_b = CT.Button(self.ctx, TX.tr("Remove style"), kind="danger", key=False, on_click=self.remove_style)
         foot.addWidget(self.remove_b)
         foot.addStretch(1)
-        done = CT.Button(self.ctx, "Done", kind="primary", key=False, on_click=self.accept)
+        done = CT.Button(self.ctx, TX.tr("Done"), kind="primary", key=False, on_click=self.accept)
         done.setDefault(True)
         foot.addWidget(done)
         lay.addLayout(foot)
@@ -839,7 +847,7 @@ class StylesBox(QtWidgets.QDialog):
             return
         self.filling = True
         try:
-            self.font_b.setText((st.get("font") or "Noto Sans") + "  ▾")
+            self.font_b.setText((st.get("font") or "Noto Sans") + "  ▾")  # not text
             for key, (row, k) in self.rows.items():
                 row.set_value(float(st.get(key, 0.0)) * k) if hasattr(row, "set_value") else None
             self.colour_b.setText(st.get("colour") or "white")
@@ -863,18 +871,18 @@ class StylesBox(QtWidgets.QDialog):
             try:
                 self.e.set_caption_style({k: v for k, v in st.items()})
             except Exception as ex:  # noqa: BLE001
-                shell_of(self.ctx).say(f"Caption styles: {ex}")
+                shell_of(self.ctx).say(TX.tr("Caption styles: {problem}", problem=ex))
 
     def font_menu(self):
-        m = M.Menu(self.ctx, "captions", "Font", help="panel/captions")
+        m = M.Menu(self.ctx, "captions", TX.tr("Font"), help="panel/captions")
         now = (self.current() or {}).get("font", "Noto Sans")
-        for f in ("Noto Sans", "Inter", "Roboto", "Open Sans", "Source Sans 3", "Lato", "Atkinson Hyperlegible"):
+        for f in ("Noto Sans", "Inter", "Roboto", "Open Sans", "Source Sans 3", "Lato", "Atkinson Hyperlegible"):  # not text
             m.do(f, lambda f=f: (self.set_value("font", f), self.show_style()), checked=f == now)
         m.exec(self.font_b.mapToGlobal(QtCore.QPoint(0, self.font_b.height())))
 
     def pick_colour(self, key):
         st = self.current() or {}
-        c = QtWidgets.QColorDialog.getColor(QtGui.QColor(st.get(key) or "white"), self, "Caption color")
+        c = QtWidgets.QColorDialog.getColor(QtGui.QColor(st.get(key) or "white"), self, TX.tr("Caption color"))
         if c.isValid():
             self.set_value(key, c.name())
             self.show_style()
@@ -885,7 +893,7 @@ class StylesBox(QtWidgets.QDialog):
         while any(s.get("id") == sid for s in self.styles):
             n += 1
             sid = f"style{n}"
-        self.e.set_caption_style({"id": sid, "name": f"Style {n}"})
+        self.e.set_caption_style({"id": sid, "name": TX.tr("Style {n}", n=n)})
         self.load(sid)
 
     def remove_style(self):
@@ -928,7 +936,7 @@ class Preview(QtWidgets.QWidget):
         f.setItalic(False)
         p.setFont(f)
         fm = QtGui.QFontMetrics(f)
-        text = "They said it would open at nine,"
+        text = TX.tr("They said it would open at nine,")
         w, h = fm.horizontalAdvance(text) + 10, fm.height() + 2
         x = (self.width() - w) / 2
         y = self.height() * (1 - float(st.get("margin", 0.1))) - h

@@ -31,6 +31,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
 from editbrain.client import Engine
+from editbrain import text as TX
 from editbrain_shell import multicam as MC
 from editbrain_shell.overflow import FlowLayout
 
@@ -52,7 +53,7 @@ class Row(QtWidgets.QTreeWidgetItem):
 
 
 SORT = QtCore.Qt.ItemDataRole.UserRole + 7
-LEVELS = {"warning": ("Warning", "#f2b134", "#16181b"), "ask": ("Ask", "#c9b8ff", "#16181b"), "info": ("Info", "#3a3f46", "#e8e8e8")}
+LEVELS = {"warning": (TX.tr_later("Warning"), "#f2b134", "#16181b"), "ask": (TX.tr_later("Ask"), "#c9b8ff", "#16181b"), "info": (TX.tr_later("Info"), "#3a3f46", "#e8e8e8")}
 
 
 def clock(flicks, time_of_day=True):
@@ -90,28 +91,28 @@ class Sync(registry.Panel):
         self.scope.setWordWrap(True)  # onto more lines when narrow
         top.addWidget(self.scope, 1)
         self.steps = {}
-        for key, text in (("check", "1 · Check the clips"), ("apply", "2 · Apply devices and roles"), ("solve", "3 · Sync by sound"), ("group", "4 · Make the group")):
+        for key, text in (("check", TX.tr("1 · Check the clips")), ("apply", TX.tr("2 · Apply devices and roles")), ("solve", TX.tr("3 · Sync by sound")), ("group", TX.tr("4 · Make the group"))):
             b = QtWidgets.QPushButton(text)
             b.clicked.connect(lambda _=False, k=key: self.run_step(k))
             self.steps[key] = b
             top.addWidget(b)
-        self.wave = QtWidgets.QPushButton("Sync by waveform and group")
-        self.wave.setToolTip("The four steps in one, on the clips chosen in the table (else all listed): looked at, given devices and roles, "
-                             "lined up by their sound and made into multicam groups, one undo step")
+        self.wave = QtWidgets.QPushButton(TX.tr("Sync by waveform and group"))
+        self.wave.setToolTip(TX.tr("The four steps in one, on the clips chosen in the table (else all listed): looked at, given devices and roles, "
+                             "lined up by their sound and made into multicam groups, one undo step"))
         self.wave.clicked.connect(lambda: self.run_step("wave"))
         self.steps["wave"] = self.wave
         top.addWidget(self.wave)
-        self.take = QtWidgets.QPushButton("Use the chosen clips")
-        self.take.setToolTip("Work on the clips chosen in a bin, or every clip of the bins chosen in the Bins panel")
+        self.take = QtWidgets.QPushButton(TX.tr("Use the chosen clips"))
+        self.take.setToolTip(TX.tr("Work on the clips chosen in a bin, or every clip of the bins chosen in the Bins panel"))
         self.take.clicked.connect(self.take_chosen)
         top.addWidget(self.take)
-        self.stop = QtWidgets.QPushButton("Cancel")
-        self.stop.setToolTip("Stop looking at the clips: nothing has changed")
+        self.stop = QtWidgets.QPushButton(TX.tr("Cancel"))
+        self.stop.setToolTip(TX.tr("Stop looking at the clips: nothing has changed"))
         self.stop.clicked.connect(self.cancel)
         self.stop.setEnabled(False)
         top.addWidget(self.stop)
-        by_eye = QtWidgets.QPushButton("Sync mode…")
-        by_eye.setToolTip("Sync picture and sound by eye and ear, one clip after another")
+        by_eye = QtWidgets.QPushButton(TX.tr("Sync mode…"))
+        by_eye.setToolTip(TX.tr("Sync picture and sound by eye and ear, one clip after another"))
         by_eye.clicked.connect(lambda: self.ctx.run("sync.mode"))
         top.addWidget(by_eye)
         outer.addLayout(top)
@@ -119,9 +120,9 @@ class Sync(registry.Panel):
         left = QtWidgets.QWidget()
         ll = QtWidgets.QVBoxLayout(left)
         ll.setContentsMargins(0, 0, 0, 0)
-        ll.addWidget(QtWidgets.QLabel("<b>What needs your eye</b>"))
+        ll.addWidget(QtWidgets.QLabel("<b>" + TX.tr("What needs your eye") + "</b>"))
         self.items = QtWidgets.QTreeWidget()
-        self.items.setHeaderLabels(["", "What", "What to do"])
+        self.items.setHeaderLabels(["", TX.tr("What"), TX.tr("What to do")])
         self.items.setRootIsDecorated(False)
         self.items.setWordWrap(True)
         ll.addWidget(self.items, 1)
@@ -132,7 +133,7 @@ class Sync(registry.Panel):
         self.heading = QtWidgets.QLabel("<b>On the clock</b>")
         rl.addWidget(self.heading)
         self.table = QtWidgets.QTreeWidget()
-        self.table.setHeaderLabels(["Clip", "Device", "Starts", "Drift", "Sure", "How"])
+        self.table.setHeaderLabels([TX.tr("Clip"), TX.tr("Device"), TX.tr("Starts"), TX.tr("Drift"), TX.tr("Sure"), TX.tr("How")])
         self.table.setRootIsDecorated(False)
         self.table.setSortingEnabled(True)
         self.table.sortByColumn(0, QtCore.Qt.SortOrder.AscendingOrder)  # take order
@@ -140,12 +141,12 @@ class Sync(registry.Panel):
         self.table.itemSelectionChanged.connect(self.enable)
         rl.addWidget(self.table, 1)
         row = FlowLayout()
-        note = QtWidgets.QLabel("Choose a clip to slip it by hand and lock it; every use of it follows. Locked clips stay put when you sync again.")
+        note = QtWidgets.QLabel(TX.tr("Choose a clip to slip it by hand and lock it; every use of it follows. Locked clips stay put when you sync again."))
         note.setWordWrap(True)
         row.addWidget(note, 1)
-        self.slip = QtWidgets.QPushButton("Slip…")
-        self.lock = QtWidgets.QPushButton("Lock")
-        self.undo = QtWidgets.QPushButton("Undo the last step")
+        self.slip = QtWidgets.QPushButton(TX.tr("Slip…"))
+        self.lock = QtWidgets.QPushButton(TX.tr("Lock"))
+        self.undo = QtWidgets.QPushButton(TX.tr("Undo the last step"))
         self.slip.clicked.connect(self.do_slip)
         self.lock.clicked.connect(self.do_lock)
         self.undo.clicked.connect(self.do_undo)
@@ -177,10 +178,10 @@ class Sync(registry.Panel):
         clip of the bins (and folders) chosen in the Bins panel."""
         clips = MC.chosen_in_bins(self.ctx._shell)
         if not clips:
-            self.status.setText("Choose clips in a bin, or bins in the Bins panel, first.")
+            self.status.setText(TX.tr("Choose clips in a bin, or bins in the Bins panel, first."))
             return
         self.set_clips(clips)
-        self.status.setText(f"Working on {len(clips):,} chosen clip{'s' if len(clips) != 1 else ''}.")
+        self.status.setText(TX.trn("Working on {n:,} chosen clip.", "Working on {n:,} chosen clips.", len(clips)))
 
     def count_every(self):
         """With none chosen: every clip's id, read once on a thread (a big project's
@@ -208,7 +209,9 @@ class Sync(registry.Panel):
         return not self.clips and self.every is not None and len(self.every) > MANY
 
     def scope_text(self, n):
-        return f"{n:,} clip{'s' if n != 1 else ''}{' chosen' if self.clips else ', every clip in the project'} · nothing is written to any file"
+        if self.clips:
+            return TX.trn("{n:,} clip chosen · nothing is written to any file", "{n:,} clips chosen · nothing is written to any file", n)
+        return TX.trn("{n:,} clip, every clip in the project · nothing is written to any file", "{n:,} clips, every clip in the project · nothing is written to any file", n)
 
     # The steps, each on a thread of its own (a solve takes seconds) with its own connection.
     def run_step(self, key):
@@ -216,21 +219,23 @@ class Sync(registry.Panel):
             return
         if not self.clips and self.every is None:
             self.count_every()
-            self.status.setText("Counting the project's clips: try again in a moment.")
+            self.status.setText(TX.tr("Counting the project's clips: try again in a moment."))
             return
         e = self.ctx.engine
         clips = self.ids()
         if key == "wave" and self.chosen():
             clips = self.chosen()  # the group chosen in the table
         if not clips:
-            self.status.setText("No clips to work on: choose clips in a bin, then Use the chosen clips.")
+            self.status.setText(TX.tr("No clips to work on: choose clips in a bin, then Use the chosen clips."))
             return
         if len(clips) > MANY and (not self.clips or key == "wave"):
             # Never the whole of a big project without a word (or a huge group in one go).
-            what = {"check": "Check", "apply": "Give devices and roles to", "solve": "Sync by sound", "group": "Group", "wave": "Sync by waveform and group"}[key]
-            got = self.ctx.ask(f"{what} {len(clips):,} clips?\n\nEach is looked at in turn (its file and its sound), which takes a while on this many. "
-                               "To work on fewer, choose clips in a bin (or bins in the Bins panel) and press Use the chosen clips.",
-                               {"all": f"All {len(clips):,} clips"})
+            count = f"{len(clips):,}"
+            what = {"check": TX.tr("Check {count} clips?", count=count), "apply": TX.tr("Give devices and roles to {count} clips?", count=count), "solve": TX.tr("Sync by sound {count} clips?", count=count),
+                    "group": TX.tr("Group {count} clips?", count=count), "wave": TX.tr("Sync by waveform and group {count} clips?", count=count)}[key]
+            got = self.ctx.ask(what + "\n\n" + TX.tr("Each is looked at in turn (its file and its sound), which takes a while on this many. "
+                                                     "To work on fewer, choose clips in a bin (or bins in the Bins panel) and press Use the chosen clips."),
+                               {"all": TX.tr("All {count} clips", count=count)})
             if got != "all":
                 return
         whole = list(self.clips) if key != "wave" or not self.chosen() else clips  # what the engine is asked for ([]: every clip)
@@ -287,7 +292,7 @@ class Sync(registry.Panel):
                     box["out"] = w.build_groups(whole, name="")
                 elif looked():
                     r = w.ingest_check(clips)
-                    box["stage"] = "Lining them up by their sound and making the groups…"
+                    box["stage"] = TX.tr("Lining them up by their sound and making the groups…")
                     got = w.sync_and_group(clips, report=r)  # the engine's SyncAndGroup: one undo step
                     box["out"] = (r, got["solved"], got)
             except Exception as ex:  # noqa: BLE001  (said in the panel)
@@ -300,8 +305,8 @@ class Sync(registry.Panel):
             b.setEnabled(False)
         self.take.setEnabled(False)
         self.stop.setEnabled(key in ("check", "apply", "wave"))
-        self.saying = {"check": "Checking the clips", "apply": "Applying devices and roles", "solve": "Syncing by sound: this takes a few seconds…",
-                       "group": "Making the groups…", "wave": "Looking at the clips"}[key]
+        self.saying = {"check": TX.tr("Checking the clips"), "apply": TX.tr("Applying devices and roles"), "solve": TX.tr("Syncing by sound: this takes a few seconds…"),
+                       "group": TX.tr("Making the groups…"), "wave": TX.tr("Looking at the clips")}[key]
         self.status.setText(self.saying)
         t.start()
         self.poll.start()
@@ -324,7 +329,7 @@ class Sync(registry.Panel):
             if box.get("stage"):
                 self.status.setText(box["stage"])
             elif box["done"] < box["of"] and key in ("check", "apply", "wave"):
-                self.status.setText(f"{self.saying}: {box['done']:,} of {box['of']:,}")
+                self.status.setText(TX.tr("{doing}: {done} of {total}", doing=self.saying, done=f"{box['done']:,}", total=f"{box['of']:,}"))
             return
         self.busy = None
         if self.counting is None:
@@ -335,12 +340,12 @@ class Sync(registry.Panel):
         self.stop.setEnabled(False)
         if "error" in box:
             self.status.setText(f"<span style='color:#ff9f6b'>{box['error']}</span>")
-            what = {"check": "Check", "apply": "Devices and roles", "solve": "Sync by sound", "group": "Make the group", "wave": "Sync by waveform and group"}[key]
-            self.ctx.say(f"{what}: nothing done: {box['error']}")  # the status bar too: the panel may be behind another
+            what = {"check": TX.tr("Check"), "apply": TX.tr("Devices and roles"), "solve": TX.tr("Sync by sound"), "group": TX.tr("Make the group"), "wave": TX.tr("Sync by waveform and group")}[key]
+            self.ctx.say(TX.tr("{what}: nothing done: {error}", what=what, error=box['error']))  # the status bar too: the panel may be behind another
             self.fill()
             return
         if "out" not in box:
-            self.status.setText(f"Canceled after {box['done']:,} of {box['of']:,} clips. Nothing has changed.")
+            self.status.setText(TX.tr("Canceled after {done} of {total} clips. Nothing has changed.", done=f"{box['done']:,}", total=f"{box['of']:,}"))
             return
         out = box["out"]
         if key == "wave":
@@ -349,28 +354,30 @@ class Sync(registry.Panel):
             self.solved = {c["id"]: c for c in solved.get("clips") or []}
             placed = sum(1 for c in self.solved.values() if c.get("placed"))
             n = len(groups.get("groups") or [])
-            self.solve_info = f"the clock is {solved.get('event_clock', 'the master')} · {solved.get('matches', 0)} matches"
+            self.solve_info = TX.tr("the clock is {clock} · {matches} matches", clock=solved.get('event_clock') if 'event_clock' in solved else TX.tr("the master"), matches=solved.get('matches', 0))
             left = len(self.solved) - placed
-            self.status.setText(f"Synced by waveform: {placed} of {len(self.solved)} placed, {n} group{'s' if n != 1 else ''} made (one undo step)."
-                                + (f" {left} not placed: see How." if left else ""))
+            self.status.setText(TX.trn("Synced by waveform: {placed} of {total} placed, {n} group made (one undo step).",
+                                       "Synced by waveform: {placed} of {total} placed, {n} groups made (one undo step).", n, placed=placed, total=len(self.solved))
+                                + (" " + TX.tr("{left} not placed: see How.", left=left) if left else ""))
             self.fill()
             return
         if key == "check":
             self.report = out
             self.show_report()
-            self.status.setText(f"{len(out.get('clips') or [])} clips checked: {len(out.get('items') or [])} things to look at. Nothing has changed.")
+            self.status.setText(TX.tr("{clips} clips checked: {things} things to look at. Nothing has changed.", clips=len(out.get('clips') or []), things=len(out.get('items') or [])))
         elif key == "apply":
             self.report, made = out
             self.show_report()
-            self.status.setText(f"Devices and roles applied: {len(made)} device{'s' if len(made) != 1 else ''} (one undo step).")
+            self.status.setText(TX.trn("Devices and roles applied: {n} device (one undo step).", "Devices and roles applied: {n} devices (one undo step).", len(made)))
         elif key == "solve":
             self.solved = {c["id"]: c for c in out.get("clips") or []}
             placed = sum(1 for c in self.solved.values() if c.get("placed"))
-            self.solve_info = f"the clock is {out.get('event_clock', 'the master')} · {out.get('matches', 0)} matches"
-            self.status.setText(f"Synced: {placed} of {len(self.solved)} placed (one undo step).")
+            self.solve_info = TX.tr("the clock is {clock} · {matches} matches", clock=out.get('event_clock') if 'event_clock' in out else TX.tr("the master"), matches=out.get('matches', 0))
+            self.status.setText(TX.tr("Synced: {placed} of {total} placed (one undo step).", placed=placed, total=len(self.solved)))
         else:
             n = len(out.get("groups") or [])
-            self.status.setText(f"{n} group{'s' if n != 1 else ''} made (one undo step): open a cut of one and Sequence ▸ Multicam ▸ Multicam grid.")
+            self.status.setText(TX.trn("{n} group made (one undo step): open a cut of one and Sequence ▸ Multicam ▸ Multicam grid.",
+                                       "{n} groups made (one undo step): open a cut of one and Sequence ▸ Multicam ▸ Multicam grid.", n))
         self.fill()
 
     def show_report(self):
@@ -380,7 +387,7 @@ class Sync(registry.Panel):
         for it in sorted((self.report or {}).get("items") or [], key=lambda i: order.get(i.get("severity"), 3)):
             level, bg, fg = LEVELS.get(it.get("severity"), LEVELS["info"])
             who = ", ".join(names.get(c, str(c)) for c in it.get("clips") or [])
-            row = QtWidgets.QTreeWidgetItem([level, f"{(it.get('check', '')[:1].upper() + it.get('check', '')[1:]).replace('ltc', 'LTC')}: {who}", it.get("action", "")])
+            row = QtWidgets.QTreeWidgetItem([TX.tr(level), f"{(it.get('check', '')[:1].upper() + it.get('check', '')[1:]).replace('ltc', 'LTC')}: {who}", it.get("action", "")])
             row.setBackground(0, QtGui.QBrush(QtGui.QColor(bg)))
             row.setForeground(0, QtGui.QBrush(QtGui.QColor(fg)))
             row.setToolTip(1, it.get("detail", ""))
@@ -389,33 +396,33 @@ class Sync(registry.Panel):
         for c in range(3):
             self.items.resizeColumnToContents(c)
         if not (self.report or {}).get("items"):
-            self.items.addTopLevelItem(QtWidgets.QTreeWidgetItem(["", "Nothing needs a look.", ""]))
+            self.items.addTopLevelItem(QtWidgets.QTreeWidgetItem(["", TX.tr("Nothing needs a look."), ""]))
 
     def fill(self):
         """The table from the sync map: each clip's place on the clock, its device, and how
         it was placed (the last sync's reason for one it left)."""
         if not self.clips and self.every is None:
             self.count_every()
-            self.scope.setText("<b>Sync</b> · counting the project's clips…")
+            self.scope.setText(TX.tr("<b>Sync</b> · counting the project's clips…"))
             return
         if self.too_many():
             # A big project with none chosen: nothing listed (thousands of rows, each a
             # clip nobody asked about), and a step asks before it takes them all.
             self.table.clear()
-            self.scope.setText(f"<b>Sync</b> · no clips chosen ({len(self.every):,} in the project). Choose clips in a bin, or bins in the Bins panel, "
-                               "then <b>Use the chosen clips</b>.")
-            self.heading.setText("<b>On the clock</b>")
+            self.scope.setText(TX.tr("<b>Sync</b> · no clips chosen ({count} in the project). Choose clips in a bin, or bins in the Bins panel, "
+                                     "then <b>Use the chosen clips</b>.", count=f"{len(self.every):,}"))
+            self.heading.setText(TX.tr("<b>On the clock</b>"))
             self.enable()
             return
         try:  # clips with no device or sync yet (before step 2) are listed too, as they are
             sm = self.ctx.engine.sync_map(self.clips, sources=True)
         except Exception as ex:  # noqa: BLE001  (no project)
-            self.scope.setText(f"Sync · {ex}")
+            self.scope.setText(TX.tr("Sync · {problem}", problem=ex))
             return
         devs = {d["id"]: d.get("name", "") for d in sm.get("devices") or []}
         rows = [c for c in sm.get("clips") or []]
-        self.scope.setText(f"<b>Sync</b> · {self.scope_text(len(rows))}")
-        self.heading.setText(f"<b>On the clock</b>  {self.solve_info}")
+        self.scope.setText(TX.tr("<b>Sync</b> · {scope}", scope=self.scope_text(len(rows))))
+        self.heading.setText(TX.tr("<b>On the clock</b>  {clock}", clock=self.solve_info))
         chosen = set(self.chosen())
         self.table.setSortingEnabled(False)  # filled, then sorted once
         self.table.clear()
@@ -427,13 +434,13 @@ class Sync(registry.Panel):
             drift = "—" if not placed or abs(rate - 1) < 1e-7 else f"{(rate - 1) * 1e6:+.0f} ppm"
             sure = s.get("confidence")
             if c.get("role") == "self":
-                how = "self-synced: nothing to do"
+                how = TX.tr("self-synced: nothing to do")
             elif placed:
-                how = s.get("method", "") + (" · locked" if s.get("locked") else "")
+                how = TX.tr("{method} · locked", method=s.get("method", "")) if s.get("locked") else s.get("method", "")
                 if got.get("timecode_differs_ms") and abs(got["timecode_differs_ms"]) > 1000:
-                    how += f" · {got['timecode_differs_ms'] / 1000:.0f} s from its timecode"
+                    how += " · " + TX.tr("{seconds} s from its timecode", seconds=f"{got['timecode_differs_ms'] / 1000:.0f}")
             else:
-                how = "not placed" + (f": {got['why']}" if got.get("why") else "")
+                how = TX.tr("not placed: {why}", why=got['why']) if got.get("why") else TX.tr("not placed")
             row = Row([c.get("name", ""), devs.get(c.get("device"), "—"), clock(s.get("offset")) if placed else "—", drift,
                        "—" if sure is None else f"{sure:.2f}", how])
             row.setData(0, SORT, c.get("order", 0))  # take order, as the engine reads the slates
@@ -460,7 +467,7 @@ class Sync(registry.Panel):
         self.slip.setEnabled(len(rows) == 1)
         self.lock.setEnabled(bool(rows))
         locked = rows and all(r.data(1, QtCore.Qt.ItemDataRole.UserRole) for r in rows)
-        self.lock.setText("Let go" if locked else "Lock")
+        self.lock.setText(TX.tr("Let go") if locked else TX.tr("Lock"))
 
     def do_slip(self):
         clip = self.chosen()[0]
@@ -472,13 +479,13 @@ class Sync(registry.Panel):
             num, den = 24000, 1001
         fps = num / den
         shown = f"{fps:.3f}".rstrip("0").rstrip(".")
-        frames, ok = QtWidgets.QInputDialog.getDouble(self.root, "Slip", f"Move it later by (frames at {shown} fps, the clip's own; negative is earlier):",
+        frames, ok = QtWidgets.QInputDialog.getDouble(self.root, TX.tr("Slip"), TX.tr("Move it later by (frames at {rate} fps, the clip's own; negative is earlier):", rate=shown),
                                                       0.0, -100000.0, 100000.0, 2)
         if not ok or frames == 0:
             return
         try:
             self.ctx.engine.slip_source(clip, round(frames * SEC * den / num), lock=True)
-            self.status.setText("Slipped and locked: every use of it follows (one undo step).")
+            self.status.setText(TX.tr("Slipped and locked: every use of it follows (one undo step)."))
         except Exception as ex:  # noqa: BLE001
             self.status.setText(str(ex))
         self.fill()
@@ -495,7 +502,7 @@ class Sync(registry.Panel):
     def do_undo(self):
         try:
             self.ctx.engine.undo()
-            self.status.setText("The last step undone.")
+            self.status.setText(TX.tr("The last step undone."))
         except Exception as ex:  # noqa: BLE001
             self.status.setText(str(ex))
         self.fill()

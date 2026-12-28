@@ -12,16 +12,17 @@ Ctrl+F5 opens it on the new marker's note, ready to type."""
 from PySide6 import QtCore, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import buttons as B
 from editbrain_shell import help as H
 from editbrain_shell import markers as MR
 from editbrain_shell import menus as M
 from editbrain_shell.overflow import FlowLayout
 
-COLUMNS = ["", "Timecode", "On", "Name", "Note", "Clip"]
+COLUMNS = ["", TX.tr_later("Timecode"), TX.tr_later("On"), TX.tr_later("Name"), TX.tr_later("Note"), TX.tr_later("Clip")]
 COLOUR, NAME, NOTE = 0, 3, 4
 TYPED = {NAME: "name", NOTE: "note"}  # the columns typed in, and what each sets
-SHOW = [("all", "All"), ("sequence", "Sequence"), ("clips", "Clips")]
+SHOW = [("all", TX.tr_later("All")), ("sequence", TX.tr_later("Sequence")), ("clips", TX.tr_later("Clips"))]
 ROLE = {"record": 1, "source": 2}
 
 
@@ -42,28 +43,28 @@ class Markers(registry.Panel):
         self.what = QtWidgets.QLabel()
         lay.addWidget(self.what)
         top = FlowLayout()  # wraps when the panel is narrow
-        top.addWidget(QtWidgets.QLabel("Show"))
+        top.addWidget(QtWidgets.QLabel(TX.tr("Show")))
         self.show = QtWidgets.QComboBox()
         for key, text in SHOW:
-            self.show.addItem(text, key)
+            self.show.addItem(TX.tr(text), key)
         self.show.setCurrentIndex(max(0, self.show.findData(self.ctx.args.get("show", "all"))))
         self.show.currentIndexChanged.connect(self.show_changed)
         top.addWidget(self.show)
         self.find = QtWidgets.QLineEdit()
-        self.find.setPlaceholderText("Find in names, notes and clips")
+        self.find.setPlaceholderText(TX.tr("Find in names, notes and clips"))
         self.find.setClearButtonEnabled(True)
         self.find.textChanged.connect(self.fill)
         top.addWidget(self.find, 1)
         # Add, Edit…, Remove on the bar (docs/design-guide.md: keys or right-click before).
-        for text, fn, name in (("Add", lambda: self.ctx.run("marker.add"), "marker.add"), ("Edit…", self.edit_dialog, "markers.edit"),
-                               ("Remove", lambda: self.ctx.run("markers.remove"), "markers.remove")):
+        for text, fn, name in ((TX.tr("Add"), lambda: self.ctx.run("marker.add"), "marker.add"), (TX.tr("Edit…"), self.edit_dialog, "markers.edit"),
+                               (TX.tr("Remove"), lambda: self.ctx.run("markers.remove"), "markers.remove")):
             b = H.tag(QtWidgets.QPushButton(text), name)
             b.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
             b.clicked.connect(fn)
             top.addWidget(b)
         lay.addLayout(top)
         self.table = QtWidgets.QTableWidget(0, len(COLUMNS))
-        self.table.setHorizontalHeaderLabels(COLUMNS)
+        self.table.setHorizontalHeaderLabels([TX.tr(c) if c else "" for c in COLUMNS])
         self.table.verticalHeader().hide()
         self.table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.ExtendedSelection)
@@ -125,7 +126,10 @@ class Markers(registry.Panel):
             self.clips, title = names, names.get(seq or clip, "")
         except Exception:  # noqa: BLE001
             pass
-        self.what.setText(f"<b>{self.role.title()}:</b> {title}" if title else f"<b>{self.role.title()}:</b> nothing loaded")
+        if self.role == "source":
+            self.what.setText(TX.tr("<b>Source:</b> {title}", title=title) if title else TX.tr("<b>Source:</b> nothing loaded"))
+        else:
+            self.what.setText(TX.tr("<b>Record:</b> {title}", title=title) if title else TX.tr("<b>Record:</b> nothing loaded"))
         self.fill()
 
     def fill(self):
@@ -146,14 +150,15 @@ class Markers(registry.Panel):
         try:
             self.table.setRowCount(len(rows))
             for n, r in enumerate(rows):
-                on = "Sequence" if r["kind"] == "sequence" else self.tracks.get(r.get("track"), "") if self.shown[0] else "Clip"
+                on = TX.tr("Sequence") if r["kind"] == "sequence" else self.tracks.get(r.get("track"), "") if self.shown[0] else TX.tr("Clip")
                 cells = ["", st.timecode(r["at"] // f), on, r.get("name", ""), r.get("note", ""), self.clips.get(r.get("clip"), "")]
                 for c, text in enumerate(cells):
                     it = QtWidgets.QTableWidgetItem(text)
                     it.setFlags(F.ItemIsEnabled | F.ItemIsSelectable | (F.ItemIsEditable if c in TYPED else F.NoItemFlags))
                     if c == COLOUR:
                         it.setIcon(MR.swatch(r["colour"]))
-                        it.setToolTip(f"{MR.NAMES.get(r['colour'], r['colour'])}: click for another")
+                        named = MR.NAMES.get(r['colour'], r['colour'])
+                        it.setToolTip(TX.tr("{color}: click for another", color=TX.tr(named)))
                     elif c == NOTE and r.get("note"):
                         it.setToolTip(r["note"])
                     self.table.setItem(n, c, it)
@@ -168,8 +173,8 @@ class Markers(registry.Panel):
         finally:
             self.filling = False
         self.empty.setVisible(not rows)
-        self.empty.setText(f"Nothing in the {self.role} monitor." if not any(self.shown) else
-                           "No markers yet: F5 adds one at the playhead." if not self.all else "None match.")
+        self.empty.setText((TX.tr("Nothing in the source monitor.") if self.role == "source" else TX.tr("Nothing in the record monitor.")) if not any(self.shown) else
+                           TX.tr("No markers yet: F5 adds one at the playhead.") if not self.all else TX.tr("None match."))
 
     @staticmethod
     def key(r):
@@ -200,9 +205,9 @@ class Markers(registry.Panel):
 
     def clicked(self, n, c):
         if c == COLOUR:
-            m = M.Menu(self.ctx, "markers.row", "Color", help="panel/markers", thing=self.rows[n], parent=self.table)
+            m = M.Menu(self.ctx, "markers.row", TX.tr("Color"), help="panel/markers", thing=self.rows[n], parent=self.table)
             for key in MR.COLOURS:
-                m.do(MR.NAMES[key], lambda k=key, mid=self.rows[n]["id"]: self.ctx.engine.set_marker(mid, colour=k, label="Marker color"),
+                m.do(TX.tr(MR.NAMES[key]), lambda k=key, mid=self.rows[n]["id"]: self.ctx.engine.set_marker(mid, colour=k, label=TX.tr("Marker color")),
                      icon=MR.swatch(key), checked=key == self.rows[n].get("colour"))
             m.exec(self.table.viewport().mapToGlobal(self.table.visualRect(self.table.model().index(n, c)).bottomLeft()))
             return
@@ -218,7 +223,7 @@ class Markers(registry.Panel):
         if text == (r.get(key) or ""):
             return
         try:
-            self.ctx.engine.set_marker(r["id"], **{key: text}, label=f"Marker {key}")
+            self.ctx.engine.set_marker(r["id"], **{key: text}, label=TX.tr("Marker {what}", what=key))
             r[key] = text
         except Exception as ex:  # noqa: BLE001
             self.ctx.say(str(ex))
@@ -239,7 +244,7 @@ class Markers(registry.Panel):
         """Edit… on the bar: the chosen marker's dialog (name, note, color)."""
         r = self.chosen()
         if r is None:
-            self.ctx.tip("choose a marker first", self.table)
+            self.ctx.tip(TX.tr("choose a marker first"), self.table)
             return
         MR.edit(self.ctx.engine, self.table, r)
 
@@ -260,17 +265,17 @@ class Markers(registry.Panel):
             self.table.selectRow(n)  # a click outside what is chosen chooses its row alone
         r = self.rows[n]
         several = len({x["id"] for x in self.chosen_all()})
-        m = M.Menu(self.ctx, "markers.row", r.get("name") or "Marker", help="panel/markers", thing=r, parent=self.table)
-        m.command("markers.edit", "Type its name")
-        m.do("Edit marker…", lambda: MR.edit(self.ctx.engine, self.table, r))
+        m = M.Menu(self.ctx, "markers.row", r.get("name") or TX.tr("Marker"), help="panel/markers", thing=r, parent=self.table)
+        m.command("markers.edit", TX.tr("Type its name"))
+        m.do(TX.tr("Edit marker…"), lambda: MR.edit(self.ctx.engine, self.table, r))
         MR.colour_menu(m, self.ctx.engine, r["id"], r.get("colour"))
-        m.do("Go to it", lambda: self.go(n))
+        m.do(TX.tr("Go to it"), lambda: self.go(n))
         m.sep()
         m.command("marker.next")
         m.command("marker.previous")
         m.command("marker.add")
         m.sep()
-        m.command("markers.remove", f"Remove {several} markers" if several > 1 else "Remove marker")
+        m.command("markers.remove", TX.tr("Remove {n} markers", n=several) if several > 1 else TX.tr("Remove marker"))
         m.exec(at or self.table.viewport().mapToGlobal(pos))
 
     @registry.panel_action("markers.edit", "Type the name of the marker chosen in the Markers panel")
@@ -279,7 +284,7 @@ class Markers(registry.Panel):
         Enter keeps it, Esc does not."""
         r = self.chosen()
         if r is None:
-            raise RuntimeError("choose a marker in the list")
+            raise RuntimeError(TX.tr("choose a marker in the list"))
         self.type_in(r["id"], NOTE if self.table.currentColumn() == NOTE else NAME)
 
     @registry.panel_action("markers.remove", "Remove the markers chosen in the Markers panel")
@@ -288,9 +293,9 @@ class Markers(registry.Panel):
         sequence marker from the sequence. One undo step for them all."""
         ids = list(dict.fromkeys(r["id"] for r in self.chosen_all()))
         if not ids:
-            raise RuntimeError("choose a marker in the list")
+            raise RuntimeError(TX.tr("choose a marker in the list"))
         first = min(i.row() for i in self.table.selectedIndexes())
-        self.ctx.engine.remove_annotation(ids if len(ids) > 1 else ids[0], label=f"Remove {len(ids)} markers" if len(ids) > 1 else "Remove marker")
+        self.ctx.engine.remove_annotation(ids if len(ids) > 1 else ids[0], label=TX.tr("Remove {n} markers", n=len(ids)) if len(ids) > 1 else TX.tr("Remove marker"))
         # Gone from the list at once, the row that takes their place chosen: Delete held
         # down removes the next, never one already removed.
         gone = set(ids)

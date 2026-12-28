@@ -11,6 +11,7 @@ import threading
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 
 from . import drives as D
@@ -52,8 +53,8 @@ def projects_text(lib):
     """Who a library is for: its own project first, then those using it, else that none
     was found."""
     if not lib["projects"]:
-        return f"no project found: made for {lib['made_for']}" if lib["made_for"] else "no project found"
-    return ", ".join(p["name"] + (" (its own)" if p["own"] else "") for p in lib["projects"])
+        return TX.tr("no project found: made for {name}", name=lib['made_for']) if lib["made_for"] else TX.tr("no project found")
+    return ", ".join(TX.tr("{name} (its own)", name=p["name"]) if p["own"] else p["name"] for p in lib["projects"])
 
 
 def tree_size(path):
@@ -86,8 +87,8 @@ def clip_use(part_dir, m):
 
 def kind_text(m):
     if not m.width:
-        return f"sound · {m.audio_tracks} track{'s' if m.audio_tracks != 1 else ''}"
-    return f"{m.width}×{m.height}" + (" · transcribed" if m.transcribed else "") + (" · faces found" if m.faces_found else "")
+        return TX.tr("sound") + " · " + TX.trn("{n} track", "{n} tracks", m.audio_tracks)
+    return " · ".join([f"{m.width}×{m.height}"] + ([TX.tr("transcribed")] if m.transcribed else []) + ([TX.tr("faces found")] if m.faces_found else []))
 
 
 def length_text(m):
@@ -148,23 +149,23 @@ class LibrariesTab(QtWidgets.QWidget):
         lay.setContentsMargins(sp, sp, sp, sp)
         row = QtWidgets.QHBoxLayout()
         self.search = QtWidgets.QLineEdit()
-        self.search.setPlaceholderText("Search libraries and projects")
+        self.search.setPlaceholderText(TX.tr("Search libraries and projects"))
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.show_list)
         row.addWidget(self.search, 1)
         self.drive_filter = QtWidgets.QComboBox()
         self.drive_filter.currentIndexChanged.connect(self.show_list)
         row.addWidget(self.drive_filter)
-        self.again = CT.Button(self.ctx, "Look again", key=False, on_click=self.reload)
+        self.again = CT.Button(self.ctx, TX.tr("Look again"), key=False, on_click=self.reload)
         row.addWidget(self.again)
-        self.stock = CT.Button(self.ctx, "Make a stock library…", key=False, on_click=self.make_stock)
+        self.stock = CT.Button(self.ctx, TX.tr("Make a stock library…"), key=False, on_click=self.make_stock)
         row.addWidget(self.stock)
         lay.addLayout(row)
         body = QtWidgets.QHBoxLayout()
         self.list = QtWidgets.QTreeWidget()
         self.list.setRootIsDecorated(False)
         self.list.setUniformRowHeights(True)
-        self.list.setHeaderLabels(["Library", "Projects", "Parts · drives", "Clips", "Size"])
+        self.list.setHeaderLabels([TX.tr("Library"), TX.tr("Projects"), "Parts · drives", TX.tr("Clips"), TX.tr("Size")])
         self.list.setSortingEnabled(True)
         self.list.sortByColumn(0, QtCore.Qt.SortOrder.AscendingOrder)
         self.list.currentItemChanged.connect(lambda *_: self.show_chosen())
@@ -190,12 +191,12 @@ class LibrariesTab(QtWidgets.QWidget):
         sl.addWidget(self.side_projects)
         sl.addStretch(1)
         acts = QtWidgets.QHBoxLayout()
-        self.move_btn = CT.Button(self.ctx, "Move to a drive…", key=False, on_click=self.move_part)
+        self.move_btn = CT.Button(self.ctx, TX.tr("Move to a drive…"), key=False, on_click=self.move_part)
         acts.addWidget(self.move_btn)
-        self.delete_btn = CT.Button(self.ctx, "Delete library…", kind="danger", key=False, on_click=self.delete_lib)
+        self.delete_btn = CT.Button(self.ctx, TX.tr("Delete library…"), kind="danger", key=False, on_click=self.delete_lib)
         acts.addWidget(self.delete_btn)
         sl.addLayout(acts)
-        self.show_clips = CT.Button(self.ctx, "Show its clips", kind="primary", key="Enter", on_click=self.open_clips)
+        self.show_clips = CT.Button(self.ctx, TX.tr("Show its clips"), kind="primary", key="Enter", on_click=self.open_clips)
         sl.addWidget(self.show_clips)
         body.addWidget(side)
         lay.addLayout(body, 1)
@@ -216,23 +217,23 @@ class LibrariesTab(QtWidgets.QWidget):
         self.clips_sub = CT.dim(QtWidgets.QLabel())
         row.addWidget(self.clips_sub, 1)
         self.clip_search = QtWidgets.QLineEdit()
-        self.clip_search.setPlaceholderText("Search clips")
+        self.clip_search.setPlaceholderText(TX.tr("Search clips"))
         self.clip_search.setClearButtonEnabled(True)
         self.clip_search.textChanged.connect(self.show_clips_list)
         row.addWidget(self.clip_search)
         self.used_filter = QtWidgets.QComboBox()
-        self.used_filter.addItems(["Used or not", "Used", "Not used"])
+        self.used_filter.addItems([TX.tr("Used or not"), TX.tr("Used"), TX.tr("Not used")])
         self.used_filter.currentIndexChanged.connect(self.show_clips_list)
         row.addWidget(self.used_filter)
-        self.into_btn = CT.Button(self.ctx, "Into another library…", key=False, on_click=self.into_library)
+        self.into_btn = CT.Button(self.ctx, TX.tr("Into another library…"), key=False, on_click=self.into_library)
         row.addWidget(self.into_btn)
-        self.keep_btn = CT.Button(self.ctx, "Keep footage…", kind="primary", key=False, on_click=self.keep_footage)
+        self.keep_btn = CT.Button(self.ctx, TX.tr("Keep footage…"), kind="primary", key=False, on_click=self.keep_footage)
         row.addWidget(self.keep_btn)
         lay.addLayout(row)
         self.clip_list = QtWidgets.QTreeWidget()
         self.clip_list.setRootIsDecorated(False)
         self.clip_list.setUniformRowHeights(True)
-        self.clip_list.setHeaderLabels(["Clip", "Kind", "Length", "Used in", "Original", "Proxies", "Waveform, transcript, faces, thumbnails"])
+        self.clip_list.setHeaderLabels([TX.tr("Clip"), TX.tr("Kind"), TX.tr("Length"), TX.tr("Used in"), TX.tr("Original"), TX.tr("Proxies"), TX.tr("Waveform, transcript, faces, thumbnails")])
         self.clip_list.setSortingEnabled(True)
         self.clip_list.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.ExtendedSelection)
         self.clip_list.currentItemChanged.connect(lambda *_: self.play_chosen())
@@ -250,13 +251,13 @@ class LibrariesTab(QtWidgets.QWidget):
     # The libraries.
 
     def reload(self):
-        self.line.setText("Reading the libraries and the projects that use them…")
+        self.line.setText(TX.tr("Reading the libraries and the projects that use them…"))
         self.again.setEnabled(False)
         self.threads.append(self.loader.run(self.tool.engine.path, "libraries", lambda e: e.libraries(uses=True)))
 
     def loaded(self, what, out):
         if isinstance(out, Exception):
-            (self.line if what == "libraries" else self.clips_line).setText(f"Couldn't read them: {out}")
+            (self.line if what == "libraries" else self.clips_line).setText(TX.tr("Couldn't read them: {out}", out=out))
             self.again.setEnabled(True)
             return
         if what == "libraries":
@@ -276,7 +277,7 @@ class LibrariesTab(QtWidgets.QWidget):
         keep = self.drive_filter.currentData()
         self.drive_filter.blockSignals(True)
         self.drive_filter.clear()
-        self.drive_filter.addItem("All drives", "")
+        self.drive_filter.addItem(TX.tr("All drives"), "")
         for n in names:
             self.drive_filter.addItem(n, n)
         i = self.drive_filter.findData(keep)
@@ -312,10 +313,10 @@ class LibrariesTab(QtWidgets.QWidget):
             self.list.resizeColumnToContents(c)
         off = [d["name"] for d in D.drives(self.tool.engine) if not self.tool.job.may_read(d["name"])] if self.tool.job.choices else []
         if not self.tool.job.choices:
-            self.line.setText("No drives chosen for this job: choose them in the Drives tab")
+            self.line.setText(TX.tr("No drives chosen for this job: choose them in the Drives tab"))
         else:
-            self.line.setText(f"{shown} librar{'y' if shown == 1 else 'ies'} on the drives allowed"
-                              + (f" · off: {', '.join(off)} (their libraries aren't listed)" if off else ""))
+            self.line.setText(TX.trn("{n} library on the drives allowed", "{n} libraries on the drives allowed", shown)
+                              + (" · " + TX.tr("off: {drives} (their libraries aren't listed)", drives=', '.join(off)) if off else ""))
         if self.list.currentItem() is None and self.list.topLevelItemCount():
             self.list.setCurrentItem(self.list.topLevelItem(0))
         self.show_chosen()
@@ -330,22 +331,22 @@ class LibrariesTab(QtWidgets.QWidget):
         self.show_clips.setEnabled(lib is not None)
         self.move_btn.setEnabled(lib is not None)
         self.delete_btn.setEnabled(lib is not None and not lib["projects"])
-        self.delete_btn.setToolTip("Only a library no project uses is deleted here" if lib is not None and lib["projects"] else "")
+        self.delete_btn.setToolTip(TX.tr("Only a library no project uses is deleted here") if lib is not None and lib["projects"] else "")
         if lib is None:
             for w in (self.side_name, self.side_sub, self.side_parts, self.side_projects):
                 w.setText("")
             return
         self.side_name.setText(lib["name"])
-        self.side_sub.setText(f"library {lib['id'][:6]}… · {lib['media']:,} clips · {D.size_text(lib['bytes'])}"
-                              + (f" · {lib['hidden']} part{'s' if lib['hidden'] != 1 else ''} on drives this job can't read" if lib["hidden"] else ""))
+        self.side_sub.setText(" · ".join([TX.tr("library {id}…", id=lib['id'][:6]), TX.tr("{count} clips", count=f"{lib['media']:,}"), D.size_text(lib['bytes'])]
+                                         + ([TX.trn("{n} part on drives this job can't read", "{n} parts on drives this job can't read", lib['hidden'])] if lib["hidden"] else [])))
         lines = []
         for p in sorted(lib["parts"], key=lambda p: (p.get("machine") or "", p.get("part") or 0)):
             name = os.path.basename(p["path"].rstrip("/\\"))
             bits = [p.get("location") or "?", D.size_text(p.get("bytes") or 0)]
             if p.get("machine"):
-                bits.append(f"{p['machine']} writes it")
+                bits.append(TX.tr("{machine} writes it", machine=p['machine']))
             if not p.get("online", True):
-                bits.append("not there now")
+                bits.append(TX.tr("not there now"))
             lines.append(f"{name}  ·  {' · '.join(bits)}")
         note = MV.outside_note(self.tool.engine, lib["id"], "Bring them in on editbrain's Project media tab.").strip()
         self.side_parts.setText("\n".join(lines) + (f"\n\n{note}" if note else ""))
@@ -365,7 +366,7 @@ class LibrariesTab(QtWidgets.QWidget):
         self.clips_name.setText(lib["name"])
         self.clips_sub.setText(f"{lib['media']:,} clips · {D.size_text(lib['bytes'])}")
         self.clip_list.clear()
-        self.clips_line.setText("Reading its clips, where each is used, and measuring them…")
+        self.clips_line.setText(TX.tr("Reading its clips, where each is used, and measuring them…"))
         self.pages.setCurrentIndex(1)
         parts = [p for p in lib["parts"] if p.get("online", True)]
 
@@ -396,7 +397,7 @@ class LibrariesTab(QtWidgets.QWidget):
             if text and text not in name.lower() and text not in used.lower():
                 continue
             u = r["use"]
-            it = QtWidgets.QTreeWidgetItem([name, kind_text(m), length_text(m), used or "not used",
+            it = QtWidgets.QTreeWidgetItem([name, kind_text(m), length_text(m), used or TX.tr("not used"),
                                             D.size_text(u["original"]), D.size_text(u["proxies"]) if u["proxies"] else "—", D.size_text(u["side"])])
             for c, v in ((4, u["original"]), (5, u["proxies"]), (6, u["side"])):
                 it.setData(c, ROLE, v)
@@ -411,12 +412,12 @@ class LibrariesTab(QtWidgets.QWidget):
         self.clip_list.setSortingEnabled(True)
         for c in range(self.clip_list.columnCount() - 1):
             self.clip_list.resizeColumnToContents(c)
-        self.shown_text = f"{shown:,} of {len(self.clips):,} clips · {D.size_text(total)} on disk, their side files with them"
+        self.shown_text = TX.tr("{shown} of {total} clips", shown=f"{shown:,}", total=f"{len(self.clips):,}") + " · " + TX.tr("{size} on disk, their side files with them", size=D.size_text(total))
         self.show_clips_line()
 
     def show_clips_line(self):
         n = len(self.tool.kept_ranges)
-        self.clips_line.setText(getattr(self, "shown_text", "") + (f" · {n} range{'s' if n != 1 else ''} marked to keep" if n else ""))
+        self.clips_line.setText(getattr(self, "shown_text", "") + (" · " + TX.trn("{n} range marked to keep", "{n} ranges marked to keep", n) if n else ""))
 
     def play_chosen(self):
         it = self.clip_list.currentItem()
@@ -456,12 +457,12 @@ class LibrariesTab(QtWidgets.QWidget):
     def make_stock(self):
         drives = MV.writable_drives(self.tool)
         if not drives:
-            QtWidgets.QMessageBox.information(self, MV.TITLE, "No drive this job may write to: set one to Can write in the Drives tab, then Use these drives.")
+            QtWidgets.QMessageBox.information(self, MV.TITLE, TX.tr("No drive this job may write to: set one to Can write in the Drives tab, then Use these drives."))
             return
-        name, ok = QtWidgets.QInputDialog.getText(self, "Make a stock library", "Its name (a library no project owns: B-roll, stock):")
+        name, ok = QtWidgets.QInputDialog.getText(self, TX.tr("Make a stock library"), TX.tr("Its name (a library no project owns: B-roll, stock):"))
         if not ok or not name.strip():
             return
-        where, ok = QtWidgets.QInputDialog.getItem(self, "Make a stock library", "On", [d["name"] for d in drives], 0, False)
+        where, ok = QtWidgets.QInputDialog.getItem(self, TX.tr("Make a stock library"), "On", [d["name"] for d in drives], 0, False)
         if not ok:
             return
         try:
@@ -492,5 +493,5 @@ class LibrariesTab(QtWidgets.QWidget):
         if dlg.exec():
             r = dlg.result_value or {}
             pieces = [k for k in r.get("kept", []) if not k.get("whole")]
-            self.clips_line.setText(f"Kept: {len(r.get('kept', []))} clip(s)" + (f"; {len(pieces)} piece(s) being taken in, their cuts relinked once in" if pieces else ""))
+            self.clips_line.setText(TX.tr("Kept: {count} clip(s)", count=len(r.get('kept', []))) + ("; " + TX.tr("{count} piece(s) being taken in, their cuts relinked once in", count=len(pieces)) if pieces else ""))
             self.tool.parts_now = None

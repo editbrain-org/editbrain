@@ -9,6 +9,7 @@
 //! While a sequence has neither (and no track is routed), it plays as it always did: its
 //! tracks' lanes straight to the mixer.
 
+use text::tx;
 use std::collections::BTreeMap;
 
 use anyhow::{Result, anyhow, bail, ensure};
@@ -115,7 +116,7 @@ pub const OUTPUT: &str = "audio.output";
 /// device takes that many channels; else stereo, and why is kept. Refused: a name that
 /// is not a layout with at least two channels.
 pub fn set_output(name: &str) -> Result<()> {
-    let want = if name.is_empty() { Layout::Stereo } else { Layout::parse(name).filter(|l| l.channels() >= 2).ok_or_else(|| anyhow!("{OUTPUT} is stereo, 5.1 or 7.1, not {name:?}"))? };
+    let want = if name.is_empty() { Layout::Stereo } else { Layout::parse(name).filter(|l| l.channels() >= 2).ok_or_else(|| anyhow!(tx!("{OUTPUT} is stereo, 5.1 or 7.1, not {name:?}")))? };
     let has = audio::engine::device_channels() as usize;
     let (now, problem) = if want.channels() <= has.max(2) { (want, String::new()) } else { (Layout::Stereo, format!("the sound device takes {has} channels: {} needs {}; playing in stereo", want.name(), want.channels())) };
     OUTPUT_NOW.store(match now { Layout::Surround51 => 1, Layout::Surround71 => 2, _ => 0 }, std::sync::atomic::Ordering::SeqCst);
@@ -206,8 +207,8 @@ pub fn route_of(track: &timeline::Track, buses: &[BusDef]) -> usize {
 
 /// AddBus: a new submix bus, its id.
 pub fn add(buses: &[BusDef], name: &str, layout: &str) -> Result<(Vec<BusDef>, String)> {
-    ensure!(buses.len() < MAX_BUSES, "a sequence has at most {MAX_BUSES} buses besides the master");
-    let layout = if layout.is_empty() { Layout::Stereo } else { Layout::parse(layout).ok_or_else(|| anyhow!("no layout {layout:?}: mono, stereo, 5.1 or 7.1"))? };
+    ensure!(buses.len() < MAX_BUSES, tx!("a sequence has at most {MAX_BUSES} buses besides the master"));
+    let layout = if layout.is_empty() { Layout::Stereo } else { Layout::parse(layout).ok_or_else(|| anyhow!(tx!("no layout {layout:?}: mono, stereo, 5.1 or 7.1")))? };
     let id = (1..).map(|n| format!("bus{n}")).find(|id| buses.iter().all(|b| &b.id != id)).expect("an id");
     let name = if name.is_empty() { format!("Bus {}", buses.len() + 1) } else { name.to_string() };
     let mut out = buses.to_vec();
@@ -220,7 +221,7 @@ pub fn find(buses: &[BusDef], id: &str) -> Result<Option<usize>> {
     if id.is_empty() || id == MASTER_ID {
         return Ok(None);
     }
-    buses.iter().position(|b| b.id == id).map(Some).ok_or_else(|| anyhow!("no bus {id:?}: {}", std::iter::once(MASTER_ID).chain(buses.iter().map(|b| b.id.as_str())).collect::<Vec<_>>().join(", ")))
+    buses.iter().position(|b| b.id == id).map(Some).ok_or_else(|| anyhow!(tx!("no bus {id:?}: {buses}", buses = std::iter::once(MASTER_ID).chain(buses.iter().map(|b| b.id.as_str())).collect::<Vec<_>>().join(", "))))
 }
 
 /// What GetBuses says.
@@ -249,23 +250,23 @@ pub struct BusChange<'a> {
 
 pub fn change(b: &mut BusDef, master: bool, c: &BusChange) -> Result<()> {
     if !c.name.is_empty() {
-        ensure!(!master, "the master's name is Master");
+        ensure!(!master, tx!("the master's name is Master"));
         b.name = c.name.to_string();
     }
     if !c.layout.is_empty() {
-        b.layout = Layout::parse(c.layout).ok_or_else(|| anyhow!("no layout {:?}: mono, stereo, 5.1 or 7.1", c.layout))?;
+        b.layout = Layout::parse(c.layout).ok_or_else(|| anyhow!(tx!("no layout {layout:?}: mono, stereo, 5.1 or 7.1", layout = c.layout)))?;
     }
     if let Some(g) = c.gain {
-        ensure!(g.is_finite() && (0.0..=16.0).contains(&g), "a fader's gain runs from 0 to 16 (+24 dB)");
+        ensure!(g.is_finite() && (0.0..=16.0).contains(&g), tx!("a fader's gain runs from 0 to 16 (+24 dB)"));
         b.gain = g;
     }
     if let Some(m) = c.mute {
-        ensure!(!master || !m, "the master isn't muted: mute the buses or tracks");
+        ensure!(!master || !m, tx!("the master isn't muted: mute the buses or tracks"));
         b.mute = m;
     }
     if let Some(s) = c.solo {
         if master && s {
-            bail!("the master isn't soloed: solo a bus");
+            bail!(tx!("the master isn't soloed: solo a bus"));
         }
         b.solo = s;
     }

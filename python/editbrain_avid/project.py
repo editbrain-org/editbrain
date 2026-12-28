@@ -9,13 +9,15 @@ import os
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
+import editbrain_avid as TX
+
 from .bins import read_bin
 from .model import Bin, Project
 from .types import ClipId
 
 # Kept the same in editbrain_shell/avid_convert.py (its bin list).
-SKIP_DIRS = {"Attic", "Unity Attic", "Avid Attic", "@Recently-Snapshot", "@Recycle",
-             "$RECYCLE.BIN", "System Volume Information", "SearchData", "Statistics"}
+SKIP_DIRS = {"Attic", "Unity Attic", "Avid Attic", "@Recently-Snapshot", "@Recycle",  # not text
+             "$RECYCLE.BIN", "System Volume Information", "SearchData", "Statistics"}  # not text
 
 
 def find_bins(folder: str, only: list[str] | None = None) -> list[str]:
@@ -63,5 +65,5 @@ def read_project(folder: str, only: list[str] | None = None,
                 b.sequences = {k: v for k, v in b.sequences.items() if k in keep}
             p.bins.append(b)
             if progress is not None and (i % 100 == 0 or i == len(names)):
-                progress(f"read {i} of {len(names)} bins")
+                progress(TX.tr("read {n} of {total} bins", n=i, total=len(names)))
     return p

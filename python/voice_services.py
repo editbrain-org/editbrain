@@ -30,6 +30,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "editbrain_api")]
+from editbrain import text as TX  # noqa: E402
 from editbrain_gen import services as SV  # noqa: E402
 from editbrain_gen import voice_engines as VE  # noqa: E402
 
@@ -60,11 +61,12 @@ OPS = {
 
 def why(e):
     if isinstance(e, KeyError):
-        return f"no such service, op or field: {e}"
+        return f"no such service, op or field: {e}"  # not text: a fault in what was asked
     return (str(e).strip().splitlines() or [type(e).__name__])[-1]
 
 
 def main():
+    TX.set_language(os.environ.get("EDITBRAIN_LANGUAGE"))  # the engine's, which started this (docs/text.md)
     ap = argparse.ArgumentParser()
     ap.add_argument("--serve", action="store_true", help="jobs as lines of JSON on stdin")
     ap.add_argument("--idle", type=float, default=1.0, help="taken as the other workers take it; nothing is held between jobs")

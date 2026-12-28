@@ -1034,6 +1034,7 @@ CLIENT_MODULES = {
     "runtime.py": ("helper", "where the engine listens and how it is connected to on each system; this machine's folders"),
     "registry.py": ("helper", "how a Python interface's panels, lanes and commands are registered: nothing of the project"),
     "qt.py": ("helper", "the Qt widget the engine's picture is shown in"),
+    "text.py": ("helper", "the words people read, in the language chosen: a catalog's text for the code's"),
     "volumes.py": ("helper", "the volumes mounted on this machine, for a file chooser"),
     "mac_keychain.py": ("helper", "a service's key in the macOS login keychain, through the system's security command"),
     "ai_policy.py": ("helper", "asks the engine for the project's AI policy and says why a thing is not allowed; the engine refuses what the policy does not allow by itself"),

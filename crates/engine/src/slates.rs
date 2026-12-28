@@ -18,6 +18,7 @@
 //! the places that read a name (the Page's setups, scenes, performances, the sync map)
 //! need not each be handed the project.
 
+use text::tx;
 use std::sync::{Arc, LazyLock, RwLock};
 
 use anyhow::{Result, bail, ensure};
@@ -63,11 +64,11 @@ pub fn slated_name(name: &str) -> &str {
 /// names no {take}, neither {scene} nor {slate}, a part twice, or a part there is not.
 pub fn pattern(text: &str) -> Result<Regex> {
     let text = text.trim();
-    ensure!(!text.is_empty(), "the pattern is empty: write it with {{scene}}, {{setup}} or {{slate}}, and {{take}}");
+    ensure!(!text.is_empty(), tx!("the pattern is empty: write it with {{scene}}, {{setup}} or {{slate}}, and {{take}}"));
     let (mut out, mut rest, mut seen) = (String::from(r"^\s*"), text, Vec::new());
     while !rest.is_empty() {
         if let Some(after) = rest.strip_prefix('{') {
-            let Some(end) = after.find('}') else { bail!("the pattern has a {{ with no }} after it") };
+            let Some(end) = after.find('}') else { bail!(tx!("the pattern has a {{ with no }} after it")) };
             let part = &after[..end];
             out += match part {
                 "scene" => r"(?P<scene>[A-Za-z]?\d+[A-Za-z]*?)",
@@ -75,10 +76,10 @@ pub fn pattern(text: &str) -> Result<Regex> {
                 "slate" => r"(?P<slate>\d+[A-Za-z]?)",
                 "take" => r"(?P<take>\d+)(?P<takeletters>[A-Za-z]{0,3})",
                 "any" => r".*?",
-                other => bail!("the pattern has {{{other}}}: its parts are {{scene}}, {{setup}}, {{slate}}, {{take}} and {{any}}"),
+                other => bail!(tx!("the pattern has {{{other}}}: its parts are {{scene}}, {{setup}}, {{slate}}, {{take}} and {{any}}")),
             };
             if part != "any" {
-                ensure!(!seen.contains(&part), "the pattern has {{{part}}} twice");
+                ensure!(!seen.contains(&part), tx!("the pattern has {{{part}}} twice"));
                 seen.push(part);
             }
             rest = &after[end + 1..];
@@ -88,8 +89,8 @@ pub fn pattern(text: &str) -> Result<Regex> {
             rest = &rest[c.len_utf8()..];
         }
     }
-    ensure!(seen.contains(&"take"), "the pattern has no {{take}}");
-    ensure!(seen.contains(&"scene") || seen.contains(&"slate"), "the pattern has neither {{scene}} nor {{slate}}");
+    ensure!(seen.contains(&"take"), tx!("the pattern has no {{take}}"));
+    ensure!(seen.contains(&"scene") || seen.contains(&"slate"), tx!("the pattern has neither {{scene}} nor {{slate}}"));
     Ok(Regex::new(&out)?)
 }
 
@@ -102,7 +103,7 @@ pub fn parse(prop: Option<&serde_json::Value>, default: &str) -> Result<Slates> 
             "" | "us" => Style::Us,
             "uk" => Style::Uk,
             "pattern" => Style::Pattern(pattern(prop.and_then(|p| p["pattern"].as_str()).unwrap_or(""))?),
-            other => bail!("slates are \"us\", \"uk\" or \"pattern\", not \"{other}\""),
+            other => bail!(tx!("slates are \"us\", \"uk\" or \"pattern\", not \"{other}\"")),
         },
     })
 }

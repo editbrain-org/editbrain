@@ -10,6 +10,7 @@ takes.
 """
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import pages as P
 
 
@@ -38,26 +39,26 @@ class Page(registry.Panel):
         lay = QtWidgets.QHBoxLayout(row)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(int(self.ctx.theme.size("space_2")))
-        label = QtWidgets.QLabel("Nearly")
+        label = QtWidgets.QLabel(TX.tr("Nearly"))
         CT.dim(label)
-        tip = ("Nearly as written: a speech with at least this share of its words said as written (and few added) shows "
-               "striped blue, not as said differently. Changing it lines nothing up again.")
+        tip = (TX.tr("Nearly as written: a speech with at least this share of its words said as written (and few added) shows "
+               "striped blue, not as said differently. Changing it lines nothing up again."))
         label.setToolTip(tip)
         lay.addWidget(label)
         self.nearly_field = CT.NumberField(self.ctx, round(self.view.nearly() * 100), lo=50, hi=100, unit="%", step=5, width=60,
                                            on_change=lambda v, final: final and self.view.set_nearly(v))
         self.nearly_field.setToolTip(tip)
         lay.addWidget(self.nearly_field)
-        self.thumbs_toggle = CT.Toggle(self.ctx, "Thumbnails", self.view.grid.thumbs, on_change=self.view.set_grid_thumbs)
-        self.thumbs_toggle.setToolTip("A picture over each setup's columns in the grid, to tell the angles apart: the take under the pointer, else the setup's first")
+        self.thumbs_toggle = CT.Toggle(self.ctx, TX.tr("Thumbnails"), self.view.grid.thumbs, on_change=self.view.set_grid_thumbs)
+        self.thumbs_toggle.setToolTip(TX.tr("A picture over each setup's columns in the grid, to tell the angles apart: the take under the pointer, else the setup's first"))
         lay.addWidget(self.thumbs_toggle)
-        self.silent_toggle = CT.Toggle(self.ctx, "Hide without dialogue", self.view.hide_silent, on_change=self.view.set_hide_silent)
-        self.silent_toggle.setToolTip("Hide setups with no dialogue on this page: a setup none of whose takes says a speech on the page being read "
-                                      "is not shown, following the page as it scrolls. The button over the grid counts those hidden and brings one back")
+        self.silent_toggle = CT.Toggle(self.ctx, TX.tr("Hide without dialogue"), self.view.hide_silent, on_change=self.view.set_hide_silent)
+        self.silent_toggle.setToolTip(TX.tr("Hide setups with no dialogue on this page: a setup none of whose takes says a speech on the page being read "
+                                      "is not shown, following the page as it scrolls. The button over the grid counts those hidden and brings one back"))
         lay.addWidget(self.silent_toggle)
-        self.map_toggle = CT.Toggle(self.ctx, "Mini map", self.view.mini_map, on_change=self.view.set_mini_map)
-        self.map_toggle.setToolTip("The whole scene at a glance in a strip at the grid's right: a mark wherever a setup says a line, a frame round "
-                                   "what is in view. Click or drag in it to go there")
+        self.map_toggle = CT.Toggle(self.ctx, TX.tr("Mini map"), self.view.mini_map, on_change=self.view.set_mini_map)
+        self.map_toggle.setToolTip(TX.tr("The whole scene at a glance in a strip at the grid's right: a mark wherever a setup says a line, a frame round "
+                                   "what is in view. Click or drag in it to go there"))
         lay.addWidget(self.map_toggle)
         return row
 
@@ -152,7 +153,7 @@ class Page(registry.Panel):
         was first added (they are lined up again by themselves after a new draft of the
         script or a changed transcript; this is for any other time)."""
         if not self.view.line_up_again():
-            self.ctx.tip("No takes to line up in this scene")
+            self.ctx.tip(TX.tr("No takes to line up in this scene"))
 
     @registry.panel_action("page.slate_differences", "Check take names against their sound files…")
     def slate_differences(self):
@@ -162,9 +163,9 @@ class Page(registry.Panel):
         takes are added; this asks again, for those chosen before too."""
         got = self.view.slate_differences()
         if got is None:
-            self.ctx.tip("No takes in this scene")
+            self.ctx.tip(TX.tr("No takes in this scene"))
         elif not got["differ"]:
-            self.ctx.say("No take's name differs from its sound file" + (f" ({got['silent']} have no sound file that says a slate)" if got.get("silent") else ""))
+            self.ctx.say(TX.tr("No take's name differs from its sound file ({count} have no sound file that says a slate)", count=got['silent']) if got.get("silent") else TX.tr("No take's name differs from its sound file"))
 
     @registry.panel_action("page.take_thumbnails", "Show or hide the grid's thumbnails")
     def take_thumbnails(self):
@@ -205,7 +206,7 @@ class Page(registry.Panel):
         if by is None:
             by = order[(order.index(self.view.order_by) + 1) % len(order)] if self.view.order_by in order else "name"
         if by not in order:
-            self.ctx.say(f"page: setups are ordered by {', '.join(order)}, not {by!r}")
+            self.ctx.say(TX.tr("page: setups are ordered by {orders}, not {given}", orders=', '.join(order), given=repr(by)))
             return None
         self.view.set_order(by)
         return by
@@ -215,7 +216,7 @@ class Page(registry.Panel):
         the grid. None (said) if there is none."""
         sid = setup or (self.view.grid.hover[0] if self.view.grid.hover else "")
         if not any(g["id"] == sid for g in self.view.groups):
-            self.ctx.tip("Point at a setup's column in the grid first" if not sid else f"This scene has no setup {sid}")
+            self.ctx.tip(TX.tr("Point at a setup's column in the grid first") if not sid else TX.tr("This scene has no setup {setup}", setup=sid))
             return None
         return sid
 
@@ -237,7 +238,7 @@ class Page(registry.Panel):
         being read, or for not saying the marked lines, is shown anyway until the scene
         changes. The list under the "N hidden" button over the grid."""
         if not any(g["id"] == setup for g in self.view.groups):
-            self.ctx.tip(f"This scene has no setup {setup}" if setup else "Choose a setup in the list under the hidden button over the grid")
+            self.ctx.tip(TX.tr("This scene has no setup {setup}", setup=setup) if setup else TX.tr("Choose a setup in the list under the hidden button over the grid"))
             return False
         return self.view.show_setup(setup)
 
@@ -248,7 +249,7 @@ class Page(registry.Panel):
         lines no longer narrow them."""
         n = self.view.show_all_setups()
         self.set_toggle(getattr(self, "silent_toggle", None), False)
-        self.ctx.say(f"{n} setup{'s' if n != 1 else ''} shown again" if n else "No setup was hidden")
+        self.ctx.say(TX.trn("{n} setup shown again", "{n} setups shown again", n) if n else TX.tr("No setup was hidden"))
         return n
 
     @registry.panel_action("page.expand_setup", "Expand a setup to its takes, or collapse it")
@@ -285,7 +286,7 @@ class Page(registry.Panel):
             return None
         k = shown.index(sid)
         if not 0 <= k + by < len(shown):
-            self.ctx.tip(f"{sid} is the {'first' if by < 0 else 'last'} showing")
+            self.ctx.tip(TX.tr("{setup} is the first showing", setup=sid) if by < 0 else TX.tr("{setup} is the last showing", setup=sid))
             return None
         self.view.move_setup(sid, k + (by if by < 0 else by + 1), shown)
         return sid
@@ -347,7 +348,7 @@ class Page(registry.Panel):
         their bins. In the list of selections, the chosen selection off the list. A
         setup's takes come off by its right-click."""
         if not self.view.delete_chosen():
-            self.ctx.tip("Click a take's column, to open it over the page, to choose what to take off the scene")
+            self.ctx.tip(TX.tr("Click a take's column, to open it over the page, to choose what to take off the scene"))
 
     @registry.panel_action("page.next_scene", "The next scene")
     def next_scene(self):

@@ -30,6 +30,8 @@ run() {
 }
 run style python/style_check.py
 run engine_line python/engine_line_check.py
+run text python/text_check.py
+run help_pages python/help_pages_check.py
 run speech_licences python/speech_licences_check.py
 run preview_changes python/preview_changes_check.py --dir "$work/preview_changes"
 run volumes python/volumes_check.py --dir "$work/volumes"

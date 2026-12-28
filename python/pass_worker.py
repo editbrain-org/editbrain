@@ -44,8 +44,11 @@ Kinds:
 """
 
 import json
+import os
 import sys
 import time
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "editbrain_api"))
+from editbrain import text as TX  # noqa: E402  (the standard library only)
 
 
 def say(**kw):
@@ -71,7 +74,7 @@ def constant(job):
     say(total=len(todo))
     for n, f in enumerate(todo):
         if fail_at is not None and f == int(fail_at):
-            say(error=f"failed on frame {f}, as asked")
+            say(error=f"failed on frame {f}, as asked")  # not text: a check asks for it
             return
         if delay:
             time.sleep(delay)
@@ -112,7 +115,7 @@ def point(job):
     ref_frame = int(p.get("reference", todo[0]))
     ref = grey(ref_frame)
     if ref is None:
-        say(error=f"couldn't read frame {ref_frame}")
+        say(error=TX.tr("couldn't read frame {frame}", frame=ref_frame))
         return
     # The pattern taken where the point is on its frame: "ref_x", "ref_y" (the point there)
     # when that isn't the first frame, else the start.
@@ -128,7 +131,7 @@ def point(job):
 
     tpl = patch(ref, rx, ry, half)
     if tpl is None:
-        say(error="the pattern runs off the picture: move the point in from the edge")
+        say(error=TX.tr("the pattern runs off the picture: move the point in from the edge"))
         return
     say(total=len(todo))
     vx = vy = 0.0
@@ -136,7 +139,7 @@ def point(job):
     for n, f in enumerate(todo):
         img = grey(f)
         if img is None:
-            say(error=f"couldn't read frame {f}")
+            say(error=TX.tr("couldn't read frame {frame}", frame=f))
             return
         if n == 0 and f == ref_frame:
             conf = 1.0
@@ -147,7 +150,7 @@ def point(job):
             x2, y2 = int(min(img.shape[1], gx + reach + 1)), int(min(img.shape[0], gy + reach + 1))
             win = img[y1:y2, x1:x2]
             if win.shape[0] <= tpl.shape[0] or win.shape[1] <= tpl.shape[1]:
-                say(error=f"lost at frame {f}: it left the picture")
+                say(error=TX.tr("lost at frame {frame}: it left the picture", frame=f))
                 return
             r = cv2.matchTemplate(win, tpl, cv2.TM_CCOEFF_NORMED)
             _, best, _, (bx, by) = cv2.minMaxLoc(r)
@@ -189,7 +192,7 @@ def plane(job):
 
     corners = np.float32([[c[0] * W, c[1] * H] for c in p.get("corners") or []])
     if len(corners) != 4:
-        say(error="a plane needs its four corners")
+        say(error=TX.tr("a plane needs its four corners"))
         return
     S = np.diag([W, H, 1.0])
     Sinv = np.diag([1.0 / W, 1.0 / H, 1.0])
@@ -197,7 +200,7 @@ def plane(job):
     todo = frames(job)
     ref = grey(todo[0])
     if ref is None:
-        say(error=f"couldn't read frame {todo[0]}")
+        say(error=TX.tr("couldn't read frame {frame}", frame=todo[0]))
         return
 
     def inside(quad, img):
@@ -218,23 +221,23 @@ def plane(job):
     for n, f in enumerate(todo):
         img = ref if n == 0 else grey(f)
         if img is None:
-            say(error=f"couldn't read frame {f}")
+            say(error=TX.tr("couldn't read frame {frame}", frame=f))
             return
         conf = 1.0
         if n > 0:
             if len(cur_pts) < 8:
-                say(error=f"lost the plane at frame {f}: too little texture in it")
+                say(error=TX.tr("lost the plane at frame {frame}: too little texture in it", frame=f))
                 return
             nxt, st, _ = cv2.calcOpticalFlowPyrLK(prev, img, cur_pts.reshape(-1, 1, 2), None, **lk)
             back, st2, _ = cv2.calcOpticalFlowPyrLK(img, prev, nxt, None, **lk)
             good = (st.ravel() == 1) & (st2.ravel() == 1) & (np.linalg.norm(back.reshape(-1, 2) - cur_pts, axis=1) < 1.0)
             if good.sum() < 8:
-                say(error=f"lost the plane at frame {f}")
+                say(error=TX.tr("lost the plane at frame {frame}", frame=f))
                 return
             src, dst = ref_pts[good], nxt.reshape(-1, 2)[good]
             Hn, inl = cv2.findHomography(src, dst, cv2.RANSAC, 2.0)
             if Hn is None:
-                say(error=f"lost the plane at frame {f}")
+                say(error=TX.tr("lost the plane at frame {frame}", frame=f))
                 return
             if p.get("refine", True):
                 # ECC: this frame matched to the first over the plane (the first frame's
@@ -273,7 +276,7 @@ def stabilize(job):
     p = job.get("params") or {}
     model = p.get("model", "similarity")
     if model not in ("translation", "similarity"):
-        say(error=f"a stabilize pass's model is translation or similarity, not {model!r}")
+        say(error=TX.tr("a stabilize pass's model is translation or similarity, not {model}", model=repr(model)))
         return
     cap = cv2.VideoCapture(job["path"])
     if not cap.isOpened():
@@ -282,7 +285,7 @@ def stabilize(job):
     W, H = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     todo = frames(job)
     if len(todo) > 1 and todo[1] < todo[0]:
-        say(error="a stabilize pass runs forwards")
+        say(error=TX.tr("a stabilize pass runs forwards"))
         return
     cap.set(cv2.CAP_PROP_POS_FRAMES, todo[0])
     # The picture less a margin (black edges, burned-in titles at the very edge).
@@ -298,21 +301,21 @@ def stabilize(job):
     for f in todo:
         ok, img = cap.read()
         if not ok:
-            say(error=f"couldn't read frame {f}")
+            say(error=TX.tr("couldn't read frame {frame}", frame=f))
             return
         g = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
         conf = 1.0
         if prev is not None:
             pts = cv2.goodFeaturesToTrack(prev, maxCorners=500, qualityLevel=0.01, minDistance=12, mask=mask)
             if pts is None or len(pts) < 8:
-                say(error=f"too little detail to follow at frame {f}")
+                say(error=TX.tr("too little detail to follow at frame {frame}", frame=f))
                 return
             nxt, st, _ = cv2.calcOpticalFlowPyrLK(prev, g, pts, None, **lk)
             back, st2, _ = cv2.calcOpticalFlowPyrLK(g, prev, nxt, None, **lk)
             a, b = pts.reshape(-1, 2), nxt.reshape(-1, 2)
             good = (st.ravel() == 1) & (st2.ravel() == 1) & (np.linalg.norm(back.reshape(-1, 2) - a, axis=1) < 0.5)
             if good.sum() < 8:
-                say(error=f"lost the picture's motion at frame {f}")
+                say(error=TX.tr("lost the picture's motion at frame {frame}", frame=f))
                 return
             a, b = a[good], b[good]
             step = np.eye(3)
@@ -325,7 +328,7 @@ def stabilize(job):
             else:
                 A, inl = cv2.estimateAffinePartial2D(a, b, method=cv2.RANSAC, ransacReprojThreshold=1.0, maxIters=2000, confidence=0.999, refineIters=20)
                 if A is None:
-                    say(error=f"lost the picture's motion at frame {f}")
+                    say(error=TX.tr("lost the picture's motion at frame {frame}", frame=f))
                     return
                 step[:2] = A
                 conf = float(inl.ravel().mean()) if inl is not None else 0.0
@@ -341,10 +344,11 @@ KINDS = {"constant": constant, "point": point, "plane": plane, "stabilize": stab
 
 
 def main():
+    TX.set_language(os.environ.get("EDITBRAIN_LANGUAGE"))  # the engine's, which started this (docs/text.md)
     job = json.loads(sys.stdin.readline())
     kind = job.get("kind")
     if kind not in KINDS:
-        say(error=f"the {kind} pass isn't built yet")
+        say(error=TX.tr("the {kind} pass isn't built yet", kind=kind))
         return
     try:
         KINDS[kind](job)

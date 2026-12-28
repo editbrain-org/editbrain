@@ -30,6 +30,7 @@ import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "editbrain_api"))
 from editbrain import runtime  # noqa: E402  (the standard library only: a tool's environment has no more)
+from editbrain import text as TX  # noqa: E402  (the standard library only)
 
 os.environ.setdefault("TQDM_DISABLE", "1")  # the model's progress bars: not on our stderr
 
@@ -78,7 +79,7 @@ class Frames:
             self.cap.set(self.cv2.CAP_PROP_POS_FRAMES, f)
         ok, img = self.cap.read()
         if not ok:
-            raise RuntimeError(f"couldn't read frame {f}")
+            raise RuntimeError(TX.tr("couldn't read frame {frame}", frame=f))
         self.next = f + 1
         small = self.cv2.resize(self.cv2.cvtColor(img, self.cv2.COLOR_BGR2RGB), (self.side, self.side), interpolation=self.cv2.INTER_AREA)
         self.kept[f] = small
@@ -94,7 +95,7 @@ def predictor(model, device):
     cfg, weights = MODELS.get(model, MODELS["small"])
     path = os.path.join(home(), "models", weights)
     if not os.path.exists(path):
-        raise RuntimeError(f"the {model} model isn't installed: run scripts/segment_setup.sh")
+        raise RuntimeError(TX.tr("the {model} model isn't installed: run scripts/segment_setup.sh", model=model))
     return build_sam2_video_predictor(cfg, path, device=device)
 
 
@@ -178,7 +179,7 @@ def go(pred, job, p, lo, hi, seed, out, dev):
     state = state_of(pred, frames, float(p.get("memory_gb", 4)) < 6)
     prompts = [q for q in p.get("prompts") or [] if lo <= int(q["frame"]) <= hi and q.get("clicks")]
     if not any(int(q["frame"]) == seed for q in prompts):
-        say(error=f"frame {seed} has no clicks to go from")
+        say(error=TX.tr("frame {frame} has no clicks to go from", frame=seed))
         return
     for q in prompts:
         pts, labels = clicks_of(q["clicks"], frames)
@@ -236,7 +237,7 @@ def serve():
                 last = (q["path"], f, model, state, frames)
             clicks = q.get("clicks") or []
             if not clicks:
-                raise RuntimeError("no clicks")
+                raise RuntimeError(TX.tr("no clicks"))
             pts, labels = clicks_of(clicks, frames)
             with autocast(dev, q):
                 _, _, logits = pred.add_new_points_or_box(state, frame_idx=0, obj_id=1, points=pts, labels=labels)
@@ -249,6 +250,7 @@ def serve():
 
 
 def main():
+    TX.set_language(os.environ.get("EDITBRAIN_LANGUAGE"))  # the engine's, which started this (docs/text.md)
     first = json.loads(sys.stdin.readline())
     if first.get("serve"):
         serve()

@@ -17,6 +17,7 @@
 //! library may be on shared storage. Each transcript changed is indexed again for
 //! SearchWords before its fix is answered.
 
+use text::{tx, txn};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -75,8 +76,8 @@ fn gone(v: &Value) -> bool {
 pub fn apply(tr: &mut Value, ch: &Changes) -> Result<Changes> {
     let mut back = Changes::default();
     if !ch.speakers.is_empty() || !ch.speaker_by.is_empty() {
-        let root = tr.as_object_mut().ok_or_else(|| anyhow!("not a transcript"))?;
-        let sp = root.entry("speakers").or_insert_with(|| json!([])).as_array_mut().ok_or_else(|| anyhow!("its speakers are not a list"))?;
+        let root = tr.as_object_mut().ok_or_else(|| anyhow!(tx!("not a transcript")))?;
+        let sp = root.entry("speakers").or_insert_with(|| json!([])).as_array_mut().ok_or_else(|| anyhow!(tx!("its speakers are not a list")))?;
         for (&k, name) in ch.speakers.iter().rev() {
             if k >= sp.len() {
                 continue;
@@ -118,9 +119,9 @@ pub fn apply(tr: &mut Value, ch: &Changes) -> Result<Changes> {
     if ch.words.is_empty() {
         return Ok(back);
     }
-    let words = tr.get_mut("words").and_then(Value::as_array_mut).ok_or_else(|| anyhow!("a transcript without words"))?;
+    let words = tr.get_mut("words").and_then(Value::as_array_mut).ok_or_else(|| anyhow!(tx!("a transcript without words")))?;
     for (&i, c) in &ch.words {
-        let w = words.get_mut(i).and_then(Value::as_object_mut).ok_or_else(|| anyhow!("its transcript has no word {i}"))?;
+        let w = words.get_mut(i).and_then(Value::as_object_mut).ok_or_else(|| anyhow!(tx!("its transcript has no word {i}")))?;
         let mut b = Map::new();
         for (k, v) in c {
             if k == "text" {
@@ -402,7 +403,7 @@ pub fn change_for(w: &Value, f: &Fix, voices: usize) -> Result<Map<String, Value
         None => {}
     }
     if let Some(k) = f.speaker {
-        ensure!(k < voices as i64, "no such speaker in its transcript");
+        ensure!(k < voices as i64, tx!("no such speaker in its transcript"));
         c.insert("speaker".into(), if k < 0 { Value::Null } else { k.into() });
         c.insert(BY_HAND.into(), true.into());
     }
@@ -452,7 +453,7 @@ pub fn locate(key: &str) -> Option<(PathBuf, String)> {
 }
 
 fn read(path: &Path) -> Result<Value> {
-    let text = std::fs::read_to_string(path).map_err(|_| anyhow!("it has no transcript"))?;
+    let text = std::fs::read_to_string(path).map_err(|_| anyhow!(tx!("it has no transcript")))?;
     serde_json::from_str(&text).with_context(|| format!("{}", path.display()))
 }
 
@@ -481,7 +482,7 @@ fn open(media: &[String], locate: Locate) -> Result<Vec<Open>> {
         if out.iter().any(|o| &o.media == m) {
             continue;
         }
-        let (path, kept) = locate(m).ok_or_else(|| anyhow!("it has no transcript"))?;
+        let (path, kept) = locate(m).ok_or_else(|| anyhow!(tx!("it has no transcript")))?;
         let tr = read(&path)?;
         out.push(Open { media: m.clone(), path, kept, tr });
     }
@@ -504,14 +505,14 @@ impl Fixes {
                 for f in &words {
                     let k = open.iter().position(|o| o.media == f.media).expect("opened above");
                     let tr = &open[k].tr;
-                    let w = tr["words"].get(f.index).ok_or_else(|| anyhow!("its transcript has no word {}", f.index))?;
+                    let w = tr["words"].get(f.index).ok_or_else(|| anyhow!(tx!("its transcript has no word {index}", index = f.index)))?;
                     let c = change_for(w, f, speakers(tr).len())?;
                     if !c.is_empty() {
                         plan[k].words.entry(f.index).or_default().extend(c);
                     }
                 }
                 let n: usize = plan.iter().map(|c| c.words.len()).sum();
-                let label = if label.is_empty() { format!("Fix {n} word{}", if n == 1 { "" } else { "s" }) } else { label };
+                let label = if label.is_empty() { txn!("Fix {n} word", "Fix {n} words", n).shown() } else { label };
                 let (label, docs) = self.make(open, plan, label)?;
                 Ok((json!({"label": label, "words": n}), docs))
             }
@@ -538,7 +539,7 @@ impl Fixes {
             }
             Job::SpokenBy { words, name } => {
                 let name = one_line(&name);
-                ensure!(!name.is_empty(), "a speaker needs a name");
+                ensure!(!name.is_empty(), tx!("a speaker needs a name"));
                 let media: Vec<String> = words.iter().map(|w| w.0.clone()).collect();
                 let open = open(&media, locate)?;
                 let mut plan = Vec::new();
@@ -551,7 +552,7 @@ impl Fixes {
                     });
                     let count = o.tr["words"].as_array().map_or(0, Vec::len);
                     for (_, i) in words.iter().filter(|w| w.0 == o.media) {
-                        ensure!(*i < count, "its transcript has no word {i}");
+                        ensure!(*i < count, tx!("its transcript has no word {i}"));
                         ch.words.insert(*i, Map::from_iter([("speaker".to_string(), Value::from(k)), (BY_HAND.to_string(), true.into())]));
                     }
                     plan.push(ch);
@@ -562,9 +563,9 @@ impl Fixes {
             }
             Job::Rename { media, index, name } => {
                 let name = one_line(&name);
-                ensure!(!name.is_empty(), "a speaker needs a name");
-                let open = open(&[media], locate).map_err(|_| anyhow!("no such speaker in its transcript"))?;
-                let old = speakers(&open[0].tr).get(index).cloned().ok_or_else(|| anyhow!("no such speaker in its transcript"))?;
+                ensure!(!name.is_empty(), tx!("a speaker needs a name"));
+                let open = open(&[media], locate).map_err(|_| anyhow!(tx!("no such speaker in its transcript")))?;
+                let old = speakers(&open[0].tr).get(index).cloned().ok_or_else(|| anyhow!(tx!("no such speaker in its transcript")))?;
                 if name == old {
                     return Ok((json!({"label": null, "was": old, "name": name}), Vec::new()));
                 }
@@ -689,7 +690,7 @@ impl Fixer {
     pub fn ask(&self, job: Job) -> Result<Receiver<Result<Value>>> {
         let (tx, rx) = channel();
         if self.jobs.send((job, tx)).is_err() {
-            bail!("the transcript fixes' thread has stopped");
+            bail!("the transcript fixes' thread has stopped");  // not text
         }
         Ok(rx)
     }

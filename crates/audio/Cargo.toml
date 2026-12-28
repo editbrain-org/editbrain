@@ -5,6 +5,7 @@ edition = "2024"
 license.workspace = true
 
 [dependencies]
+text = { path = "../text" }
 platform = { path = "../platform" }
 anyhow = "1.0.104"
 audio-dsp = { path = "../audio-dsp" }

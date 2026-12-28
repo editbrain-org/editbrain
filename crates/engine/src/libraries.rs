@@ -5,6 +5,7 @@
 //! with that id. Every folder a library was seen in is remembered (in libraries.json
 //! beside the settings), so an old path key still finds a library that has moved.
 
+use text::tx;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -155,7 +156,7 @@ pub fn id(lib: &str) -> Result<String> {
         return id_in(Path::new(lib));
     }
     // A library moved away: the one last seen there.
-    with(|k| k.seen.get(lib).cloned()).ok_or_else(|| anyhow!("no library at {lib}, and none known to have been there"))
+    with(|k| k.seen.get(lib).cloned()).ok_or_else(|| anyhow!(tx!("no library at {lib}, and none known to have been there")))
 }
 
 /// The folder library `lib` (an id or a folder) is in on this machine.
@@ -164,7 +165,7 @@ pub fn dir(lib: &str) -> Result<PathBuf> {
     if let Some((at, _)) = &known
         && !platform::fs::answers_soon(at)
     {
-        bail!("the drive holding library {lib} ({}) is not answering: unplugged, or busy", at.display());
+        bail!(tx!("the drive holding library {lib} ({at}) is not answering: unplugged, or busy", at = at.display()));
     }
     if let Some((at, file)) = known
         && catalog_file(&at) == Some(file)
@@ -230,7 +231,7 @@ fn find_dir(lib: &str) -> Result<PathBuf> {
             found(&id, &at);
             Ok(at)
         }
-        None => remembered.ok_or_else(|| anyhow!("library {lib} is in none of this machine's media locations")),
+        None => remembered.ok_or_else(|| anyhow!(tx!("library {lib} is in none of this machine's media locations"))),
     }
 }
 
@@ -800,7 +801,7 @@ pub fn any_in(dir: &Path) -> bool {
 
 /// A media key as kept: the library by its id.
 pub fn canonical_key(key: &str) -> Result<String> {
-    let (lib, media) = key.rsplit_once('#').ok_or_else(|| anyhow!("media key {key:?} is not <library>#<media id>"))?;
+    let (lib, media) = key.rsplit_once('#').ok_or_else(|| anyhow!(tx!("media key {key:?} is not <library>#<media id>")))?;
     Ok(format!("{}#{media}", id(lib)?))
 }
 

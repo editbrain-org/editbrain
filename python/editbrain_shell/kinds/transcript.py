@@ -37,6 +37,7 @@ import bisect
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import transcripts as TS
 from editbrain_shell import buttons as B
 from editbrain_shell import controls as CT
@@ -54,7 +55,7 @@ class SearchBox(QtWidgets.QLineEdit):
     def __init__(self, panel):
         super().__init__()
         self.p = panel
-        self.setPlaceholderText("Find words (Ctrl+F)")
+        self.setPlaceholderText(TX.tr("Find words (Ctrl+F)"))
         self.setClearButtonEnabled(True)
 
     def keyPressEvent(self, e):
@@ -96,18 +97,18 @@ class Transcript(registry.Panel):
         self.what = QtWidgets.QLabel()
         lay.addWidget(self.what)
         top = FlowLayout()  # wraps when the panel is narrow
-        self.fix_button = QtWidgets.QPushButton("Fix words")
+        self.fix_button = QtWidgets.QPushButton(TX.tr("Fix words"))
         self.fix_button.setCheckable(True)
         self.fix_button.setChecked(bool(self.ctx.args.get("fixing")))
-        self.fix_button.setToolTip("Fixing the transcript: take words out, type over them, bring them back (Ctrl+E)")
+        self.fix_button.setToolTip(TX.tr("Fixing the transcript: take words out, type over them, bring them back (Ctrl+E)"))
         # The command turns it over: the click's own toggle is taken back first.
         self.fix_button.clicked.connect(lambda on: (self.fix_button.setChecked(not on), self.ctx.run("transcript.fixing")))
         H.tag(self.fix_button, "transcript.fixing")
         top.addWidget(self.fix_button)
         self.fix_buttons = []
-        for text, name, fixing in (("Mark in/out", "transcript.mark", False), ("Add to edit list", "editlist.add", False),
-                                    ("Find suspect words", "transcript.find_suspects", True), ("Keep as is", "transcript.keep", True),
-                                    ("Bring back", "transcript.restore", True)):
+        for text, name, fixing in ((TX.tr("Mark in/out"), "transcript.mark", False), (TX.tr("Add to edit list"), "editlist.add", False),
+                                    (TX.tr("Find suspect words"), "transcript.find_suspects", True), (TX.tr("Keep as is"), "transcript.keep", True),
+                                    (TX.tr("Bring back"), "transcript.restore", True)):
             b = QtWidgets.QPushButton(text)
             b.setToolTip(registry_title(name))
             b.clicked.connect(lambda _=False, n=name: self.ctx.run(n))
@@ -120,15 +121,15 @@ class Transcript(registry.Panel):
         # Editing from here: marks put round the words as they are chosen (Auto mark), and
         # the edit buttons, so a line can go into the sequence without the edit list.
         edits = FlowLayout()
-        self.auto_mark_box = H.tag(CT.Toggle(self.ctx, "Auto mark"), "transcript.auto_mark")  # a switch: at once
+        self.auto_mark_box = H.tag(CT.Toggle(self.ctx, TX.tr("Auto mark")), "transcript.auto_mark")  # a switch: at once
         self.auto_mark_box.setChecked(W.toggle_on(self.ctx.engine, W.AUTO_MARK))
-        self.auto_mark_box.setToolTip("Choosing words marks in and out round them at once, in the clip or sequence they are in")
+        self.auto_mark_box.setToolTip(TX.tr("Choosing words marks in and out round them at once, in the clip or sequence they are in"))
         self.auto_mark_box.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
         self.auto_mark_box.clicked.connect(lambda on: (self.auto_mark_box.setChecked(not on), self.ctx.run("transcript.auto_mark")))
         edits.addWidget(self.auto_mark_box)
         self.edit_buttons = {}
-        for text, name in (("Insert", "transcript.insert"), ("Overwrite", "transcript.overwrite"), ("Lift", "transcript.lift"),
-                           ("Delete", "transcript.delete"), ("Clear marks", "transcript.clear_marks"), ("Select all pauses", "transcript.select_pauses")):
+        for text, name in ((TX.tr("Insert"), "transcript.insert"), (TX.tr("Overwrite"), "transcript.overwrite"), (TX.tr("Lift"), "transcript.lift"),
+                           (TX.tr("Delete"), "transcript.delete"), (TX.tr("Clear marks"), "transcript.clear_marks"), (TX.tr("Select all pauses"), "transcript.select_pauses")):
             b = H.tag(QtWidgets.QPushButton(text), name)
             b.setToolTip(registry_title(name))
             b.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
@@ -146,9 +147,9 @@ class Transcript(registry.Panel):
         find.addWidget(self.count)
         self.toggles = {}
         for text, name, key, default, tip in (
-                ("Every clip", "transcript.every_clip", W.EVERY_CLIP, False, "Find the words in every clip of the project too, listed above the words: choose one to load it, marked round them"),
-                ("Cadence", "transcript.cadence", W.CADENCE, True, "Show the pauses: the space between words grows with each, and one of 0.4 s or more shows its length"),
-                ("Follow on", "transcript.follow_on", W.FOLLOW_ON, True, "A clip loaded is searched for the lines that come after the edit list's last row, and the first word found is chosen")):
+                (TX.tr("Every clip"), "transcript.every_clip", W.EVERY_CLIP, False, TX.tr("Find the words in every clip of the project too, listed above the words: choose one to load it, marked round them")),
+                (TX.tr("Cadence"), "transcript.cadence", W.CADENCE, True, TX.tr("Show the pauses: the space between words grows with each, and one of 0.4 s or more shows its length")),
+                (TX.tr("Follow on"), "transcript.follow_on", W.FOLLOW_ON, True, TX.tr("A clip loaded is searched for the lines that come after the edit list's last row, and the first word found is chosen"))):
             b = H.tag(QtWidgets.QPushButton(text), name)
             b.setCheckable(True)
             b.setChecked(W.toggle_on(self.ctx.engine, key))
@@ -160,10 +161,10 @@ class Transcript(registry.Panel):
             self.toggles[key] = b
         # One speaker's lines: the others dimmed, and the search finding only theirs.
         self.speaker_box = H.tag(QtWidgets.QComboBox(), "transcript.only_speaker")
-        self.speaker_box.setToolTip("Show one speaker's lines: the others' words dimmed, and the search finding only that speaker's words")
+        self.speaker_box.setToolTip(TX.tr("Show one speaker's lines: the others' words dimmed, and the search finding only that speaker's words"))
         self.speaker_box.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
         self.speaker_box.setSizeAdjustPolicy(QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToContents)
-        self.speaker_box.addItem("Every speaker", None)
+        self.speaker_box.addItem(TX.tr("Every speaker"), None)
         self.speaker_box.setVisible(False)
         self.speaker_box.activated.connect(lambda _: self.ctx.run("transcript.only_speaker", name=self.speaker_box.currentData() or ""))
         find.addWidget(self.speaker_box)
@@ -262,9 +263,13 @@ class Transcript(registry.Panel):
         self.anchor = self.cursor = min(self.chosen) if self.chosen else None
         self.chosen_pauses = set()
         on = f" · {track['name']}" if track else ""
-        self.what.setText(f"<b>{self.role.title()}:</b> {title}{on}" if title else f"<b>{self.role.title()}:</b> nothing loaded")
-        self.empty_text = (f"Nothing in the {self.role} monitor." if not any(self.shown) else
-                           "No transcript for its sound. Transcribe its clips first." if not rows else "")
+        source = self.role == "source"
+        if title:
+            self.what.setText((TX.tr("<b>Source:</b> {title}", title=title) if source else TX.tr("<b>Record:</b> {title}", title=title)) + on)
+        else:
+            self.what.setText(TX.tr("<b>Source:</b> nothing loaded") if source else TX.tr("<b>Record:</b> nothing loaded"))
+        self.empty_text = ((TX.tr("Nothing in the source monitor.") if source else TX.tr("Nothing in the record monitor.")) if not any(self.shown) else
+                           TX.tr("No transcript for its sound. Transcribe its clips first.") if not rows else "")
         self.list_speakers()
         self.find_again(keep=True)
         # A run chosen in Every clip: its words chosen once its clip is shown.
@@ -318,9 +323,9 @@ class Transcript(registry.Panel):
         b = self.speaker_box
         b.blockSignals(True)
         b.clear()
-        b.addItem("Every speaker", None)
+        b.addItem(TX.tr("Every speaker"), None)
         for name in names:
-            b.addItem(f"Only {name}", name)
+            b.addItem(TX.tr("Only {name}", name=name), name)
         b.setCurrentIndex(b.findData(self.only_speaker) if self.only_speaker is not None else 0)
         b.blockSignals(False)
         b.setVisible(bool(names))
@@ -399,9 +404,9 @@ class Transcript(registry.Panel):
             n, clips = len(self.found_all), len({h["clip"] for h in self.found_all})
             more = "+" if getattr(self, "found_more", False) else ""
             here = f"; {len(self.matches)} here" if self.matches else ""
-            self.count.setText(f"{n}{more} in {clips} clip{'s' if clips != 1 else ''}{here}" if n else "not found in any clip")
+            self.count.setText(f"{n}{more} in {clips} clip{'s' if clips != 1 else ''}{here}" if n else TX.tr("not found in any clip"))
             return
-        self.count.setText("" if not text else f"{self.match + 1} of {len(self.matches)}" if self.matches else "not found")
+        self.count.setText("" if not text else f"{self.match + 1} of {len(self.matches)}" if self.matches else TX.tr("not found"))
 
     @property
     def every_clip(self):
@@ -419,7 +424,7 @@ class Transcript(registry.Panel):
                 got = self.ctx.engine.search_words(text, 200, speaker=self.only_speaker or "")
                 self.found_all, self.found_more = got["hits"], got["more"]
                 if got["pending"]:
-                    self.hits.setToolTip(f"Still indexing {got['pending']} transcripts: more may be found")
+                    self.hits.setToolTip(TX.tr("Still indexing {n} transcripts: more may be found", n=got["pending"]))
             except Exception as ex:  # noqa: BLE001
                 self.ctx.say(str(ex))
         for h in self.found_all:
@@ -455,7 +460,7 @@ class Transcript(registry.Panel):
         machine's index of transcripts, listed above the words; choosing one (a click,
         Enter or F3) loads its clip in the source monitor marked round the words. Off, only
         in what the panel shows. Remembered (Settings ▸ Editing)."""
-        on = self.toggle(W.EVERY_CLIP, "Every clip: the search finds words in every clip", "Every clip off: the search finds words here")
+        on = self.toggle(W.EVERY_CLIP, TX.tr("Every clip: the search finds words in every clip"), TX.tr("Every clip off: the search finds words here"))
         if on:
             self.search_all()
         else:
@@ -480,10 +485,10 @@ class Transcript(registry.Panel):
         if not want:
             return
         if n is None:
-            self.ctx.say(f"Follow on: “{' '.join(want)}…” not found here")
+            self.ctx.say(TX.tr("Follow on: “{words}…” not found here", words=" ".join(want)))
             return
         self.choose({n}, n)
-        self.ctx.say(f"Follow on: “{' '.join(want)}…” found, its first word chosen")
+        self.ctx.say(TX.tr("Follow on: “{words}…” found, its first word chosen", words=" ".join(want)))
 
     @registry.panel_action("transcript.find", "Find words in the transcript")
     def focus_search(self):
@@ -516,7 +521,7 @@ class Transcript(registry.Panel):
         """Show the cadence or plain text: on, the space between words grows with the
         pause and a pause of 0.4 s or more shows its length; off, the words evenly spaced.
         Remembered (Settings ▸ Editing ▸ Show the cadence)."""
-        self.toggle(W.CADENCE, "Cadence shown", "Cadence hidden: plain text")
+        self.toggle(W.CADENCE, TX.tr("Cadence shown"), TX.tr("Cadence hidden: plain text"))
         if not self.cadence:
             self.chosen_pauses = set()
         self.view.lay_out()
@@ -527,7 +532,7 @@ class Transcript(registry.Panel):
         """On, a clip loaded in the source monitor is searched for the words that come
         right after the edit list's last row, and the first found is chosen, so the next
         line is ready to add; the playhead stays. Remembered (Settings ▸ Editing)."""
-        if self.toggle(W.FOLLOW_ON, "Follow on: a clip loaded is searched for the next lines", "Follow on off"):
+        if self.toggle(W.FOLLOW_ON, TX.tr("Follow on: a clip loaded is searched for the next lines"), TX.tr("Follow on off")):
             self.follow_on()
 
     # Choosing.
@@ -552,12 +557,12 @@ class Transcript(registry.Panel):
         n = len(self.chosen)
         sus = sum(1 for k in self.chosen if k < len(self.rows) and self.word(k).get("suspect"))
         out = sum(1 for k in self.chosen if k < len(self.rows) and not TS.said(self.word(k)))
-        bits = [f"{n} word{'s' if n != 1 else ''} chosen"] if n else []
-        bits += [f"{sus} suspect"] if sus else []
-        bits += [f"{out} taken out"] if out else []
+        bits = [TX.trn("{n} word chosen", "{n} words chosen", n)] if n else []
+        bits += [TX.tr("{n} suspect", n=sus)] if sus else []
+        bits += [TX.tr("{n} taken out", n=out)] if out else []
         if n and self.role in self.ctx.monitors:
             bits += [self.length_text()]
-        self.said.setText(" · ".join(bits) + ((": Delete takes it out" if n == 1 else ": Delete takes them out") if sus else ""))
+        self.said.setText(" · ".join(bits) + ((": " + TX.tr("Delete takes it out") if n == 1 else ": " + TX.tr("Delete takes them out")) if sus else ""))
 
     def word(self, n):
         r = self.rows[n]
@@ -569,15 +574,15 @@ class Transcript(registry.Panel):
         lines = [f"{st.timecode(r['start'] // st.frame_flicks())}"]
         sp = self.speaker_of(n)
         if sp is not None:
-            lines.append(f"Spoken by {sp[1]}")
+            lines.append(TX.tr("Spoken by {name}", name=sp[1]))
         if "was" in w:
-            lines.append(f"Typed over: whisper heard “{w['was']}”")
+            lines.append(TX.tr("Typed over: whisper heard “{word}”", word=w["was"]))
         if not TS.said(w):
-            lines.append("Taken out: Bring back puts it back")
+            lines.append(TX.tr("Taken out: Bring back puts it back"))
         if w.get("suspect"):
-            lines.append(f"Suspect: {w['suspect']}")
+            lines.append(TX.tr("Suspect: {why}", why=w["suspect"]))
         if w.get("p", 1) < 0.5:
-            lines.append(f"Heard unsure ({round(w['p'] * 100)}%)")
+            lines.append(TX.tr("Heard unsure ({percent}%)", percent=round(w["p"] * 100)))
         return "<br>".join(lines)
 
     def go(self, n):
@@ -605,7 +610,7 @@ class Transcript(registry.Panel):
 
     def need_fixing(self):
         if not self.fixing:
-            raise RuntimeError("turn on Fix words in the Transcript panel to fix the transcript (Ctrl+E)")
+            raise RuntimeError(TX.tr("turn on Fix words in the Transcript panel to fix the transcript (Ctrl+E)"))
 
     def chosen_span(self):
         """The first and last chosen rows (all between them, if the choice has gaps)."""
@@ -625,11 +630,11 @@ class Transcript(registry.Panel):
             i, o = W.bounds(self.ctx.engine, self.source(), a, b)
         except Exception:  # noqa: BLE001
             i, o = self.rows[a]["start"], self.rows[b]["end"]
-        return f"{spoken / 705_600_000:.2f} s spoken, {(o - i) // f} frames marked ({(o - i) / 705_600_000:.2f} s)"
+        return TX.tr("{spoken} s spoken, {frames} frames marked ({marked} s)", spoken=f"{spoken / 705_600_000:.2f}", frames=(o - i) // f, marked=f"{(o - i) / 705_600_000:.2f}")
 
     def need_chosen(self):
         if not self.chosen:
-            raise RuntimeError("choose words in the Transcript panel")
+            raise RuntimeError(TX.tr("choose words in the Transcript panel"))
         return sorted(self.chosen)
 
     def type_over(self, n):
@@ -653,13 +658,13 @@ class Transcript(registry.Panel):
             self.view.setFocus()
             if keep and text and text != self.word(n)["text"]:
                 r = self.rows[n]
-                W.fix(self.ctx.engine, [{"media": r["media"], "index": r["index"], "text": text}], "Correct a word")
+                W.fix(self.ctx.engine, [{"media": r["media"], "index": r["index"], "text": text}], TX.tr("Correct a word"))
             elif keep and not text:
-                self.ctx.say("Type what is said; Delete takes the word out")
+                self.ctx.say(TX.tr("Type what is said; Delete takes the word out"))
 
         ed.returnPressed.connect(lambda: done(True))
         ed.editingFinished.connect(lambda: done(False))
-        esc = QtGui.QShortcut(QtGui.QKeySequence("Escape"), ed)
+        esc = QtGui.QShortcut(QtGui.QKeySequence("Escape"), ed)  # not text
         esc.activated.connect(lambda: done(False))
         ed.show()
         ed.setFocus()
@@ -671,28 +676,28 @@ class Transcript(registry.Panel):
 
     def menu(self, pos):
         n = len(self.chosen)
-        title = f"“{self.word(min(self.chosen))['text']}”" if n == 1 else f"{n} words" if n else "Transcript"
+        title = f"“{self.word(min(self.chosen))['text']}”" if n == 1 else TX.trn("{n} word", "{n} words", n) if n else TX.tr("Transcript")
         m = M.Menu(self.ctx, "transcript.words", title, help="panel/transcript", thing={"rows": sorted(self.chosen)}, parent=self.view, own=True)
-        none = None if n else "choose words first"
+        none = None if n else TX.tr("choose words first")
         m.command("transcript.mark", why=none)
         m.command("editlist.add", why=none)
         m.command("transcript.choose_all")
         # Cutting by the words: as the buttons over the words do.
-        cut = m.sub("Cut by the words")
+        cut = m.sub(TX.tr("Cut by the words"))
         record = self.role == "record"
-        seq = None if record else "show the record monitor's words first"
-        cut.command("transcript.insert", "Insert (splice in)")
-        cut.command("transcript.overwrite", "Overwrite")
-        cut.command("transcript.lift", "Lift, leaving a gap", why=seq)
-        cut.command("transcript.delete", "Delete, closing up", why=None if self.fixing else seq)
+        seq = None if record else TX.tr("show the record monitor's words first")
+        cut.command("transcript.insert", TX.tr("Insert (splice in)"))
+        cut.command("transcript.overwrite", TX.tr("Overwrite"))
+        cut.command("transcript.lift", TX.tr("Lift, leaving a gap"), why=seq)
+        cut.command("transcript.delete", TX.tr("Delete, closing up"), why=None if self.fixing else seq)
         cut.sep()
-        cut.command("transcript.select_pauses", "Select all pauses", why=seq)
-        cut.command("transcript.auto_mark", "Auto mark", checked=self.auto_mark_box.isChecked())
-        cut.command("transcript.clear_marks", "Clear the marks")
+        cut.command("transcript.select_pauses", TX.tr("Select all pauses"), why=seq)
+        cut.command("transcript.auto_mark", TX.tr("Auto mark"), checked=self.auto_mark_box.isChecked())
+        cut.command("transcript.clear_marks", TX.tr("Clear the marks"))
         m.sep()
         m.command("transcript.find")
-        m.command("transcript.find_next", why=None if self.matches else "nothing found")
-        m.command("transcript.find_previous", why=None if self.matches else "nothing found")
+        m.command("transcript.find_next", why=None if self.matches else TX.tr("nothing found"))
+        m.command("transcript.find_previous", why=None if self.matches else TX.tr("nothing found"))
         m.command("transcript.every_clip", checked=self.every_clip)
         m.command("transcript.cadence", checked=self.cadence)
         m.command("transcript.follow_on", checked=self.toggles[W.FOLLOW_ON].isChecked())
@@ -700,16 +705,16 @@ class Transcript(registry.Panel):
         m.sep()
         m.command("transcript.name_from_script")
         if names:
-            nosp = None if n and self.speaker_of(self.cursor if self.cursor in self.chosen else min(self.chosen)) else "choose a word with a speaker"
+            nosp = None if n and self.speaker_of(self.cursor if self.cursor in self.chosen else min(self.chosen)) else TX.tr("choose a word with a speaker")
             m.command("transcript.rename_speaker", why=nosp)
-            m.command("transcript.set_speaker", why=None if n else "choose words first")
-            sub = m.sub("Show one speaker's lines")
-            sub.do("Every speaker", lambda: self.ctx.run("transcript.only_speaker", name=""), checked=self.only_speaker is None)
+            m.command("transcript.set_speaker", why=None if n else TX.tr("choose words first"))
+            sub = m.sub(TX.tr("Show one speaker's lines"))
+            sub.do(TX.tr("Every speaker"), lambda: self.ctx.run("transcript.only_speaker", name=""), checked=self.only_speaker is None)
             for name in names:
                 sub.do(name, lambda name=name: self.ctx.run("transcript.only_speaker", name=name), checked=self.only_speaker == name)
         m.sep()
         m.command("transcript.fixing", checked=self.fixing)
-        fix = none if self.fixing else "turn on Fix words first"
+        fix = none if self.fixing else TX.tr("turn on Fix words first")
         m.command("transcript.remove", why=fix or none)
         m.command("transcript.correct", why=fix or none)
         m.command("transcript.restore", why=fix or none)
@@ -717,8 +722,8 @@ class Transcript(registry.Panel):
         m.command("transcript.find_suspects", why=fix)
         m.sep()
         fixes = self.ctx.engine.word_fixes()
-        m.command("transcript.undo", why=None if fixes["undo"] else "no fix to undo")
-        m.command("transcript.redo", why=None if fixes["redo"] else "no fix undone")
+        m.command("transcript.undo", why=None if fixes["undo"] else TX.tr("no fix to undo"))
+        m.command("transcript.redo", why=None if fixes["redo"] else TX.tr("no fix undone"))
         m.exec(pos)
 
     # Its commands.
@@ -732,7 +737,7 @@ class Transcript(registry.Panel):
         self.fix_button.setChecked(on)
         self.ctx.set_args(fixing=on)
         self.show_fixing()
-        self.ctx.say("Fix words on: Delete takes words out, F2 types over one" if on else "Fix words off")
+        self.ctx.say(TX.tr("Fix words on: Delete takes words out, F2 types over one") if on else TX.tr("Fix words off"))
 
     @registry.panel_action("transcript.mark", "Mark in and out round the chosen words")
     def mark(self, quiet=False):
@@ -745,7 +750,7 @@ class Transcript(registry.Panel):
         target = st.sequence or st.target
         self.ctx.engine.set_marks(target, i, o)
         if not quiet:
-            self.ctx.say(f"Marked {st.timecode(i // self.frame())} to {st.timecode(o // self.frame() - 1)}")
+            self.ctx.say(TX.tr("Marked {first} to {last}", first=st.timecode(i // self.frame()), last=st.timecode(o // self.frame() - 1)))
 
     def source(self):
         """What the panel shows, as the engine names it: {"sequence": id} or {"clip": id}."""
@@ -765,7 +770,7 @@ class Transcript(registry.Panel):
         One undo step."""
         self.need_fixing()
         rows = self.need_chosen()
-        self.fix(rows, {"removed": True}, f"Take {len(rows)} word{'s' if len(rows) != 1 else ''} out")
+        self.fix(rows, {"removed": True}, TX.trn("Take {n} word out", "Take {n} words out", len(rows)))
 
     @registry.panel_action("transcript.correct", "Type over the chosen word")
     def correct(self):
@@ -780,13 +785,13 @@ class Transcript(registry.Panel):
         over, not suspect. One undo step."""
         self.need_fixing()
         rows = self.need_chosen()
-        self.fix(rows, {"restore": True}, "Bring words back")
+        self.fix(rows, {"restore": True}, TX.tr("Bring words back"))
 
     @registry.panel_action("transcript.keep", "Keep the chosen words: they are speech")
     def keep(self):
         """Say the chosen suspect words are speech after all: no longer pointed out."""
         self.need_fixing()
-        self.fix(self.need_chosen(), {"keep": True}, "Keep words")
+        self.fix(self.need_chosen(), {"keep": True}, TX.tr("Keep words"))
 
     @registry.panel_action("transcript.find_suspects", "Find suspect words")
     def find_suspects(self):
@@ -802,7 +807,8 @@ class Transcript(registry.Panel):
             W.changed()
         self.choose(found, min(found) if found else None)
         n = len(found)
-        self.ctx.say(f"{n} suspect word{'s' if n != 1 else ''} found and chosen" + (f": Delete takes {'it' if n == 1 else 'them'} out" if n else ""))
+        self.ctx.say(TX.trn("{n} suspect word found and chosen: Delete takes it out", "{n} suspect words found and chosen: Delete takes them out", n) if n
+                     else TX.tr("0 suspect words found and chosen"))
 
     @registry.panel_action("transcript.name_from_script", "Name speakers from the script")
     def name_from_script(self):
@@ -813,11 +819,12 @@ class Transcript(registry.Panel):
         script); this does it now, as one undo step with the fixes."""
         got = self.ctx.engine.name_speakers_from_script()
         if got["label"] is None:
-            self.ctx.say("The speakers are already as the script has them")
+            self.ctx.say(TX.tr("The speakers are already as the script has them"))
             return
         W.changed()
         n = len(got["takes"])
-        self.ctx.say(f"Speakers named from the script in {n} take{'s' if n != 1 else ''}: {got['words']} word{'s' if got['words'] != 1 else ''} changed speaker")
+        self.ctx.say(TX.trn("Speakers named from the script in {n} take: {changed}", "Speakers named from the script in {n} takes: {changed}", n,
+                            changed=TX.trn("{n} word changed speaker", "{n} words changed speaker", got["words"])))
 
     @registry.panel_action("transcript.only_speaker", "Show one speaker's lines")
     def show_only_speaker(self, name=None):
@@ -829,13 +836,13 @@ class Transcript(registry.Panel):
         if name and name not in names:
             name = next((x for x in names if x.lower() == name.lower()), None)
             if name is None:
-                raise RuntimeError(f"no speaker called {name!r} here" if name else "no such speaker here")
+                raise RuntimeError(TX.tr("no speaker called {name} here", name=repr(name)) if name else TX.tr("no such speaker here"))
         self.only_speaker = name or None
         self.list_speakers()
         self.searched_all = None
         self.find_again(keep=True)
         self.view.update()
-        self.ctx.say(f"Only {name}'s lines" if name else "Every speaker's lines")
+        self.ctx.say(TX.tr("Only {name}'s lines", name=name) if name else TX.tr("Every speaker's lines"))
 
     def rename_speaker(self, media, index):
         """A speaker's name at a turn double-clicked: renamed (asked)."""
@@ -852,11 +859,11 @@ class Transcript(registry.Panel):
             k = self.cursor if self.cursor in self.chosen else rows[0]
             sp = self.speaker_of(k)
             if sp is None:
-                raise RuntimeError("no speaker was found for that word: Find speakers on the Project media tab")
+                raise RuntimeError(TX.tr("no speaker was found for that word: Find speakers on the Project media tab"))
             media, index = self.rows[k]["media"], sp[0]
         old = TS.speakers(self.trs.get(media) or TS.of(self.ctx.engine, media))[index]
         if name is None:
-            name, ok = QtWidgets.QInputDialog.getText(self.view, "Rename speaker", f"A name for {old}:", text=old)
+            name, ok = QtWidgets.QInputDialog.getText(self.view, TX.tr("Rename speaker"), TX.tr("A name for {old}:", old=old), text=old)
             if not ok:
                 return
         new = " ".join((name or "").split())
@@ -868,7 +875,7 @@ class Transcript(registry.Panel):
         except Exception:
             self.only_speaker = alone
             raise
-        self.ctx.say(f"{old} is now {new}")
+        self.ctx.say(TX.tr("{old} is now {new}", old=old, new=new))
 
     @registry.panel_action("transcript.set_speaker", "Spoken by…")
     def set_speaker(self, name=None):
@@ -879,7 +886,7 @@ class Transcript(registry.Panel):
         if name is None:
             names = self.speakers_shown()
             here = self.speaker_of(rows[0])
-            name, ok = QtWidgets.QInputDialog.getItem(self.view, "Spoken by", "Who speaks the chosen words (or type a new name):", names or ["Speaker 1"],
+            name, ok = QtWidgets.QInputDialog.getItem(self.view, TX.tr("Spoken by"), TX.tr("Who speaks the chosen words (or type a new name):"), names or ["Speaker 1"],
                                                       names.index(here[1]) if here and here[1] in names else 0, True)
             if not ok:
                 return
@@ -887,7 +894,7 @@ class Transcript(registry.Panel):
         for n in rows:
             by.setdefault(self.rows[n]["media"], []).append(self.rows[n]["index"])
         W.set_speaker(self.ctx.engine, by, name)
-        self.ctx.say(f"{len(rows)} word{'s' if len(rows) != 1 else ''} spoken by {' '.join(name.split())}")
+        self.ctx.say(TX.trn("{n} word spoken by {name}", "{n} words spoken by {name}", len(rows), name=" ".join(name.split())))
 
     # Editing from the panel.
 
@@ -918,7 +925,7 @@ class Transcript(registry.Panel):
         on = not self.auto_mark_box.isChecked()
         self.auto_mark_box.setChecked(on)
         W.set_toggle(self.ctx.engine, W.AUTO_MARK, on)
-        self.ctx.say("Auto mark on: choosing words marks them" if on else "Auto mark off")
+        self.ctx.say(TX.tr("Auto mark on: choosing words marks them") if on else TX.tr("Auto mark off"))
         if on and self.chosen and any(self.shown or ()):
             self.mark(quiet=True)
 
@@ -960,7 +967,7 @@ class Transcript(registry.Panel):
 
     def take_out(self, close):
         if self.role != "record" or not self.ctx.monitors["record"].sequence:
-            raise RuntimeError("show the record monitor's sequence in the Transcript panel to lift or delete from it")
+            raise RuntimeError(TX.tr("show the record monitor's sequence in the Transcript panel to lift or delete from it"))
         if self.chosen_pauses:
             self.remove_pauses(close)
             return
@@ -982,7 +989,8 @@ class Transcript(registry.Panel):
         if self.chosen_pauses:
             secs = sum(self.rows[n]["start"] - self.rows[n - 1]["end"] for n in self.chosen_pauses) / 705_600_000
             k = len(self.chosen_pauses)
-            self.said.setText(f"{k} pause{'s' if k != 1 else ''} chosen, {secs:.1f} s: Lift or Delete takes {'them' if k != 1 else 'it'} out, the padding round the words kept")
+            self.said.setText(TX.trn("{n} pause chosen, {secs} s: Lift or Delete takes it out, the padding round the words kept",
+                                     "{n} pauses chosen, {secs} s: Lift or Delete takes them out, the padding round the words kept", k, secs=f"{secs:.1f}"))
         else:
             self.say_chosen()
 
@@ -992,12 +1000,12 @@ class Transcript(registry.Panel):
         monitor's sequence (those the cadence shows a length for), so Lift or Delete takes
         them all out at once, keeping the Settings' padding round each word."""
         if self.role != "record" or not self.ctx.monitors["record"].sequence:
-            raise RuntimeError("show the record monitor's sequence in the Transcript panel")
+            raise RuntimeError(TX.tr("show the record monitor's sequence in the Transcript panel"))
         if not self.cadence:
-            raise RuntimeError("turn the cadence on to see and choose the pauses")
+            raise RuntimeError(TX.tr("turn the cadence on to see and choose the pauses"))
         rows = self.pause_rows()
         if not rows:
-            raise RuntimeError("no pauses of 0.4 s or more here")
+            raise RuntimeError(TX.tr("no pauses of 0.4 s or more here"))
         self.choose_pauses(rows)
 
     def remove_pauses(self, close):
@@ -1007,7 +1015,8 @@ class Transcript(registry.Panel):
         got = self.ctx.engine.remove_pauses(sorted(self.chosen_pauses), close=close, sequence=self.ctx.monitors["record"].sequence)
         n, secs = got["pauses"], got["flicks"] / 705_600_000
         self.chosen_pauses = set()
-        self.ctx.say(f"{'Deleted' if close else 'Lifted'} {n} pause{'s' if n != 1 else ''}, {secs:.1f} s" + (" shorter" if close else " left as gaps"))
+        self.ctx.say(TX.trn("Deleted {n} pause, {secs} s shorter", "Deleted {n} pauses, {secs} s shorter", n, secs=f"{secs:.1f}") if close
+                     else TX.trn("Lifted {n} pause, {secs} s left as gaps", "Lifted {n} pauses, {secs} s left as gaps", n, secs=f"{secs:.1f}"))
 
     @registry.panel_action("transcript.clear_marks", "Clear the marks of what the panel shows")
     def clear_marks(self):
@@ -1015,9 +1024,9 @@ class Transcript(registry.Panel):
         st = self.ctx.monitors[self.role]
         target = st.sequence or st.target
         if not target:
-            raise RuntimeError(f"nothing in the {self.role} monitor")
+            raise RuntimeError(TX.tr("nothing in the {role} monitor", role=self.role))
         self.ctx.engine.set_marks(target, clear_in=True, clear_out=True)
-        self.ctx.say("Marks cleared")
+        self.ctx.say(TX.tr("Marks cleared"))
 
     @registry.panel_action("transcript.choose_all", "Choose every word in the Transcript panel")
     def choose_all(self):
@@ -1029,13 +1038,13 @@ class Transcript(registry.Panel):
         """Undo the last word taken out, typed over, brought back or pointed out, in any
         transcript."""
         label = W.undo(self.ctx.engine)
-        self.ctx.say(f"Undid: {label}" if label else "No transcript fix to undo")
+        self.ctx.say(TX.tr("Undid: {label}", label=label) if label else TX.tr("No transcript fix to undo"))
 
     @registry.panel_action("transcript.redo", "Redo the transcript fix undone")
     def redo(self):
         """Redo the transcript fix last undone."""
         label = W.redo(self.ctx.engine)
-        self.ctx.say(f"Redid: {label}" if label else "No transcript fix to redo")
+        self.ctx.say(TX.tr("Redid: {label}", label=label) if label else TX.tr("No transcript fix to redo"))
 
 
 def registry_title(name):

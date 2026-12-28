@@ -9,6 +9,7 @@ itself; this only says so before anyone tries.
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import ai_policy as AP
+from editbrain import text as TX
 
 from . import controls as C
 from . import help as H
@@ -17,13 +18,13 @@ from .actions import action
 # Commands that make something by synthetic generation, by what they need at least: a
 # model on this machine ("local") or a service ("service"). Panels hold their own
 # buttons (Generate's Make, Dialogue's, the Assistant's Send).
-GATED = {"gen.shot": ("local", "Generating a shot"), "gen.still": ("local", "Generating a still"), "gen.shot_from_frame": ("local", "Generating a shot"),
-         "gen.again": ("local", "Generating it again"), "gen.again_clip": ("local", "Generating it again"), "gen.edit_prompt": ("local", "Generating it again"),
-         "gen.setup": ("local", "Setting up ComfyUI (it makes a test shot)"), "window.assistant": ("service", "The Assistant (it talks to Claude, a service)")}
-ABOUT = {"none": "Nothing is made by a model: no generated shots, stills or voices, no dialogue synthesis, no Assistant.",
-         "local": "Models that run on this machine only: shots made by ComfyUI here, voices and dialogue made here. Nothing is sent to a service: no footage, voice or words leave.",
-         "services": "Everything on this machine, and services with your keys (Higgsfield, fal.ai, ElevenLabs) and the Assistant (Claude)."}
-TOOLS = "Transcribing, finding speakers, lining up words and finding faces are tools, not generation: every level has them."
+GATED = {"gen.shot": ("local", TX.tr_later("Generating a shot")), "gen.still": ("local", TX.tr_later("Generating a still")), "gen.shot_from_frame": ("local", TX.tr_later("Generating a shot")),
+         "gen.again": ("local", TX.tr_later("Generating it again")), "gen.again_clip": ("local", TX.tr_later("Generating it again")), "gen.edit_prompt": ("local", TX.tr_later("Generating it again")),
+         "gen.setup": ("local", TX.tr_later("Setting up ComfyUI (it makes a test shot)")), "window.assistant": ("service", TX.tr_later("The Assistant (it talks to Claude, a service)"))}
+ABOUT = {"none": TX.tr_later("Nothing is made by a model: no generated shots, stills or voices, no dialogue synthesis, no Assistant."),
+         "local": TX.tr_later("Models that run on this machine only: shots made by ComfyUI here, voices and dialogue made here. Nothing is sent to a service: no footage, voice or words leave."),
+         "services": TX.tr_later("Everything on this machine, and services with your keys (Higgsfield, fal.ai, ElevenLabs) and the Assistant (Claude).")}
+TOOLS = TX.tr_later("Transcribing, finding speakers, lining up words and finding faces are tools, not generation: every level has them.")
 
 
 def held(shell, name):
@@ -31,7 +32,7 @@ def held(shell, name):
     g = GATED.get(name)
     if g is None:
         return None
-    return AP.why_not(shell.engine, g[0], g[1]) or None
+    return AP.why_not(shell.engine, g[0], TX.tr(g[1])) or None
 
 
 def follow_menu(menu, q, name, shell):
@@ -48,7 +49,7 @@ def follow_menu(menu, q, name, shell):
 
 
 def badge_text(p):
-    words = "No AI" if p["level"] == "none" else "AI: " + AP.SHORT[p["level"]].lower()
+    words = TX.tr("No AI") if p["level"] == "none" else TX.tr("AI: {level}", level=TX.tr(AP.SHORT[p["level"]]).lower())
     return ("🔒 " if p["locked"] else "") + words
 
 
@@ -71,7 +72,9 @@ class Badge(QtWidgets.QToolButton):
             return
         p = AP.policy(self.shell.engine)
         self.setText(badge_text(p))
-        self.setToolTip(f"This production: {AP.SAY[p['level']]}" + (f" — locked by {p['by']}, {p['at'].replace('T', ' ')}" if p["locked"] else "") + ". Click to see or change it.")
+        has = TX.tr(AP.SAY[p["level"]])
+        self.setToolTip(TX.tr("This production: {level} — locked by {who}, {when}. Click to see or change it.", level=has, who=p["by"], when=p["at"].replace("T", " ")) if p["locked"]
+                        else TX.tr("This production: {level}. Click to see or change it.", level=has))
         self.show()
 
 
@@ -93,13 +96,13 @@ class PolicyBox(QtWidgets.QDialog):
         self.shell = shell
         ctx = self.ctx = C.ShellCtx(shell)
         t = ctx.theme
-        self.setWindowTitle("AI in this production")
+        self.setWindowTitle(TX.tr("AI in this production"))
         pad = int(t.size("space_5"))
         v = QtWidgets.QVBoxLayout(self)
         v.setContentsMargins(pad, pad, pad, pad)
         v.setSpacing(int(t.size("space_3")))
         self.policy = AP.policy(shell.engine)
-        intro = QtWidgets.QLabel("Chosen once for the whole production: everyone who opens this project, on any machine, works within it, and so do scripts and the Assistant.")
+        intro = QtWidgets.QLabel(TX.tr("Chosen once for the whole production: everyone who opens this project, on any machine, works within it, and so do scripts and the Assistant."))
         intro.setWordWrap(True)
         v.addWidget(intro)
         self.level = C.Segmented(ctx, [(k, AP.SHORT[k]) for k in AP.LEVELS], self.policy["level"], on_change=self.chosen)
@@ -107,11 +110,11 @@ class PolicyBox(QtWidgets.QDialog):
         self.about = QtWidgets.QLabel()
         self.about.setWordWrap(True)
         v.addWidget(self.about)
-        tools = QtWidgets.QLabel(TOOLS)
+        tools = QtWidgets.QLabel(TX.tr(TOOLS))
         tools.setWordWrap(True)
         C.dim(tools)
         v.addWidget(tools)
-        head = QtWidgets.QLabel("Lock")
+        head = QtWidgets.QLabel(TX.tr("Lock"))
         C.heading(head, t)
         v.addWidget(head)
         form = QtWidgets.QFormLayout()
@@ -120,26 +123,26 @@ class PolicyBox(QtWidgets.QDialog):
         v.addWidget(self.lock_note)
         self.secret = QtWidgets.QLineEdit()
         self.secret.setEchoMode(QtWidgets.QLineEdit.EchoMode.Password)
-        self.secret.setPlaceholderText("its password, or the recovery code")
-        self.keep = C.Toggle(ctx, "Keep it locked", True)
-        self.lock = C.Toggle(ctx, "Lock it with a password", False, on_change=lambda _=False: self.show_fields())
+        self.secret.setPlaceholderText(TX.tr("its password, or the recovery code"))
+        self.keep = C.Toggle(ctx, TX.tr("Keep it locked"), True)
+        self.lock = C.Toggle(ctx, TX.tr("Lock it with a password"), False, on_change=lambda _=False: self.show_fields())
         self.pw1 = QtWidgets.QLineEdit()
         self.pw2 = QtWidgets.QLineEdit()
         for w in (self.pw1, self.pw2):
             w.setEchoMode(QtWidgets.QLineEdit.EchoMode.Password)
-        self.pw1.setPlaceholderText("at least 4 characters")
-        form.addRow("Unlock with", self.secret)
+        self.pw1.setPlaceholderText(TX.tr("at least 4 characters"))
+        form.addRow(TX.tr("Unlock with"), self.secret)
         form.addRow("", self.keep)
         form.addRow("", self.lock)
-        form.addRow("Password", self.pw1)
-        form.addRow("Again", self.pw2)
+        form.addRow(TX.tr("Password"), self.pw1)
+        form.addRow(TX.tr("Again"), self.pw2)
         self.form = form
         v.addLayout(form)
         # Shown once, after locking: the recovery code.
         self.code_box = QtWidgets.QWidget()
         cb = QtWidgets.QVBoxLayout(self.code_box)
         cb.setContentsMargins(0, 0, 0, 0)
-        self.code_note = QtWidgets.QLabel("Keep this recovery code somewhere safe, away from the password. It unlocks the choice if the password is lost, and it is shown only now.")
+        self.code_note = QtWidgets.QLabel(TX.tr("Keep this recovery code somewhere safe, away from the password. It unlocks the choice if the password is lost, and it is shown only now."))
         self.code_note.setWordWrap(True)
         C.tone(self.code_note, t, "warn")
         cb.addWidget(self.code_note)
@@ -148,7 +151,7 @@ class PolicyBox(QtWidgets.QDialog):
         self.code.setFont(t.font("mono"))
         self.code.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
         row.addWidget(self.code)
-        copy = C.Button(ctx, "Copy", kind="ghost", on_click=lambda: QtGui.QGuiApplication.clipboard().setText(self.code.text()), key=False)
+        copy = C.Button(ctx, TX.tr("Copy"), kind="ghost", on_click=lambda: QtGui.QGuiApplication.clipboard().setText(self.code.text()), key=False)
         row.addWidget(copy)
         row.addStretch(1)
         cb.addLayout(row)
@@ -161,8 +164,8 @@ class PolicyBox(QtWidgets.QDialog):
         v.addWidget(self.error)
         buttons = QtWidgets.QHBoxLayout()
         buttons.addStretch(1)
-        self.cancel = C.Button(ctx, "Cancel", kind="secondary", on_click=self.reject, key=False)
-        self.apply_button = C.Button(ctx, "Apply", kind="primary", on_click=self.apply, key=False)
+        self.cancel = C.Button(ctx, TX.tr("Cancel"), kind="secondary", on_click=self.reject, key=False)
+        self.apply_button = C.Button(ctx, TX.tr("Apply"), kind="primary", on_click=self.apply, key=False)
         self.apply_button.setDefault(True)
         buttons.addWidget(self.cancel)
         buttons.addWidget(self.apply_button)
@@ -172,13 +175,13 @@ class PolicyBox(QtWidgets.QDialog):
         self.show_fields()
 
     def chosen(self, level):
-        self.about.setText(ABOUT.get(level, ""))
+        self.about.setText(TX.tr(ABOUT[level]) if level in ABOUT else "")
 
     def show_fields(self):
         locked = self.policy["locked"]
         when = self.policy["at"].replace("T", " ")
-        self.lock_note.setText(f"Locked by {self.policy['by'] or 'someone'}, {when}: changing it needs its password, or the recovery code given when it was locked."
-                               if locked else "Unlocked: anyone who opens the project can change it. Lock it so changing it needs a password.")
+        self.lock_note.setText(TX.tr("Locked by {who}, {when}: changing it needs its password, or the recovery code given when it was locked.", who=self.policy["by"] or TX.tr("someone"), when=when)
+                               if locked else TX.tr("Unlocked: anyone who opens the project can change it. Lock it so changing it needs a password."))
         for w, show in ((self.secret, locked), (self.keep, locked), (self.lock, not locked), (self.pw1, not locked and self.lock.isChecked()),
                         (self.pw2, not locked and self.lock.isChecked())):
             w.setVisible(show)
@@ -196,20 +199,21 @@ class PolicyBox(QtWidgets.QDialog):
         lock = ""
         if not locked and self.lock.isChecked():
             if self.pw1.text() != self.pw2.text():
-                return self.say("The two passwords aren't the same")
+                return self.say(TX.tr("The two passwords aren't the same"))
             lock = self.pw1.text()
         try:
             r = self.shell.engine.set_ai_policy(level=level, unlock=self.secret.text() if locked else "", lock=lock, keep_locked=locked and self.keep.isChecked())
         except Exception as ex:  # noqa: BLE001 (a wrong password, too short)
             return self.say(str(ex))
         refresh_badges(self.shell)
-        self.shell.say(f"This production now has {AP.SAY[r['level']]}" + (", locked" if r["locked"] else ""))
+        has = TX.tr(AP.SAY[r["level"]])
+        self.shell.say(TX.tr("This production now has {level}, locked", level=has) if r["locked"] else TX.tr("This production now has {level}", level=has))
         if r.get("recovery"):
             self.code.setText(r["recovery"])
             self.code_box.show()
             for w in (self.lock, self.pw1, self.pw2, self.cancel):
                 w.hide()
-            self.apply_button.setText("Done")
+            self.apply_button.setText(TX.tr("Done"))
             self.error.hide()
             self.adjustSize()
             return
@@ -243,7 +247,7 @@ def ai_policy(ctx):
     once) so changing it needs one. Transcribing, finding speakers, lining up words and
     finding faces are tools every level has."""
     if not getattr(ctx.shell, "project_path", None):
-        ctx.shell.say("Open a project first: the choice is the project's")
+        ctx.shell.say(TX.tr("Open a project first: the choice is the project's"))
         return None
     return open_box(ctx.shell)
 
@@ -251,13 +255,14 @@ def ai_policy(ctx):
 def ask_new(ctx):
     """A new project asked which AI it allows (This machine and services, all of it, if
     the question is left); the level set."""
-    key = ctx.shell.ask("Which AI does this production allow? (AI ▸ AI in this production… changes it later, and can lock it.)\n\n"
-                        f"No AI — {ABOUT['none']}\n\nThis machine only — {ABOUT['local']}\n\nThis machine and services — {ABOUT['services']}",
-                        {"services": "This machine and services", "local": "This machine only", "none": "No AI"})
+    key = ctx.shell.ask(TX.tr("Which AI does this production allow? (AI ▸ AI in this production… changes it later, and can lock it.)") + "\n\n"
+                        + "\n\n".join(f"{title} — {TX.tr(ABOUT[level])}" for level, title in (("none", TX.tr("No AI")), ("local", TX.tr("This machine only")),
+                                                                                             ("services", TX.tr("This machine and services")))),
+                        {"services": TX.tr("This machine and services"), "local": TX.tr("This machine only"), "none": TX.tr("No AI")})
     level = key if key in AP.LEVELS else "services"
     try:
         ctx.engine.set_ai_policy(level=level)
     except Exception as ex:  # noqa: BLE001
-        ctx.shell.say(f"AI in this production: {ex}")
+        ctx.shell.say(TX.tr("AI in this production: {problem}", problem=ex))
     refresh_badges(ctx.shell)
     return level

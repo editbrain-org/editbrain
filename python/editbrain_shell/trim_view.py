@@ -24,12 +24,13 @@ a double-click on either both sides (a roll)."""
 
 from PySide6 import QtCore, QtGui
 
+from editbrain import text as TX
 from editbrain_shell import buttons as B
 from editbrain_shell.actions import action
 
 SHOWS = "timeline.trim_shows"
 DUAL = "timeline.trim_dual"
-CHOICES = [("both", "Both sides"), ("this", "This side"), ("off", "Off")]
+CHOICES = [("both", TX.tr_later("Both sides")), ("this", TX.tr_later("This side")), ("off", TX.tr_later("Off"))]
 FLICKS = 705_600_000
 
 
@@ -85,7 +86,7 @@ def watch_side(sh, side, say=False):
     for m in monitors_of(sh):
         m.body.update()
     if say:
-        sh.say(f"Trim watches the {'end before' if side == 'out' else 'start after'} the cut")
+        sh.say(TX.tr("Trim watches the end before the cut") if side == "out" else TX.tr("Trim watches the start after the cut"))
 
 
 def picture_enter(sh, role):
@@ -106,17 +107,17 @@ def monitors_of(sh):
 
 def set_shows(sh, choice):
     if choice not in dict(CHOICES):
-        raise ValueError(f"Trim shows is one of {', '.join(k for k, _ in CHOICES)}, not {choice!r}")
+        raise ValueError(TX.tr("Trim shows is one of {choices}, not {choice}", choices=", ".join(k for k, _ in CHOICES), choice=repr(choice)))
     sh.trim_shows = choice
     sh.trim_followed = None
     try:
         sh.engine.set_preference(SHOWS, choice)
     except Exception as e:  # noqa: BLE001
-        sh.say(f"trim shows: {e}")
+        sh.say(TX.tr("trim shows: {problem}", problem=e))
     tl = timeline_of(sh)
     if tl is not None:
         follow(tl)
-    sh.say(f"Trim shows: {dict(CHOICES)[choice]}")
+    sh.say(TX.tr("Trim shows: {what}", what=TX.tr(dict(CHOICES)[choice])))
 
 
 def frame_of(at, rate):
@@ -217,9 +218,9 @@ def show_held(sh, tl, tries=0):
     ending = lambda at: next((i for i in track["items"] if i["start"] + i["dur"] == at), None)  # noqa: E731
     starting = lambda at: next((i for i in track["items"] if i["start"] == at), None)  # noqa: E731
     if seg[0] == "slip":
-        want = {"source": ("left", frame(ending(a), True), "Before the clip"), "record": ("right", frame(starting(b), False), "After the clip")}
+        want = {"source": ("left", frame(ending(a), True), TX.tr("Before the clip")), "record": ("right", frame(starting(b), False), TX.tr("After the clip"))}
     else:
-        want = {"source": ("right", frame(starting(a), False), "Its first frame"), "record": ("left", frame(ending(b), True), "Its last frame")}
+        want = {"source": ("right", frame(starting(a), False), TX.tr("Its first frame")), "record": ("left", frame(ending(b), True), TX.tr("Its last frame"))}
     key = tuple((role, w[0], w[1]) for role, w in sorted(want.items()))
     held = getattr(sh, "trim_held", None)
     if held is not None and held[0] == key and not held[1]:
@@ -233,7 +234,7 @@ def show_held(sh, tl, tries=0):
             elif t["rgb"]:
                 got[role] = QtGui.QImage(t["rgb"], t["width"], t["height"], t["width"] * 3, QtGui.QImage.Format.Format_RGB888).copy()
     except Exception as ex:  # noqa: BLE001  (the frames that hold are a help: without them, their places stay black)
-        sh.say(f"trim: the frames that hold: {ex}")
+        sh.say(TX.tr("trim: the frames that hold: {problem}", problem=ex))
     sh.trim_held = (key, waiting)
     for role, (side, _, caption) in want.items():
         if role in mons:
@@ -267,7 +268,7 @@ def give_back(sh):
         if tv.get("ganged") and (was["clip"] or was["sequence"]):
             e.set_gang(True)
     except Exception as ex:  # noqa: BLE001
-        sh.say(f"trim: putting the source monitor back: {ex}")
+        sh.say(TX.tr("trim: putting the source monitor back: {problem}", problem=ex))
     for m in monitors_of(sh):
         m.name_tab()
         m.body.update()
@@ -341,20 +342,20 @@ def tab_text(sh, role):
         it = next((i for i in track["items"] if (i["start"] == a if role == "source" else i["start"] + i["dur"] == b)), None)  # of several, the one shown
         name = tl.names.get(it["source"]["Clip"]["clip"], "") if it is not None and isinstance(it.get("source"), dict) and "Clip" in it["source"] else ""
         first = role == "source"
-        what = ("Its first frame" if first else "Its last frame") if seg[0] == "slip" else ("Before it" if first else "After it")
+        what = (TX.tr("Its first frame") if first else TX.tr("Its last frame")) if seg[0] == "slip" else (TX.tr("Before it") if first else TX.tr("After it"))
         count = tl.trim_counts.get("out", 0)
-        bits = ["Trim", "Slip" if seg[0] == "slip" else "Slide", what, track["label"]] + ([name] if name else []) + ([f"{count:+d}".replace("-", "−")] if count else [])
+        bits = [TX.tr("Trim"), TX.tr("Slip") if seg[0] == "slip" else TX.tr("Slide"), what, track["label"]] + ([name] if name else []) + ([f"{count:+d}".replace("-", "−")] if count else [])
         return " · ".join(bits)
     if role == "source":
         it = next((i for i in track["items"] if i["start"] + i["dur"] == at), None)
-        side, count = "Before the cut", tl.trim_counts.get("out", 0)
+        side, count = TX.tr("Before the cut"), tl.trim_counts.get("out", 0)
     else:
         it = next((i for i in track["items"] if i["start"] == at), None)
-        side, count = "After the cut", tl.trim_counts.get("in", 0)
+        side, count = TX.tr("After the cut"), tl.trim_counts.get("in", 0)
     name = ""
     if it is not None and isinstance(it.get("source"), dict) and "Clip" in it["source"]:
         name = tl.names.get(it["source"]["Clip"]["clip"], "")
-    bits = ["Trim", side, track["label"]] + ([name] if name else []) + ([f"{count:+d}".replace("-", "−")] if count else [])
+    bits = [TX.tr("Trim"), side, track["label"]] + ([name] if name else []) + ([f"{count:+d}".replace("-", "−")] if count else [])
     return " · ".join(bits)
 
 
@@ -377,10 +378,10 @@ def picture_click(sh, role, ctrl=False, double=False):
 for _k, _t in CHOICES:
     def _set(ctx, k=_k):
         set_shows(ctx.shell, k)
-    _set.__doc__ = (f"Trim shows {_t}: what the monitors show while edit points are chosen. Both sides: the source "
-                    "monitor the last frame before the watched point, the record monitor the first after it. This side: "
-                    "the record monitor the frame being trimmed. Off: neither changes.")
-    action(f"trim.shows_{_k}", f"Trim shows: {_t}")(_set)
+    _set.__doc__ = lambda t=_t: TX.tr("Trim shows {choice}: what the monitors show while edit points are chosen. Both sides: the source "
+                                      "monitor the last frame before the watched point, the record monitor the first after it. This side: "
+                                      "the record monitor the frame being trimmed. Off: neither changes.", choice=TX.tr(t))
+    action(f"trim.shows_{_k}", lambda t=_t: TX.tr("Trim shows: {choice}", choice=TX.tr(t)))(_set)
 del _k, _t
 
 
@@ -392,7 +393,7 @@ def dual_toggle(ctx):
     sh = ctx.shell
     on = not dual(sh)
     sh.engine.set_preference(DUAL, on)
-    sh.say(f"Trim plays {'both pictures' if on else 'the watched picture only'}")
+    sh.say(TX.tr("Trim plays both pictures") if on else TX.tr("Trim plays the watched picture only"))
 
 
 @action("trim.watch_other", "Trim: watch the other side")

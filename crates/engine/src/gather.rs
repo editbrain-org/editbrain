@@ -8,6 +8,7 @@
 //! The catalogs are read, and the sources looked for, on a thread of their own: the
 //! command is answered once the loop has relinked what could be and queued the rest.
 
+use text::tx;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender, TryRecvError};
@@ -98,9 +99,9 @@ impl Controller {
     /// (finish_gathers goes on from there).
     pub(super) fn start_gather(&mut self, g: &v1::GatherMedia, id: u64, client: u64, reply: Option<Sender<v1::ServerMessage>>) {
         let begun = (|| -> Result<(String, Vec<String>, Vec<String>)> {
-            ensure!(self.editing.uid().is_some(), "no project is open");
-            ensure!(g.dry_run || (!self.editing.in_transaction() && !self.editing.sees_preview()), "not inside a transaction or a preview: each relink is an undo step of its own");
-            let mine = self.own_library().ok_or_else(|| anyhow!("This project has no library yet: ingest something first"))?;
+            ensure!(self.editing.uid().is_some(), tx!("no project is open"));
+            ensure!(g.dry_run || (!self.editing.in_transaction() && !self.editing.sees_preview()), tx!("not inside a transaction or a preview: each relink is an undo step of its own"));
+            let mine = self.own_library().ok_or_else(|| anyhow!(tx!("This project has no library yet: ingest something first")))?;
             self.editing.load_all()?;
             let own: Vec<String> = crate::libraries::parts_of(&mine).into_iter().map(|p| p.id).chain([mine.clone()]).collect();
             let keys = to_gather(&self.editing.media_keys(), &own.iter().cloned().collect());
@@ -134,7 +135,7 @@ impl Controller {
                     k += 1;
                     continue;
                 }
-                Err(TryRecvError::Disconnected) => Err(anyhow!("the libraries were not read")),
+                Err(TryRecvError::Disconnected) => Err(anyhow!(tx!("the libraries were not read"))),
             };
             let a = self.gather_asks.remove(k);
             self.client = a.client;

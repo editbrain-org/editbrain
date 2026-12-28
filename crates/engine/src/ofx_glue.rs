@@ -9,6 +9,7 @@
 //! made. Layers carry the effects as a number (`LayerSpec::after`), which `chain` turns
 //! back into what they are.
 
+use text::tx;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -101,11 +102,11 @@ impl Runner {
     /// Start the plugins of layer number `id` for pictures of `size` at `rate` frames a
     /// second, of an item `frames` long.
     pub fn start(id: u32, size: (u32, u32), rate: f64, frames: f64) -> Result<Runner> {
-        let chain = chain(id).ok_or_else(|| anyhow!("no OpenFX effects {id}"))?;
+        let chain = chain(id).ok_or_else(|| anyhow!(tx!("no OpenFX effects {id}")))?;
         let mut sessions = Vec::new();
         for e in &chain.effects {
             let info = ofx::catalogue::usable(&e.plugin)?;
-            anyhow::ensure!(!info.generator, "{} makes a picture of its own: it is not an effect on a clip", info.label);
+            anyhow::ensure!(!info.generator, tx!("{label} makes a picture of its own: it is not an effect on a clip", label = info.label));
             // Every setting said, the plugin's defaults under the item's own.
             let mut values = info.defaults();
             for (k, v) in &e.values {
@@ -122,7 +123,7 @@ impl Runner {
     /// clip, the same way: the second picture of each plugin that takes one.
     pub fn run(&mut self, time: f64, mut px: Vec<f32>, under: Option<&[f32]>) -> Result<Vec<f32>> {
         for (s, values, label) in &mut self.sessions {
-            px = s.render(time, values, Some(&px), under).map_err(|e| anyhow!("OpenFX effect {label}: {e:#}"))?;
+            px = s.render(time, values, Some(&px), under).map_err(|e| anyhow!(tx!("OpenFX effect {label}: {e:#}")))?;
         }
         Ok(px)
     }
@@ -143,23 +144,23 @@ pub fn takes_under(id: u32) -> bool {
 /// `effects` as SetOfx gave them, checked against the plugins on this machine: each a
 /// plugin that can be used as an effect, its settings ones it has, of the right shape.
 pub fn checked(list: &Json) -> Result<Vec<Effect>> {
-    let Some(list) = list.as_array() else { bail!("effects is a list of {{\"plugin\", \"values\", \"off\"}}") };
+    let Some(list) = list.as_array() else { bail!(tx!("effects is a list of {{\"plugin\", \"values\", \"off\"}}")) };
     let mut out = Vec::new();
     for j in list {
-        let Some(o) = j.as_object() else { bail!("an effect is {{\"plugin\", \"values\", \"off\"}}") };
+        let Some(o) = j.as_object() else { bail!(tx!("an effect is {{\"plugin\", \"values\", \"off\"}}")) };
         for k in o.keys() {
-            anyhow::ensure!(matches!(k.as_str(), "plugin" | "values" | "off"), "an effect has plugin, values and off, not {k:?}");
+            anyhow::ensure!(matches!(k.as_str(), "plugin" | "values" | "off"), tx!("an effect has plugin, values and off, not {k:?}"));
         }
-        let id = j["plugin"].as_str().ok_or_else(|| anyhow!("an effect names its plugin"))?;
+        let id = j["plugin"].as_str().ok_or_else(|| anyhow!(tx!("an effect names its plugin")))?;
         let info = ofx::catalogue::usable(id)?;
-        anyhow::ensure!(!info.generator, "{} makes a picture of its own: it is not an effect on a clip", info.label);
+        anyhow::ensure!(!info.generator, tx!("{label} makes a picture of its own: it is not an effect on a clip", label = info.label));
         let values = match &j["values"] {
             Json::Null => Map::new(),
             Json::Object(m) => m.clone(),
-            _ => bail!("an effect's values are {{setting: value}}"),
+            _ => bail!(tx!("an effect's values are {{setting: value}}")),
         };
         for (name, v) in &values {
-            let p = info.params.iter().find(|p| p["name"] == name.as_str()).ok_or_else(|| anyhow!("{} has no setting {name:?}", info.label))?;
+            let p = info.params.iter().find(|p| p["name"] == name.as_str()).ok_or_else(|| anyhow!(tx!("{label} has no setting {name:?}", label = info.label)))?;
             let count = p["count"].as_u64().unwrap_or(0) as usize;
             let kind = p["kind"].as_str().unwrap_or("");
             let fits = match kind {
@@ -169,16 +170,16 @@ pub fn checked(list: &Json) -> Result<Vec<Effect>> {
                 _ if count == 1 => v.is_number(),
                 _ => v.as_array().is_some_and(|a| a.len() == count && a.iter().all(Json::is_number)),
             };
-            anyhow::ensure!(fits, "{}'s {name} is {}, not {v}", info.label, match (kind, count) { ("string" | "custom", _) => "text".to_string(), ("boolean", _) => "true or false".to_string(), (_, 0) => "not a value".to_string(), (_, 1) => "a number".to_string(), (_, n) => format!("{n} numbers") });
+            anyhow::ensure!(fits, match (kind, count) { ("string" | "custom", _) => tx!("{label}'s {name} is text, not {v}", label = info.label), ("boolean", _) => tx!("{label}'s {name} is true or false, not {v}", label = info.label), (_, 0) => tx!("{label}'s {name} is not a value, not {v}", label = info.label), (_, 1) => tx!("{label}'s {name} is a number, not {v}", label = info.label), (_, n) => tx!("{label}'s {name} is {n} numbers, not {v}", label = info.label) });
             if kind == "choice" {
                 let n = p["choices"].as_array().map_or(0, |c| c.len()) as f64;
-                anyhow::ensure!(v.as_f64().is_some_and(|x| x >= 0.0 && x < n.max(1.0) && x.fract() == 0.0), "{}'s {name} is one of its {n} choices, counted from 0", info.label);
+                anyhow::ensure!(v.as_f64().is_some_and(|x| x >= 0.0 && x < n.max(1.0) && x.fract() == 0.0), tx!("{label}'s {name} is one of its {n} choices, counted from 0", label = info.label));
             }
         }
         let off = match &j["off"] {
             Json::Null => false,
             Json::Bool(b) => *b,
-            _ => bail!("an effect's off is true or false"),
+            _ => bail!(tx!("an effect's off is true or false")),
         };
         out.push(Effect { plugin: id.to_string(), values, off });
     }

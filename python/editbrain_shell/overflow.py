@@ -3,6 +3,7 @@ those that don't fit go into the »'s menu, each as it is (enabled or not, its o
 for a menu button), so a panel of many buttons can be made narrow."""
 
 from PySide6 import QtCore, QtWidgets
+from editbrain import text as TX
 
 
 class OverflowRow(QtWidgets.QWidget):
@@ -16,7 +17,7 @@ class OverflowRow(QtWidgets.QWidget):
         self.more = QtWidgets.QToolButton(self, text="»")
         self.more.setPopupMode(QtWidgets.QToolButton.ToolButtonPopupMode.InstantPopup)
         self.more.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
-        self.more.setToolTip("More: the buttons there is no room for")
+        self.more.setToolTip(TX.tr("More: the buttons there is no room for"))
         self.more.setMenu(QtWidgets.QMenu(self.more))
         self.more.menu().aboutToShow.connect(self.fill_more)
         self.more.hide()

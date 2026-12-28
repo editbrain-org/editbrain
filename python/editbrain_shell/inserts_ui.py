@@ -8,15 +8,16 @@ the rest), so a script or another interface does the same with the same calls.""
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
 from editbrain_shell import menus as M
 from editbrain_shell.actions import action
 
-CATEGORY_TITLES = {"filter": "EQ and filters", "dynamics": "Dynamics", "restoration": "Restoration", "time": "Delay and reverb",
-                   "reverb": "Reverb", "modulation": "Modulation", "pitch": "Pitch", "channel": "Channels", "special": "Special"}
+CATEGORY_TITLES = {"filter": TX.tr_later("EQ and filters"), "dynamics": TX.tr_later("Dynamics"), "restoration": TX.tr_later("Restoration"), "time": TX.tr_later("Delay and reverb"),
+                   "reverb": TX.tr_later("Reverb"), "modulation": TX.tr_later("Modulation"), "pitch": TX.tr_later("Pitch"), "channel": TX.tr_later("Channels"), "special": TX.tr_later("Special")}
 # The panel each kind opens in; the rest open in the generic settings panel.
-PANELS = {"parametric_eq": ("eq", "EQ"), "parametric_eq_full": ("eq", "EQ"), "simple_eq": ("eq", "EQ"), "denoise": ("noise_reduction", "Noise Reduction")}
+PANELS = {"parametric_eq": ("eq", "EQ"), "parametric_eq_full": ("eq", "EQ"), "simple_eq": ("eq", "EQ"), "denoise": ("noise_reduction", TX.tr_later("Noise Reduction"))}
 _KINDS = []
 
 
@@ -50,7 +51,7 @@ def add_insert(ctx, target=0, bus="", kind=""):
     its level and fades), a sound track's (before its fader), or a bus's. Opens its settings."""
     if not target or not kind:
         return
-    fx = ctx.engine.add_insert(target, kind, bus=bus, label=f"Add {kind_title(ctx.engine, kind)}")
+    fx = ctx.engine.add_insert(target, kind, bus=bus, label=TX.tr("Add {what}", what=kind_title(ctx.engine, kind)))
     edit_insert(ctx, target=target, bus=bus, insert=fx)
 
 
@@ -66,7 +67,7 @@ def apply_chain_preset(ctx, target=0, bus="", name=""):
 def insert_on(ctx, target=0, bus="", insert="", on=True):
     """Turn an insert on, or bypass it (the sound goes past it as it is)."""
     if target and insert:
-        ctx.engine.set_insert(target, insert, on=bool(on), bus=bus, label="Insert on" if on else "Bypass insert")
+        ctx.engine.set_insert(target, insert, on=bool(on), bus=bus, label=TX.tr("Insert on") if on else TX.tr("Bypass insert"))
 
 
 @action("audio.remove_insert", "Remove insert")
@@ -95,7 +96,7 @@ def edit_insert(ctx, target=0, bus="", insert=""):
     row = next((i for i in ctx.engine.inserts(target, bus=bus)["inserts"] if i["id"] == insert), None)
     if row is None:
         return
-    kind, title = PANELS.get(row["kind"], ("insert", "Insert settings"))
+    kind, title = PANELS.get(row["kind"], ("insert", TX.tr_later("Insert settings")))
     sh = shell_of(ctx)
     args = {"target": target, "bus": bus, "insert": insert}
     h = sh.open_panel({"id": kind, "kind": kind, "title": title, "args": args}, next_to="mixer" if "mixer" in sh.widgets else None)
@@ -111,7 +112,7 @@ def store_chain(ctx, target=0, bus="", slot="a"):
     """Keep a chain as it is now as A (or B), to compare two settings by recalling each."""
     if target:
         ctx.engine.store_chain_snapshot(target, slot, bus=bus)
-        ctx.shell.say(f"The chain kept as {slot.upper()}")
+        ctx.shell.say(TX.tr("The chain kept as {slot}", slot=slot.upper()))
 
 
 @action("audio.recall_chain", "Put the chain back as A or B")
@@ -127,10 +128,10 @@ def save_chain_preset(ctx, target=0, bus=""):
     insert to put on any chain."""
     if not target:
         return
-    name, ok = QtWidgets.QInputDialog.getText(ctx.shell.windows[0], "Save the chain as a preset", "Its name:")
+    name, ok = QtWidgets.QInputDialog.getText(ctx.shell.windows[0], TX.tr("Save the chain as a preset"), TX.tr("Its name:"))
     if ok and name.strip():
         ctx.engine.set_chain_preset(name.strip(), target, bus=bus)
-        ctx.shell.say(f"Kept as the chain preset {name.strip()!r}")
+        ctx.shell.say(TX.tr("Kept as the chain preset {name}", name=repr(name.strip())))
 
 
 @action("audio.learn_noise", "Learn the noise from the marks")
@@ -143,10 +144,10 @@ def learn_noise(ctx, target=0, insert=""):
     views = ctx.engine.view(seq).get(seq, {}) if seq else {}
     a, b = views.get("editbrain.mark_in"), views.get("editbrain.mark_out")
     if a is None or b is None or b <= a:
-        ctx.shell.say("Mark In and Out round a second or more of room tone first")
+        ctx.shell.say(TX.tr("Mark In and Out round a second or more of room tone first"))
         return
     r = ctx.engine.learn_noise(target, insert, int(a), int(b))
-    ctx.shell.say(f"Learned the noise from {r['seconds']:.1f} s")
+    ctx.shell.say(TX.tr("Learned the noise from {seconds} s", seconds=f"{r['seconds']:.1f}"))
 
 
 @action("audio.add_bus", "Add bus")
@@ -212,13 +213,13 @@ def window_eq(ctx):
 @action("window.noise_reduction", "Noise Reduction")
 def window_noise(ctx):
     """Show the Noise Reduction panel: the settings of the noise reducer Edit last opened it on."""
-    _window(ctx, "noise_reduction", "Noise Reduction")
+    _window(ctx, "noise_reduction", TX.tr_later("Noise Reduction"))
 
 
 @action("window.insert", "Insert settings")
 def window_insert(ctx):
     """Show the Insert settings panel: the settings of the insert Edit last opened it on."""
-    _window(ctx, "insert", "Insert settings")
+    _window(ctx, "insert", TX.tr_later("Insert settings"))
 
 
 def kind_title(engine, kind):
@@ -230,13 +231,13 @@ def kind_title(engine, kind):
 
 def add_menu(ctx, target, bus, at, parent=None):
     """Add insert: chain presets first, then the effects by kind."""
-    m = M.Menu(ctx, "inserts", "Add insert", help="panel/mixer", thing={"target": target, "bus": bus}, parent=parent)
+    m = M.Menu(ctx, "inserts", TX.tr("Add insert"), help="panel/mixer", thing={"target": target, "bus": bus}, parent=parent)
     try:
         presets = ctx.engine.chain_presets()
     except Exception:  # noqa: BLE001
         presets = []
     if presets:
-        m.section("Chain presets")
+        m.section(TX.tr("Chain presets"))
         for p in presets:
             m.command("audio.apply_chain_preset", p["name"], target=target, bus=bus, name=p["name"])
         m.sep()
@@ -246,7 +247,7 @@ def add_menu(ctx, target, bus, at, parent=None):
     for cat in CATEGORY_TITLES:
         if cat not in groups:
             continue
-        sub = m.sub(CATEGORY_TITLES[cat])
+        sub = m.sub(TX.tr(CATEGORY_TITLES[cat]))
         for k in sorted(groups[cat], key=lambda k: k["name"]):
             title = k["name"] + (f"  ({k['latency']} samples)" if k["latency"] else "")
             sub.command("audio.add_insert", title, target=target, bus=bus, kind=k["kind"])
@@ -259,14 +260,14 @@ def row_menu(ctx, target, bus, row, index, count, at, parent=None):
     from editbrain_shell import plugins_ui as PU
     m = M.Menu(ctx, "inserts", row["name"] or row["kind"], help="panel/mixer", thing={"target": target, "bus": bus, "insert": row["id"]}, parent=parent)
     m.command("audio.edit_insert", target=target, bus=bus, insert=row["id"])
-    m.command("audio.insert_on", "On", checked=row["on"], target=target, bus=bus, insert=row["id"], on=not row["on"])
+    m.command("audio.insert_on", TX.tr("On"), checked=row["on"], target=target, bus=bus, insert=row["id"], on=not row["on"])
     if PU.is_plugin(row["kind"]):
-        m.command("audio.plugin_window", "Close its window" if row.get("editor") else "Open its window",
-                  why=None if row.get("gui") and not row.get("missing") and not PU.stopped(target, bus, row["id"]) else "it has no window here", target=target, bus=bus, insert=row["id"])
-        m.command("audio.reload_insert", why=None if PU.stopped(target, bus, row["id"]) else "it is running", target=target, bus=bus, insert=row["id"])
+        m.command("audio.plugin_window", TX.tr("Close its window") if row.get("editor") else TX.tr("Open its window"),
+                  why=None if row.get("gui") and not row.get("missing") and not PU.stopped(target, bus, row["id"]) else TX.tr("it has no window here"), target=target, bus=bus, insert=row["id"])
+        m.command("audio.reload_insert", why=None if PU.stopped(target, bus, row["id"]) else TX.tr("it is running"), target=target, bus=bus, insert=row["id"])
         m.command("audio.replace_insert", target=target, bus=bus, insert=row["id"])
-    m.command("audio.move_insert", "Move up", why=None if index > 0 else "it is first", target=target, bus=bus, insert=row["id"], by=-1)
-    m.command("audio.move_insert", "Move down", why=None if index < count - 1 else "it is last", target=target, bus=bus, insert=row["id"], by=1)
+    m.command("audio.move_insert", TX.tr("Move up"), why=None if index > 0 else TX.tr("it is first"), target=target, bus=bus, insert=row["id"], by=-1)
+    m.command("audio.move_insert", TX.tr("Move down"), why=None if index < count - 1 else TX.tr("it is last"), target=target, bus=bus, insert=row["id"], by=1)
     m.sep()
     chain_entries(m, target, bus)
     m.sep()
@@ -275,11 +276,11 @@ def row_menu(ctx, target, bus, row, index, count, at, parent=None):
 
 
 def chain_entries(m, target, bus):
-    sub = m.sub("Compare (A and B)")
+    sub = m.sub(TX.tr("Compare (A and B)"))
     for slot in ("a", "b"):
-        sub.command("audio.store_chain", f"Keep as {slot.upper()}", target=target, bus=bus, slot=slot)
+        sub.command("audio.store_chain", TX.tr("Keep as {slot}", slot=slot.upper()), target=target, bus=bus, slot=slot)
     for slot in ("a", "b"):
-        sub.command("audio.recall_chain", f"Put back as {slot.upper()}", target=target, bus=bus, slot=slot)
+        sub.command("audio.recall_chain", TX.tr("Put back as {slot}", slot=slot.upper()), target=target, bus=bus, slot=slot)
     m.command("audio.save_chain_preset", target=target, bus=bus)
 
 
@@ -287,7 +288,7 @@ def owner_name(ctx, target, bus=""):
     """Whose chain, in words: "A1" (a track), "A1 · Interview 4" (a clip), a bus's name, "Master"."""
     if bus:
         if bus == "master":
-            return "Master"
+            return TX.tr("Master")
         try:
             return next((b["name"] for b in ctx.engine.buses(target)["buses"] if b["id"] == bus), bus)
         except Exception:  # noqa: BLE001
@@ -300,13 +301,13 @@ def owner_name(ctx, target, bus=""):
             return label
         for it in t["items"]:
             if it["id"] == target:
-                return f"{label} · {it.get('name') or it.get('clip_name') or 'clip'}"
-    return "this chain"
+                return f"{label} · {it.get('name') or it.get('clip_name') or TX.tr('clip')}"
+    return TX.tr("this chain")
 
 
 def short_name(name):
     """An effect's name for a narrow strip: its words cut down, the end kept to a dot."""
-    words = {"Parametric": "Param.", "Equalizer": "EQ", "Automatic": "", "Compressor": "Comp.", "Graphic": "Graph.", "Multiband": "Multi"}
+    words = {"Parametric": "Param.", "Equalizer": "EQ", "Automatic": "", "Compressor": "Comp.", "Graphic": "Graph.", "Multiband": "Multi"}  # not text
     s = " ".join(words.get(w, w) for w in name.split()).strip()
     return s if len(s) <= 12 else s[:11].rstrip() + "…"
 
@@ -331,7 +332,7 @@ class InsertList(QtWidgets.QWidget):
         self.rows = QtWidgets.QVBoxLayout()
         self.rows.setSpacing(self.lay.spacing())
         self.lay.addLayout(self.rows)
-        self.add = H.tag(CT.Button(ctx, "+ Add insert" if not compact else "+ Insert", kind="ghost", key=False), "audio.add_insert")
+        self.add = H.tag(CT.Button(ctx, TX.tr("+ Add insert") if not compact else "+ Insert", kind="ghost", key=False), "audio.add_insert")
         self.add.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
         self.add.clicked.connect(self.choose)
         self.lay.addWidget(self.add)
@@ -379,9 +380,9 @@ class InsertList(QtWidgets.QWidget):
         label = short_name(r["name"] or r["kind"]) + (f" · {fmt.upper()}" if fmt != "native" else "")
         kind = "danger" if r.get("stopped") else ("secondary" if r["on"] and not r.get("missing") else "ghost")
         b = CT.Button(self.ctx, label, kind=kind, key=False)
-        state = "stopped: " + r["stopped"] if r.get("stopped") else ("not on this machine: it plays without it" if r.get("missing") else ("on" if r["on"] else "bypassed"))
-        b.setToolTip(f"{r['name']}: {state}" + (f", {r['latency']} samples of latency (made up)" if r["latency"] else "")
-                     + ". Click to edit; right-click for more")
+        state = TX.tr("stopped: {why}", why=r["stopped"]) if r.get("stopped") else (TX.tr("not on this machine: it plays without it") if r.get("missing") else (TX.tr("on") if r["on"] else TX.tr("bypassed")))
+        b.setToolTip(TX.tr("{name}: {state}, {latency} samples of latency (made up). Click to edit; right-click for more", name=r['name'], state=state, latency=r['latency']) if r["latency"]
+                     else TX.tr("{name}: {state}. Click to edit; right-click for more", name=r['name'], state=state))
         b.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Fixed)
         H.tag(b, "audio.edit_insert")
         b.clicked.connect(lambda: self.ctx.run("audio.edit_insert", **{"target": self.target, "bus": self.bus, "insert": r["id"]}))
@@ -395,7 +396,7 @@ class InsertList(QtWidgets.QWidget):
         lay.setSpacing(self.ctx.theme.size("space_2"))
         on = CT.Toggle(self.ctx, "", r["on"], lambda v: self.ctx.run("audio.insert_on", **{"target": self.target, "bus": self.bus, "insert": r["id"], "on": v}))
         H.tag(on, "audio.insert_on")
-        on.setToolTip("On, or bypassed")
+        on.setToolTip(TX.tr("On, or bypassed"))
         lay.addWidget(on)
         name = QtWidgets.QLabel(r["name"] or r["kind"])
         name.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Preferred)
@@ -404,9 +405,9 @@ class InsertList(QtWidgets.QWidget):
         lay.addWidget(name, 1)
         if r["latency"]:
             lat = CT.dim(QtWidgets.QLabel(str(r["latency"])))
-            lat.setToolTip(f"{r['latency']} samples of latency, made up by reading ahead: nothing goes out of step")
+            lat.setToolTip(TX.tr("{latency} samples of latency, made up by reading ahead: nothing goes out of step", latency=r['latency']))
             lay.addWidget(lat)
-        edit = H.tag(CT.Button(self.ctx, "Edit", kind="ghost", key=False), "audio.edit_insert")
+        edit = H.tag(CT.Button(self.ctx, TX.tr("Edit"), kind="ghost", key=False), "audio.edit_insert")
         edit.clicked.connect(lambda: self.ctx.run("audio.edit_insert", **{"target": self.target, "bus": self.bus, "insert": r["id"]}))
         lay.addWidget(edit)
         self.menu_for(w, r, i, n)
@@ -418,11 +419,11 @@ class InsertList(QtWidgets.QWidget):
         if r.get("vendor"):
             name.setText(f"{r['name']} · {r['vendor']}")
         badge = CT.dim(QtWidgets.QLabel(fmt.upper()))
-        badge.setToolTip(f"A {fmt.upper()} plugin, in a process of its own")
+        badge.setToolTip(TX.tr("A {format} plugin, in a process of its own", format=fmt.upper()))
         lay.insertWidget(lay.indexOf(edit) - (1 if r["latency"] else 0), badge)
         if r.get("gui") and not r.get("missing") and not r.get("stopped"):
-            win = H.tag(CT.Button(self.ctx, "Close window" if r.get("editor") else "Window", kind="ghost", key=False), "audio.plugin_window")
-            win.setToolTip("Its own window, floating over editbrain: changes made in it are kept, one undo step a drag")
+            win = H.tag(CT.Button(self.ctx, TX.tr("Close window") if r.get("editor") else TX.tr("Window"), kind="ghost", key=False), "audio.plugin_window")
+            win.setToolTip(TX.tr("Its own window, floating over editbrain: changes made in it are kept, one undo step a drag"))
             win.clicked.connect(lambda: self.ctx.run("audio.plugin_window", target=self.target, bus=self.bus, insert=r["id"]))
             lay.addWidget(win)
         box = QtWidgets.QWidget()
@@ -433,18 +434,18 @@ class InsertList(QtWidgets.QWidget):
         where = {"target": self.target, "bus": self.bus, "insert": r["id"]}
         if r.get("stopped"):
             CT.tone(name, self.ctx.theme, "danger")
-            b = CT.Banner(self.ctx, f"{r['name']} stopped working.", f"{PU.plain_why(r['stopped'])}: it is bypassed so the sound carries on, and its settings are kept.", tone="danger",
-                          buttons=[("Reload", lambda: self.ctx.run("audio.reload_insert", **where), "primary", False),
-                                   ("Remove it", lambda: self.ctx.run("audio.remove_insert", **where), "secondary", False)])
+            b = CT.Banner(self.ctx, TX.tr("{name} stopped working.", name=r['name']), TX.tr("{why}: it is bypassed so the sound carries on, and its settings are kept.", why=PU.plain_why(r['stopped'])), tone="danger",
+                          buttons=[(TX.tr("Reload"), lambda: self.ctx.run("audio.reload_insert", **where), "primary", False),
+                                   (TX.tr("Remove it"), lambda: self.ctx.run("audio.remove_insert", **where), "secondary", False)])
             b.text.setWordWrap(True)
             b.setToolTip(r["stopped"])
             bl.addWidget(b)
         elif r.get("missing"):
             who = r["name"] if f"({fmt.upper()})" in r["name"] else f"{r['name']} ({fmt.upper()})"
-            b = CT.Banner(self.ctx, f"{who} isn't on this machine.",
-                          "The sound plays without it. Its settings and state are kept in the project and come back when it is installed.", tone="warn",
-                          buttons=[("Scan again", lambda: self.ctx.run("plugins.scan"), "secondary", False),
-                                   ("Replace…", lambda: self.ctx.run("audio.replace_insert", **where), "secondary", False)])
+            b = CT.Banner(self.ctx, TX.tr("{who} isn't on this machine.", who=who),
+                          TX.tr("The sound plays without it. Its settings and state are kept in the project and come back when it is installed."), tone="warn",
+                          buttons=[(TX.tr("Scan again"), lambda: self.ctx.run("plugins.scan"), "secondary", False),
+                                   (TX.tr("Replace…"), lambda: self.ctx.run("audio.replace_insert", **where), "secondary", False)])
             b.text.setWordWrap(True)
             bl.addWidget(b)
         return box

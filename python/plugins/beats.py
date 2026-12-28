@@ -7,17 +7,18 @@ project file and stream to every client like anything else.
 """
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain.registry import Span
 
 KIND = "beats.beat"
 
-registry.annotation_type(KIND, "A beat in the music, as a point on its track.", {"bar": "bar number, from 1", "beat": "beat in the bar, from 1"})
+registry.annotation_type(KIND, TX.tr_later("A beat in the music, as a point on its track."), {"bar": TX.tr_later("bar number, from 1"), "beat": TX.tr_later("beat in the bar, from 1")})
 
 
 @registry.command("beats.mark")
 def mark(engine, track, start, end, every, per_bar=4):
     """Mark a beat every `every` flicks on `track` from `start` to `end`, as one undo step."""
-    engine.begin("mark beats")
+    engine.begin(TX.tr("mark beats"))
     try:
         ids = []
         n = 0
@@ -35,7 +36,7 @@ def mark(engine, track, start, end, every, per_bar=4):
 def clear(engine, sequence, track):
     """Remove every beat on `track`, as one undo step."""
     beats = [a for a in engine.timeline(sequence, -1, -1, [KIND])["annotations"] if a["target"] == track]
-    engine.begin("clear beats")
+    engine.begin(TX.tr("clear beats"))
     try:
         for a in beats:
             engine.remove_annotation(a["id"])

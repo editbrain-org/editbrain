@@ -8,6 +8,7 @@ import os
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 
 from . import drives as D
@@ -25,7 +26,7 @@ def time_text(secs):
 
 
 def refused_text(refused):
-    return "\n".join(f"Refused: {r}" for r in refused)
+    return "\n".join(TX.tr("Refused: {problem}", problem=r) for r in refused)
 
 
 class Plan(QtWidgets.QDialog):
@@ -47,7 +48,7 @@ class Plan(QtWidgets.QDialog):
         lay.addWidget(head)
         self.form = QtWidgets.QFormLayout()
         lay.addLayout(self.form)
-        lay.addWidget(CT.heading(QtWidgets.QLabel("WHAT WOULD BE DONE"), t))
+        lay.addWidget(CT.heading(QtWidgets.QLabel(TX.tr("WHAT WOULD BE DONE")), t))
         self.plan = QtWidgets.QLabel()
         self.plan.setWordWrap(True)
         self.plan.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -56,7 +57,7 @@ class Plan(QtWidgets.QDialog):
         lay.addWidget(self.plan, 1)
         row = QtWidgets.QHBoxLayout()
         row.addStretch(1)
-        row.addWidget(CT.Button(self.ctx, "Cancel", kind="ghost", key=False, on_click=self.reject))
+        row.addWidget(CT.Button(self.ctx, TX.tr("Cancel"), kind="ghost", key=False, on_click=self.reject))
         self.go = CT.Button(self.ctx, go_label, kind="danger" if danger else "primary", key=False, on_click=self.do)
         row.addWidget(self.go)
         lay.addLayout(row)
@@ -74,7 +75,7 @@ class Plan(QtWidgets.QDialog):
         try:
             text, ok = self.ask()
         except Exception as ex:  # noqa: BLE001
-            text, ok = f"Refused: {ex}", False
+            text, ok = TX.tr("Refused: {problem}", problem=ex), False
         self.plan.setText(text)
         self.go.setEnabled(ok)
 
@@ -82,7 +83,7 @@ class Plan(QtWidgets.QDialog):
         try:
             self.result_value = self.run()
         except Exception as ex:  # noqa: BLE001
-            self.plan.setText(f"Refused: {ex}")
+            self.plan.setText(TX.tr("Refused: {problem}", problem=ex))
             self.go.setEnabled(False)
             return
         self.accept()
@@ -103,21 +104,25 @@ def outside_note(engine, library, then=""):
         return ""
     n = out["files"]
     places = sorted(out["places"], key=lambda p: -p["files"])
-    where = ", ".join(f"{p['folder']} ({p['files']:,})" for p in places[:3]) + (f" and {len(places) - 3} more" if len(places) > 3 else "")
-    return f"\n\n{n:,} file{'s' if n != 1 else ''} of this library {'are' if n != 1 else 'is'} used where {'they are' if n != 1 else 'it is'}, not in its folders: {where}. {then}".rstrip()
+    where = ", ".join(f"{p['folder']} ({p['files']:,})" for p in places[:3])
+    if len(places) > 3:
+        where = TX.tr("{places} and {more} more", places=where, more=len(places) - 3)
+    said = TX.trn("{count} file of this library is used where it is, not in its folders: {where}.",
+                  "{count} files of this library are used where they are, not in its folders: {where}.", n, count=f"{n:,}", where=where)
+    return f"\n\n{said} {then}".rstrip()
 
 
 class MovePartDialog(Plan):
     """A library, or one part of it, to another drive."""
 
     def __init__(self, tool, lib):
-        super().__init__(tool, f"Move {lib['name']} to another drive", "Move")
+        super().__init__(tool, TX.tr("Move {name} to another drive", name=lib["name"]), TX.tr("Move"))
         self.lib = lib
         self.part = QtWidgets.QComboBox()
         for p in lib["parts"]:
             base = os.path.basename(p["path"].rstrip("/\\"))
             self.part.addItem(f"{base}  ({p.get('location') or '?'}, {D.size_text(p.get('bytes') or 0)})", p["id"])
-        self.form.addRow("Part", self.part)
+        self.form.addRow(TX.tr("Part"), self.part)
         self.to = QtWidgets.QComboBox()
         self.form.addRow("To", self.to)
         self.part.currentIndexChanged.connect(self.fill_to)
@@ -137,12 +142,16 @@ class MovePartDialog(Plan):
 
     def ask(self):
         if self.to.count() == 0:
-            return "No other drive this job may write to: set one to Can write in the Drives tab, then Use these drives.", False
+            return TX.tr("No other drive this job may write to: set one to Can write in the Drives tab, then Use these drives."), False
         r = self.tool.engine.move_library_part(self.part.currentData(), self.to.currentData(), dry_run=True)
-        text = (f"{r['files']:,} files, {D.size_text(r['bytes'])}, copied to {r['to']} and each checked against its source, "
-                f"{time_text(r['seconds'])}. Then its catalog is written there and the part is found there: projects need no relinking. "
-                f"The old folder stays until you delete it (Moves tab). {self.to.currentData()} has {D.size_text(r['free'])} free.")
-        text += outside_note(self.tool.engine, self.lib["id"], "They are not moved: they stay where they are, and the library goes on using them there.")
+        moved = dict(count=f"{r['files']:,}", size=D.size_text(r["bytes"]), to=r["to"], time=time_text(r["seconds"]), drive=self.to.currentData(), free=D.size_text(r["free"]))
+        text = TX.trn("{count} file, {size}, copied to {to} and each checked against its source, "
+                      "{time}. Then its catalog is written there and the part is found there: projects need no relinking. "
+                      "The old folder stays until you delete it (Moves tab). {drive} has {free} free.",
+                      "{count} files, {size}, copied to {to} and each checked against its source, "
+                      "{time}. Then its catalog is written there and the part is found there: projects need no relinking. "
+                      "The old folder stays until you delete it (Moves tab). {drive} has {free} free.", r["files"], **moved)
+        text += outside_note(self.tool.engine, self.lib["id"], TX.tr("They are not moved: they stay where they are, and the library goes on using them there."))
         return text + ("\n\n" + refused_text(r["refused"]) if r["refused"] else ""), not r["refused"]
 
     def run(self):
@@ -153,23 +162,24 @@ class IntoLibraryDialog(Plan):
     """Clips into another library (MoveMedia)."""
 
     def __init__(self, tool, keys, libs, here):
-        super().__init__(tool, f"Move {len(keys)} clip{'s' if len(keys) != 1 else ''} into another library", "Move")
+        super().__init__(tool, TX.trn("Move {n} clip into another library", "Move {n} clips into another library", len(keys)), TX.tr("Move"))
         self.keys = keys
         self.to = QtWidgets.QComboBox()
         for l in libs:
             if l["id"] != here:
                 self.to.addItem(l["name"], l["id"])
-        self.form.addRow("Into", self.to)
+        self.form.addRow(TX.tr("Into"), self.to)
         self.to.currentIndexChanged.connect(self.refresh)
         self.refresh()
 
     def ask(self):
         if self.to.count() == 0:
-            return "No other library on the drives this job may read.", False
+            return TX.tr("No other library on the drives this job may read."), False
         r = self.tool.engine.move_media(self.keys, self.to.currentData(), dry_run=True)
-        ps = ", ".join(p["name"] for p in r["projects"]) or "no project found"
-        text = (f"{len(r['moved'])} clip{'s' if len(r['moved']) != 1 else ''} moved with their proxies, waveforms, thumbnails and "
-                f"transcripts; projects relinked: {ps}. The old library keeps a note of where each went.")
+        ps = ", ".join(p["name"] for p in r["projects"]) or TX.tr("no project found")
+        text = TX.trn("{n} clip moved with their proxies, waveforms, thumbnails and transcripts; projects relinked: {projects}. The old library keeps a note of where each went.",
+                      "{n} clips moved with their proxies, waveforms, thumbnails and transcripts; projects relinked: {projects}. The old library keeps a note of where each went.",
+                      len(r["moved"]), projects=ps)
         return text + ("\n\n" + refused_text(r["refused"]) if r["refused"] else ""), not r["refused"]
 
     def run(self):
@@ -182,26 +192,26 @@ class KeepDialog(Plan):
     NEW = "new"
 
     def __init__(self, tool, lib, keys, names, libs):
-        super().__init__(tool, f"Keep footage from {lib['name']}", "Keep")
+        super().__init__(tool, TX.tr("Keep footage from {name}", name=lib["name"]), TX.tr("Keep"))
         self.lib, self.keys, self.names = lib, keys, names
-        self.form.addRow("Clips", QtWidgets.QLabel(f"{len(keys)} chosen" + (f" · {len(self.ranges())} range(s) marked in the viewer" if self.ranges() else "")))
-        self.how = CT.Segmented(self.ctx, (("handles", "What is used, with handles"), ("whole", "Whole clips")), "handles", on_change=lambda *_: self.refresh())
-        self.form.addRow("How much", self.how)
+        self.form.addRow(TX.tr("Clips"), QtWidgets.QLabel(TX.tr("{count} chosen", count=len(keys)) + (" · " + TX.tr("{count} range(s) marked in the viewer", count=len(self.ranges())) if self.ranges() else "")))
+        self.how = CT.Segmented(self.ctx, (("handles", TX.tr("What is used, with handles")), ("whole", TX.tr("Whole clips"))), "handles", on_change=lambda *_: self.refresh())
+        self.form.addRow(TX.tr("How much"), self.how)
         self.handles = QtWidgets.QSpinBox()
         self.handles.setRange(0, 24 * 60 * 10)
         self.handles.setValue(24)
-        self.handles.setSuffix(" frames each side")
+        self.handles.setSuffix(TX.tr(" frames each side"))
         self.handles.valueChanged.connect(self.refresh)
-        self.form.addRow("Handles", self.handles)
+        self.form.addRow(TX.tr("Handles"), self.handles)
         self.into = QtWidgets.QComboBox()
-        self.into.addItem("A new stock library", self.NEW)
+        self.into.addItem(TX.tr("A new stock library"), self.NEW)
         for l in libs:
             if l["id"] != lib["id"]:
                 self.into.addItem(l["name"], l["id"])
         self.into.currentIndexChanged.connect(self.refresh)
-        self.form.addRow("Into", self.into)
+        self.form.addRow(TX.tr("Into"), self.into)
         self.name = QtWidgets.QLineEdit(f"{lib['name']} kept")
-        self.form.addRow("New library's name", self.name)
+        self.form.addRow(TX.tr("New library's name"), self.name)
         self.drive = QtWidgets.QComboBox()
         for d in writable_drives(tool):
             self.drive.addItem(d["name"], d["name"])
@@ -214,7 +224,7 @@ class KeepDialog(Plan):
             it.setFlags(it.flags() | QtCore.Qt.ItemFlag.ItemIsUserCheckable)
             it.setCheckState(QtCore.Qt.CheckState.Unchecked)
             self.projects.addItem(it)
-        self.form.addRow("Associated with", self.projects)
+        self.form.addRow(TX.tr("Associated with"), self.projects)
         self.refresh()
 
     def ranges(self):
@@ -234,7 +244,7 @@ class KeepDialog(Plan):
         whole = self.how.value() == "whole"
         if self.new_library():
             if self.drive.count() == 0:
-                return "No drive this job may write to for the new library: set one to Can write in the Drives tab.", False
+                return TX.tr("No drive this job may write to for the new library: set one to Can write in the Drives tab."), False
             # A dry run needs somewhere real: the library being kept from stands in.
             target = self.lib["id"]
         else:
@@ -242,17 +252,18 @@ class KeepDialog(Plan):
         if whole:
             r = self.tool.engine.move_media(self.keys, target, dry_run=True)
             refused = [x for x in r["refused"] if not (self.new_library() and "in that library already" in x)]
-            ps = ", ".join(p["name"] for p in r["projects"]) or "no project found"
-            text = f"{len(self.keys)} whole clip{'s' if len(self.keys) != 1 else ''} moved with all their side files; projects relinked: {ps}."
+            ps = ", ".join(p["name"] for p in r["projects"]) or TX.tr("no project found")
+            text = TX.trn("{n} whole clip moved with all their side files; projects relinked: {projects}.", "{n} whole clips moved with all their side files; projects relinked: {projects}.",
+                          len(self.keys), projects=ps)
             return text + ("\n\n" + refused_text(refused) if refused else ""), not refused
         r = self.tool.engine.keep_footage(self.keys, target, handles=self.handles.value(), ranges=self.ranges(), dry_run=True)
         lines = []
         for k in r["kept"]:
             n = self.names.get(k["from"], k["from"])
-            lines.append(f"{n}: frames {k['start']:,} to {k['end']:,} ({k['end'] - k['start']:,} frames)")
-        ps = ", ".join(p["name"] for p in r["projects"]) or "no project found"
-        text = ("One piece of each clip, from the first frame used to the last, with handles; picture copied as it is, sound "
-                f"to the sample, then taken in and every cut within it relinked, keeping its frame. Projects: {ps}.\n\n" + "\n".join(lines))
+            lines.append(TX.tr("{name}: frames {start} to {end} ({count} frames)", name=n, start=f"{k['start']:,}", end=f"{k['end']:,}", count=f"{k['end'] - k['start']:,}"))
+        ps = ", ".join(p["name"] for p in r["projects"]) or TX.tr("no project found")
+        text = TX.tr("One piece of each clip, from the first frame used to the last, with handles; picture copied as it is, sound "
+                     "to the sample, then taken in and every cut within it relinked, keeping its frame. Projects: {projects}.", projects=ps) + "\n\n" + "\n".join(lines)
         return text + ("\n\n" + refused_text(r["refused"]) if r["refused"] else ""), not r["refused"]
 
     def run(self):
@@ -260,7 +271,7 @@ class KeepDialog(Plan):
         if self.new_library():
             projects = [self.projects.item(i).data(QtCore.Qt.ItemDataRole.UserRole) for i in range(self.projects.count())
                         if self.projects.item(i).checkState() == QtCore.Qt.CheckState.Checked]
-            target = e.make_library(self.name.text().strip() or "Kept", self.drive.currentData(), projects=projects)["library"]
+            target = e.make_library(self.name.text().strip() or TX.tr("Kept"), self.drive.currentData(), projects=projects)["library"]
         else:
             target = self.into.currentData()
         if self.how.value() == "whole":
@@ -275,25 +286,31 @@ class DeleteLibraryDialog(Plan):
     name typed."""
 
     def __init__(self, tool, lib):
-        super().__init__(tool, f"Delete {lib['name']}", "Delete", danger=True)
+        super().__init__(tool, TX.tr("Delete {name}", name=lib["name"]), TX.tr("Delete"), danger=True)
         self.lib = lib
         self.password = QtWidgets.QLineEdit()
         self.password.setEchoMode(QtWidgets.QLineEdit.EchoMode.Password)
-        self.password.setPlaceholderText("Only if you aren't its owner")
+        self.password.setPlaceholderText(TX.tr("Only if you aren't its owner"))
         self.password.textChanged.connect(self.refresh)
-        self.form.addRow("Production's password", self.password)
+        self.form.addRow(TX.tr("Production's password"), self.password)
         self.typed = QtWidgets.QLineEdit()
         self.typed.setPlaceholderText(lib["name"])
         self.typed.textChanged.connect(self.refresh)
-        self.form.addRow("Type its name to delete it", self.typed)
+        self.form.addRow(TX.tr("Type its name to delete it"), self.typed)
         self.refresh()
 
     def ask(self):
         r = self.tool.engine.delete_library(self.lib["id"], dry_run=True, password=self.password.text())
         files = sum(p["files"] for p in r["parts"])
         size = sum(p["bytes"] for p in r["parts"])
-        text = (f"{len(r['parts'])} part folder{'s' if len(r['parts']) != 1 else ''}, {files:,} files, {D.size_text(size)}, into the Trash"
-                + (f"; {r['in_place']:,} originals used in place stay where they are" if r["in_place"] else "") + f".\n{r.get('note', '')}")
+        gone = dict(files=f"{files:,}", size=D.size_text(size))
+        if r["in_place"]:
+            text = TX.trn("{n} part folder, {files} files, {size}, into the Trash; {originals} originals used in place stay where they are.",
+                          "{n} part folders, {files} files, {size}, into the Trash; {originals} originals used in place stay where they are.", len(r["parts"]),
+                          originals=f"{r['in_place']:,}", **gone)
+        else:
+            text = TX.trn("{n} part folder, {files} files, {size}, into the Trash.", "{n} part folders, {files} files, {size}, into the Trash.", len(r["parts"]), **gone)
+        text += f"\n{r.get('note', '')}"
         return text, self.typed.text().strip() == self.lib["name"]
 
     def run(self):
@@ -304,20 +321,21 @@ class DeleteLeftDialog(Plan):
     """What a part move left behind, deleted once every file it moved is checked there."""
 
     def __init__(self, tool, left):
-        super().__init__(tool, "Delete what a move left behind", "Delete", danger=True)
+        super().__init__(tool, TX.tr("Delete what a move left behind"), TX.tr("Delete"), danger=True)
         self.left = left
-        self.form.addRow("Folder", CT.dim(QtWidgets.QLabel(left["path"])))
-        self.form.addRow("Moved to", CT.dim(QtWidgets.QLabel(str(left["to"]))))
+        self.form.addRow(TX.tr("Folder"), CT.dim(QtWidgets.QLabel(left["path"])))
+        self.form.addRow(TX.tr("Moved to"), CT.dim(QtWidgets.QLabel(str(left["to"]))))
         self.password = QtWidgets.QLineEdit()
         self.password.setEchoMode(QtWidgets.QLineEdit.EchoMode.Password)
-        self.password.setPlaceholderText("Only if you aren't its owner")
+        self.password.setPlaceholderText(TX.tr("Only if you aren't its owner"))
         self.password.textChanged.connect(self.refresh)
-        self.form.addRow("Production's password", self.password)
+        self.form.addRow(TX.tr("Production's password"), self.password)
         self.refresh()
 
     def ask(self):
         r = self.tool.engine.delete_left_behind(self.left["path"], dry_run=True, password=self.password.text())
-        return f"{r['files']:,} files, {D.size_text(r['bytes'])}, each checked where it went, into the Trash.\n{r['note']}", True
+        return TX.trn("{count} file, {size}, each checked where it went, into the Trash.", "{count} files, {size}, each checked where it went, into the Trash.",
+                      r["files"], count=f"{r['files']:,}", size=D.size_text(r["bytes"])) + f"\n{r['note']}", True
 
     def run(self):
         return self.tool.engine.delete_left_behind(self.left["path"], password=self.password.text())
@@ -336,25 +354,25 @@ class MovesTab(QtWidgets.QWidget):
         lay.addWidget(CT.heading(QtWidgets.QLabel("MOVES"), t))
         self.list = QtWidgets.QTreeWidget()
         self.list.setRootIsDecorated(False)
-        self.list.setHeaderLabels(["Part", "To", "State", "Done", "By"])
+        self.list.setHeaderLabels([TX.tr("Part"), "To", TX.tr("State"), TX.tr("Done"), "By"])
         self.list.currentItemChanged.connect(lambda *_: self.show_buttons())
         lay.addWidget(self.list, 2)
         row = QtWidgets.QHBoxLayout()
         row.addStretch(1)
-        self.stop = CT.Button(self.ctx, "Stop", key=False, on_click=self.stop_chosen)
+        self.stop = CT.Button(self.ctx, TX.tr("Stop"), key=False, on_click=self.stop_chosen)
         row.addWidget(self.stop)
-        self.again = CT.Button(self.ctx, "Carry on", key=False, on_click=self.carry_on)
+        self.again = CT.Button(self.ctx, TX.tr("Carry on"), key=False, on_click=self.carry_on)
         row.addWidget(self.again)
         lay.addLayout(row)
-        lay.addWidget(CT.heading(QtWidgets.QLabel("LEFT BEHIND BY MOVES"), t))
+        lay.addWidget(CT.heading(QtWidgets.QLabel(TX.tr("LEFT BEHIND BY MOVES")), t))
         self.left_list = QtWidgets.QTreeWidget()
         self.left_list.setRootIsDecorated(False)
-        self.left_list.setHeaderLabels(["Folder", "Moved to", "When", "By", "Size"])
+        self.left_list.setHeaderLabels([TX.tr("Folder"), TX.tr("Moved to"), TX.tr("When"), "By", TX.tr("Size")])
         self.left_list.currentItemChanged.connect(lambda *_: self.show_buttons())
         lay.addWidget(self.left_list, 1)
         row = QtWidgets.QHBoxLayout()
-        row.addWidget(CT.dim(QtWidgets.QLabel("A folder a move left stays until deleted here, once every file it moved is checked where it went.")), 1)
-        self.delete = CT.Button(self.ctx, "Delete…", kind="danger", key=False, on_click=self.delete_chosen)
+        row.addWidget(CT.dim(QtWidgets.QLabel(TX.tr("A folder a move left stays until deleted here, once every file it moved is checked where it went."))), 1)
+        self.delete = CT.Button(self.ctx, TX.tr("Delete…"), kind="danger", key=False, on_click=self.delete_chosen)
         row.addWidget(self.delete)
         lay.addLayout(row)
         self.state = {"moves": [], "left": []}
@@ -375,7 +393,7 @@ class MovesTab(QtWidgets.QWidget):
         try:
             self.state = self.tool.engine.moves()
         except Exception as ex:  # noqa: BLE001
-            self.tool.say(f"Couldn't read the moves: {ex}")
+            self.tool.say(TX.tr("Couldn't read the moves: {problem}", problem=ex))
             return
         keep = self.chosen()
         self.list.clear()

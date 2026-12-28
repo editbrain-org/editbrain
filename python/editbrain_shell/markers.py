@@ -13,13 +13,14 @@ edits it or removes it; the pair's ends take a color alike."""
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from .actions import action, _frame_flicks, _selected_tracks
 
 # The engine's colors (timeline::marker::COLOURS), as they are drawn.
 COLOURS = {"red": "#e05a4a", "green": "#4cc06a", "blue": "#5a9ad8", "cyan": "#4cc0d0", "magenta": "#d066c8",
            "yellow": "#e6d24a", "white": "#ececec", "black": "#202020", "gold": "#f0c85a"}
-NAMES = {"red": "Red", "green": "Green", "blue": "Blue", "cyan": "Cyan", "magenta": "Magenta", "yellow": "Yellow",
-         "white": "White", "black": "Black", "gold": "Gold"}
+NAMES = {"red": TX.tr_later("Red"), "green": TX.tr_later("Green"), "blue": TX.tr_later("Blue"), "cyan": TX.tr_later("Cyan"), "magenta": TX.tr_later("Magenta"), "yellow": TX.tr_later("Yellow"),
+         "white": TX.tr_later("White"), "black": TX.tr_later("Black"), "gold": TX.tr_later("Gold")}
 PAIR = "gold"
 TRIM_HIDES = "timeline.trim_hides_markers"  # preference: a trim past a clip marker takes it from that use (true), or only out of sight
 NOTHING = {"markers": [], "pair": None}
@@ -111,7 +112,7 @@ def diamond(p, x, y, s, c, letter, font):
 
 def tip(row, timecode):
     """What hovering a marker says."""
-    head = row.get("name") or ("Sequence marker" if row.get("kind") == "sequence" else "Clip marker")
+    head = row.get("name") or (TX.tr("Sequence marker") if row.get("kind") == "sequence" else TX.tr("Clip marker"))
     text = f"<b>{head.replace('<', '&lt;')}</b> · {timecode}"
     if row.get("note"):
         text += "<br>" + row["note"].replace("<", "&lt;").replace("\n", "<br>")
@@ -123,21 +124,21 @@ def tip(row, timecode):
 class EditBox(QtWidgets.QDialog):
     """A marker's name, color and note."""
 
-    def __init__(self, parent, row, title="Marker"):
+    def __init__(self, parent, row, title=None):
         super().__init__(parent)
-        self.setWindowTitle(title)
+        self.setWindowTitle(title or TX.tr("Marker"))
         form = QtWidgets.QFormLayout(self)
         self.name = QtWidgets.QLineEdit(row.get("name", ""))
         self.colour = QtWidgets.QComboBox()
         for key in COLOURS:
-            self.colour.addItem(swatch(key), NAMES[key], key)
+            self.colour.addItem(swatch(key), TX.tr(NAMES[key]), key)
         self.colour.setCurrentIndex(max(0, self.colour.findData(row.get("colour") or "red")))
         self.note = QtWidgets.QPlainTextEdit(row.get("note", ""))
         self.note.setTabChangesFocus(True)
         self.note.setMinimumSize(320, 90)
-        form.addRow("Name", self.name)
-        form.addRow("Color", self.colour)
-        form.addRow("Note", self.note)
+        form.addRow(TX.tr("Name"), self.name)
+        form.addRow(TX.tr("Color"), self.colour)
+        form.addRow(TX.tr("Note"), self.note)
         ok = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.StandardButton.Ok | QtWidgets.QDialogButtonBox.StandardButton.Cancel)
         ok.accepted.connect(self.accept)
         ok.rejected.connect(self.reject)
@@ -147,21 +148,21 @@ class EditBox(QtWidgets.QDialog):
         return {"name": self.name.text().strip(), "colour": self.colour.currentData(), "note": self.note.toPlainText().strip()}
 
 
-def edit(engine, parent, row, title="Marker"):
+def edit(engine, parent, row, title=None):
     """Ask a marker's name, color and note and change it; True if changed."""
     box = EditBox(parent, row, title)
     if box.exec() != QtWidgets.QDialog.DialogCode.Accepted:
         return False
     v = box.values()
-    engine.set_marker(row["id"], colour=v["colour"], name=v["name"], note=v["note"], label="Change marker")
+    engine.set_marker(row["id"], colour=v["colour"], name=v["name"], note=v["note"], label=TX.tr("Change marker"))
     return True
 
 
-def colour_menu(menu, engine, mid, now, title="Color"):
+def colour_menu(menu, engine, mid, now, title=None):
     """A marker's colors as a submenu of `menu` (a menus.Menu), the one it has ticked."""
-    sub = menu.sub(title)
+    sub = menu.sub(title or TX.tr("Color"))
     for key in COLOURS:
-        sub.do(NAMES[key], lambda k=key: engine.set_marker(mid, colour=k, label="Marker color"), icon=swatch(key), checked=key == now)
+        sub.do(TX.tr(NAMES[key]), lambda k=key: engine.set_marker(mid, colour=k, label=TX.tr("Marker color")), icon=swatch(key), checked=key == now)
     return sub
 
 
@@ -176,20 +177,20 @@ def marker_menu(menu, engine, parent, row, go=None, ctx=None, sequence=0):
             vo = None
         if vo is not None:
             from editbrain_shell.dialogue_hooks import say_again
-            menu.do("Say it again", lambda: say_again(ctx, sequence, row))
-            menu.do("Change the words…", lambda: say_again(ctx, sequence, row, ask=True, now=vo["text"]))
+            menu.do(TX.tr("Say it again"), lambda: say_again(ctx, sequence, row))
+            menu.do(TX.tr("Change the words…"), lambda: say_again(ctx, sequence, row, ask=True, now=vo["text"]))
             menu.sep()
-    menu.do("Edit marker…", lambda: edit(engine, parent, row))
+    menu.do(TX.tr("Edit marker…"), lambda: edit(engine, parent, row))
     colour_menu(menu, engine, row["id"], row.get("colour"))
     if go is not None:
-        menu.do("Go to it", go)
-    menu.do("Remove marker", lambda: engine.remove_annotation(row["id"], label="Remove marker"))
+        menu.do(TX.tr("Go to it"), go)
+    menu.do(TX.tr("Remove marker"), lambda: engine.remove_annotation(row["id"], label=TX.tr("Remove marker")))
 
 
 def pair_menu(menu, engine, parent, pair, sequence):
     """The Boss's or Worker's right-click: the pair's color, and breaking it."""
-    colour_menu(menu, engine, pair["worker"], pair.get("colour"), "Pair color")
-    menu.do("Break the pair", lambda: engine.break_relative_sync(sequence, label="Break relative sync"))
+    colour_menu(menu, engine, pair["worker"], pair.get("colour"), TX.tr("Pair color"))
+    menu.do(TX.tr("Break the pair"), lambda: engine.break_relative_sync(sequence, label=TX.tr("Break relative sync")))
 
 
 # Where markers go, from the keys.
@@ -198,7 +199,7 @@ def _monitor_target(ctx):
     """(monitor state, target id, is a clip, the playhead in the target's time)."""
     m = ctx.monitor()
     if not (m.clip or m.sequence):
-        raise RuntimeError("nothing is loaded in the monitor")
+        raise RuntimeError(TX.tr("nothing is loaded in the monitor"))
     at = m.frame * _frame_flicks(m)
     return m, (m.clip or m.sequence), bool(m.clip), at
 
@@ -216,12 +217,12 @@ def add_here(ctx, sequence_only=False):
     e = ctx.engine
     if is_clip:
         if sequence_only:
-            raise RuntimeError("a sequence marker goes in a sequence: the active monitor shows a clip")
-        return e.add_marker(target, at, label="Add marker")
+            raise RuntimeError(TX.tr("a sequence marker goes in a sequence: the active monitor shows a clip"))
+        return e.add_marker(target, at, label=TX.tr("Add marker"))
     hit = None if sequence_only else _clip_item_at(ctx, m.sequence, at)
     if hit is not None:
-        return e.add_marker(hit[1]["id"], at, label="Add marker")
-    return e.add_marker(m.sequence, at, label="Add marker")
+        return e.add_marker(hit[1]["id"], at, label=TX.tr("Add marker"))
+    return e.add_marker(m.sequence, at, label=TX.tr("Add marker"))
 
 
 def _row(ctx, mid):
@@ -238,7 +239,7 @@ def add(ctx, target=None, at=None):
     target (a clip, an item or a sequence) and a time (flicks, in the sequence's time for
     an item), there."""
     if target is not None:
-        return ctx.engine.add_marker(target, at or 0, label="Add marker")
+        return ctx.engine.add_marker(target, at or 0, label=TX.tr("Add marker"))
     return add_here(ctx)
 
 
@@ -259,7 +260,7 @@ def add_note(ctx):
     reveal(ctx.shell, *p[1:])
     h = next((h for h in ctx.shell.widgets.values() if h.panel["kind"] == "markers"), None)
     if h is None or h.instance is None or not h.instance.type_in(mid):
-        edit(ctx.engine, None, _row(ctx, mid), "New marker")
+        edit(ctx.engine, None, _row(ctx, mid), TX.tr("New marker"))
 
 
 def _go(ctx, forward):
@@ -272,7 +273,7 @@ def _go(ctx, forward):
         frames = sorted(set(frames) | {pair["boss_at"] // f})
     want = [n for n in frames if n > m.frame] if forward else [n for n in frames if n < m.frame][::-1]
     if not want:
-        ctx.shell.say("no marker after the playhead" if forward else "no marker before the playhead")
+        ctx.shell.say(TX.tr("no marker after the playhead") if forward else TX.tr("no marker before the playhead"))
         return
     ctx.engine.seek_frame(want[0])
 
@@ -294,7 +295,7 @@ def set_boss_at(ctx, item, at):
     """Keep where the Boss goes, for Set Worker to tie it; the timeline draws it waiting."""
     ctx.shell.pending_boss = (item, at)
     _repaint_timelines(ctx)
-    ctx.shell.say("Boss set: now right-click the music track's header at its hit ▸ Set Worker here")
+    ctx.shell.say(TX.tr("Boss set: now right-click the music track's header at its hit ▸ Set Worker here"))
 
 
 def _repaint_timelines(ctx):
@@ -308,7 +309,7 @@ def _repaint_timelines(ctx):
 def clear_boss(ctx):
     """Forget a Boss set but not yet tied to a Worker."""
     if not getattr(ctx.shell, "pending_boss", None):
-        raise RuntimeError("no Boss is waiting for its Worker")
+        raise RuntimeError(TX.tr("no Boss is waiting for its Worker"))
     ctx.shell.pending_boss = None
     _repaint_timelines(ctx)
 
@@ -318,13 +319,13 @@ def set_worker_at(ctx, sequence, tracks, at):
     to the Boss kept by Set Boss."""
     boss = getattr(ctx.shell, "pending_boss", None)
     if not boss:
-        raise RuntimeError("set the Boss first: on the picture, at the action the music must hit")
+        raise RuntimeError(TX.tr("set the Boss first: on the picture, at the action the music must hit"))
     if not tracks:
-        raise RuntimeError("select the music's tracks for the Worker")
-    ctx.engine.set_relative_sync(boss[0], boss[1], tracks[0], at, tracks[1:], label="Relative sync")
+        raise RuntimeError(TX.tr("select the music's tracks for the Worker"))
+    ctx.engine.set_relative_sync(boss[0], boss[1], tracks[0], at, tracks[1:], label=TX.tr("Relative sync"))
     ctx.shell.pending_boss = None
     _repaint_timelines(ctx)
-    ctx.shell.say("Relative sync: the Worker's tracks now slide with the Boss")
+    ctx.shell.say(TX.tr("Relative sync: the Worker's tracks now slide with the Boss"))
 
 
 @action("marker.set_boss", "Set Boss")
@@ -337,11 +338,11 @@ def set_boss(ctx, item=None, at=None):
         return
     rec = ctx.monitor("record")
     if not rec.sequence:
-        raise RuntimeError("load a sequence in the record monitor")
+        raise RuntimeError(TX.tr("load a sequence in the record monitor"))
     at = rec.frame * _frame_flicks(rec)
     hit = _clip_item_at(ctx, rec.sequence, at)
     if hit is None:
-        raise RuntimeError("no clip under the playhead on the selected tracks for the Boss")
+        raise RuntimeError(TX.tr("no clip under the playhead on the selected tracks for the Boss"))
     set_boss_at(ctx, hit[1]["id"], at)
 
 
@@ -352,7 +353,7 @@ def set_worker(ctx, tracks=None, at=None):
     as the picture is cut, and are never cut themselves. One pair to a sequence."""
     rec = ctx.monitor("record")
     if not rec.sequence:
-        raise RuntimeError("load a sequence in the record monitor")
+        raise RuntimeError(TX.tr("load a sequence in the record monitor"))
     at = rec.frame * _frame_flicks(rec) if at is None else at
     if tracks is None:
         boss = getattr(ctx.shell, "pending_boss", None)
@@ -368,5 +369,5 @@ def break_pair(ctx):
     ordinary tracks again. One undo step."""
     rec = ctx.monitor("record")
     if not rec.sequence:
-        raise RuntimeError("load a sequence in the record monitor")
-    ctx.engine.break_relative_sync(rec.sequence, label="Break relative sync")
+        raise RuntimeError(TX.tr("load a sequence in the record monitor"))
+    ctx.engine.break_relative_sync(rec.sequence, label=TX.tr("Break relative sync"))

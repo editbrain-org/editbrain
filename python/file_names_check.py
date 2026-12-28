@@ -150,6 +150,7 @@ NEEDS_NONE = {
     ("crates/ingest/tests/paths_made_portable.rs", 'format!("reel/{n}.mxf")'): "a test's own files, numbered",
     ("crates/engine/src/controller.rs", '"{}.json", p.from_id'): "a media number",
     ("crates/engine/src/controller.rs", '"{media}.json"'): "a media number",
+    ("crates/text/src/lib.rs", 'f.join(format!("{code}.po"))'): "a language's catalog read, not made: the code a person chose from those the folder holds",
     ("crates/plughost/src/lv2.rs", '"editbrain-lv2-{}-{}"'): "an LV2 plugin's one-plugin bundle in the temporary folder: the process's number and a count",
     ("crates/engine/src/particle_glue.rs", 'folder.join(format!("{n}{end}")).exists()'): "a bake's name looked for, not made: the stem BakeParticles made through names::file_stem, numbered on",
     ("crates/engine/src/particle_glue.rs", 'folder.join(format!("{name}.mov"))'): "a bake's picture: that stem, numbered on a clash",

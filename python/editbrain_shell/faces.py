@@ -16,6 +16,7 @@ import time
 from PySide6 import QtCore
 
 from editbrain import runtime
+from editbrain import text as TX
 
 from .actions import action
 
@@ -36,10 +37,10 @@ def ready():
     if os.environ.get("EDITBRAIN_FACES_WORKER"):
         return True, ""
     if not os.path.exists(runtime.venv_python(os.path.join(home(), "venv"))):
-        return False, "Finding faces needs its tools set up once: run scripts/faces_setup.sh (about 250 MB)"
+        return False, TX.tr("Finding faces needs its tools set up once: run scripts/faces_setup.sh (about 250 MB)")
     for m in ("face_detection_yunet_2023mar.onnx", "face_recognition_sface_2021dec.onnx"):
         if not os.path.exists(os.path.join(home(), "models", m)):
-            return False, f"Finding faces is missing its model {m}: run scripts/faces_setup.sh again"
+            return False, TX.tr("Finding faces is missing its model {m}: run scripts/faces_setup.sh again", m=m)
     return True, ""
 
 
@@ -183,7 +184,7 @@ class Jobs(QtCore.QObject):
             playing = bool(self.shell.playing)
         except Exception:  # noqa: BLE001  (the shell going)
             playing = False
-        return "waiting for the fast-tracked ingest" if self.fast and not playing else "waiting for play to stop"
+        return TX.tr("waiting for the fast-tracked ingest") if self.fast and not playing else TX.tr("waiting for play to stop")
 
     def states(self):
         """For the Project media tab's Faces column: ({media key: "finding" or "waiting"}, the keys
@@ -223,15 +224,15 @@ def say_progress(shell):
         j.said_at = now
         done, n = j.finished + len(j.failed), j.left()
         left = j.seconds_left()
-        shell.say(f"Finding faces: {done:,} of {done + n:,} files" + (f" · {j.waiting_words()}" if j.waiting_for_play else "")
-                  + (f" · {spoken(left)} left" if left and left >= 1 and not j.waiting_for_play else ""))
+        shell.say(TX.tr("Finding faces: {done} of {total} files", done=f"{done:,}", total=f"{done + n:,}") + (f" · {j.waiting_words()}" if j.waiting_for_play else "")
+                  + (" · " + TX.tr("{time} left", time=spoken(left)) if left and left >= 1 and not j.waiting_for_play else ""))
     elif not j.said_end:
         j.said_end = True
         if j.finished or j.failed:
-            shell.say(f"Faces found in {j.finished:,} file{'s' if j.finished != 1 else ''}"
-                      + (f"; {len(j.failed)} couldn't be read" if j.failed else ""))
+            shell.say(TX.trn("Faces found in {files} file", "Faces found in {files} files", j.finished, files=f"{j.finished:,}")
+                      + ("; " + TX.tr("{n} couldn't be read", n=len(j.failed)) if j.failed else ""))
         else:
-            shell.say("Every picture file's faces are found")
+            shell.say(TX.tr("Every picture file's faces are found"))
 
 
 def spoken(secs):
@@ -254,11 +255,11 @@ def find_faces(ctx, keys=None, again=False):
         keys = W.chosen_media(ctx)
     keys = list(keys)
     if not keys:
-        raise RuntimeError("choose clips in a bin, or files on the Project media tab")
+        raise RuntimeError(TX.tr("choose clips in a bin, or files on the Project media tab"))
     got = ctx.engine.find_faces(media=keys, again=again)
     jobs(ctx.shell).asked()
     n = got["queued"]
-    ctx.shell.say(f"Finding faces in {n} file{'s' if n != 1 else ''} in the background" if n else "Their faces are being found already")
+    ctx.shell.say(TX.trn("Finding faces in {n} file in the background", "Finding faces in {n} files in the background", n) if n else TX.tr("Their faces are being found already"))
     return got
 
 
@@ -276,7 +277,7 @@ def find_faces_not_done(ctx):
     sound-only files are left out. Gives the engine's answer."""
     got = ctx.engine.find_faces()
     jobs(ctx.shell).asked()
-    ctx.shell.say("Finding faces in every picture file not done, in the background")
+    ctx.shell.say(TX.tr("Finding faces in every picture file not done, in the background"))
     return got
 
 
@@ -286,5 +287,5 @@ def find_all(ctx, again=False):
     already left unless `again`). Gives the engine's answer."""
     got = ctx.engine.find_faces(again=again)
     jobs(ctx.shell).asked()
-    ctx.shell.say("Finding faces in every take, in the background")
+    ctx.shell.say(TX.tr("Finding faces in every take, in the background"))
     return got

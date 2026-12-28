@@ -9,14 +9,15 @@ pastes the groups chosen last (at first, all the copy has); Paste settings… as
 
 from PySide6 import QtWidgets
 
+from editbrain import text as TX
 from . import correction as C
 from . import inspector as I
 from .actions import action
 
 # (key, what the dialog calls it, the kind of item it is on)
-GROUPS = [("transform", "Transform and crop", "Video"), ("mask", "Mask", "Video"), ("frame", "Border and shadow", "Video"), ("effects", "Effects", "Video"),
-          ("compositing", "Opacity and blend", "Video"),
-          ("correction", "Color correction", "Video"), ("sound", "Sound level and pan", "Audio")]
+GROUPS = [("transform", TX.tr_later("Transform and crop"), "Video"), ("mask", TX.tr_later("Mask"), "Video"), ("frame", TX.tr_later("Border and shadow"), "Video"), ("effects", TX.tr_later("Effects"), "Video"),  # not text: a group's key, its name (marked) and the kind of item it is for
+          ("compositing", TX.tr_later("Opacity and blend"), "Video"),
+          ("correction", TX.tr_later("Color correction"), "Video"), ("sound", TX.tr_later("Sound level and pan"), "Audio")]
 NAMES = {k: n for k, n, _ in GROUPS}
 
 
@@ -46,19 +47,19 @@ def copy_settings(ctx):
     elif not picked:
         p = C.place(sh)
         if p is None:
-            raise RuntimeError("Nothing to copy: choose one item in the timeline, or park the record monitor on a picture")
+            raise RuntimeError(TX.tr("Nothing to copy: choose one item in the timeline, or park the record monitor on a picture"))
         got = sh.engine.item_settings(p["item"])
         name = p["name"]
     else:
-        raise RuntimeError("Choose one item to copy its settings")
+        raise RuntimeError(TX.tr("Choose one item to copy its settings"))
     sh.copied_settings = {"name": name, "groups": got["groups"]}
-    sh.say(f"Copied the settings of {name}")
+    sh.say(TX.tr("Copied the settings of {name}", name=name))
 
 
 def _copied(sh):
     cp = getattr(sh, "copied_settings", None)
     if not cp:
-        raise RuntimeError("Nothing copied: Copy settings first (Ctrl+Alt+C)")
+        raise RuntimeError(TX.tr("Nothing copied: Copy settings first (Ctrl+Alt+C)"))
     return cp
 
 
@@ -68,8 +69,8 @@ def _targets(sh):
         return picked
     p = C.place(sh)
     if p is None:
-        raise RuntimeError("Nothing to paste onto: choose items in the timeline")
-    return [({"id": p["item"]}, "Video")]
+        raise RuntimeError(TX.tr("Nothing to paste onto: choose items in the timeline"))
+    return [({"id": p["item"]}, "Video")]  # not text
 
 
 def paste(sh, groups):
@@ -80,8 +81,11 @@ def paste(sh, groups):
     got = sh.engine.paste_settings(cp["groups"], [it["id"] for it, _ in _targets(sh)], groups=groups) if groups else {"changed": 0, "notes": []}
     changed, notes = got["changed"], got["notes"]
     sh.last_paste_groups = groups
-    what = ", ".join(NAMES[g].lower() for g in groups)
-    sh.say(f"Pasted {what} of {cp['name']} onto {changed} item{'s' if changed != 1 else ''}" + (f" ({'; '.join(notes)})" if notes else ""))
+    what = ", ".join(TX.tr(NAMES[g]).lower() for g in groups)
+    if notes:
+        sh.say(TX.trn("Pasted {what} of {name} onto {n} item ({notes})", "Pasted {what} of {name} onto {n} items ({notes})", changed, what=what, name=cp["name"], notes="; ".join(notes)))
+    else:
+        sh.say(TX.trn("Pasted {what} of {name} onto {n} item", "Pasted {what} of {name} onto {n} items", changed, what=what, name=cp["name"]))
     p = I.panel(sh)
     if p is not None:
         p.refresh()
@@ -111,7 +115,7 @@ def paste_settings_choose(ctx, groups=None):
             return
     unknown = [g for g in groups if g not in NAMES]
     if unknown:
-        raise RuntimeError(f"no settings {unknown}: {', '.join(NAMES)}")
+        raise RuntimeError(TX.tr("no settings {unknown}: {known}", unknown=unknown, known=", ".join(NAMES)))
     paste(sh, groups)
 
 
@@ -121,21 +125,21 @@ def ask_groups(sh, cp):
         return sh.answers.pop(0)
     last = getattr(sh, "last_paste_groups", None) or list(cp["groups"])
     d = QtWidgets.QDialog(QtWidgets.QApplication.activeWindow())
-    d.setWindowTitle("Paste settings")
+    d.setWindowTitle(TX.tr("Paste settings"))
     lay = QtWidgets.QVBoxLayout(d)
     n = len(_targets(sh))
-    lay.addWidget(QtWidgets.QLabel(f"Paste the settings of <b>{cp['name']}</b> onto {n} item{'s' if n != 1 else ''}:"))
+    lay.addWidget(QtWidgets.QLabel(TX.trn("Paste the settings of <b>{name}</b> onto {n} item:", "Paste the settings of <b>{name}</b> onto {n} items:", n, name=cp["name"])))
     boxes = {}
     for key, name, kind in GROUPS:
-        b = QtWidgets.QCheckBox(name)
+        b = QtWidgets.QCheckBox(TX.tr(name))
         b.setEnabled(key in cp["groups"])
         b.setChecked(key in cp["groups"] and key in last)
         if key not in cp["groups"]:
-            b.setToolTip(f"The copy is of {'a picture' if kind == 'Audio' else 'sound'}: it has no {name.lower()}")
+            b.setToolTip(TX.tr("The copy is of a picture: it has no {what}", what=TX.tr(name).lower()) if kind == "Audio" else TX.tr("The copy is of sound: it has no {what}", what=TX.tr(name).lower()))
         boxes[key] = b
         lay.addWidget(b)
     buttons = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.StandardButton.Cancel)
-    buttons.addButton("Paste", QtWidgets.QDialogButtonBox.ButtonRole.AcceptRole)
+    buttons.addButton(TX.tr("Paste"), QtWidgets.QDialogButtonBox.ButtonRole.AcceptRole)
     buttons.accepted.connect(d.accept)
     buttons.rejected.connect(d.reject)
     lay.addWidget(buttons)

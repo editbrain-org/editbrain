@@ -222,6 +222,7 @@ dependencies = [
  "plugins",
  "rtrb",
  "signalsmith-stretch",
+ "text",
 ]
 
 [[package]]
@@ -1074,6 +1075,7 @@ dependencies = [
  "sha2",
  "shared",
  "sync",
+ "text",
  "timeline",
  "title",
  "titler",
@@ -1472,6 +1474,7 @@ dependencies = [
  "serde",
  "serde_json",
  "shared",
+ "text",
 ]
 
 [[package]]
@@ -1483,6 +1486,7 @@ dependencies = [
  "roxmltree",
  "serde",
  "serde_json",
+ "text",
  "uuid",
 ]
 
@@ -2410,6 +2414,7 @@ dependencies = [
  "libc",
  "libloading",
  "serde_json",
+ "text",
 ]
 
 [[package]]
@@ -2601,6 +2606,7 @@ dependencies = [
  "platform",
  "plugins",
  "serde_json",
+ "text",
  "vst3",
  "windows-sys 0.59.0",
  "x11rb 0.14.0",
@@ -2614,6 +2620,7 @@ dependencies = [
  "audio-dsp",
  "platform",
  "serde_json",
+ "text",
 ]
 
 [[package]]
@@ -3490,6 +3497,18 @@ version = "0.1.5"
 dependencies = [
  "vst3",
 ]
+
+[[package]]
+name = "text"
+version = "0.1.5"
+dependencies = [
+ "anyhow",
+ "text-macros",
+]
+
+[[package]]
+name = "text-macros"
+version = "0.1.5"
 
 [[package]]
 name = "thiserror"

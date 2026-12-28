@@ -11,6 +11,7 @@
 //! read back from where it went, a journal in each copied folder so a stopped copy
 //! carries on trusting only what it checked. Nothing at the source is changed.
 
+use text::tx;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -62,16 +63,16 @@ fn cut_alpha(p: &Piece, src: &Path, dst: &Path) -> Result<()> {
         .args(["-map", "0:v:0", "-c:v", "copy", "-frames:v", &(p.b - p.a).to_string(), "-f", "mov"])
         .arg(&tmp)
         .output()
-        .context("starting ffmpeg")?;
+        .context(tx!("starting ffmpeg"))?;
     let checked = (|| -> Result<()> {
         anyhow::ensure!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr).trim());
         let (whole, piece) = (ingest::mov::video_index(src)?, ingest::mov::video_index(&tmp)?);
-        anyhow::ensure!(whole.sizes.get(p.a as usize..p.b as usize) == Some(&piece.sizes[..]), "the piece's alpha frames are not the whole's {} to {}", p.a, p.b);
+        anyhow::ensure!(whole.sizes.get(p.a as usize..p.b as usize) == Some(&piece.sizes[..]), tx!("the piece's alpha frames are not the whole's {start} to {end}", start = p.a, end = p.b));
         Ok(())
     })();
     if let Err(e) = checked {
         let _ = std::fs::remove_file(&tmp);
-        return Err(e.context(format!("cutting {}", src.display())));
+        return Err(e.context(tx!("cutting {source}", source = src.display())));
     }
     std::fs::rename(&tmp, dst)?;
     Ok(())
@@ -141,14 +142,14 @@ pub fn cut(p: &Piece, dst: &Path) -> Result<()> {
         std::fs::create_dir_all(d)?;
     }
     cmd.arg(&tmp);
-    let out = cmd.output().context("starting ffmpeg")?;
+    let out = cmd.output().context(tx!("starting ffmpeg"))?;
     let checked = (|| -> Result<()> {
         anyhow::ensure!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr).trim());
         same_as_whole(p, &tmp)
     })();
     if let Err(e) = checked {
         let _ = std::fs::remove_file(&tmp);
-        return Err(e.context(format!("cutting {}", p.src.display())));
+        return Err(e.context(tx!("cutting {source}", source = p.src.display())));
     }
     if let Some((src, at)) = p.alpha_at(dst)
         && let Err(e) = cut_alpha(p, src, &at)
@@ -166,23 +167,23 @@ fn same_as_whole(p: &Piece, at: &Path) -> Result<()> {
     use platform::fs::ReadAt;
     if p.frames > 0 {
         let (whole, piece) = (ingest::mov::video_index(&p.src)?, ingest::mov::video_index(at)?);
-        let want = whole.sizes.get(p.a as usize..p.b as usize).ok_or_else(|| anyhow!("it has no frames {} to {}", p.a, p.b))?;
-        anyhow::ensure!(piece.sizes == want, "the piece's frames are not the whole's {} to {}", p.a, p.b);
+        let want = whole.sizes.get(p.a as usize..p.b as usize).ok_or_else(|| anyhow!(tx!("it has no frames {start} to {end}", start = p.a, end = p.b)))?;
+        anyhow::ensure!(piece.sizes == want, tx!("the piece's frames are not the whole's {start} to {end}", start = p.a, end = p.b));
     }
     let (whole, piece) = (ingest::mov::audio_indexes(&p.src)?, ingest::mov::audio_indexes(at)?);
-    anyhow::ensure!(whole.len() == piece.len(), "the piece has {} sound tracks, the whole {}", piece.len(), whole.len());
+    anyhow::ensure!(whole.len() == piece.len(), tx!("the piece has {piece} sound tracks, the whole {whole}", piece = piece.len(), whole = whole.len()));
     let (lead, end) = p.samples();
     let (fw, fp) = (std::fs::File::open(&p.src)?, std::fs::File::open(at)?);
     for (w, c) in whole.iter().zip(&piece) {
         let held = (end.min(w.samples as i64) - lead).max(0);
-        anyhow::ensure!(c.samples as i64 == held, "the piece's sound is {} samples, not {held}", c.samples);
+        anyhow::ensure!(c.samples as i64 == held, tx!("the piece's sound is {samples} samples, not {held}", samples = c.samples));
         for start in [0, (held / 2 - 2400).max(0), (held - 4800).max(0)] {
             let n = 4800.min(held - start);
             let read = |f: &std::fs::File, ix: &ingest::mov::AudioIndex, from: i64| -> Result<Vec<f32>> {
                 let mut out = vec![0f32; n as usize];
                 let mut pos = 0usize;
                 while pos < out.len() {
-                    let (offset, left) = ix.locate((from + pos as i64) as u64).ok_or_else(|| anyhow!("no sample {}", from + pos as i64))?;
+                    let (offset, left) = ix.locate((from + pos as i64) as u64).ok_or_else(|| anyhow!(tx!("no sample {pos}", pos = from + pos as i64)))?;
                     let k = (left as usize).min(out.len() - pos);
                     let mut bytes = vec![0u8; k * ix.bytes_per_sample as usize];
                     f.read_exact_at(&mut bytes, offset)?;
@@ -193,7 +194,7 @@ fn same_as_whole(p: &Piece, at: &Path) -> Result<()> {
             };
             if n > 0 {
                 let (a, b) = (read(&fw, w, lead + start)?, read(&fp, c, start)?);
-                anyhow::ensure!(a.iter().zip(&b).all(|(x, y)| (x - y).abs() < 1e-6), "the piece's sound is not the whole's from sample {}", lead + start);
+                anyhow::ensure!(a.iter().zip(&b).all(|(x, y)| (x - y).abs() < 1e-6), tx!("the piece's sound is not the whole's from sample {start}", start = lead + start));
             }
         }
     }
@@ -541,7 +542,7 @@ fn run(c: &Arc<Mutex<Copy>>, parts: &[PartPlan]) -> Result<bool> {
         (g.stop.clone(), g.travel)
     };
     for p in parts {
-        std::fs::create_dir_all(&p.to).with_context(|| format!("making {}", p.to.display()))?;
+        std::fs::create_dir_all(&p.to).with_context(|| tx!("making {to}", to = p.to.display()))?;
         let mut journal = record(p);
         let write_journal = |j: &Value| -> Result<()> {
             let tmp = p.to.join(format!("{JOURNAL}.part"));
@@ -638,7 +639,7 @@ fn run(c: &Arc<Mutex<Copy>>, parts: &[PartPlan]) -> Result<bool> {
         let info: Vec<(&str, &str)> = if travel { vec![(crate::libraries::COPY, "travel")] } else { Vec::new() };
         let into = p.to.join("catalog.db");
         ingest::catalog::copy_whole(&p.from, &into, &moved, &info, &pieces, (!p.whole).then_some(&p.proxies[..]))?;
-        anyhow::ensure!(ingest::catalog::read_id(&p.to).as_deref() == Some(p.id.as_str()), "the catalog written at {} doesn't say it is part {}", p.to.display(), p.id);
+        anyhow::ensure!(ingest::catalog::read_id(&p.to).as_deref() == Some(p.id.as_str()), tx!("the catalog written at {to} doesn't say it is part {id}", to = p.to.display(), id = p.id));
         std::fs::rename(p.to.join(JOURNAL), p.to.join(KEPT))?;
     }
     Ok(true)
@@ -646,7 +647,7 @@ fn run(c: &Arc<Mutex<Copy>>, parts: &[PartPlan]) -> Result<bool> {
 
 pub fn stop(job: u64) -> Result<()> {
     let copies = COPIES.lock().unwrap();
-    let c = copies.iter().find(|c| c.lock().unwrap().job == job).ok_or_else(|| anyhow!("no project copy {job}"))?;
+    let c = copies.iter().find(|c| c.lock().unwrap().job == job).ok_or_else(|| anyhow!(tx!("no project copy {job}")))?;
     c.lock().unwrap().stop.store(true, Ordering::Relaxed);
     Ok(())
 }

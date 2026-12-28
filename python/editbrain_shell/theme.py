@@ -18,138 +18,139 @@ import os
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import runtime
+from editbrain import text as TX
 
 COLORS = {
-    "window": ("#141518", "behind everything"),
-    "base": ("#1b1c20", "lists, fields and other places for content"),
-    "base_alt": ("#1f2025", "every other row of a list (a bin's list view, say)"),
-    "button": ("#222328", "buttons"),
-    "button_edge": ("#3a3c43", "a button's outline"),
-    "text": ("#d3d4d8", "text"),
-    "text_dim": ("#979aa3", "text that matters less, and things not set"),
-    "text_bright": ("#f2f3f5", "text that matters most"),
-    "highlight": ("#343945", "what is selected"),
-    "edge": ("#101113", "the lines between things"),
-    "bar": ("#1b1c20", "the strips behind tabs, the status bar and readouts"),
-    "tab": ("#141518", "a panel's tab"),
-    "tab_text": ("#979aa3", "a panel's tab's title"),
-    "tab_selected": ("#222328", "the panel's tab showing"),
-    "tab_selected_text": ("#f2f3f5", "its title"),
-    "tab_hover": ("#1f2025", "a tab under the mouse"),
-    "page": ("#17181a", "a page's tab"),
-    "page_text": ("#8a8a90", "a page's title"),
-    "page_selected": ("#2c2c33", "the page showing"),
-    "page_selected_text": ("#f2f2f4", "its title"),
-    "page_hover": ("#212126", "a page tab under the mouse"),
-    "menu_bar": ("#17181a", "the menu bar"),
-    "focus": ("#e8e9ec", "the focused panel's tab and the page showing"),
-    "link": ("#f29a74", "a link, as in Help's pages"),
-    "divider": ("#101113", "a divider between panels"),
-    "divider_hover": ("#5a5a62", "a divider under the mouse"),
-    "drop": ("#e8743d", "where a dragged panel will land"),
-    "track": ("#17181a", "behind a monitor's position bar"),
-    "track_line": ("#34343a", "the bar's length"),
-    "playhead": ("#e64b3d", "the playhead"),
-    "marks": ("#5a9ad8", "the stretch between the in and out marks"),
-    "mark_in": ("#5a9ad8", "the in mark: its line and arrow"),
-    "mark_out": ("#5a9ad8", "the out mark: its line and arrow"),
-    "thread": ("#ffb86b", "Flow's thread: the cut's order through its cards, and the part of a clip a card uses"),
-    "playing": ("#5fd47e", "Flow: the ring round the card the record monitor's playhead is in"),
-    "progress": ("#5a9ad8", "the dial at the foot of the tool strip, filling as background work goes (bins read, proxies made)"),
-    "marks_text": ("#7ab4ea", "the in and out timecode"),
-    "lane": ("#1f1f24", "a timeline track's lane"),
-    "lane_edge": ("#17181a", "the line between lanes"),
-    "header": ("#26262c", "a timeline track's header"),
-    "header_text": ("#c8c8cc", "a track's name in its header"),
-    "ruler": ("#212126", "the timeline's timecode ruler"),
-    "ruler_text": ("#9a9aa0", "the ruler's timecode and ticks"),
-    "clip_video": ("#4e7395", "a picture item in the timeline"),
-    "clip_audio": ("#3f7a5a", "a sound item"),
-    "clip_caption": ("#2f6268", "a caption cue (its own color: not taken for a clip or a title)"),
-    "sub_master": ("#8a5a2b", "a sub-master in the timeline (its own color: one clip standing for the layers under it)"),
-    "sub_master_edge": ("#e0b070", "a sub-master's outline: whole when current, broken when out of date"),
-    "clip_text": ("#e8e8e8", "an item's name"),
-    "waveform": ("#b8e0c0", "a sound item's waveform"),
-    "level": ("#ff8c3a", "a sound item's level line"),
-    "pan": ("#c88cf0", "a sound item's pan mark and its pan written, at its bottom right"),
-    "meter": ("#4cc06a", "a sound meter, up to -6 dBFS"),
-    "meter_warn": ("#e0c040", "from -6 to -1 dBFS"),
-    "meter_over": ("#e05040", "above -1 dBFS, and a peak held there"),
-    "selected": ("#ededf0", "a selected item's outline"),
-    "yours": ("#5fd47e", "green: a bin or sequence you hold, yours to change"),
-    "yours_back": ("#1f3a28", "behind a bin or sequence you hold"),
-    "locked": ("#ff6b6f", "red: a bin or sequence someone else holds (and only that)"),
-    "locked_back": ("#3a1f22", "behind a bin or sequence someone else holds"),
-    "stack": ("#5ec8b8", "a stack's outline in a bin, and the frames showing behind it"),
-    "snap": ("#7ae0ff", "the line that flashes where a snap took hold"),
-    "header_on": ("#363a48", "a track header with its selector on"),
-    "mute": ("#c05a50", "a track's M button, muted"),
-    "solo": ("#d0b040", "a track's S button, soloed"),
-    "source_on": ("#6a5a32", "a source track turned on, beside the record track it is patched to"),
-    "clip_edge": ("#0e0e10", "an item's outline"),
-    "transition": ("#c8a8e8", "a transition's band across its cut"),
-    "transition_text": ("#1a1a1a", "a transition's name on its band"),
-    "error": ("#e06060", "a panel's error"),
-    "key": ("#28282e", "a key on the Keyboard panel's picture, with nothing on it"),
-    "key_transport": ("#3e6650", "a key that plays, stops or moves the playhead"),
-    "key_marks": ("#3e5a80", "a key that marks or goes to marks and edits"),
-    "key_editing": ("#7a4a3e", "a key that edits: splice, overwrite, lift, undo"),
-    "key_bins": ("#6a5e30", "a key for bins and clips"),
-    "key_timeline": ("#58467a", "a key for the timeline"),
-    "key_shell": ("#3e5a5e", "a key for windows, layouts and the palette"),
-    "key_other": ("#44444c", "a key for anything else"),
-    "icon": ("#c8c8cc", "a button's icon"),
-    "splice": ("#e0c040", "splice-in, in its icon"),
-    "overwrite": ("#e05040", "overwrite, in its icon"),
-    "trim": ("#f0d080", "trims and edit points, in their icons"),
-    "marker": ("#4cc06a", "a marker, in its icon"),
-    "source_monitor": ("#e0a040", "the source monitor's color: its letter on a bar, its outline while active, the monitor buttons' outlines then"),
-    "record_monitor": ("#5a9ad8", "the record monitor's color: its letter on a bar, its outline while active, the monitor buttons' outlines then"),
-    "monitor_outline": ("#2e2e34", "the outline of a monitor that is not active"),
-    "proxy_warning": ("#c8783c", "under a monitor, a proxy size picked but not made (\"1/8 not made\")"),
-    "button_on": ("#363941", "a button that is on (Snapping, Follow on, Cadence)"),
-    "compare_removed": ("#e05040", "on the Compare page, a shot taken out, and the frames a trim took off (striped)"),
-    "compare_added": ("#4cc06a", "a shot put in, and the frames a trim added (striped)"),
-    "compare_moved": ("#e0a040", "a shot moved"),
-    "compare_trimmed": ("#5a9ad8", "a shot trimmed"),
-    "compare_replaced": ("#b47ad8", "a shot put in another's place"),
-    "compare_changed": ("#d8c850", "a shot changed in place: its sound, transition, slip, color or effects"),
-    "compare_conflict": ("#ff70c0", "three-way, the dashed outline of a change both versions made to the same piece"),
-    "word_suspect": ("#e0a040", "in the Transcript panel, a word Find suspect words points out (underlined)"),
-    "word_fixed": ("#5ec8b8", "in the Transcript panel, a word typed over"),
-    "word_playing": ("#f0d080", "in the Transcript panel, the word the monitor is playing (underlined)"),
-    "word_found": ("#4a3a24", "in the Transcript panel, behind the words the search box finds"),
-    "speaker_1": ("#6cb4ee", "in the Transcript panel, the first speaker's name at each turn (the others by the next colors, in the order they speak)"),
-    "speaker_2": ("#f0a05a", "the second speaker's"),
-    "speaker_3": ("#8ed37a", "the third speaker's"),
-    "speaker_4": ("#d88ad8", "the fourth speaker's"),
-    "speaker_5": ("#e8d36a", "the fifth speaker's"),
-    "speaker_6": ("#6ad8c8", "the sixth speaker's (a seventh takes the first color again)"),
-    "paint_colour": ("#e8a35a", "in the timeline's paint drawer, a Color stroke's bar"),
-    "paint_clone": ("#7ab4ea", "a Clone stroke's"),
-    "paint_blur": ("#8fc8c0", "a Blur stroke's"),
-    "paint_smear": ("#d8b070", "a Smear stroke's"),
-    "paint_heal": ("#9ad48a", "a Heal stroke's"),
-    "paint_matte": ("#c79bea", "a Matte stroke's"),
-    "paint_erase": ("#b0b2b8", "an Erase stroke's"),
-    "paint_group": ("#c9a24a", "a stroke group's bracket and name in the paint drawer"),
+    "window": ("#141518", TX.tr_later("behind everything")),
+    "base": ("#1b1c20", TX.tr_later("lists, fields and other places for content")),
+    "base_alt": ("#1f2025", TX.tr_later("every other row of a list (a bin's list view, say)")),
+    "button": ("#222328", TX.tr_later("buttons")),
+    "button_edge": ("#3a3c43", TX.tr_later("a button's outline")),
+    "text": ("#d3d4d8", TX.tr_later("text")),
+    "text_dim": ("#979aa3", TX.tr_later("text that matters less, and things not set")),
+    "text_bright": ("#f2f3f5", TX.tr_later("text that matters most")),
+    "highlight": ("#343945", TX.tr_later("what is selected")),
+    "edge": ("#101113", TX.tr_later("the lines between things")),
+    "bar": ("#1b1c20", TX.tr_later("the strips behind tabs, the status bar and readouts")),
+    "tab": ("#141518", TX.tr_later("a panel's tab")),
+    "tab_text": ("#979aa3", TX.tr_later("a panel's tab's title")),
+    "tab_selected": ("#222328", TX.tr_later("the panel's tab showing")),
+    "tab_selected_text": ("#f2f3f5", TX.tr_later("its title")),
+    "tab_hover": ("#1f2025", TX.tr_later("a tab under the mouse")),
+    "page": ("#17181a", TX.tr_later("a page's tab")),
+    "page_text": ("#8a8a90", TX.tr_later("a page's title")),
+    "page_selected": ("#2c2c33", TX.tr_later("the page showing")),
+    "page_selected_text": ("#f2f2f4", TX.tr_later("its title")),
+    "page_hover": ("#212126", TX.tr_later("a page tab under the mouse")),
+    "menu_bar": ("#17181a", TX.tr_later("the menu bar")),
+    "focus": ("#e8e9ec", TX.tr_later("the focused panel's tab and the page showing")),
+    "link": ("#f29a74", TX.tr_later("a link, as in Help's pages")),
+    "divider": ("#101113", TX.tr_later("a divider between panels")),
+    "divider_hover": ("#5a5a62", TX.tr_later("a divider under the mouse")),
+    "drop": ("#e8743d", TX.tr_later("where a dragged panel will land")),
+    "track": ("#17181a", TX.tr_later("behind a monitor's position bar")),
+    "track_line": ("#34343a", TX.tr_later("the bar's length")),
+    "playhead": ("#e64b3d", TX.tr_later("the playhead")),
+    "marks": ("#5a9ad8", TX.tr_later("the stretch between the in and out marks")),
+    "mark_in": ("#5a9ad8", TX.tr_later("the in mark: its line and arrow")),
+    "mark_out": ("#5a9ad8", TX.tr_later("the out mark: its line and arrow")),
+    "thread": ("#ffb86b", TX.tr_later("Flow's thread: the cut's order through its cards, and the part of a clip a card uses")),
+    "playing": ("#5fd47e", TX.tr_later("Flow: the ring round the card the record monitor's playhead is in")),
+    "progress": ("#5a9ad8", TX.tr_later("the dial at the foot of the tool strip, filling as background work goes (bins read, proxies made)")),
+    "marks_text": ("#7ab4ea", TX.tr_later("the in and out timecode")),
+    "lane": ("#1f1f24", TX.tr_later("a timeline track's lane")),
+    "lane_edge": ("#17181a", TX.tr_later("the line between lanes")),
+    "header": ("#26262c", TX.tr_later("a timeline track's header")),
+    "header_text": ("#c8c8cc", TX.tr_later("a track's name in its header")),
+    "ruler": ("#212126", TX.tr_later("the timeline's timecode ruler")),
+    "ruler_text": ("#9a9aa0", TX.tr_later("the ruler's timecode and ticks")),
+    "clip_video": ("#4e7395", TX.tr_later("a picture item in the timeline")),
+    "clip_audio": ("#3f7a5a", TX.tr_later("a sound item")),
+    "clip_caption": ("#2f6268", TX.tr_later("a caption cue (its own color: not taken for a clip or a title)")),
+    "sub_master": ("#8a5a2b", TX.tr_later("a sub-master in the timeline (its own color: one clip standing for the layers under it)")),
+    "sub_master_edge": ("#e0b070", TX.tr_later("a sub-master's outline: whole when current, broken when out of date")),
+    "clip_text": ("#e8e8e8", TX.tr_later("an item's name")),
+    "waveform": ("#b8e0c0", TX.tr_later("a sound item's waveform")),
+    "level": ("#ff8c3a", TX.tr_later("a sound item's level line")),
+    "pan": ("#c88cf0", TX.tr_later("a sound item's pan mark and its pan written, at its bottom right")),
+    "meter": ("#4cc06a", TX.tr_later("a sound meter, up to -6 dBFS")),
+    "meter_warn": ("#e0c040", TX.tr_later("from -6 to -1 dBFS")),
+    "meter_over": ("#e05040", TX.tr_later("above -1 dBFS, and a peak held there")),
+    "selected": ("#ededf0", TX.tr_later("a selected item's outline")),
+    "yours": ("#5fd47e", TX.tr_later("green: a bin or sequence you hold, yours to change")),
+    "yours_back": ("#1f3a28", TX.tr_later("behind a bin or sequence you hold")),
+    "locked": ("#ff6b6f", TX.tr_later("red: a bin or sequence someone else holds (and only that)")),
+    "locked_back": ("#3a1f22", TX.tr_later("behind a bin or sequence someone else holds")),
+    "stack": ("#5ec8b8", TX.tr_later("a stack's outline in a bin, and the frames showing behind it")),
+    "snap": ("#7ae0ff", TX.tr_later("the line that flashes where a snap took hold")),
+    "header_on": ("#363a48", TX.tr_later("a track header with its selector on")),
+    "mute": ("#c05a50", TX.tr_later("a track's M button, muted")),
+    "solo": ("#d0b040", TX.tr_later("a track's S button, soloed")),
+    "source_on": ("#6a5a32", TX.tr_later("a source track turned on, beside the record track it is patched to")),
+    "clip_edge": ("#0e0e10", TX.tr_later("an item's outline")),
+    "transition": ("#c8a8e8", TX.tr_later("a transition's band across its cut")),
+    "transition_text": ("#1a1a1a", TX.tr_later("a transition's name on its band")),
+    "error": ("#e06060", TX.tr_later("a panel's error")),
+    "key": ("#28282e", TX.tr_later("a key on the Keyboard panel's picture, with nothing on it")),
+    "key_transport": ("#3e6650", TX.tr_later("a key that plays, stops or moves the playhead")),
+    "key_marks": ("#3e5a80", TX.tr_later("a key that marks or goes to marks and edits")),
+    "key_editing": ("#7a4a3e", TX.tr_later("a key that edits: splice, overwrite, lift, undo")),
+    "key_bins": ("#6a5e30", TX.tr_later("a key for bins and clips")),
+    "key_timeline": ("#58467a", TX.tr_later("a key for the timeline")),
+    "key_shell": ("#3e5a5e", TX.tr_later("a key for windows, layouts and the palette")),
+    "key_other": ("#44444c", TX.tr_later("a key for anything else")),
+    "icon": ("#c8c8cc", TX.tr_later("a button's icon")),
+    "splice": ("#e0c040", TX.tr_later("splice-in, in its icon")),
+    "overwrite": ("#e05040", TX.tr_later("overwrite, in its icon")),
+    "trim": ("#f0d080", TX.tr_later("trims and edit points, in their icons")),
+    "marker": ("#4cc06a", TX.tr_later("a marker, in its icon")),
+    "source_monitor": ("#e0a040", TX.tr_later("the source monitor's color: its letter on a bar, its outline while active, the monitor buttons' outlines then")),
+    "record_monitor": ("#5a9ad8", TX.tr_later("the record monitor's color: its letter on a bar, its outline while active, the monitor buttons' outlines then")),
+    "monitor_outline": ("#2e2e34", TX.tr_later("the outline of a monitor that is not active")),
+    "proxy_warning": ("#c8783c", TX.tr_later("under a monitor, a proxy size picked but not made (\"1/8 not made\")")),
+    "button_on": ("#363941", TX.tr_later("a button that is on (Snapping, Follow on, Cadence)")),
+    "compare_removed": ("#e05040", TX.tr_later("on the Compare page, a shot taken out, and the frames a trim took off (striped)")),
+    "compare_added": ("#4cc06a", TX.tr_later("a shot put in, and the frames a trim added (striped)")),
+    "compare_moved": ("#e0a040", TX.tr_later("a shot moved")),
+    "compare_trimmed": ("#5a9ad8", TX.tr_later("a shot trimmed")),
+    "compare_replaced": ("#b47ad8", TX.tr_later("a shot put in another's place")),
+    "compare_changed": ("#d8c850", TX.tr_later("a shot changed in place: its sound, transition, slip, color or effects")),
+    "compare_conflict": ("#ff70c0", TX.tr_later("three-way, the dashed outline of a change both versions made to the same piece")),
+    "word_suspect": ("#e0a040", TX.tr_later("in the Transcript panel, a word Find suspect words points out (underlined)")),
+    "word_fixed": ("#5ec8b8", TX.tr_later("in the Transcript panel, a word typed over")),
+    "word_playing": ("#f0d080", TX.tr_later("in the Transcript panel, the word the monitor is playing (underlined)")),
+    "word_found": ("#4a3a24", TX.tr_later("in the Transcript panel, behind the words the search box finds")),
+    "speaker_1": ("#6cb4ee", TX.tr_later("in the Transcript panel, the first speaker's name at each turn (the others by the next colors, in the order they speak)")),
+    "speaker_2": ("#f0a05a", TX.tr_later("the second speaker's")),
+    "speaker_3": ("#8ed37a", TX.tr_later("the third speaker's")),
+    "speaker_4": ("#d88ad8", TX.tr_later("the fourth speaker's")),
+    "speaker_5": ("#e8d36a", TX.tr_later("the fifth speaker's")),
+    "speaker_6": ("#6ad8c8", TX.tr_later("the sixth speaker's (a seventh takes the first color again)")),
+    "paint_colour": ("#e8a35a", TX.tr_later("in the timeline's paint drawer, a Color stroke's bar")),
+    "paint_clone": ("#7ab4ea", TX.tr_later("a Clone stroke's")),
+    "paint_blur": ("#8fc8c0", TX.tr_later("a Blur stroke's")),
+    "paint_smear": ("#d8b070", TX.tr_later("a Smear stroke's")),
+    "paint_heal": ("#9ad48a", TX.tr_later("a Heal stroke's")),
+    "paint_matte": ("#c79bea", TX.tr_later("a Matte stroke's")),
+    "paint_erase": ("#b0b2b8", TX.tr_later("an Erase stroke's")),
+    "paint_group": ("#c9a24a", TX.tr_later("a stroke group's bracket and name in the paint drawer")),
     # The redesign's roles (docs/design-guide.md): chrome is gray, color means something.
-    "surface": ("#1b1c20", "a panel's body"),
-    "raised": ("#222328", "a control standing on it: a button, a card"),
-    "sunken": ("#101113", "a well: a field, a picture's surround"),
-    "line": ("#2a2c31", "a line between parts of a panel"),
-    "line_strong": ("#3a3c43", "a control's outline"),
-    "on": ("#363941", "a control switched on: its fill (a light line under it says on)"),
-    "primary": ("#e6e7ea", "the one main button of a form, card or dialog: its fill"),
-    "primary_text": ("#141518", "its text"),
-    "danger": ("#ff8f80", "an action that deletes or can't be undone: its text"),
-    "warn": ("#e8b24a", "a warning: a banner's stripe, a note"),
-    "ok": ("#5fd47e", "done, well: a banner's stripe, a note"),
-    "info": ("#7ab4ea", "for information: a banner's stripe, a note"),
-    "in_use": ("#5a9ad8", "a section header's dot: something in the section is set (seen while it is folded)"),
+    "surface": ("#1b1c20", TX.tr_later("a panel's body")),
+    "raised": ("#222328", TX.tr_later("a control standing on it: a button, a card")),
+    "sunken": ("#101113", TX.tr_later("a well: a field, a picture's surround")),
+    "line": ("#2a2c31", TX.tr_later("a line between parts of a panel")),
+    "line_strong": ("#3a3c43", TX.tr_later("a control's outline")),
+    "on": ("#363941", TX.tr_later("a control switched on: its fill (a light line under it says on)")),
+    "primary": ("#e6e7ea", TX.tr_later("the one main button of a form, card or dialog: its fill")),
+    "primary_text": ("#141518", TX.tr_later("its text")),
+    "danger": ("#ff8f80", TX.tr_later("an action that deletes or can't be undone: its text")),
+    "warn": ("#e8b24a", TX.tr_later("a warning: a banner's stripe, a note")),
+    "ok": ("#5fd47e", TX.tr_later("done, well: a banner's stripe, a note")),
+    "info": ("#7ab4ea", TX.tr_later("for information: a banner's stripe, a note")),
+    "in_use": ("#5a9ad8", TX.tr_later("a section header's dot: something in the section is set (seen while it is folded)")),
 }
 SPEAKER_COLOURS = 6  # speaker_1 to speaker_6
-FONTS = {
+FONTS = {  # not text: what each is, for scripts and theme editors (described())
     "ui": (("Inter", 0), "the interface's text (size 0: the desktop's; Inter ships with editbrain, so every system looks alike)"),
     "mono": (("JetBrains Mono", 9), "timecode and code"),
     "small": (("", 0), "small text: what matters less (size 0: 85% of the interface's)"),
@@ -159,7 +160,7 @@ FONTS = {
 # Fonts made from the interface's when a theme gives them no size of their own: (scale, weight, upper case).
 DERIVED = {"small": (0.85, None, False), "label": (0.8, QtGui.QFont.Weight.DemiBold, True), "heading": (1.25, QtGui.QFont.Weight.DemiBold, False)}
 FONT_FILES = {"Inter": "Inter.ttf", "Inter Italic": "Inter-Italic.ttf", "JetBrains Mono": "JetBrainsMono.ttf"}  # shipped (OFL), in crates/titler/fonts
-SIZES = {
+SIZES = {  # not text: what each is, for scripts and theme editors (described())
     "divider": (4, "a divider's thickness, in pixels"),
     "tab_radius": (6, "the corner of a panel's tab"),
     "page_radius": (8, "the corner of a page's tab"),
@@ -242,25 +243,25 @@ def themes_dir():
 def check(theme):
     """What is wrong with a theme, or None."""
     if not isinstance(theme, dict):
-        return "a theme is an object of colors, fonts and sizes"
+        return TX.tr("a theme is an object of colors, fonts and sizes")
     for k in theme:
         if k not in ("name", "colors", "fonts", "sizes"):
-            return f"a theme has name, colors, fonts and sizes, not {k!r}"
+            return TX.tr("a theme has name, colors, fonts and sizes, not {key}", key=repr(k))
     for name, v in (theme.get("colors") or {}).items():
         if name not in COLORS:
-            return f"no color {name!r}; the colors are {', '.join(COLORS)}"
+            return TX.tr("no color {name}; the colors are {names}", name=repr(name), names=", ".join(COLORS))
         if not isinstance(v, str) or not QtGui.QColor.isValidColorName(v):
-            return f"color {name}: {v!r} is not a color"
+            return TX.tr("color {name}: {value} is not a color", name=name, value=repr(v))
     for name, v in (theme.get("fonts") or {}).items():
         if name not in FONTS:
-            return f"no font {name!r}; the fonts are {', '.join(FONTS)}"
+            return TX.tr("no font {name}; the fonts are {names}", name=repr(name), names=", ".join(FONTS))
         if not (isinstance(v, list) and len(v) == 2 and isinstance(v[0], str) and isinstance(v[1], (int, float)) and v[1] >= 0):
-            return f"font {name}: [family, size in points], not {v!r}"
+            return TX.tr("font {name}: [family, size in points], not {value}", name=name, value=repr(v))
     for name, v in (theme.get("sizes") or {}).items():
         if name not in SIZES:
-            return f"no size {name!r}; the sizes are {', '.join(SIZES)}"
+            return TX.tr("no size {name}; the sizes are {names}", name=repr(name), names=", ".join(SIZES))
         if not isinstance(v, (int, float)) or not 0 <= v <= 200:
-            return f"size {name}: {v!r} is not 0 to 200 pixels"
+            return TX.tr("size {name}: {value} is not 0 to 200 pixels", name=name, value=repr(v))
     return None
 
 
@@ -362,7 +363,7 @@ class ThemeStyle(QtWidgets.QProxyStyle):
     one whose "focused" property is true holds the focused panel."""
 
     def __init__(self, theme):
-        super().__init__(QtWidgets.QStyleFactory.create("Fusion"))
+        super().__init__(QtWidgets.QStyleFactory.create("Fusion"))  # not text
         self.theme = theme
 
     def polish(self, w):
@@ -568,13 +569,13 @@ def load(value):
             raise ValueError(problem)
         return Theme(value, "preference"), None
     if not isinstance(value, str) or not value or "/" in value or os.sep in value:
-        raise ValueError("shell.theme is a theme's name or a theme object")
+        raise ValueError(TX.tr("shell.theme is a theme's name or a theme object"))
     path = os.path.join(themes_dir(), f"{value}.json")
     try:
         with open(path, encoding="utf-8") as f:
             theme = json.load(f)
     except FileNotFoundError:
-        raise ValueError(f"no theme {value!r} (looked for {path})") from None
+        raise ValueError(TX.tr("no theme {name} (looked for {path})", name=repr(value), path=path)) from None
     except json.JSONDecodeError as e:
         raise ValueError(f"theme {value}: {e}") from None
     problem = check(theme)

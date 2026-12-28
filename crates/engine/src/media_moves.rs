@@ -3,6 +3,7 @@
 //! another drive in the background with a journal (MoveLibraryPart), and the folders such
 //! moves leave behind (DeleteLeftBehind).
 
+use text::tx;
 use std::collections::{BTreeMap, HashMap};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -36,7 +37,7 @@ pub fn set_access(drives: &HashMap<String, String>, clear: bool) -> Result<()> {
             "off" => Access::Off,
             "look" => Access::Look,
             "write" => Access::Write,
-            other => bail!("a drive is \"off\", \"look\" or \"write\", not {other:?}"),
+            other => bail!(tx!("a drive is \"off\", \"look\" or \"write\", not {other:?}")),
         };
         m.insert(name.clone(), a);
     }
@@ -138,7 +139,7 @@ pub struct MediaHold {
 
 impl MediaHold {
     pub fn take(library: &str, what: &str) -> Result<MediaHold> {
-        let file = lock_file(library).ok_or_else(|| anyhow!("no part of library {library} is there now"))?;
+        let file = lock_file(library).ok_or_else(|| anyhow!(tx!("no part of library {library} is there now")))?;
         crate::locks::take(&file, true).map_err(|e| anyhow!("{}", e.to_string().replace("open on", "its media is held on")))?;
         let _ = std::fs::write(file.with_extension("what"), what);
         Ok(MediaHold { file })
@@ -190,15 +191,15 @@ pub fn files_of(from: &Path) -> Result<Vec<(PathBuf, u64)>> {
     let mut out = Vec::new();
     let mut stack = vec![from.to_path_buf()];
     while let Some(d) = stack.pop() {
-        for e in std::fs::read_dir(&d).with_context(|| format!("listing {}", d.display()))? {
-            let e = e.with_context(|| format!("listing {}", d.display()))?;
+        for e in std::fs::read_dir(&d).with_context(|| tx!("listing {folder}", folder = d.display()))? {
+            let e = e.with_context(|| tx!("listing {folder}", folder = d.display()))?;
             let p = e.path();
             let name = e.file_name().to_string_lossy().into_owned();
             // A link is what it leads to: a file is copied as one, a folder isn't followed.
-            let m = std::fs::metadata(&p).with_context(|| format!("reading {}", p.display()))?;
+            let m = std::fs::metadata(&p).with_context(|| tx!("reading {path}", path = p.display()))?;
             let linked = e.file_type().is_ok_and(|t| t.is_symlink());
             if m.is_dir() {
-                anyhow::ensure!(!linked, "{} is a link to a folder: what it leads to wouldn't be moved", p.display());
+                anyhow::ensure!(!linked, tx!("{path} is a link to a folder: what it leads to wouldn't be moved", path = p.display()));
                 stack.push(p);
             } else if m.is_file() {
                 let top = d == from;
@@ -318,7 +319,7 @@ impl Hasher {
 }
 
 fn hash_file(p: &Path) -> Result<u64> {
-    let mut f = std::fs::File::open(p).with_context(|| format!("reading {}", p.display()))?;
+    let mut f = std::fs::File::open(p).with_context(|| tx!("reading {path}", path = p.display()))?;
     let mut h = Hasher::new();
     let mut buf = vec![0u8; 4 << 20];
     loop {
@@ -334,11 +335,11 @@ fn hash_file(p: &Path) -> Result<u64> {
 /// Ok(false) if stopped part way (the partial copy removed).
 pub(crate) fn copy_checked(src: &Path, dst: &Path, stop: &AtomicBool, progress: &mut dyn FnMut(u64)) -> Result<bool> {
     if let Some(d) = dst.parent() {
-        std::fs::create_dir_all(d).with_context(|| format!("making {}", d.display()))?;
+        std::fs::create_dir_all(d).with_context(|| tx!("making {folder}", folder = d.display()))?;
     }
     let part = dst.with_file_name(format!(".{}.part", dst.file_name().unwrap_or_default().to_string_lossy()));
-    let mut r = std::fs::File::open(src).with_context(|| format!("reading {}", src.display()))?;
-    let mut w = std::fs::File::create(&part).with_context(|| format!("writing {}", part.display()))?;
+    let mut r = std::fs::File::open(src).with_context(|| tx!("reading {source}", source = src.display()))?;
+    let mut w = std::fs::File::create(&part).with_context(|| tx!("writing {part}", part = part.display()))?;
     let mut h = Hasher::new();
     let mut buf = vec![0u8; 4 << 20];
     loop {
@@ -352,7 +353,7 @@ pub(crate) fn copy_checked(src: &Path, dst: &Path, stop: &AtomicBool, progress: 
             break;
         }
         h.add(&buf[..n]);
-        w.write_all(&buf[..n]).with_context(|| format!("writing {}", part.display()))?;
+        w.write_all(&buf[..n]).with_context(|| tx!("writing {part}", part = part.display()))?;
         progress(n as u64);
     }
     w.sync_all()?;
@@ -360,7 +361,7 @@ pub(crate) fn copy_checked(src: &Path, dst: &Path, stop: &AtomicBool, progress: 
     let back = hash_file(&part)?;
     if back != h.end() {
         let _ = std::fs::remove_file(&part);
-        bail!("{} read back different from {}: not moved", dst.display(), src.display());
+        bail!(tx!("{dst} read back different from {source}: not moved", dst = dst.display(), source = src.display()));
     }
     std::fs::rename(&part, dst)?;
     if let Ok(m) = std::fs::metadata(src).and_then(|m| m.modified()) {
@@ -382,7 +383,7 @@ fn run(m: &Arc<Mutex<Move>>, hold: &MediaHold) -> Result<bool> {
         let g = m.lock().unwrap();
         (g.from.clone(), g.to.clone(), g.stop.clone(), g.part.clone())
     };
-    std::fs::create_dir_all(&to).with_context(|| format!("making {}", to.display()))?;
+    std::fs::create_dir_all(&to).with_context(|| tx!("making {to}", to = to.display()))?;
     // The journal: each file checked there, with its source's size and time then.
     let mut journal = journal_of(&to).filter(|j| j["from"].as_str() == Some(&from.display().to_string())).unwrap_or_else(|| json!({"from": from.display().to_string(), "part": part, "checked": {}}));
     let write_journal = |j: &Value| -> Result<()> {
@@ -401,7 +402,7 @@ fn run(m: &Arc<Mutex<Move>>, hold: &MediaHold) -> Result<bool> {
     loop {
         files = files_of(&from)?;
         pass += 1;
-        anyhow::ensure!(pass <= 20, "{} keeps changing: something is writing into it. Not moved", from.display());
+        anyhow::ensure!(pass <= 20, tx!("{from} keeps changing: something is writing into it. Not moved", from = from.display()));
         {
             let mut g = m.lock().unwrap();
             g.files = files.len();
@@ -457,7 +458,7 @@ fn run(m: &Arc<Mutex<Move>>, hold: &MediaHold) -> Result<bool> {
     let _ = std::fs::remove_file(&into);
     rusqlite::Connection::open_with_flags(&db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?.execute("VACUUM INTO ?1", [into.to_string_lossy()])?;
     rusqlite::Connection::open(&into)?.pragma_update(None, "journal_mode", "DELETE")?;
-    anyhow::ensure!(ingest::catalog::read_id(&to).as_deref() == Some(part.as_str()), "the catalog written at {} doesn't say it is part {part}", to.display());
+    anyhow::ensure!(ingest::catalog::read_id(&to).as_deref() == Some(part.as_str()), tx!("the catalog written at {to} doesn't say it is part {part}", to = to.display()));
     // The old one put aside, with a note of where it went: the part is found there now.
     let checked: BTreeMap<String, u64> = files.iter().map(|(r, l)| (r.to_string_lossy().replace('\\', "/"), *l)).collect();
     let me = crate::machine::this();
@@ -494,7 +495,7 @@ pub fn moving(part: &str) -> bool {
 
 pub fn stop(job: u64) -> Result<()> {
     let moves = MOVES.lock().unwrap();
-    let m = moves.iter().find(|m| m.lock().unwrap().job == job).ok_or_else(|| anyhow!("no move {job}"))?;
+    let m = moves.iter().find(|m| m.lock().unwrap().job == job).ok_or_else(|| anyhow!(tx!("no move {job}")))?;
     m.lock().unwrap().stop.store(true, Ordering::Relaxed);
     Ok(())
 }
@@ -563,20 +564,20 @@ fn find_left(dir: &Path, depth: usize, out: &mut Vec<Value>) {
 
 /// A left-behind folder checked against where it went: (its note, files, bytes), or why not.
 pub fn check_left(path: &Path) -> Result<(Value, usize, u64)> {
-    anyhow::ensure!(path.join(PUT_ASIDE).is_file(), "{} is not a folder a move left behind", path.display());
-    let note: Value = serde_json::from_str(&std::fs::read_to_string(path.join(MOVED_NOTE)).with_context(|| format!("{} has no note of where it went", path.display()))?)?;
+    anyhow::ensure!(path.join(PUT_ASIDE).is_file(), tx!("{path} is not a folder a move left behind", path = path.display()));
+    let note: Value = serde_json::from_str(&std::fs::read_to_string(path.join(MOVED_NOTE)).with_context(|| tx!("{path} has no note of where it went", path = path.display()))?)?;
     // A note without all three says nothing was checked: the folder is kept.
     let (Some(to), Some(part), Some(files)) = (note["to"].as_str().filter(|t| !t.is_empty()), note["part"].as_str().filter(|p| !p.is_empty()), note["files"].as_object().cloned()) else {
-        bail!("{}'s note of where it went is damaged: kept", path.display());
+        bail!(tx!("{path}'s note of where it went is damaged: kept", path = path.display()));
     };
     let to = PathBuf::from(to);
-    anyhow::ensure!(ingest::catalog::read_id(&to).as_deref() == Some(part), "where it went ({}) isn't there now: kept", to.display());
+    anyhow::ensure!(ingest::catalog::read_id(&to).as_deref() == Some(part), tx!("where it went ({to}) isn't there now: kept", to = to.display()));
     // What is in the folder now, not only what the note lists: a file that came after
     // the move's list was made is nowhere else.
-    for (rel, len) in files_of(path).with_context(|| format!("{} can't be read whole: kept", path.display()))? {
+    for (rel, len) in files_of(path).with_context(|| tx!("{path} can't be read whole: kept", path = path.display()))? {
         let key = rel.to_string_lossy().replace('\\', "/");
         if files.get(&key).and_then(Value::as_u64) != Some(len) {
-            bail!("{key} came, or changed, after the move: it isn't at {}. Kept", to.display());
+            bail!(tx!("{key} came, or changed, after the move: it isn't at {to}. Kept", to = to.display()));
         }
     }
     let mut bytes = 0;
@@ -584,7 +585,7 @@ pub fn check_left(path: &Path) -> Result<(Value, usize, u64)> {
         let len = len.as_u64().unwrap_or(0);
         let there = std::fs::metadata(to.join(rel)).map(|m| m.len()).ok();
         if there != Some(len) {
-            bail!("{rel} isn't at {} as it was moved: kept", to.display());
+            bail!(tx!("{rel} isn't at {to} as it was moved: kept", to = to.display()));
         }
         bytes += len;
     }

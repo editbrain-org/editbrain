@@ -21,6 +21,7 @@ import math
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from . import actions as A
 from .actions import FLICKS, action
 
@@ -29,9 +30,9 @@ SECONDS = 5  # a new title's length
 GUIDES = "shell.guides"  # preference: {"source": guides, "record": guides}, as each monitor's menu last set them
 FIRST_GUIDES = {"safe": "93/90", "centre": True, "aspect": "", "mask": ""}
 NO_GUIDES = {"safe": "", "centre": False, "aspect": "", "mask": ""}
-SAFES = {"": "None", "93/90": "Action 93%, title 90%", "90/80": "Action 90%, title 80% (SD)"}
+SAFES = {"": TX.tr_later("None"), "93/90": TX.tr_later("Action 93%, title 90%"), "90/80": TX.tr_later("Action 90%, title 80% (SD)")}
 ASPECTS = ["2.39", "1.85", "4:3", "9:16", "4:5", "1:1"]
-MASKS = {"": "None", "dim": "Dimmed", "solid": "Solid black"}
+MASKS = {"": TX.tr_later("None"), "dim": TX.tr_later("Dimmed"), "solid": TX.tr_later("Solid black")}
 # Screen pixels: a handle is grabbed this near, rotation this far past a corner.
 HANDLE, ROTATE, ANCHOR, SNAP = 7, 26, 8, 6
 
@@ -129,11 +130,11 @@ class Editing:
 
     # Changing it.
 
-    def change(self, changes, label="Title"):
+    def change(self, changes, label=None):
         """Change the title: in the open typing run or drag, else as one undo step."""
         if self.typing and "text" not in changes:
             self.end_typing()
-        self.e.set_title(self.target, changes, label=label)
+        self.e.set_title(self.target, changes, label=label or TX.tr("Title"))
         self.refresh()
 
     def begin(self, label):
@@ -183,7 +184,7 @@ class Editing:
     def start_typing(self, cursor=None, select_all=False):
         if self.typing:
             return
-        self.begin("Type title")
+        self.begin(TX.tr("Type title"))
         self.typing = True
         self.before = self.text
         n = len(self.text)
@@ -205,7 +206,7 @@ class Editing:
         self.cursor = cursor
         self.sel = cursor if sel is None else sel
         if text != self.text:
-            self.e.set_title(self.target, {"text": text}, label="Type title")
+            self.e.set_title(self.target, {"text": text}, label=TX.tr("Type title"))
         self.refresh()
 
     def replace(self, s):
@@ -367,10 +368,10 @@ class Editing:
                 return True
             if not d["moved"]:
                 d["moved"] = True
-                self.begin({"inside": "Move title", "scale": "Scale title", "rotate": "Rotate title", "anchor": "Move title anchor"}[d["kind"]])
+                self.begin({"inside": TX.tr("Move title"), "scale": TX.tr("Scale title"), "rotate": TX.tr("Rotate title"), "anchor": TX.tr("Move title anchor")}[d["kind"]])
             changes = self.dragged(d, p, shift)
             if changes:
-                self.e.set_title(self.target, changes, label="Title")
+                self.e.set_title(self.target, changes, label=TX.tr("Title"))
                 self.refresh()
             return True
         if t == Ty.MouseButtonRelease and self.drag is not None:
@@ -464,7 +465,7 @@ def show_panel(ctx):
     """The Title tab, beside the Bins panel (opened there if the layout has none)."""
     sh = ctx.shell
     if PANEL not in sh.widgets:
-        sh.open_panel({"id": PANEL, "kind": PANEL, "title": "Title"}, next_to="bins" if "bins" in sh.widgets else None)
+        sh.open_panel({"id": PANEL, "kind": PANEL, "title": TX.tr_later("Title")}, next_to="bins" if "bins" in sh.widgets else None)
     h = sh.widgets.get(PANEL)
     if h is not None:
         sh.bring_forward(h)
@@ -493,7 +494,7 @@ def new(ctx, text=None):
     sh, e = ctx.shell, ctx.engine
     host = _bin_host(sh)
     if host is None or host.instance is None:
-        raise RuntimeError("open a bin to make the title in")
+        raise RuntimeError(TX.tr("open a bin to make the title in"))
     rec = ctx.monitor("record")
     got = e.new_title(text, bin=host.instance.bin)
     if not got["item"]:
@@ -517,9 +518,9 @@ def edit_title(ctx, target=0, monitor=None):
     target = int(target)
     info = e.title(target)
     if "matte" in info["title"]:
-        raise RuntimeError("a delivery matte: change it with Sequence ▸ Delivery matte")
+        raise RuntimeError(TX.tr("a delivery matte: change it with Sequence ▸ Delivery matte"))
     if "bars" in info["title"] or "leader" in info["title"]:
-        raise RuntimeError("bars and leaders are as they are: nothing to edit")
+        raise RuntimeError(TX.tr("bars and leaders are as they are: nothing to edit"))
     if "fill" in info["title"]:  # a color clip: the Color box
         from . import generated
         return generated.change(ctx, target, info)
@@ -609,11 +610,11 @@ def guides_menu(ctx, role, menu):
     """A monitor's Guides submenu on `menu` (a menus.Menu)."""
     g = guides_of(ctx, role)
     run = lambda **kw: A.run(ctx, {"action": "monitor.guides", "args": dict(monitor=role, **kw)})  # noqa: E731
-    m = menu.sub("Guides")
-    m.choice("Safe areas", list(SAFES.items()), g["safe"], lambda v: run(safe=v))
-    m.do("Center cross", lambda: run(centre=not g["centre"]), checked=g["centre"])
-    m.choice("Aspect", [("", "None")] + [(a, a) for a in ASPECTS], g["aspect"], lambda v: run(aspect=v))
-    m.choice("Outside the aspect", list(MASKS.items()), g["mask"], lambda v: run(mask=v))
+    m = menu.sub(TX.tr("Guides"))
+    m.choice(TX.tr("Safe areas"), [(k, TX.tr(v)) for k, v in SAFES.items()], g["safe"], lambda v: run(safe=v))
+    m.do(TX.tr("Center cross"), lambda: run(centre=not g["centre"]), checked=g["centre"])
+    m.choice(TX.tr("Aspect"), [("", TX.tr("None"))] + [(a, a) for a in ASPECTS], g["aspect"], lambda v: run(aspect=v))
+    m.choice(TX.tr("Outside the aspect"), [(k, TX.tr(v)) for k, v in MASKS.items()], g["mask"], lambda v: run(mask=v))
     m.sep()
     m.command("monitor.toggle_guides", monitor=role)
     return m
@@ -632,17 +633,17 @@ def matte(ctx, aspect="2.39"):
     bin = host.instance.bin if host is not None and host.instance is not None else 0
     got = ctx.engine.delivery_matte(aspect, bin=bin)
     if not aspect:
-        ctx.shell.say("Delivery matte taken off")
+        ctx.shell.say(TX.tr("Delivery matte taken off"))
         return None
-    ctx.shell.say(f"Delivery matte: {aspect}, over the whole sequence on a track of its own" if got["made"] else f"Delivery matte: {aspect}")
+    ctx.shell.say(TX.tr("Delivery matte: {aspect}, over the whole sequence on a track of its own", aspect=aspect) if got["made"] else TX.tr("Delivery matte: {aspect}", aspect=aspect))
     return got["item"]
 
 
 def matte_menu(sh, menu):
     """The Sequence menu's Delivery matte: the aspects, and none."""
-    m = menu.addMenu("Delivery matte")
+    m = menu.addMenu(TX.tr("Delivery matte"))
     for a in ASPECTS:
         sh.menu_item(m, "sequence.matte", a, {"aspect": a})
     m.addSeparator()
-    sh.menu_item(m, "sequence.matte", "None", {"aspect": ""})
+    sh.menu_item(m, "sequence.matte", TX.tr_later("None"), {"aspect": ""})
     return m

@@ -22,6 +22,7 @@ import weakref
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import actions as A
 from editbrain_shell import icons
 
@@ -336,7 +337,7 @@ class _Segment(QtWidgets.QAbstractButton):
         if self.icon_name and not self.label:
             return s
         fm = QtGui.QFontMetrics(self.font())
-        return QtCore.QSize(min(s.width(), fm.horizontalAdvance("Abc…") + int(self.seg.ctx.theme.size("space_2")) * 2), s.height())
+        return QtCore.QSize(min(s.width(), fm.horizontalAdvance("Abc…") + int(self.seg.ctx.theme.size("space_2")) * 2), s.height())  # not text
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
@@ -770,7 +771,7 @@ class Banner(QtWidgets.QFrame):
         if closable:
             x = QtWidgets.QToolButton(text="✕")
             x.setAutoRaise(True)
-            x.setToolTip("Close")
+            x.setToolTip(TX.tr("Close"))
             x.clicked.connect(on_close or self.hide)
             lay.addWidget(x)
         self.set_text(title, text)
@@ -1101,25 +1102,25 @@ def gallery(ctx):
 
     snap = IconButton(ctx, "timeline.snapping", checkable=True)
     snap.setChecked(True)
-    row("Icon button", IconButton(ctx, "editbrain.undo"), snap, IconButton(ctx, "editbrain.redo"))
-    row("Text button", Button(ctx, "Cancel", kind="ghost"), Button(ctx, "Show"), Button(ctx, "Render", kind="primary", command="output.render"),
-        Button(ctx, "Delete", kind="danger"), Button(ctx, "Fix words", command="transcript.fix"))
-    row("Segmented", Segmented(ctx, [("list", "List"), ("frames", "Frames")], "frames"),
-        Segmented(ctx, [("org", "Org"), ("auto", "Auto"), ("prx", "Prx"), ("2", "1/2"), ("4", "1/4"), ("8", "1/8")], "auto"))
+    row(TX.tr("Icon button"), IconButton(ctx, "editbrain.undo"), snap, IconButton(ctx, "editbrain.redo"))
+    row(TX.tr("Text button"), Button(ctx, TX.tr("Cancel"), kind="ghost"), Button(ctx, TX.tr("Show")), Button(ctx, TX.tr("Render"), kind="primary", command="output.render"),
+        Button(ctx, TX.tr("Delete"), kind="danger"), Button(ctx, TX.tr("Fix words"), command="transcript.fix"))
+    row(TX.tr("Segmented"), Segmented(ctx, [("list", TX.tr("List")), ("frames", TX.tr("Frames"))], "frames"),
+        Segmented(ctx, [("org", TX.tr("Org")), ("auto", TX.tr("Auto")), ("prx", TX.tr("Prx")), ("2", "1/2"), ("4", "1/4"), ("8", "1/8")], "auto"))
     find = QtWidgets.QLineEdit()
-    find.setPlaceholderText("Find a bin")
+    find.setPlaceholderText(TX.tr("Find a bin"))
     find.setFixedHeight(int(ctx.theme.size("control_h")))
-    row("Fields", find, NumberField(ctx, 1920, 0, 8192), NumberField(ctx, 45, -360, 360, unit="°"))
-    cb = QtWidgets.QCheckBox("Show it too")
+    row(TX.tr("Fields"), find, NumberField(ctx, 1920, 0, 8192), NumberField(ctx, 45, -360, 360, unit="°"))
+    cb = QtWidgets.QCheckBox(TX.tr("Show it too"))
     cb.setChecked(True)
-    row("Choice", QtWidgets.QCheckBox("Invert"), cb, Toggle(ctx, "Bypass"), Toggle(ctx, "Linear light", True))
-    row("Slider", Slider(ctx, 0, 100, 30, 50), Slider(ctx, 0, 100, 60, 50))
-    row("Key chip", KeyChip(ctx, text="Ctrl+Shift+M"), KeyChip(ctx, "edit.undo"))
-    sec = Section(ctx, "Border and shadow", actions=[IconButton(ctx, "editbrain.undo", tip="Reset", size="sm")])
-    sec.add(ParamRow(ctx, "Opacity", 0, 100, 100, 100, "%"))
-    sec.add(ParamRow(ctx, "Softness", 0, 50, 8, 0, "px"))
-    form.addRow("Section", sec)
-    form.addRow("Banner", Banner(ctx, "Sync mode", "4 Slip the sound", tone="warn", buttons=[("Make the synced clip", lambda: None, "primary"), ("Clear", lambda: None)]))
+    row(TX.tr("Choice"), QtWidgets.QCheckBox(TX.tr("Invert")), cb, Toggle(ctx, TX.tr("Bypass")), Toggle(ctx, TX.tr("Linear light"), True))
+    row(TX.tr("Slider"), Slider(ctx, 0, 100, 30, 50), Slider(ctx, 0, 100, 60, 50))
+    row(TX.tr("Key chip"), KeyChip(ctx, text="Ctrl+Shift+M"), KeyChip(ctx, "edit.undo"))
+    sec = Section(ctx, TX.tr("Border and shadow"), actions=[IconButton(ctx, "editbrain.undo", tip=TX.tr("Reset"), size="sm")])
+    sec.add(ParamRow(ctx, TX.tr("Opacity"), 0, 100, 100, 100, "%"))
+    sec.add(ParamRow(ctx, TX.tr("Softness"), 0, 50, 8, 0, "px"))
+    form.addRow(TX.tr("Section"), sec)
+    form.addRow(TX.tr("Banner"), Banner(ctx, TX.tr("Sync mode"), TX.tr("4 Slip the sound"), tone="warn", buttons=[(TX.tr("Make the synced clip"), lambda: None, "primary"), (TX.tr("Clear"), lambda: None)]))
     form.addRow("RangeSlider", RangeSlider(ctx, 0, 100, (12, 80), default=(0, 100), decimals=0))
     spans = SpanBar(ctx)
     spans.set((0, 239), [(40, 120), (150, 170)])

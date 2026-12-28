@@ -16,10 +16,12 @@ import math
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
+
 from .actions import action
 
-QUICK = [("Black", "#000000"), ("White", "#ffffff"), ("Gray", "#808080"), ("Slate", "#708090")]
-KINDS = [("solid", "Solid"), ("linear", "Linear"), ("radial", "Radial")]
+QUICK = [(TX.tr_later("Black"), "#000000"), (TX.tr_later("White"), "#ffffff"), (TX.tr_later("Gray"), "#808080"), (TX.tr_later("Slate"), "#708090")]
+KINDS = [("solid", TX.tr_later("Solid")), ("linear", TX.tr_later("Linear")), ("radial", TX.tr_later("Radial"))]
 STOP_W = 9  # a stop's handle, pixels
 OFF_BAR = 24  # dragged this far below the bar, a stop is taken away
 
@@ -99,7 +101,7 @@ class StopsBar(QtWidgets.QWidget):
         self.held = None  # (index, x at the press, at at the press)
         self.setFixedHeight(34)
         self.setMinimumWidth(240)
-        self.setToolTip("Click the bar to add a stop; drag one to move it, or down off the bar to take it away; double-click one for its color")
+        self.setToolTip(TX.tr("Click the bar to add a stop; drag one to move it, or down off the bar to take it away; double-click one for its color"))
 
     def bar(self):
         return QtCore.QRectF(STOP_W, 2, self.width() - 2 * STOP_W, 16)
@@ -188,7 +190,7 @@ class StopsBar(QtWidgets.QWidget):
         if i is None:
             return
         self.held = None
-        c = QtWidgets.QColorDialog.getColor(QtGui.QColor(f["stops"][i]["colour"]), self, "Stop color")
+        c = QtWidgets.QColorDialog.getColor(QtGui.QColor(f["stops"][i]["colour"]), self, TX.tr("Stop color"))
         if c.isValid():
             stops = [dict(s) for s in f["stops"]]
             stops[i]["colour"] = c.name()
@@ -216,7 +218,7 @@ class ColourEditor(QtWidgets.QWidget):
         group = QtWidgets.QButtonGroup(self)
         for value, label in KINDS:
             b = QtWidgets.QToolButton()
-            b.setText(label)
+            b.setText(TX.tr(label))
             b.setCheckable(True)
             b.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
             b.clicked.connect(lambda _=False, v=value: self.set_kind(v))
@@ -230,28 +232,28 @@ class ColourEditor(QtWidgets.QWidget):
         self.stops = StopsBar(self)
         lay.addWidget(self.stops)
         form = QtWidgets.QFormLayout()
-        self.angle = self.number(-360, 360, 15, 0, "°", "angle", tip="0 left to right, 90 top to bottom")
-        form.addRow("Angle", self.angle)
+        self.angle = self.number(-360, 360, 15, 0, "°", "angle", tip=TX.tr("0 left to right, 90 top to bottom"))
+        form.addRow(TX.tr("Angle"), self.angle)
         self.cx = self.number(-1000, 1000, 5, 0, " %", "cx", scale=100)
         self.cy = self.number(-1000, 1000, 5, 0, " %", "cy", scale=100)
         centre = QtWidgets.QHBoxLayout()
         centre.addWidget(self.cx)
         centre.addWidget(self.cy)
-        form.addRow("Center", centre)
-        self.reach = self.number(1, 10000, 5, 0, " %", "radius", scale=100, tip="How far it reaches: 100% is half the frame's diagonal")
-        form.addRow("Reach", self.reach)
+        form.addRow(TX.tr("Center"), centre)
+        self.reach = self.number(1, 10000, 5, 0, " %", "radius", scale=100, tip=TX.tr("How far it reaches: 100% is half the frame's diagonal"))
+        form.addRow(TX.tr("Reach"), self.reach)
         self.rows = {"angle": self.angle, "centre": centre, "reach": self.reach}
         self.form = form
         lay.addLayout(form)
         quick = QtWidgets.QHBoxLayout()
-        quick.addWidget(QtWidgets.QLabel("Quick"))
+        quick.addWidget(QtWidgets.QLabel(TX.tr("Quick")))
         for name, hexa in QUICK:
-            b = QtWidgets.QPushButton(name)
+            b = QtWidgets.QPushButton(TX.tr(name))
             pix = QtGui.QPixmap(12, 12)
             pix.fill(QtGui.QColor(hexa))
             b.setIcon(QtGui.QIcon(pix))
             b.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
-            b.setToolTip(f"One color: {name.lower()} ({hexa})")
+            b.setToolTip(TX.tr("One color: {name} ({hex})", name=TX.tr(name).lower(), hex=hexa))
             b.clicked.connect(lambda _=False, h=hexa: self.set(default_fill(h)))
             quick.addWidget(b)
         quick.addStretch(1)
@@ -368,23 +370,23 @@ class ColourDialog(QtWidgets.QDialog):
     def __init__(self, ctx, fill=None, name="", target=0, parent=None):
         super().__init__(parent or QtWidgets.QApplication.activeWindow())
         self.ctx, self.target, self.cut_in = ctx, target, False
-        self.setWindowTitle("Color" if not target else f"Color of {name}")
+        self.setWindowTitle(TX.tr("Color") if not target else TX.tr("Color of {name}", name=name))
         lay = QtWidgets.QVBoxLayout(self)
         self.editor = ColourEditor(fill, sequence_aspect(ctx))
         lay.addWidget(self.editor, 1)
         self.name = QtWidgets.QLineEdit(name)
         if not target:
             row = QtWidgets.QFormLayout()
-            row.addRow("Name", self.name)
+            row.addRow(TX.tr("Name"), self.name)
             lay.addLayout(row)
         buttons = QtWidgets.QDialogButtonBox()
         buttons.addButton(QtWidgets.QDialogButtonBox.StandardButton.Cancel)
         if target:
             buttons.addButton(QtWidgets.QDialogButtonBox.StandardButton.Ok)
         else:
-            buttons.addButton("Make", QtWidgets.QDialogButtonBox.ButtonRole.AcceptRole)
-            cut = buttons.addButton("Make + Cut In", QtWidgets.QDialogButtonBox.ButtonRole.AcceptRole)
-            cut.setToolTip("Also cut it in at the record monitor's playhead, 5 seconds, on the track the source's V1 is patched to")
+            buttons.addButton(TX.tr("Make"), QtWidgets.QDialogButtonBox.ButtonRole.AcceptRole)
+            cut = buttons.addButton(TX.tr("Make + Cut In"), QtWidgets.QDialogButtonBox.ButtonRole.AcceptRole)
+            cut.setToolTip(TX.tr("Also cut it in at the record monitor's playhead, 5 seconds, on the track the source's V1 is patched to"))
             cut.clicked.connect(lambda: setattr(self, "cut_in", True))
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
@@ -398,7 +400,7 @@ class ColourDialog(QtWidgets.QDialog):
         e = self.ctx.engine
         try:
             if not self.open_:
-                e.begin("Color", preview=True)
+                e.begin(TX.tr("Color"), preview=True)
                 self.open_ = True
             e.set_title(self.target, {"fill": fill})
         except Exception as ex:  # noqa: BLE001
@@ -426,7 +428,7 @@ def make(ctx, fill, name=None, cut_in=False):
     """A color clip in the bin asked from, else the bin used last (cut in at the record
     playhead with `cut_in`), as one undo step: the engine's NewGenerated. Its id, or the
     item's when cut in."""
-    host = target_bin(ctx, "open a bin to make the color clip in")
+    host = target_bin(ctx, TX.tr("open a bin to make the color clip in"))
     made = ctx.engine.new_generated("color", fill=whole(fill), name=name or "", bin=host.instance.bin, cut_in=bool(cut_in), patch=patched(ctx))
     return made["items"][0] if made["items"] else made["clip"]
 
@@ -446,34 +448,53 @@ def new_colour(ctx, fill=None, name=None, cut_in=False):
             return None
         fill, name, cut_in = d.editor.fill, d.name.text().strip() or None, d.cut_in
     made = make(ctx, fill, name, bool(cut_in))
-    ctx.shell.say(f"color clip {'cut in' if cut_in else 'made'}")
+    ctx.shell.say(TX.tr("color clip cut in") if cut_in else TX.tr("color clip made"))
     return made
 
 
 KINDS_MADE = [  # (kind, action, menu text)
-    ("bars", "media.new_bars", "Bars and tone"),
-    ("leader", "media.new_leader", "Countdown leader"),
-    ("silence", "media.new_silence", "Silence"),
-    ("adjustment", "media.new_adjustment", "Adjustment layer"),
+    ("bars", "media.new_bars", TX.tr_later("Bars and tone")),
+    ("leader", "media.new_leader", TX.tr_later("Countdown leader")),
+    ("silence", "media.new_silence", TX.tr_later("Silence")),
+    ("adjustment", "media.new_adjustment", TX.tr_later("Adjustment layer")),
 ]
-ABOUT = {
-    "bars": "SMPTE color bars at 75% with 1 kHz tone at -20 dBFS on a stereo pair, 60 seconds",
-    "leader": "a countdown from 8 (8 to 3 a second each, the 2 for one frame with its 2-pop, then black), 8 seconds, ending where the picture starts",
-    "silence": "silence on a stereo pair, 5 seconds, no picture",
-    "adjustment": ("no picture of its own: its correction (the Color tab), effects, mask, opacity and blend (the Inspector) are done to "
-                   "everything on the tracks below it, 10 seconds; cut in, it goes on the first picture track above the patched one free "
-                   "for its length (a new one if none is)"),
+ABOUT = {  # kind: its command's help
+    "bars": TX.tr_later("A new bars and tone clip in the focused bin (else the bin used last): SMPTE color bars at 75% with 1 kHz tone at "
+                        "-20 dBFS on a stereo pair, 60 seconds. Made by the engine, no media file; one undo step."),
+    "leader": TX.tr_later("A new countdown leader clip in the focused bin (else the bin used last): a countdown from 8 (8 to 3 a second "
+                          "each, the 2 for one frame with its 2-pop, then black), 8 seconds, ending where the picture starts. Made by the "
+                          "engine, no media file; one undo step."),
+    "silence": TX.tr_later("A new silence clip in the focused bin (else the bin used last): silence on a stereo pair, 5 seconds, no "
+                           "picture. Made by the engine, no media file; one undo step."),
+    "adjustment": TX.tr_later("A new adjustment layer clip in the focused bin (else the bin used last): no picture of its own: its "
+                              "correction (the Color tab), effects, mask, opacity and blend (the Inspector) are done to "
+                              "everything on the tracks below it, 10 seconds; cut in, it goes on the first picture track above the patched "
+                              "one free for its length (a new one if none is). Made by the engine, no media file; one undo step."),
+}
+CUT_IN = {  # kind: its cut-in command's title, and its help ({command}: the command that only makes the clip)
+    "bars": (TX.tr_later("Bars and tone, cut in"), TX.tr_later(
+        "A new bars and tone clip, as {command} makes, also cut in at the record monitor's playhead, its tracks where the "
+        "source's are patched (V1 to V1, A1 to A1 by default, a track added if there is none). One undo step.")),
+    "leader": (TX.tr_later("Countdown leader, cut in"), TX.tr_later(
+        "A new countdown leader clip, as {command} makes, also cut in at the record monitor's playhead, its tracks where the "
+        "source's are patched (V1 to V1, A1 to A1 by default, a track added if there is none). One undo step.")),
+    "silence": (TX.tr_later("Silence, cut in"), TX.tr_later(
+        "A new silence clip, as {command} makes, also cut in at the record monitor's playhead, its tracks where the "
+        "source's are patched (V1 to V1, A1 to A1 by default, a track added if there is none). One undo step.")),
+    "adjustment": (TX.tr_later("Adjustment layer, cut in"), TX.tr_later(
+        "A new adjustment layer clip, as {command} makes, also cut in at the record monitor's playhead, its tracks where the "
+        "source's are patched (V1 to V1, A1 to A1 by default, a track added if there is none). One undo step.")),
 }
 
 
-def target_bin(ctx, why="open a bin to make it in"):
+def target_bin(ctx, why=None):
     """The bin something new goes in: the one it was asked for from (its right-click, its
     focus), else the one used last."""
     from . import titles as TI
     sh = ctx.shell
     host = next((h for h in sh.widgets.values() if ctx.panel is not None and h.panel is ctx.panel and h.panel["kind"] == "bin"), None) or TI._bin_host(sh)
     if host is None or host.instance is None:
-        raise RuntimeError(why)
+        raise RuntimeError(why or TX.tr("open a bin to make it in"))
     return host
 
 
@@ -484,21 +505,22 @@ def make_generated(ctx, kind, cut_in=False):
     the engine's NewGenerated. The clip's id, or with `cut_in` the items'."""
     host = target_bin(ctx)
     made = ctx.engine.new_generated(kind, bin=host.instance.bin, cut_in=bool(cut_in), patch=patched(ctx))
-    ctx.shell.say(f"{dict((k, t) for k, _, t in KINDS_MADE)[kind]} {'cut in' if made['items'] else 'made'}")
+    what = TX.tr(dict((k, t) for k, _, t in KINDS_MADE)[kind])
+    ctx.shell.say(TX.tr("{what} cut in", what=what) if made["items"] else TX.tr("{what} made", what=what))
     return made["items"] or made["clip"]
 
 
 def _make_actions(kind, name, text):
     def make_it(ctx):
         return make_generated(ctx, kind)
-    make_it.__doc__ = f"A new {text.lower()} clip in the focused bin (else the bin used last): {ABOUT[kind]}. Made by the engine, no media file; one undo step."
+    make_it.__doc__ = TX.sentences(ABOUT[kind])
     action(name, text)(make_it)
 
     def cut_it(ctx):
         return make_generated(ctx, kind, cut_in=True)
-    cut_it.__doc__ = (f"A new {text.lower()} clip, as {name} makes, also cut in at the record monitor's playhead, its tracks where the "
-                      "source's are patched (V1 to V1, A1 to A1 by default, a track added if there is none). One undo step.")
-    action(f"{name}_cut_in", f"{text}, cut in")(cut_it)
+    title, about = CUT_IN[kind]
+    cut_it.__doc__ = lambda: TX.tr(about, command=name)
+    action(f"{name}_cut_in", title)(cut_it)
 
 
 for _k, _n, _t in KINDS_MADE:

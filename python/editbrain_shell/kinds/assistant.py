@@ -29,6 +29,7 @@ import shiboken6
 from editbrain_shell import controls as CT
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import actions as A
 from editbrain_shell import ai_preview as P
 from editbrain_shell import preview_changes as PC
@@ -36,7 +37,7 @@ from editbrain_shell import layout as L
 from editbrain_shell import menus as M
 from editbrain_shell.overflow import FlowLayout
 
-NAME = "Assistant"  # as the connector's previews and the status bar name it
+NAME = TX.tr_later("Assistant")  # as the connector's previews and the status bar name it
 FLICKS = 705_600_000
 WIDTH = 420  # docked, as the board has it
 
@@ -130,8 +131,8 @@ class Bubble(QtWidgets.QLabel):
     def contextMenuEvent(self, e):
         if self.ctx is None:
             return e.ignore()
-        m = M.Menu(self.ctx, "assistant", "Message", help="panel/assistant", parent=self, own=True)
-        m.do("Copy", self.copy, key=QtGui.QKeySequence(QtGui.QKeySequence.StandardKey.Copy).toString(QtGui.QKeySequence.SequenceFormat.NativeText))
+        m = M.Menu(self.ctx, "assistant", TX.tr("Message"), help="panel/assistant", parent=self, own=True)
+        m.do(TX.tr("Copy"), self.copy, key=QtGui.QKeySequence(QtGui.QKeySequence.StandardKey.Copy).toString(QtGui.QKeySequence.SequenceFormat.NativeText))
         m.exec(e.globalPos())
 
 
@@ -236,7 +237,7 @@ class Assistant(registry.Panel):
         hl.setContentsMargins(14, 10, 14, 10)
         hl.setSpacing(8)
         top = QtWidgets.QHBoxLayout()
-        title = QtWidgets.QLabel(NAME)
+        title = QtWidgets.QLabel(TX.tr(NAME))
         f = title.font()
         f.setBold(True)
         f.setPointSizeF(f.pointSizeF() * 1.15)
@@ -244,8 +245,8 @@ class Assistant(registry.Panel):
         top.addWidget(title)
         top.addStretch(1)
         # Clearing the conversation in sight, not only on the ⋯ menu (bug note, Dec 8).
-        self.new_button = QtWidgets.QPushButton("New conversation")
-        self.new_button.setToolTip("Forget this conversation and start a new one (also on the ⋯ menu)")
+        self.new_button = QtWidgets.QPushButton(TX.tr("New conversation"))
+        self.new_button.setToolTip(TX.tr("Forget this conversation and start a new one (also on the ⋯ menu)"))
         self.new_button.clicked.connect(self.new_clicked)
         top.addWidget(self.new_button)
         self.key_hint = QtWidgets.QLabel(self.shell.key_text("window.assistant"))
@@ -260,11 +261,11 @@ class Assistant(registry.Panel):
         # The service, then its models: what the service itself lists, asked as the
         # panel opens and when its key is kept (services.refresh).
         self.service_box = QtWidgets.QComboBox()
-        self.service_box.setToolTip("The service the Assistant talks to, each with your own API key")
+        self.service_box.setToolTip(TX.tr("The service the Assistant talks to, each with your own API key"))
         for sid, d in SV.SERVICES.items():
-            self.service_box.addItem(d["name"], sid)
+            self.service_box.addItem(TX.tr(d["name"]), sid)
         self.model = QtWidgets.QComboBox()
-        self.model.setToolTip("The model: the service's own list, asked with your key")
+        self.model.setToolTip(TX.tr("The model: the service's own list, asked with your key"))
         self.asking = set()
         self.show_model(AI.saved_model(self.ctx.engine))
         self.service_box.currentIndexChanged.connect(self.service_changed)
@@ -273,11 +274,11 @@ class Assistant(registry.Panel):
         row.addWidget(self.model, 1)
         self.ask_models(quiet=True)  # as the panel opens: a service not reached is no news
         # Helper / Debug in the header (docs/design-guide.md).
-        self.mode_seg = CT.Segmented(self.ctx, [("helper", "Helper"), ("debug", "Debug")], "debug" if self.ctx.args.get("mode") == "debug" else "helper",
+        self.mode_seg = CT.Segmented(self.ctx, [("helper", TX.tr("Helper")), ("debug", TX.tr("Debug"))], "debug" if self.ctx.args.get("mode") == "debug" else "helper",
                                      on_change=lambda _m: self.mode_changed(None))
         self.helper, self.debug = self.mode_seg.buttons["helper"], self.mode_seg.buttons["debug"]
-        self.helper.setToolTip("Helper: reads anything, changes your project only through previews you keep or drop")
-        self.debug.setToolTip("Debug: also the engine's and the shell's logs and playback statistics")
+        self.helper.setToolTip(TX.tr("Helper: reads anything, changes your project only through previews you keep or drop"))
+        self.debug.setToolTip(TX.tr("Debug: also the engine's and the shell's logs and playback statistics"))
         hl.addLayout(row)
         lay.addWidget(head)
 
@@ -305,10 +306,10 @@ class Assistant(registry.Panel):
         fl.setContentsMargins(14, 10, 14, 20)
         fl.setSpacing(10)
         self.box = PromptBox(t)
-        self.box.setPlaceholderText("Ask, or tell it what to do…   (Shift+Enter for a new line)")
+        self.box.setPlaceholderText(TX.tr("Ask, or tell it what to do…   (Shift+Enter for a new line)"))
         self.box.returnPressed.connect(self.send)
         fl.addWidget(self.box, 1, QtCore.Qt.AlignmentFlag.AlignBottom)
-        self.send_button = QtWidgets.QPushButton("Send")
+        self.send_button = QtWidgets.QPushButton(TX.tr("Send"))
         self.send_button.setProperty("kind", "primary")  # the one primary here (docs/design-guide.md)
         self.send_button.setMinimumHeight(self.box.line_h + 18)
         self.send_button.setMinimumWidth(72)
@@ -388,20 +389,20 @@ class Assistant(registry.Panel):
             return
         t = self.ctx.theme
         service = self.service()
-        who, starts = self.SV.SERVICES[service]["name"], self.SV.SERVICES[service]["starts"]
+        who, starts = TX.tr(self.SV.SERVICES[service]["name"]), self.SV.SERVICES[service]["starts"]
         store = self.SV.store_command(service)
-        card = Card(why or f"Your {who} API key: {who} is used with your own key, billed to your account. "
-                           "It is kept in this machine's keyring, never in a file.", t, t.color("record_monitor").name())
+        card = Card(why or TX.tr("Your {who} API key: {who} is used with your own key, billed to your account. "
+                                 "It is kept in this machine's keyring, never in a file.", who=who), t, t.color("record_monitor").name())
         from editbrain_shell.gen_setup import key_field
 
         def problem(k):
             return self.SV.key_problem(k, service)
-        field, said = key_field(t, f"{starts}…" if starts else "the key", problem)
+        field, said = key_field(t, f"{starts}…" if starts else TX.tr("the key"), problem)
         card.layout().insertLayout(1, field.row)
         card.layout().insertWidget(2, said)
         # Or kept with the system's own tool, editbrain never seeing it typed.
-        how = QtWidgets.QLabel("Or keep it yourself from a terminal: run this, and paste the key when it asks "
-                               "(it isn't saved in your shell's history). Then Check again.")
+        how = QtWidgets.QLabel(TX.tr("Or keep it yourself from a terminal: run this, and paste the key when it asks "
+                               "(it isn't saved in your shell's history). Then Check again."))
         how.setWordWrap(True)
         CT.dim(how)
         card.layout().insertWidget(3, how)
@@ -411,9 +412,9 @@ class Assistant(registry.Panel):
         command.setCursorPosition(0)
         command.setObjectName("assistantCommand")
         line.addWidget(command, 1)
-        copy = QtWidgets.QPushButton("Copy")
+        copy = QtWidgets.QPushButton(TX.tr("Copy"))
         copy.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
-        copy.clicked.connect(lambda: (QtWidgets.QApplication.clipboard().setText(store), self.ctx.say("The command is copied: run it in a terminal")))
+        copy.clicked.connect(lambda: (QtWidgets.QApplication.clipboard().setText(store), self.ctx.say(TX.tr("The command is copied: run it in a terminal"))))
         line.addWidget(copy)
         card.layout().insertLayout(4, line)
         card.command = command
@@ -421,32 +422,32 @@ class Assistant(registry.Panel):
         def check():
             if self.AI.api_key(service):
                 self.ask_models(service)
-                card.done("Key found in the keyring.")
+                card.done(TX.tr("Key found in the keyring."))
                 self.key_card = None
                 self.convo = None
             else:
-                card.heading.setText("No key in the keyring yet: run the command, paste the key at its prompt, then Check again.")
+                card.heading.setText(TX.tr("No key in the keyring yet: run the command, paste the key at its prompt, then Check again."))
 
         def save():
             key = field.text().strip()
             if not key:
                 return
             if problem(key):
-                card.heading.setText(f"Not kept: {problem(key)}.")
+                card.heading.setText(TX.tr("Not kept: {problem}.", problem=problem(key)))
                 return
             try:
                 self.AI.set_api_key(key, service)
                 self.ask_models(service)
             except Exception as e:  # noqa: BLE001  (no keyring on this machine)
-                card.heading.setText(f"It couldn't be kept: {e}")
+                card.heading.setText(TX.tr("It couldn't be kept: {problem}", problem=e))
                 return
             field.clear()
-            card.done("Key kept in the keyring.")
+            card.done(TX.tr("Key kept in the keyring."))
             self.key_card = None
             self.convo = None  # a new client with it
         field.returnPressed.connect(save)
-        card.button("Keep it", save, main=True)
-        card.button("Check again", check)
+        card.button(TX.tr("Keep it"), save, main=True)
+        card.button(TX.tr("Check again"), check)
         self.key_card = card
         self.add(card)
 
@@ -469,9 +470,9 @@ class Assistant(registry.Panel):
         secret-tool clear service editbrain username anthropic_api_key, or the service's)."""
         try:
             self.AI.set_api_key("", self.service())
-            self.ctx.say(f"The {self.SV.SERVICES[self.service()]['name']} API key is forgotten")
+            self.ctx.say(TX.tr("The {name} API key is forgotten", name=self.SV.SERVICES[self.service()]['name']))
         except Exception as e:  # noqa: BLE001
-            self.ctx.say(f"The key couldn't be taken out of the keyring: {e}")
+            self.ctx.say(TX.tr("The key couldn't be taken out of the keyring: {problem}", problem=e))
         self.convo = None
 
     # The conversation.
@@ -547,8 +548,8 @@ class Assistant(registry.Panel):
         if self.convo is not None and not self.busy():
             self.goodbye()
             self.convo = None
-            self.note("Debug mode: logs and playback statistics too. A new conversation." if self.mode() == "debug"
-                      else "Helper mode. A new conversation.")
+            self.note(TX.tr("Debug mode: logs and playback statistics too. A new conversation.") if self.mode() == "debug"
+                      else TX.tr("Helper mode. A new conversation."))
 
     def busy(self):
         return self.thread is not None and self.thread.is_alive()
@@ -583,7 +584,7 @@ class Assistant(registry.Panel):
         convo = self.conversation()
         self.thread = threading.Thread(target=convo.send, args=(text,), daemon=True, name="assistant")
         self.thread.start()
-        self.send_button.setText("Stop")
+        self.send_button.setText(TX.tr("Stop"))
         return True
 
     @registry.panel_action("assistant.stop", "Stop the Assistant's answer")
@@ -599,7 +600,7 @@ class Assistant(registry.Panel):
         if kind == "models":
             self.asking.discard(d["service"])
             if d.get("problem"):
-                self.ctx.say(f"The Assistant's list of models stays as it was: {d['problem']}")
+                self.ctx.say(TX.tr("The Assistant's list of models stays as it was: {problem}", problem=d['problem']))
             elif d["service"] == self.service():
                 chosen = self.model.currentData()
                 if chosen:
@@ -632,21 +633,21 @@ class Assistant(registry.Panel):
             if d.get("key"):
                 self.key_card = None
                 self.drop_key_card()
-                self.ask_key(f"{self.SV.SERVICES[self.service()]['name']} needs your API key: " + d["message"])
+                self.ask_key(TX.tr("{who} needs your API key: {message}", who=TX.tr(self.SV.SERVICES[self.service()]["name"]), message=d["message"]))
             self.finished()
         elif kind == "done":
             self.finished()
         elif kind == "settled":
             # Kept or dropped: said here, and told to Claude with the next words (unless it
             # asked preview_answer itself meanwhile).
-            label = d.get("label") or "the preview"
-            self.note(f"Kept “{label}”: one undo step." if d.get("kept") else f"Dropped “{label}”: nothing changed.")
+            label = d.get("label") or TX.tr("the preview")
+            self.note(TX.tr("Kept “{label}”: one undo step.", label=label) if d.get("kept") else TX.tr("Dropped “{label}”: nothing changed.", label=label))
             told = any(p.get("told") and p.get("settled") is d for p in getattr(self.tools, "previews", {}).values())
             if self.convo is not None and not told:
-                self.convo.notes.append(f"The person {'kept' if d.get('kept') else 'dropped'} your preview “{label}” ({d.get('why', '')})")
+                self.convo.notes.append(f"The person {'kept' if d.get('kept') else 'dropped'} your preview “{label}” ({d.get('why', '')})")  # not text
 
     def finished(self):
-        self.send_button.setText("Send")
+        self.send_button.setText(TX.tr("Send"))
         self.reply = None
 
     # What goes in the conversation.
@@ -703,7 +704,7 @@ class Assistant(registry.Panel):
         for o in options:
             label = o["label"]
             card.button(f"{label} · {o['cost']}" if o.get("cost") else label, lambda _=False, lb=label: pick(lb))
-        card.button("Neither", lambda: (answer(None), card.done(f"{question}  (neither)")))
+        card.button(TX.tr("Neither"), lambda: (answer(None), card.done(f"{question}  (neither)")))
         self.choice_cards.append(card)
         self.add(card)
 
@@ -716,7 +717,7 @@ class Assistant(registry.Panel):
             if ch and ch.get("from") == NAME:
                 self.show_interface_change(ch)
             elif getattr(self, "interface_card", None) is not None:
-                self.interface_card.done(self.interface_card.property("ended") or "Kept.")
+                self.interface_card.done(self.interface_card.property("ended") or TX.tr("Kept."))
                 self.interface_card = None
             return
         if ev.HasField("preference") and ev.preference.key == P.PREVIEW:
@@ -724,7 +725,7 @@ class Assistant(registry.Panel):
             if p and p.get("from") == NAME:
                 self.show_preview(p)
             elif self.preview_card is not None:
-                self.preview_card.done(self.preview_card.property("ended") or "The preview is closed.")
+                self.preview_card.done(self.preview_card.property("ended") or TX.tr("The preview is closed."))
                 self.preview_card = None
 
     def describe(self, name, args):
@@ -753,7 +754,7 @@ class Assistant(registry.Panel):
                 oid = int(f["target"])
                 was = names.get(oid, f"object {oid}")
                 if f.get("remove"):
-                    lines.append(f"“{was}”: {f.get('key', '')} taken off")
+                    lines.append(TX.tr("“{name}”: {key} taken off", name=was, key=f.get("key", "")))
                 else:
                     try:
                         value = json.loads(f.get("value_json", "null"))
@@ -773,7 +774,8 @@ class Assistant(registry.Panel):
     def show_preview(self, p):
         t = self.ctx.theme
         n = p.get("edits", 0)
-        card = Card(f"Preview: {p.get('label') or 'edits'}" + (f" ({n} change{'s' if n != 1 else ''})" if n else ""), t, t.color("button_on").lighter(170).name())
+        card = Card(TX.trn("Preview: {label} ({n} change)", "Preview: {label} ({n} changes)", n, label=p.get("label") or TX.tr("edits")) if n
+                    else TX.tr("Preview: {label}", label=p.get("label") or TX.tr("edits")), t, t.color("button_on").lighter(170).name())
         # What it changes, each line in words, so it can be judged before it is kept: a
         # property set as its new value, and every other edit by what it did to the
         # sequence (the record monitor's, and any it named), kept against the preview.
@@ -790,9 +792,9 @@ class Assistant(registry.Panel):
             CT.tone(listing, t, "text_bright")
             card.layout().insertWidget(1, listing)
             card.listing = listing
-        card.button("Keep (one undo)", lambda: self.answer("keep"), main=True)
-        card.button("Drop", lambda: self.answer("drop"))
-        card.button("Show each", self.show_each)
+        card.button(TX.tr("Keep (one undo)"), lambda: self.answer("keep"), main=True)
+        card.button(TX.tr("Drop"), lambda: self.answer("drop"))
+        card.button(TX.tr("Show each"), self.show_each)
         self.preview_card = card
         self.places, self.place_i = self.changed_places(), -1
         self.targets = list(self.pending.get("targets") or [])
@@ -803,7 +805,7 @@ class Assistant(registry.Panel):
         """A card for an interface change: each preference, what it was and is now, with
         Keep and Put back."""
         t = self.ctx.theme
-        card = Card(f"Changed: {ch.get('label') or 'the interface'}", t, t.color("button_on").lighter(170).name())
+        card = Card(TX.tr("Changed: {label}", label=ch.get("label") or TX.tr("the interface")), t, t.color("button_on").lighter(170).name())
 
         def brief(v):
             text = json.dumps(v) if not isinstance(v, str) else v
@@ -829,9 +831,9 @@ class Assistant(registry.Panel):
                     e.set_preference(d["key"], d["was"])
             e.set_preference(P.INTERFACE, remove=True)
             if self.convo is not None:
-                self.convo.notes.append(f"The person put back your interface change “{ch.get('label', '')}”")
-        card.button("Keep", keep, main=True)
-        card.button("Put back", put_back)
+                self.convo.notes.append(f"The person put back your interface change “{ch.get('label', '')}”")  # not text
+        card.button(TX.tr("Keep"), keep, main=True)
+        card.button(TX.tr("Put back"), put_back)
         self.interface_card = card
         self.add(card)
 
@@ -876,15 +878,16 @@ class Assistant(registry.Panel):
                 self.place_i = (self.place_i + 1) % len(self.targets)
                 oid = self.targets[self.place_i]
                 where = self.reveal(oid)
-                self.ctx.say(f"Change {self.place_i + 1} of {len(self.targets)}" + ("" if where else ": not in a bin to show it in"))
+                self.ctx.say(TX.tr("Change {n} of {total}", n=self.place_i + 1, total=len(self.targets)) if where
+                             else TX.tr("Change {n} of {total}: not in a bin to show it in", n=self.place_i + 1, total=len(self.targets)))
                 return
-            self.ctx.say("This preview changes nothing on the timeline or in a bin to show: the card lists what it changes")
+            self.ctx.say(TX.tr("This preview changes nothing on the timeline or in a bin to show: the card lists what it changes"))
             return
         self.place_i = (self.place_i + 1) % len(self.places)
         e = self.ctx.engine
         e.set_monitor("record")
         e.seek_frame(self.places[self.place_i])
-        self.ctx.say(f"Change {self.place_i + 1} of {len(self.places)}")
+        self.ctx.say(TX.tr("Change {n} of {total}", n=self.place_i + 1, total=len(self.places)))
 
     def reveal(self, oid):
         """Choose object `oid` in its bin (the action bin.show, which an AI can run too);
@@ -899,19 +902,19 @@ class Assistant(registry.Panel):
         return True
 
     def panel_menu(self, at):
-        m = M.Menu(self.ctx, "assistant", NAME, help="panel/assistant", parent=self.ctx._host)
-        m.command("assistant.stop", "Stop the answer", why=None if self.busy() else "not working")
-        m.command("assistant.show_each", "Show each change", why=None if self.preview_card is not None else "no preview open")
-        m.command("assistant.new", "New conversation", why="working" if self.busy() else None)
+        m = M.Menu(self.ctx, "assistant", TX.tr(NAME), help="panel/assistant", parent=self.ctx._host)
+        m.command("assistant.stop", TX.tr("Stop the answer"), why=None if self.busy() else TX.tr("not working"))
+        m.command("assistant.show_each", TX.tr("Show each change"), why=None if self.preview_card is not None else TX.tr("no preview open"))
+        m.command("assistant.new", TX.tr("New conversation"), why=TX.tr("working") if self.busy() else None)
         m.sep()
-        m.command("assistant.refresh_models", "Refresh the model list", why=None if self.has_key() else "no key kept")
-        m.command("assistant.set_key", "Set API key…", why=None if self.SV.needs_key(self.service()) else "it needs none")
-        m.command("assistant.forget_key", "Forget API key", why=None if self.AI.api_key(self.service()) else "none kept")
+        m.command("assistant.refresh_models", TX.tr("Refresh the model list"), why=None if self.has_key() else TX.tr("no key kept"))
+        m.command("assistant.set_key", TX.tr("Set API key…"), why=None if self.SV.needs_key(self.service()) else TX.tr("it needs none"))
+        m.command("assistant.forget_key", TX.tr("Forget API key"), why=None if self.AI.api_key(self.service()) else TX.tr("none kept"))
         m.exec(at)
 
     def new_clicked(self):
         if self.busy():
-            self.ctx.say("The Assistant is answering: stop it first")
+            self.ctx.say(TX.tr("The Assistant is answering: stop it first"))
             return
         self.new()
 
@@ -933,7 +936,7 @@ class Assistant(registry.Panel):
         self.reply, self.chips = None, None
         self.preview_card = self.interface_card = None
         self.choice_cards = []
-        self.note("A new conversation.")
+        self.note(TX.tr("A new conversation."))
 
     def goodbye(self):
         tools = getattr(self, "tools", None)

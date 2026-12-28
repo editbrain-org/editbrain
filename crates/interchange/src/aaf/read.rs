@@ -6,6 +6,7 @@
 //! kept and the effect named in the report. Nested sequences and subclips are followed
 //! to the clip where each use starts.
 
+use text::tx;
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -156,7 +157,7 @@ impl Ctx {
     /// Where time `t` of segment `seg` (counted at `rate`) comes from.
     fn at(&mut self, seg: &RObj, rate: (i64, i64), t: Flicks, depth: usize) -> Result<Option<Found>> {
         if depth > 32 {
-            bail!("source clips refer round in a loop");
+            bail!("source clips refer round in a loop");  // not text
         }
         if self.is(seg, &SOURCE_CLIP) {
             let Some(id) = seg.mob_id(P_SOURCE_ID.0).filter(|id| id.iter().any(|b| *b != 0)) else { return Ok(None) };
@@ -304,7 +305,7 @@ impl Ctx {
             fx.keep = self.keep(seg, P_COMP_ATTRIBUTES.0)?;
         }
         if depth > 64 {
-            bail!("effects nested too deep");
+            bail!("effects nested too deep");  // not text
         }
         if self.is(seg, &SEQUENCE) {
             self.sequence(lay, seg, pos, &fx, depth)?;
@@ -609,8 +610,8 @@ pub(crate) fn read_with(path: &Path, notes: bool) -> Result<(Timeline, Report)> 
     let r = Reader::open(path)?;
     let mut ctx = Ctx { r, notes, mobs: HashMap::new(), report: Report::default(), op_names: HashMap::new() };
     let root = ctx.r.obj("")?;
-    let Some(header) = ctx.r.strong(&root, P_ROOT_HEADER.0)? else { bail!("{} has no AAF header", path.display()) };
-    let Some(content) = ctx.r.strong(&header, P_CONTENT.0)? else { bail!("{} has no content", path.display()) };
+    let Some(header) = ctx.r.strong(&root, P_ROOT_HEADER.0)? else { bail!(tx!("{path} has no AAF header", path = path.display())) };
+    let Some(content) = ctx.r.strong(&header, P_CONTENT.0)? else { bail!(tx!("{path} has no content", path = path.display())) };
     if let Some(dict) = ctx.r.strong(&header, P_DICTIONARY.0)? {
         for od in ctx.r.set(&dict, P_OPERATION_DEFS.0)? {
             if let (Some(id), Some(name)) = (od.auid(P_DEF_ID.0), od.string(P_DEF_NAME.0)) {
@@ -632,7 +633,7 @@ pub(crate) fn read_with(path: &Path, notes: bool) -> Result<(Timeline, Report)> 
     if clip_only {
         let masters: Vec<RObj> = ctx.mobs.values().filter(|m| ctx.r.is_a(&m.class, &MASTER_MOB)).cloned().collect();
         let Some(first) = masters.into_iter().min_by_key(|m| m.string(P_MOB_NAME.0).unwrap_or_default()) else {
-            bail!("{} has no sequence or clip in it", path.display());
+            bail!(tx!("{path} has no sequence or clip in it", path = path.display()));
         };
         ctx.report.add("The file holds a clip, not a sequence: brought in as a sequence of that clip", first.string(P_MOB_NAME.0).unwrap_or_default());
         comps.push(first);

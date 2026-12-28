@@ -4,6 +4,7 @@
 //! its picture: never a render). The stack is crate::matte's, kept as the item's MATTE
 //! property; an item without one keeps its one mask, which GetMatte shows as a stack.
 
+use text::{tx, tx_later};
 use anyhow::{Result, anyhow, bail, ensure};
 use media::matte::{MAX_SOURCES, MatteSource, MatteStack};
 use serde_json::json;
@@ -17,8 +18,8 @@ impl Controller {
     /// Item `item`'s stack as kept, and whether it is its one mask (no stack of its own).
     pub(super) fn stack_of(&self, item: u64) -> Result<(MatteStack, bool)> {
         let p = self.editing.playing()?;
-        let (t, it) = p.item(item).map_err(|_| anyhow!("{item} is not an item"))?;
-        ensure!(t.kind == TrackKind::Video, "item {item} is on a {} track: only pictures have mattes", if t.kind == TrackKind::Audio { "sound" } else { "caption" });
+        let (t, it) = p.item(item).map_err(|_| anyhow!(tx!("{item} is not an item")))?;
+        ensure!(t.kind == TrackKind::Video, if t.kind == TrackKind::Audio { tx!("item {item} is on a sound track: only pictures have mattes") } else { tx!("item {item} is on a caption track: only pictures have mattes") });
         let own = M::of(&it.props);
         if own.is_empty() {
             return Ok((ItemComposite::of(&it.props).matte_stack(), true));
@@ -50,18 +51,18 @@ impl Controller {
                 crate::automask::allowed()?;
             }
             if !pics.contains_key(&s.id) {
-                ensure!(s.kind == media::matte::SourceKind::Auto, "source {} is a rendered matte with no file: one comes from FreezeMatteSource", s.id);
+                ensure!(s.kind == media::matte::SourceKind::Auto, tx!("source {id} is a rendered matte with no file: one comes from FreezeMatteSource", id = s.id));
                 pics.insert(s.id, crate::automask::Entry::default());
             }
             if s.kind == media::matte::SourceKind::Media {
-                ensure!(!pics[&s.id].file.is_empty(), "source {} is a rendered matte with no file: one comes from FreezeMatteSource", s.id);
+                ensure!(!pics[&s.id].file.is_empty(), tx!("source {id} is a rendered matte with no file: one comes from FreezeMatteSource", id = s.id));
             }
         }
         if let Some((track, _)) = st.track() {
             let seq = p.track_sequence(t.id)?;
-            let mt = p.track(track).map_err(|_| anyhow!("track source: {track} is not a track"))?;
-            ensure!(mt.kind == TrackKind::Video && p.track_sequence(track)? == seq, "track source: {track} is not a picture track of item {item}'s sequence");
-            ensure!(track != t.id, "item {item}'s matte can't be its own track");
+            let mt = p.track(track).map_err(|_| anyhow!(tx!("track source: {track} is not a track")))?;
+            ensure!(mt.kind == TrackKind::Video && p.track_sequence(track)? == seq, tx!("track source: {track} is not a picture track of item {item}'s sequence"));
+            ensure!(track != t.id, tx!("item {item}'s matte can't be its own track"));
         }
         // A shape following a track: a point or plane track of the clip the item plays, with
         // samples.
@@ -69,9 +70,9 @@ impl Controller {
             let (_, it) = p.item(item)?;
             let clip = match &it.source {
                 timeline::Source::Clip { clip, .. } => *clip,
-                _ => bail!("item {item} plays no clip: its matte can't follow a track"),
+                _ => bail!(tx!("item {item} plays no clip: its matte can't follow a track")),
             };
-            ensure!(M::Follow::of(p, s.follows, clip, s.follow_frame).is_some(), "source {} follows {}: not a point or plane track of item {item}'s clip with samples", s.id, s.follows);
+            ensure!(M::Follow::of(p, s.follows, clip, s.follow_frame).is_some(), tx!("source {id} follows {follows}: not a point or plane track of item {item}'s clip with samples", id = s.id, follows = s.follows));
         }
         let mut changes = vec![Change::SetProp { target: item, key: M::MATTE.into(), value: M::to_value(st) }];
         if pics != was {
@@ -84,7 +85,7 @@ impl Controller {
             let mut now = if mask_in { ItemComposite { mask: Default::default(), stack: Default::default(), ..ic } } else { ic };
             if let Some(e) = effect {
                 let mut list: Vec<media::effects::Effect> = now.effects.as_slice().to_vec();
-                ensure!(list.len() < media::effects::MAX_EFFECTS, "item {item} has as many effects as it can have: take one off for its despill");
+                ensure!(list.len() < media::effects::MAX_EFFECTS, tx!("item {item} has as many effects as it can have: take one off for its despill"));
                 list.push(e);
                 now.effects = media::effects::Effects::from_slice(&list);
             }
@@ -105,16 +106,16 @@ impl Controller {
 
     pub(super) fn set_matte_stack(&mut self, x: &v1::SetMatteStack) -> Result<(u64, String)> {
         self.stack_of(x.item)?;
-        let st = if x.stack_json.trim().is_empty() { MatteStack::default() } else { M::parse(&serde_json::from_str(&x.stack_json).map_err(|e| anyhow!("stack_json: {e}"))?)? };
-        self.keep_stack(x.item, &st, if x.label.is_empty() { "Matte" } else { &x.label })?;
+        let st = if x.stack_json.trim().is_empty() { MatteStack::default() } else { M::parse(&serde_json::from_str(&x.stack_json).map_err(|e| anyhow!(tx!("stack_json: {e}")))?)? };
+        self.keep_stack(x.item, &st, &crate::editing::step_name(&x.label, tx_later!("Matte")))?;
         Ok((0, M::to_json(&st).to_string()))
     }
 
     pub(super) fn add_matte_source(&mut self, x: &v1::AddMatteSource) -> Result<(u64, String)> {
         let (st, _) = self.stack_of(x.item)?;
-        ensure!(st.len() < MAX_SOURCES, "a matte stack has at most {MAX_SOURCES} sources");
+        ensure!(st.len() < MAX_SOURCES, tx!("a matte stack has at most {MAX_SOURCES} sources"));
         let id = M::next_id(&st);
-        let j: serde_json::Value = serde_json::from_str(if x.source_json.trim().is_empty() { "{}" } else { &x.source_json }).map_err(|e| anyhow!("source_json: {e}"))?;
+        let j: serde_json::Value = serde_json::from_str(if x.source_json.trim().is_empty() { "{}" } else { &x.source_json }).map_err(|e| anyhow!(tx!("source_json: {e}")))?;
         let s = M::source_from(&j, MatteSource { id, ..MatteSource::default() })?;
         let mut list = Self::sources(&st);
         let at = if x.at < 0 { list.len() } else { (x.at as usize).min(list.len()) };
@@ -125,35 +126,35 @@ impl Controller {
         let has_despill = ItemComposite::of(&self.editing.playing()?.item(x.item)?.1.props).effects.as_slice().iter().any(|e| e.kind == media::effects::EffectKind::Despill);
         let despill = (s.kind == media::matte::SourceKind::Key && s.key.keyer == media::key::Keyer::Chroma && !has_despill && j.get("despill").and_then(serde_json::Value::as_bool) != Some(false))
             .then(|| super::key_glue::despill_for(&s.key));
-        self.keep_stack_full(x.item, &st, if x.label.is_empty() { "Add matte source" } else { &x.label }, None, despill)?;
+        self.keep_stack_full(x.item, &st, &crate::editing::step_name(&x.label, tx_later!("Add matte source")), None, despill)?;
         Ok((id as u64, M::to_json(&st).to_string()))
     }
 
     pub(super) fn remove_matte_source(&mut self, x: &v1::RemoveMatteSource) -> Result<(u64, String)> {
         let (st, _) = self.stack_of(x.item)?;
         let list: Vec<MatteSource> = Self::sources(&st).into_iter().filter(|s| s.id != x.id).collect();
-        ensure!(list.len() < st.len(), "item {} has no matte source {}", x.item, x.id);
+        ensure!(list.len() < st.len(), tx!("item {item} has no matte source {id}", item = x.item, id = x.id));
         let st = MatteStack::from_slice(&list);
-        self.keep_stack(x.item, &st, if x.label.is_empty() { "Remove matte source" } else { &x.label })?;
+        self.keep_stack(x.item, &st, &crate::editing::step_name(&x.label, tx_later!("Remove matte source")))?;
         Ok((0, M::to_json(&st).to_string()))
     }
 
     pub(super) fn move_matte_source(&mut self, x: &v1::MoveMatteSource) -> Result<(u64, String)> {
         let (st, _) = self.stack_of(x.item)?;
         let mut list = Self::sources(&st);
-        let Some(i) = list.iter().position(|s| s.id == x.id) else { bail!("item {} has no matte source {}", x.item, x.id) };
+        let Some(i) = list.iter().position(|s| s.id == x.id) else { bail!(tx!("item {item} has no matte source {id}", item = x.item, id = x.id)) };
         let s = list.remove(i);
         list.insert((x.to as usize).min(list.len()), s);
         let st = MatteStack::from_slice(&list);
-        self.keep_stack(x.item, &st, if x.label.is_empty() { "Move matte source" } else { &x.label })?;
+        self.keep_stack(x.item, &st, &crate::editing::step_name(&x.label, tx_later!("Move matte source")))?;
         Ok((0, M::to_json(&st).to_string()))
     }
 
     pub(super) fn set_matte_source(&mut self, x: &v1::SetMatteSource) -> Result<(u64, String)> {
         let (st, _) = self.stack_of(x.item)?;
-        let mut j: serde_json::Value = serde_json::from_str(&x.fields_json).map_err(|e| anyhow!("fields_json: {e}"))?;
+        let mut j: serde_json::Value = serde_json::from_str(&x.fields_json).map_err(|e| anyhow!(tx!("fields_json: {e}")))?;
         let mut list = Self::sources(&st);
-        let Some(s) = list.iter_mut().find(|s| s.id == x.id) else { bail!("item {} has no matte source {}", x.item, x.id) };
+        let Some(s) = list.iter_mut().find(|s| s.id == x.id) else { bail!(tx!("item {item} has no matte source {id}", item = x.item, id = x.id)) };
         // An automatic mask's refinement and clicks are kept beside the stack.
         let mut pics = crate::automask::of(&self.editing.playing()?.item(x.item)?.1.props);
         let own: Vec<&str> = crate::automask::SETTINGS.iter().map(|k| k.0).chain(["clear_clicks"]).collect();
@@ -162,7 +163,7 @@ impl Controller {
         {
             let mine: serde_json::Map<String, serde_json::Value> = m.iter().filter(|(k, _)| own.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect();
             if !mine.is_empty() {
-                ensure!(s.kind == media::matte::SourceKind::Auto, "only an automatic mask has {}", mine.keys().cloned().collect::<Vec<_>>().join(", "));
+                ensure!(s.kind == media::matte::SourceKind::Auto, tx!("only an automatic mask has {settings}", settings = mine.keys().cloned().collect::<Vec<_>>().join(", ")));
                 let e = pics.entry(s.id).or_default();
                 e.set(&mine)?;
                 if mine.get("clear_clicks").and_then(serde_json::Value::as_bool) == Some(true) {
@@ -173,7 +174,7 @@ impl Controller {
         }
         *s = M::source_from(&j, *s)?;
         let st = M::parse(&M::to_json(&MatteStack::from_slice(&list)))?;
-        self.keep_stack_with(x.item, &st, if x.label.is_empty() { "Matte source" } else { &x.label }, Some(pics))?;
+        self.keep_stack_with(x.item, &st, &crate::editing::step_name(&x.label, tx_later!("Matte source")), Some(pics))?;
         Ok((0, M::to_json(&st).to_string()))
     }
 
@@ -206,7 +207,7 @@ impl Controller {
             "" | "composite" => compositor::layer::SHOW_PICTURE,
             "matte" => compositor::layer::SHOW_MATTE,
             "matte_overlay" => compositor::layer::SHOW_OVERLAY,
-            s => bail!("show is \"composite\", \"matte\" or \"matte_overlay\", not {s:?}"),
+            s => bail!(tx!("show is \"composite\", \"matte\" or \"matte_overlay\", not {s:?}")),
         };
         if x.item != 0 && show != compositor::layer::SHOW_PICTURE {
             self.stack_of(x.item)?;

@@ -45,6 +45,7 @@ import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "editbrain_api")]
+from editbrain import text as TX  # noqa: E402
 from editbrain_gen import here as GH  # noqa: E402
 from editbrain_gen import services as SV  # noqa: E402
 from editbrain_gen import workflows as W  # noqa: E402
@@ -108,7 +109,7 @@ def facts(j):
     fits["ready"] = bool(fits["install"] or GH.STAND_IN)
     fits.update(installed(fits))
     vendors = [{"name": v.name, "title": v.title, "key_kept": keyed(v)} for v in SV.VENDORS.values()]
-    return {"models": models, "local": fits, "vendors": vendors, "sounds": [list(s) for s in SV.SOUNDS], "video_most_s": SV.VIDEO_MOST_S,
+    return {"models": models, "local": fits, "vendors": vendors, "sounds": [[k, TX.tr(t)] for k, t in SV.SOUNDS], "video_most_s": SV.VIDEO_MOST_S,
             "inside": {"model": INSIDE, "title": SV.title_of(INSIDE), "fps": SV.VACE_FPS, "frames": list(SV.VACE_FRAMES)}}
 
 
@@ -122,7 +123,7 @@ def ask(j):
     if name in SV.MODELS:
         return {"body": SV.ask(name, size_of(j), j.get("seconds"), j.get("prompt") or "", sound=j.get("sound") or "no_music")}
     if name not in W.WORKFLOWS:
-        raise RuntimeError(f"no model {name}")
+        raise RuntimeError(TX.tr("no model {name}", name=name))
     w = W.WORKFLOWS[name]
     rate = j.get("rate")
     return {"asks": W.plan(name, size_of(j) or w["native"], tuple(rate)) if rate else None}
@@ -159,7 +160,7 @@ OPS = {"facts": facts, "ask": ask, "quote": quote, "make": make, "models": model
 
 def why(e):
     if isinstance(e, KeyError):
-        return f"no such model, op or field: {e}"
+        return f"no such model, op or field: {e}"  # not text: a fault in what was asked
     return " ".join(str(e).split()) or type(e).__name__
 
 
@@ -209,6 +210,7 @@ class Inbox:
 
 
 def main():
+    TX.set_language(os.environ.get("EDITBRAIN_LANGUAGE"))  # the engine's, which started this (docs/text.md)
     ap = argparse.ArgumentParser()
     ap.add_argument("--serve", action="store_true", help="jobs as lines of JSON on stdin")
     ap.add_argument("--idle", type=float, default=1.0, help="taken as the other workers take it; nothing is held between jobs")

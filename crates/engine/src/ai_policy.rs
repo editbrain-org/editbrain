@@ -15,6 +15,7 @@
 //! are kept only as salted PBKDF2-SHA256 hashes. This holds editbrain and anything driving
 //! it; it is no protection against someone editing the project file by hand.
 
+use text::tx;
 use anyhow::{Result, bail, ensure};
 use serde_json::{Value, json};
 
@@ -44,7 +45,7 @@ pub fn locked(policy: &Value) -> bool {
 
 fn random(n: usize) -> Result<Vec<u8>> {
     let mut b = vec![0u8; n];
-    getrandom::fill(&mut b).map_err(|e| anyhow::anyhow!("no random numbers: {e}"))?;
+    getrandom::fill(&mut b).map_err(|e| anyhow::anyhow!("no random numbers: {e}"))?;  // not text
     Ok(b)
 }
 
@@ -84,16 +85,16 @@ pub fn opens(policy: &Value, secret: &str) -> bool {
 /// it was just locked). `who` and `when` say who locked it.
 pub fn next(now: &Value, x: &api::v1::SetAiPolicy, who: &str, when: &str) -> Result<(Value, Option<String>)> {
     let level = if x.level.is_empty() { level(now).to_string() } else { x.level.clone() };
-    ensure!(LEVELS.contains(&level.as_str()), "the AI policy's level is none, local or services, not {level:?}");
+    ensure!(LEVELS.contains(&level.as_str()), tx!("the AI policy's level is none, local or services, not {level:?}"));
     if locked(now) && !opens(now, &x.unlock) {
         if x.unlock.is_empty() {
-            bail!("the production's AI policy is locked: its password or recovery code unlocks it");
+            bail!(tx!("the production's AI policy is locked: its password or recovery code unlocks it"));
         }
-        bail!("that isn't the AI policy's password or recovery code");
+        bail!(tx!("that isn't the AI policy's password or recovery code"));
     }
-    ensure!(!(x.keep_locked && !x.lock.is_empty()), "keep_locked keeps its password: give no new one with it");
+    ensure!(!(x.keep_locked && !x.lock.is_empty()), tx!("keep_locked keeps its password: give no new one with it"));
     if x.keep_locked {
-        ensure!(locked(now), "keep_locked: the AI policy isn't locked");
+        ensure!(locked(now), tx!("keep_locked: the AI policy isn't locked"));
         let mut kept = now.clone();
         kept["level"] = json!(level);
         return Ok((kept, None));
@@ -101,7 +102,7 @@ pub fn next(now: &Value, x: &api::v1::SetAiPolicy, who: &str, when: &str) -> Res
     if x.lock.is_empty() {
         return Ok((json!({"level": level, "locked": false}), None));
     }
-    ensure!(x.lock.chars().count() >= 4, "a password of at least 4 characters");
+    ensure!(x.lock.chars().count() >= 4, tx!("a password of at least 4 characters"));
     let salt = hex(&random(16)?);
     let code = recovery_code()?;
     let p = json!({

@@ -11,6 +11,7 @@ A drag on a setting is tried as it goes and kept as one undo step."""
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 from editbrain_shell import correction as C
 from editbrain_shell import help as H
@@ -88,8 +89,9 @@ class Keyer(registry.Panel):
         self.none_note.setWordWrap(True)
         nl.addWidget(self.none_note)
         nb = QtWidgets.QHBoxLayout()
-        for k, title in KY.KEYERS:
-            nb.addWidget(CT.Button(ctx, f"Add a {title.lower()} key", command=f"keyer.add_{k}", key=False))
+        add = {"chroma": TX.tr("Add a chroma key"), "luma": TX.tr("Add a luma key"), "difference": TX.tr("Add a difference key")}
+        for k, _title in KY.KEYERS:
+            nb.addWidget(CT.Button(ctx, add[k], command=f"keyer.add_{k}", key=False))
         nb.addStretch(1)
         nl.addLayout(nb)
         lay.addWidget(self.none)
@@ -100,11 +102,11 @@ class Keyer(registry.Panel):
         bl.setSpacing(int(t.size("space_1")))
         row = QtWidgets.QHBoxLayout()
         self.keyer_seg = CT.Segmented(ctx, KY.KEYERS, "chroma", on_change=lambda k: self.ctx.run(f"keyer.keyer_{k}"))
-        self.keyer_seg.setToolTip("What it keys by: a color (green or blue screen), brightness, or the difference from a clean plate")
+        self.keyer_seg.setToolTip(TX.tr("What it keys by: a color (green or blue screen), brightness, or the difference from a clean plate"))
         row.addWidget(self.keyer_seg)
         row.addStretch(1)
         self.on_t = CT.Toggle(ctx, "On", on_change=lambda on: self.ctx.run("keyer.toggle", on=on))
-        self.on_t.setToolTip("The key on, or off (it takes no part in the mask)")
+        self.on_t.setToolTip(TX.tr("The key on, or off (it takes no part in the mask)"))
         row.addWidget(self.on_t)
         bl.addLayout(row)
 
@@ -127,13 +129,13 @@ class Keyer(registry.Panel):
             return holder
 
         # The key color.
-        self.colour_head = section("KEY COLOR")
+        self.colour_head = section(TX.tr("KEY COLOR"))
         cw = QtWidgets.QWidget()
         cl = QtWidgets.QHBoxLayout(cw)
         cl.setContentsMargins(0, 0, 0, 0)
         cl.setSpacing(int(t.size("space_2")))
-        self.pick_b = CT.Button(ctx, "Pick", command="keyer.pick", key=False)
-        self.pick_b.setToolTip("Click the screen on the record monitor, or drag a box over it: its average becomes the key color")
+        self.pick_b = CT.Button(ctx, TX.tr("Pick"), command="keyer.pick", key=False)
+        self.pick_b.setToolTip(TX.tr("Click the screen on the record monitor, or drag a box over it: its average becomes the key color"))
         cl.addWidget(self.pick_b)
         self.swatch = Swatch(ctx)
         cl.addWidget(self.swatch)
@@ -143,16 +145,16 @@ class Keyer(registry.Panel):
         # The pull.
         section("PULL")
         self.rows = {}
-        self.tolerance = CT.ParamRow(ctx, "Tolerance", 0, 100, 30, unit="%", decimals=0, on_change=lambda v, f: self.drag({"tolerance": round(v / 100, 4)}, "Key tolerance", f))
-        self.tolerance.setToolTip("How far from the key color a pixel can be and still go, as a share of the key color's strength")
+        self.tolerance = CT.ParamRow(ctx, TX.tr("Tolerance"), 0, 100, 30, unit="%", decimals=0, on_change=lambda v, f: self.drag({"tolerance": round(v / 100, 4)}, TX.tr("Key tolerance"), f))
+        self.tolerance.setToolTip(TX.tr("How far from the key color a pixel can be and still go, as a share of the key color's strength"))
         self.rows["tolerance"] = keyed(self.tolerance, "tolerance")
-        self.softness = CT.ParamRow(ctx, "Softness", 0, 100, 30, unit="%", decimals=0, on_change=lambda v, f: self.drag({"softness": round(v / 100, 4)}, "Key softness", f))
-        self.softness.setToolTip("How wide the edge between gone and kept is")
+        self.softness = CT.ParamRow(ctx, TX.tr("Softness"), 0, 100, 30, unit="%", decimals=0, on_change=lambda v, f: self.drag({"softness": round(v / 100, 4)}, TX.tr("Key softness"), f))
+        self.softness.setToolTip(TX.tr("How wide the edge between gone and kept is"))
         self.rows["softness"] = keyed(self.softness, "softness")
         self.ranges = {}
-        for key, name, lo, hi, tip in (("saturation", "Saturation", 0, 200, "Only pixels this saturated (as a share of the key color's) can go"),
-                                       ("brightness", "Brightness", 0, 100, "Only pixels this bright can go; a luma key keeps this band"),
-                                       ("clip", "Clip", 0, 100, "The matte's black and white points: grays below black go, above white stay")):
+        for key, name, lo, hi, tip in (("saturation", TX.tr("Saturation"), 0, 200, TX.tr("Only pixels this saturated (as a share of the key color's) can go")),
+                                       ("brightness", TX.tr("Brightness"), 0, 100, TX.tr("Only pixels this bright can go; a luma key keeps this band")),
+                                       ("clip", TX.tr("Clip"), 0, 100, TX.tr("The matte's black and white points: grays below black go, above white stay"))):
             rw = QtWidgets.QWidget()
             rw.setFixedHeight(int(t.size("row_h")) + 2)  # as a ParamRow
             rl = QtWidgets.QHBoxLayout(rw)
@@ -162,7 +164,7 @@ class Keyer(registry.Panel):
             lab.setMinimumWidth(96)
             rl.addWidget(lab)
             rs = CT.RangeSlider(ctx, lo, hi, (lo, hi), default=(lo, hi) if key != "saturation" else (0, 1000), decimals=0,
-                                on_change=lambda v, f, k=key: self.drag({k: [round(v[0] / 100, 4), round(v[1] / 100, 4)]}, f"Key {k}", f))
+                                on_change=lambda v, f, k=key: self.drag({k: [round(v[0] / 100, 4), round(v[1] / 100, 4)]}, TX.tr("Key {what}", what=k), f))
             rs.setToolTip(tip)
             rl.addWidget(rs, 1)
             nums = CT.dim(QtWidgets.QLabel())
@@ -171,54 +173,54 @@ class Keyer(registry.Panel):
             rl.addWidget(nums)
             self.ranges[key] = (rs, nums, keyed(rw, key))
         # A difference key's clean plate.
-        self.plate_head = section("CLEAN PLATE")
+        self.plate_head = section(TX.tr("CLEAN PLATE"))
         pw = QtWidgets.QWidget()
         pl = QtWidgets.QHBoxLayout(pw)
         pl.setContentsMargins(0, 0, 0, 0)
         self.plate_note = QtWidgets.QLabel()
         pl.addWidget(self.plate_note, 1)
-        pl.addWidget(CT.Button(ctx, "Use this frame", command="keyer.use_this_frame", key=False))
+        pl.addWidget(CT.Button(ctx, TX.tr("Use this frame"), command="keyer.use_this_frame", key=False))
         bl.addWidget(pw)
         self.plate_row = pw
         cr = QtWidgets.QHBoxLayout()
-        self.compare_lab = CT.dim(QtWidgets.QLabel("Compare"))
+        self.compare_lab = CT.dim(QtWidgets.QLabel(TX.tr("Compare")))
         self.compare_lab.setMinimumWidth(96)
         cr.addWidget(self.compare_lab)
-        self.compare = CT.Segmented(ctx, [("colour", "Color"), ("brightness", "Brightness")], "colour", on_change=lambda k: self.set({"compare": k}, "Key compares " + k))
+        self.compare = CT.Segmented(ctx, [("colour", TX.tr("Color")), ("brightness", TX.tr("Brightness"))], "colour", on_change=lambda k: self.set({"compare": k}, TX.tr("Key compares {what}", what=k)))
         cr.addWidget(self.compare)
         cr.addStretch(1)
         bl.addLayout(cr)
         # The refinement.
         section("REFINE")
-        self.grow = CT.ParamRow(ctx, "Shrink/grow", -20, 20, 0, unit="px", decimals=1, on_change=lambda v, f: self.drag({"grow": round(v, 3)}, "Key shrink/grow", f))
+        self.grow = CT.ParamRow(ctx, TX.tr("Shrink/grow"), -20, 20, 0, unit="px", decimals=1, on_change=lambda v, f: self.drag({"grow": round(v, 3)}, TX.tr("Key shrink/grow"), f))
         self.rows["grow"] = keyed(self.grow, "grow")
-        self.blur = CT.ParamRow(ctx, "Blur", 0, 20, 0, unit="px", decimals=1, on_change=lambda v, f: self.drag({"blur": round(v, 3)}, "Key blur", f))
+        self.blur = CT.ParamRow(ctx, TX.tr("Blur"), 0, 20, 0, unit="px", decimals=1, on_change=lambda v, f: self.drag({"blur": round(v, 3)}, TX.tr("Key blur"), f))
         self.rows["blur"] = keyed(self.blur, "blur")
-        self.gamma = CT.ParamRow(ctx, "Gamma", 0.1, 3, 1.0, unit="", decimals=2, on_change=lambda v, f: self.drag({"gamma": round(v, 3)}, "Key gamma", f))
+        self.gamma = CT.ParamRow(ctx, TX.tr("Gamma"), 0.1, 3, 1.0, unit="", decimals=2, on_change=lambda v, f: self.drag({"gamma": round(v, 3)}, TX.tr("Key gamma"), f))
         self.rows["gamma"] = keyed(self.gamma, "gamma")
         # Spill.
         self.spill_head = section("SPILL")
         sr = QtWidgets.QHBoxLayout()
-        self.despill_t = CT.Toggle(ctx, "Despill", on_change=lambda on: self.ctx.run("keyer.despill", on=on))
-        self.despill_t.setToolTip("The screen's color taken out of the picture's edges and spill (an effect of the item's)")
+        self.despill_t = CT.Toggle(ctx, TX.tr("Despill"), on_change=lambda on: self.ctx.run("keyer.despill", on=on))
+        self.despill_t.setToolTip(TX.tr("The screen's color taken out of the picture's edges and spill (an effect of the item's)"))
         sr.addWidget(self.despill_t)
-        self.method = CT.Segmented(ctx, [(0, "Average"), (1, "Clamp")], 0, on_change=lambda k: KY.set_despill(self.ctx, "Despill method", method=k))
-        self.method.setToolTip("Hold the screen's channel down to the average of the other two, or to the larger of them (gentler)")
+        self.method = CT.Segmented(ctx, [(0, TX.tr("Average")), (1, TX.tr("Clamp"))], 0, on_change=lambda k: KY.set_despill(self.ctx, TX.tr("Despill method"), method=k))
+        self.method.setToolTip(TX.tr("Hold the screen's channel down to the average of the other two, or to the larger of them (gentler)"))
         sr.addWidget(self.method)
         sr.addStretch(1)
         bl.addLayout(sr)
         self.spill_row = sr
-        self.amount = CT.ParamRow(ctx, "Amount", 0, 100, 100, unit="%", decimals=0, on_change=lambda v, f: f and KY.set_despill(self.ctx, "Despill amount", amount=round(v / 100, 3)))
+        self.amount = CT.ParamRow(ctx, TX.tr("Amount"), 0, 100, 100, unit="%", decimals=0, on_change=lambda v, f: f and KY.set_despill(self.ctx, TX.tr("Despill amount"), amount=round(v / 100, 3)))
         bl.addWidget(self.amount)
         # Around the key.
-        section("AROUND THE KEY")
+        section(TX.tr("AROUND THE KEY"))
         ar = QtWidgets.QHBoxLayout()
-        ar.addWidget(CT.Button(ctx, "Add a garbage matte", command="keyer.add_garbage", key=False))
-        ar.addWidget(CT.Button(ctx, "Add a holdout", command="keyer.add_holdout", key=False))
+        ar.addWidget(CT.Button(ctx, TX.tr("Add a garbage matte"), command="keyer.add_garbage", key=False))
+        ar.addWidget(CT.Button(ctx, TX.tr("Add a holdout"), command="keyer.add_holdout", key=False))
         ar.addStretch(1)
         bl.addLayout(ar)
-        note = CT.dim(QtWidgets.QLabel("A garbage matte keeps the key to inside a rectangle; a holdout is an ellipse kept whatever the key says. "
-                                       "Both open the mask tools on the record monitor to place them."))
+        note = CT.dim(QtWidgets.QLabel(TX.tr("A garbage matte keeps the key to inside a rectangle; a holdout is an ellipse kept whatever the key says. "
+                                       "Both open the mask tools on the record monitor to place them.")))
         note.setWordWrap(True)
         bl.addWidget(note)
         lay.addWidget(self.body)
@@ -231,13 +233,13 @@ class Keyer(registry.Panel):
 
     def header(self):
         self.view_seg = CT.Segmented(self.ctx, KY.VIEWS, self.view, on_change=lambda k: self.ctx.run(f"keyer.view_{k}"))
-        self.view_seg.setToolTip("The picture, its matte in black and white, or its matte over it (what it takes away red): on the monitor only")
+        self.view_seg.setToolTip(TX.tr("The picture, its matte in black and white, or its matte over it (what it takes away red): on the monitor only"))
         return self.view_seg
 
     def more_menu(self, at):
-        m = M.Menu(self.ctx, "keyer", "Keyer", help="panel/keyer", parent=self.ctx._host)
+        m = M.Menu(self.ctx, "keyer", TX.tr("Keyer"), help="panel/keyer", parent=self.ctx._host)
         for k, title in KY.KEYERS:
-            m.command(f"keyer.add_{k}", f"Add a {title.lower()} key")
+            m.command(f"keyer.add_{k}", {"chroma": TX.tr("Add a chroma key"), "luma": TX.tr("Add a luma key"), "difference": TX.tr("Add a difference key")}[k])
         m.sep()
         m.command("keyer.toggle")
         m.command("keyer.pick")
@@ -291,8 +293,8 @@ class Keyer(registry.Panel):
             self.none.setVisible(k is None)
             self.body.setVisible(k is not None)
             if self.place is None:
-                self.title.setText("Nothing to key")
-                self.none_note.setText("Park the record monitor on a picture in the sequence, or choose one in the timeline.")
+                self.title.setText(TX.tr("Nothing to key"))
+                self.none_note.setText(TX.tr("Park the record monitor on a picture in the sequence, or choose one in the timeline."))
                 self.none.setVisible(True)
                 for b in self.none.findChildren(CT.Button):
                     b.setEnabled(False)
@@ -303,12 +305,12 @@ class Keyer(registry.Panel):
             name = self.place.get("name", "")
             if k is None:
                 self.title.setText(name)
-                self.none_note.setText("This item has no key. A chroma key takes a green or blue screen away; a luma key keeps a band of brightness; "
-                                       "a difference key keeps what differs from a clean plate.")
+                self.none_note.setText(TX.tr("This item has no key. A chroma key takes a green or blue screen away; a luma key keeps a band of brightness; "
+                                       "a difference key keeps what differs from a clean plate."))
                 self.foot.setText("")
                 return
             kind = k.get("keyer", "chroma")
-            self.title.setText(f"{name} · {KY.TITLES[kind]} {k['id']}")
+            self.title.setText(f"{name} · {TX.tr(KY.TITLES[kind])} {k['id']}")
             self.keyer_seg.set_value(kind)
             self.on_t.blockSignals(True)
             self.on_t.setChecked(k.get("opacity", 1.0) > 0)
@@ -332,7 +334,7 @@ class Keyer(registry.Panel):
             for w in (self.plate_head, self.plate_row, self.compare, self.compare_lab):
                 w.setVisible(diff)
             pf = k.get("plate_frame", -1)
-            self.plate_note.setText(f"Frame {pf}" if pf is not None and pf >= 0 else "No clean plate yet")
+            self.plate_note.setText(TX.tr("Frame {frame}", frame=pf) if pf is not None and pf >= 0 else TX.tr("No clean plate yet"))
             self.compare.set_value(k.get("compare", "colour"))
             self.grow.set_value(k.get("grow", 0.0))
             self.blur.set_value(k.get("blur", 0.0))
@@ -350,11 +352,11 @@ class Keyer(registry.Panel):
             self.amount.set_value((d.get("amount", 1.0) if d else 1.0) * 100)
             self.amount.setEnabled(bool(d and d.get("on", True)))
             self.method.setEnabled(bool(d and d.get("on", True)))
-            self.foot.setText({"chroma": "Tolerance is how far from the key color a pixel can be and still go, as a share of the key color's own strength: "
-                                         "soft edges, hair and motion blur stay in between.",
-                               "luma": "A luma key keeps the band of brightness between the two Brightness points, its edges as soft as Softness.",
-                               "difference": "A difference key keeps what has changed from the clean plate: the camera must not move between them. "
-                                             "Use this frame takes the record monitor's frame of this item; take it again if its correction changes."}[kind])
+            self.foot.setText({"chroma": TX.tr("Tolerance is how far from the key color a pixel can be and still go, as a share of the key color's own strength: "
+                                               "soft edges, hair and motion blur stay in between."),
+                               "luma": TX.tr("A luma key keeps the band of brightness between the two Brightness points, its edges as soft as Softness."),
+                               "difference": TX.tr("A difference key keeps what has changed from the clean plate: the camera must not move between them. "
+                                                   "Use this frame takes the record monitor's frame of this item; take it again if its correction changes.")}[kind])
             self.make_keys(k)
             self.show_keys()
             self.show_picking()
@@ -363,7 +365,7 @@ class Keyer(registry.Panel):
 
     def show_picking(self):
         p = getattr(self.ctx._shell, "key_pick", None)
-        self.pick_b.setText("Picking… (Esc)" if p is not None else "Pick")
+        self.pick_b.setText("Picking… (Esc)" if p is not None else TX.tr("Pick"))
 
     def show_view(self):
         if getattr(self, "view_seg", None) is not None:
@@ -410,17 +412,17 @@ class Keyer(registry.Panel):
             return
         _, it, at = kd
         if not K.covers(it, at):
-            self.ctx.tip("Put the playhead on the item to key it", self.form)
+            self.ctx.tip(TX.tr("Put the playhead on the item to key it"), self.form)
             return
         src = K.source_time(it, at)
         e = self.ctx.engine
         try:
             if K.key_index(K.of(it.get("props")).get(name, []), src) is not None:
-                e.delete_keys([(it["id"], name, [src])], label=f"Remove {K.label(name)} keyframe")
+                e.delete_keys([(it["id"], name, [src])], label=TX.tr("Remove {setting} keyframe", setting=K.label(name)))
             else:
-                e.set_key(it["id"], name, at, value=self.current(name), sequence_time=True, label=f"Add {K.label(name)} keyframe")
+                e.set_key(it["id"], name, at, value=self.current(name), sequence_time=True, label=TX.tr("Add {setting} keyframe", setting=K.label(name)))
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"keyer: {ex}")
+            self.ctx.say(TX.tr("keyer: {problem}", problem=ex))
         self.follow_timer.start()
 
     def go_key(self, name, way):
@@ -465,7 +467,7 @@ class Keyer(registry.Panel):
         try:
             self.ctx.engine.set_matte_source(self.item, self.key["id"], label=label, **fields)
         except Exception as ex:  # noqa: BLE001  (refused: said)
-            self.ctx.say(f"keyer: {ex}")
+            self.ctx.say(TX.tr("keyer: {problem}", problem=ex))
         self.follow_timer.start()
 
     def drag(self, fields, label, final):
@@ -483,7 +485,7 @@ class Keyer(registry.Panel):
                 self.open = False
                 e.commit()
         except Exception as ex:  # noqa: BLE001  (refused: said, the preview dropped)
-            self.ctx.say(f"keyer: {ex}")
+            self.ctx.say(TX.tr("keyer: {problem}", problem=ex))
             if self.open:
                 self.open = False
                 e.abort()

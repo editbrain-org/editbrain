@@ -19,6 +19,7 @@ alone: the windows are rebuilt from it.
 """
 
 import copy
+from editbrain import text as TX
 
 
 def panel(id, kind, title, **args):
@@ -180,20 +181,20 @@ def bins_and_tools(layout):
 def monitor_buttons():
     """The bar of buttons under the source and record monitors (kinds/buttonbar.py)."""
     from editbrain_shell import buttons
-    return panel("monitor_buttons", "buttonbar", "Monitor buttons", bar=buttons.default_monitor_bar())
+    return panel("monitor_buttons", "buttonbar", TX.tr_later("Monitor buttons"), bar=buttons.default_monitor_bar())
 
 
 def default():
     """Avid's composer arrangement: bins, source and record across the top with their
     buttons under them, the timeline below, in one maximized window (its toolbars as
     buttons.default_toolbars has them)."""
-    monitors = split("v", [split("h", [tabs(panel("source", "monitor", "Source", monitor="source")),
-                                       tabs(panel("record", "monitor", "Record", monitor="record"))], [1000, 1000]),
+    monitors = split("v", [split("h", [tabs(panel("source", "monitor", TX.tr_later("Source"), monitor="source")),
+                                       tabs(panel("record", "monitor", TX.tr_later("Record"), monitor="record"))], [1000, 1000]),
                            tabs(monitor_buttons())], [1000, 44])
-    top = split("h", [stack(bin_area(panel("bins", "bins", "Bins"))), monitors], [500, 2000])
-    root = split("v", [top, tabs(panel("timeline", "timeline", "Timeline"))], [1100, 900])
+    top = split("h", [stack(bin_area(panel("bins", "bins", TX.tr_later("Bins")))), monitors], [500, 2000])
+    root = split("v", [top, tabs(panel("timeline", "timeline", TX.tr_later("Timeline")))], [1100, 900])
     return {"windows": [{"screen": "", "geometry": [0, 0, 1600, 900], "state": "maximized", "page": 0,
-                         "pages": [{"title": "Edit", "root": root}]}]}
+                         "pages": [{"title": TX.tr_later("Edit"), "root": root}]}]}
 
 
 def groups(node, path=()):
@@ -235,11 +236,25 @@ def find(layout, panel_id):
     return None
 
 
+# Panels whose title is the person's own name for what they show, never translated.
+NAMED_BY_PERSON = ("bin",)
+
+
+def shown(panel):
+    """A panel's kept title as it is shown. A layout keeps the interface's own titles in
+    English, so one layout reads right in any language; a title the person gave shows
+    as it is (the catalog has no text for it)."""
+    title = panel.get("title") or ""
+    return title if not title or panel.get("kind") in NAMED_BY_PERSON else TX.tr(title)
+
+
 def page_title(page):
+    """A page's title as shown."""
     if page.get("title"):
-        return page["title"]
+        title = page["title"]
+        return TX.tr(title)
     _, g = next(groups(page["root"]))
-    return g["tabs"][g["current"]]["title"] if g["tabs"] else ""
+    return shown(g["tabs"][g["current"]]) if g["tabs"] else ""
 
 
 def _tidy(node):
@@ -270,7 +285,7 @@ def _tidy(node):
 HIDDEN_FACES = set()  # faces in the code but not loaded (shells.HIDDEN): a layout kept for one is not used
 TRANSIENT_KINDS = ("found",)  # panels that last only while they are open: never kept in a layout
 RETIRED_KINDS = ("projects",)  # kinds there are no more (the Projects tool: the Projects and libraries window now), left out of a layout kept from before
-RENAMED = {("people", "People"): "Characters"}  # a kind's title in layouts kept from before it was renamed
+RENAMED = {("people", "People"): TX.tr_later("Characters")}  # a kind's title in layouts kept from before it was renamed
 
 
 def lasting(layout, alive=None):
@@ -329,7 +344,7 @@ def _take_drawer(layout, panel_id):
                         else:
                             drawers[name] = kept
                         return t
-    raise KeyError(f"no panel {panel_id!r} in the layout")
+    raise KeyError(TX.tr("no panel {panel_id} in the layout", panel_id=repr(panel_id)))
 
 
 def take(layout, panel_id):
@@ -471,7 +486,7 @@ def move_area(layout, to):
     anchor = to.get("next_to")
     if "edge" not in to and anchor is not None and any(t["id"] == anchor for _, g in groups(area) for t in g["tabs"]):
         return layout
-    stand_in = tabs(panel(AREA, "bins", "Bins"))
+    stand_in = tabs(panel(AREA, "bins", TX.tr_later("Bins")))
     if path:
         at(page["root"], path[:-1])["children"][path[-1]] = stand_in
     else:
@@ -626,7 +641,7 @@ def place_bars(layout, band=False):
             return layout
         if have:
             take(layout, BAND)
-        if _wrap(layout, [tl], panel(BAND, "toolband", "Toolbars"), False):
+        if _wrap(layout, [tl], panel(BAND, "toolband", TX.tr_later("Toolbars")), False):
             tidy(layout)
     return layout
 
@@ -757,19 +772,19 @@ def check(layout):
     try:
         ids = [p["id"] for p in panels(layout)]
         if not layout["windows"]:
-            return "a layout needs a window"
+            return TX.tr("a layout needs a window")
         for w in layout["windows"]:
             if w["state"] not in ("normal", "maximized", "full_screen") or len(w["geometry"]) != 4:
-                return f"window {w}: state or geometry"
+                return TX.tr("window {w}: state or geometry", w=w)
             for p in w["pages"]:
                 for _, g in groups(p["root"]):
                     if not g["tabs"]:
-                        return "an empty tab group"
+                        return TX.tr("an empty tab group")
     except (KeyError, TypeError, IndexError) as e:
         return f"not a layout: {e!r}"
     dup = {i for i in ids if ids.count(i) > 1}
     if dup:
-        return f"panels listed twice: {', '.join(sorted(dup))}"
+        return TX.tr("panels listed twice: {names}", names=', '.join(sorted(dup)))
     if layout.get("face") in HIDDEN_FACES:
-        return f"it is for {layout['face'].capitalize()}, which is switched off for now"
+        return TX.tr("it is for {face}, which is switched off for now", face=layout['face'].capitalize())
     return ""

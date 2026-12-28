@@ -22,6 +22,7 @@ reference's id.
 import json
 from dataclasses import dataclass, field
 
+from editbrain import text as TX
 from editbrain.client import Refused  # noqa: F401  (raised by the engine's refusals)
 from editbrain.client import cmd
 
@@ -86,13 +87,22 @@ class Editor:
         The result is {"placed", "left_out"}."""
         edit = dict(kind=kind, sequence=self.sequence, media=str(media), tracks=list(tracks), source_in=source_in, dur=dur, at=at,
                     patch=patch or {}, precision=precision, props=props or {})
-        return self._run(preview, on_conflict, literal, edit_source=cmd.EditSource(edit_json=json.dumps(edit), label=label or f"{kind} from source"))
+        return self._run(preview, on_conflict, literal, edit_source=cmd.EditSource(edit_json=json.dumps(edit), label=label or self._from_source(kind)))
 
-    def set_sync_point(self, track, at, reference=None, label="set sync point"):
+    @staticmethod
+    def _from_source(kind):
+        """The undo step's name when none is given."""
+        if kind == "insert":
+            return TX.tr("insert from source")
+        if kind == "overwrite":
+            return TX.tr("overwrite from source")
+        return f"{kind} from source"  # not text: a kind there is no sentence for
+
+    def set_sync_point(self, track, at, reference=None, label=None):
         """Tie time `at` on `track` to the same time on `reference` (by default the
         sequence's first video track), so it stays in line with it through edits.
         Returns the point's annotation id."""
-        return self.engine.set_sync_point(track, at, reference or 0, label)
+        return self.engine.set_sync_point(track, at, reference or 0, label or TX.tr("set sync point"))
 
-    def remove_sync_point(self, point, label="remove sync point"):
-        self.engine.remove_sync_point(point, label)
+    def remove_sync_point(self, point, label=None):
+        self.engine.remove_sync_point(point, label or TX.tr("remove sync point"))

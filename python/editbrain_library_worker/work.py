@@ -15,10 +15,11 @@ import threading
 import time
 
 from editbrain import runtime
+from editbrain import text as TX
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 STAGES = ("faces", "transcribe", "waveforms", "proxies")
-NAMES = {"faces": "Find faces", "transcribe": "Transcribe", "waveforms": "Waveforms", "proxies": "Proxies"}
+NAMES = {"faces": TX.tr_later("Find faces"), "transcribe": TX.tr_later("Transcribe"), "waveforms": TX.tr_later("Waveforms"), "proxies": TX.tr_later("Proxies")}
 
 
 def program(name):
@@ -58,8 +59,8 @@ def editbrain_open():
     return True
 
 
-REFUSED = ("Editbrain is open: the media tool's Work tab hands this work to it (it does it in the "
-           "background while you edit), or Bin ▸ Project media in editbrain.")
+REFUSED = TX.tr_later("Editbrain is open: the media tool's Work tab hands this work to it (it does it in the "
+                      "background while you edit), or Bin ▸ Project media in editbrain.")
 
 
 class Handover(threading.Thread):
@@ -131,7 +132,7 @@ class Handover(threading.Thread):
                 waiting = {s: n for s, n in left.items() if n}
                 self.done = max(0, self.total - sum(min(n, len(self.keys[s])) for s, n in waiting.items()))
                 self.stage = next(iter(waiting), None)
-                self.now = [f"{NAMES[s]}: {n:,} left" for s, n in waiting.items()]
+                self.now = [TX.tr("{stage}: {n} left", stage=TX.tr(NAMES[s]), n=f"{n:,}") for s, n in waiting.items()]
                 self.on_change()
                 if not waiting:
                     break
@@ -149,7 +150,7 @@ class Handover(threading.Thread):
                         e.cancel_proxies(keys)
                 log("handed work canceled in editbrain")
         except Exception as ex:  # noqa: BLE001  (editbrain closed: its engine went with the work)
-            self.error = f"editbrain closed before it was done; Start again to do the rest here ({ex})"
+            self.error = TX.tr("editbrain closed before it was done; Start again to do the rest here ({problem})", problem=ex)
             log(f"handed work: {ex}")
         finally:
             if e is not None:
@@ -168,9 +169,9 @@ class PrivateEngine:
     worker. EDITBRAIN_SOCKET names it, so editbrain's launcher never takes it for the
     user's own engine."""
 
-    def __init__(self, socket=None, name="The library worker"):
+    def __init__(self, socket=None, name=None):
         self.socket = socket or os.path.join(runtime.runtime_dir(), "editbrain", "library-worker.sock")
-        self.name = name
+        self.name = name or TX.tr("The library worker")
         self.proc = None
 
     def start(self, timeout=60.0):
@@ -178,12 +179,12 @@ class PrivateEngine:
         try:  # one worker at a time: another's engine answers here
             e = Engine(self.socket)
             e.close()
-            raise RuntimeError(f"{self.name} is running already")
+            raise RuntimeError(TX.tr("{name} is running already", name=self.name))
         except (OSError, ConnectionError):
             pass
         exe = program("editbrain-engine")
         if not exe:
-            raise RuntimeError("editbrain's engine isn't built: no editbrain-engine")
+            raise RuntimeError(TX.tr("editbrain's engine isn't built: no editbrain-engine"))
         os.makedirs(os.path.dirname(self.socket), exist_ok=True)
         env = dict(os.environ, EDITBRAIN_SOCKET=self.socket)
         logf = open(os.path.join(os.path.dirname(log_path()), "library-worker-engine.log"), "a")
@@ -191,12 +192,12 @@ class PrivateEngine:
         t0 = time.time()
         while time.time() - t0 < timeout:
             if self.proc.poll() is not None:
-                raise RuntimeError(f"its engine stopped as it started (see {logf.name})")
+                raise RuntimeError(TX.tr("its engine stopped as it started (see {name})", name=logf.name))
             try:
                 return Engine(self.socket)
             except (OSError, ConnectionError):
                 time.sleep(0.2)
-        raise RuntimeError("its engine didn't start in a minute")
+        raise RuntimeError(TX.tr("its engine didn't start in a minute"))
 
     def stop(self):
         if self.proc is not None and self.proc.poll() is None:
@@ -347,7 +348,7 @@ class Runner(threading.Thread):
                     self.fail(m, why[k])
                 elif not any(x.faces_found for x in e.list_media(k.rpartition("#")[0], ids=[m.id])):
                     # Not there, and the engine's list no longer says why: said, never passed as done.
-                    self.fail(m, "its faces weren't found")
+                    self.fail(m, TX.tr("its faces weren't found"))
                 self.done += 1
             if self.paused:
                 self.hold()
@@ -377,7 +378,7 @@ class Runner(threading.Thread):
                         self.fail(names[k], j.note)
                     elif (j is None or j.state == "cancelled") and not self.stopping:
                         # Not made, and not by this worker's stopping: said, never passed as done.
-                        self.fail(names[k], "its transcribing was canceled" if j is not None else "its transcribing job was lost (cleared from the engine's list)")
+                        self.fail(names[k], TX.tr("its transcribing was canceled") if j is not None else TX.tr("its transcribing job was lost (cleared from the engine's list)"))
             self.now = [os.path.basename(names[k].path) for k in running]
             if self.paused:
                 self.hold()
@@ -388,7 +389,7 @@ class Runner(threading.Thread):
     def run_waveforms(self, e, media):
         exe = program("editbrain-ingest")
         if not exe:
-            raise RuntimeError("editbrain's ingest tool isn't built: no editbrain-ingest")
+            raise RuntimeError(TX.tr("editbrain's ingest tool isn't built: no editbrain-ingest"))
         paths = {p["id"]: p["path"] for p in self.lib["parts"]}
         by_part = {}
         for m in media:
@@ -402,7 +403,7 @@ class Runner(threading.Thread):
                 self.on_change()
                 r = subprocess.run([exe, "--library", paths[part], "peaks"] + [str(m.id) for m in batch], capture_output=True, text=True)
                 if r.returncode != 0:
-                    why = (r.stderr or r.stdout).strip().splitlines()[-1:] or ["the ingest tool failed"]
+                    why = (r.stderr or r.stdout).strip().splitlines()[-1:] or [TX.tr("the ingest tool failed")]
                     for m in batch:
                         self.fail(m, why[0])
                 self.done += len(batch)

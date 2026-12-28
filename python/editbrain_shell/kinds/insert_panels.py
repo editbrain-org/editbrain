@@ -13,6 +13,7 @@ import math
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
 from editbrain_shell import inserts_ui as IU
@@ -23,7 +24,7 @@ SPECTRUM_MS = 50  # the analyzer read 20 times a second while it shows
 SEND_MS = 40  # a drag's settings sent at most this often
 LO_HZ, HI_HZ = 20.0, 20000.0
 DB_RANGE = 24.0  # the curve's view: ±24 dB
-TYPES = ["Peaking", "Low shelf", "High shelf", "Low pass", "High pass", "Notch", "Band pass"]
+TYPES = [TX.tr_later("Peaking"), TX.tr_later("Low shelf"), TX.tr_later("High shelf"), TX.tr_later("Low pass"), TX.tr_later("High pass"), TX.tr_later("Notch"), TX.tr_later("Band pass")]
 GAINLESS = (3, 4, 5, 6)  # pass, notch and band-pass bands have no gain
 
 
@@ -39,7 +40,7 @@ class InsertPanel(registry.Panel):
     """What the three share: the insert followed, its settings read and sent, the bar."""
 
     scrolls = True
-    kind_title = "Insert settings"
+    kind_title = TX.tr_later("Insert settings")
 
     def build(self):
         self.filling = False  # settings being shown: their controls' changes aren't edits
@@ -59,7 +60,7 @@ class InsertPanel(registry.Panel):
         m = t.size("space_3")
         self.outer.setContentsMargins(m, m, m, m)
         self.outer.setSpacing(t.size("space_3"))
-        self.banner = CT.Banner(self.ctx, "No insert", "Edit an insert in the Mixer's strips or the Inspector to show its settings here.", tone="info")
+        self.banner = CT.Banner(self.ctx, TX.tr("No insert"), TX.tr("Edit an insert in the Mixer's strips or the Inspector to show its settings here."), tone="info")
         self.banner.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Maximum)
         self.outer.addWidget(self.banner, 0, QtCore.Qt.AlignmentFlag.AlignTop)
         bar = QtWidgets.QHBoxLayout()
@@ -118,7 +119,7 @@ class InsertPanel(registry.Panel):
             return
         self.info = IU.kind_info(self.ctx.engine, self.row["kind"])
         self.title.setText(f"{self.row['name']} · {IU.owner_name(self.ctx, target, bus)}")
-        self.latency.setText(f"Latency {self.row['latency']} samples, made up" if self.row["latency"] else "Latency 0")
+        self.latency.setText(TX.tr("Latency {samples} samples, made up", samples=self.row["latency"]) if self.row["latency"] else TX.tr("Latency 0"))
         self.filling = True
         try:
             self.on.setChecked(self.row["on"])
@@ -157,7 +158,7 @@ class InsertPanel(registry.Panel):
                 try:
                     self.ctx.engine.commit()
                 except Exception as ex:  # noqa: BLE001
-                    self.ctx.say(f"{self.kind_title}: {ex}")
+                    self.ctx.say(f"{TX.tr(self.kind_title)}: {ex}")
             self.retarget()
         elif not self.send_timer.isActive():
             self.send_timer.start()
@@ -170,7 +171,7 @@ class InsertPanel(registry.Panel):
         try:
             self.ctx.engine.set_insert(target, insert, params=params, bus=bus, label=self.label)
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"{self.kind_title}: {ex}")
+            self.ctx.say(f"{TX.tr(self.kind_title)}: {ex}")
         self.row["params"].update(params)
         self.after_send()
 
@@ -202,9 +203,9 @@ class InsertPanel(registry.Panel):
 
     def more_menu(self, at):
         target, bus, insert = self.args()
-        m = M.Menu(self.ctx, "inserts", self.kind_title, help=f"panel/{self.ctx.kind}" if hasattr(self.ctx, "kind") else "panel/mixer", own=True)
+        m = M.Menu(self.ctx, "inserts", TX.tr(self.kind_title), help=f"panel/{self.ctx.kind}" if hasattr(self.ctx, "kind") else "panel/mixer", own=True)
         if self.row:
-            m.command("audio.insert_on", "On", checked=self.row["on"], **self.where(on=not self.row["on"]))
+            m.command("audio.insert_on", TX.tr("On"), checked=self.row["on"], **self.where(on=not self.row["on"]))
             IU.chain_entries(m, target, bus)
             m.sep()
             m.command("audio.remove_insert", **self.where())
@@ -236,7 +237,7 @@ class Spectrum(QtWidgets.QWidget):
         self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Expanding)
         H.tag(self, "audio.edit_insert")
         if eq:
-            self.setToolTip("Drag a band's handle: across for its frequency, up and down for its gain; the wheel over it for its Q")
+            self.setToolTip(TX.tr("Drag a band's handle: across for its frequency, up and down for its gain; the wheel over it for its Q"))
 
     def y_of(self, db):
         h = self.height()
@@ -327,20 +328,20 @@ class Spectrum(QtWidgets.QWidget):
         params = {f"b{n}.freq": round(f_of(e.position().x(), self.width()), 1)}
         if int(self.panel.value(f"b{n}.type")) not in GAINLESS:
             params[f"b{n}.gain"] = round(max(-DB_RANGE, min(DB_RANGE, self.db_of(e.position().y()))), 1)
-        self.panel.set_params(params, False, f"Band {n}")
+        self.panel.set_params(params, False, TX.tr("Band {n}", n=n))
         self.update()
 
     def mouseReleaseEvent(self, e):
         if self.held:
             self.held = None
-            self.panel.set_params({}, True, self.panel.label or "Band")
+            self.panel.set_params({}, True, self.panel.label or TX.tr("Band"))
 
     def wheelEvent(self, e):
         n = self.band_at(e.position()) if self.eq else 0
         if not n:
             return
         q = self.panel.value(f"b{n}.q") * (1.15 if e.angleDelta().y() > 0 else 1 / 1.15)
-        self.panel.set_params({f"b{n}.q": round(max(0.1, min(30.0, q)), 2)}, True, f"Band {n} Q")
+        self.panel.set_params({f"b{n}.q": round(max(0.1, min(30.0, q)), 2)}, True, TX.tr("Band {n} Q", n=n))
 
 
 @registry.panel("eq", "EQ")
@@ -361,27 +362,27 @@ class EqPanel(InsertPanel):
             g = QtWidgets.QGridLayout(cell)
             g.setContentsMargins(0, 0, 0, 0)
             g.setSpacing(self.ctx.theme.size("space_1"))
-            on = CT.Toggle(self.ctx, f"Band {n}", True, lambda v, n=n: self.set_params({f"b{n}.on": 1.0 if v else 0.0}, True, f"Band {n}"))
-            typ = CT.Button(self.ctx, "Peaking", kind="ghost", key=False)
+            on = CT.Toggle(self.ctx, TX.tr("Band {n}", n=n), True, lambda v, n=n: self.set_params({f"b{n}.on": 1.0 if v else 0.0}, True, TX.tr("Band {n}", n=n)))
+            typ = CT.Button(self.ctx, TX.tr("Peaking"), kind="ghost", key=False)
             typ.clicked.connect(lambda _=False, n=n, b=typ: self.type_menu(n, b))
-            freq = CT.NumberField(self.ctx, 1000, LO_HZ, HI_HZ, 0, "Hz", on_change=lambda v, f, n=n: self.set_params({f"b{n}.freq": v}, f, f"Band {n}"), width=76)
-            gain = CT.NumberField(self.ctx, 0, -30, 30, 1, "dB", on_change=lambda v, f, n=n: self.set_params({f"b{n}.gain": v}, f, f"Band {n}"), width=76)
-            q = CT.NumberField(self.ctx, 1.0, 0.1, 30, 2, "Q", on_change=lambda v, f, n=n: self.set_params({f"b{n}.q": v}, f, f"Band {n}"), width=76)
+            freq = CT.NumberField(self.ctx, 1000, LO_HZ, HI_HZ, 0, "Hz", on_change=lambda v, f, n=n: self.set_params({f"b{n}.freq": v}, f, TX.tr("Band {n}", n=n)), width=76)
+            gain = CT.NumberField(self.ctx, 0, -30, 30, 1, "dB", on_change=lambda v, f, n=n: self.set_params({f"b{n}.gain": v}, f, TX.tr("Band {n}", n=n)), width=76)
+            q = CT.NumberField(self.ctx, 1.0, 0.1, 30, 2, "Q", on_change=lambda v, f, n=n: self.set_params({f"b{n}.q": v}, f, TX.tr("Band {n}", n=n)), width=76)
             for r, w in enumerate((on, typ, freq, gain, q)):
                 g.addWidget(w, r, 0)
             self.flow.addWidget(cell)
             self.cells[n] = (on, typ, freq, gain, q)
-        self.trim = CT.ParamRow(self.ctx, "Output", -30, 30, 0.0, 0.0, "dB", 1, on_change=lambda v, f: self.set_params({"output": v}, f, "EQ output"))
+        self.trim = CT.ParamRow(self.ctx, TX.tr("Output"), -30, 30, 0.0, 0.0, "dB", 1, on_change=lambda v, f: self.set_params({"output": v}, f, TX.tr("EQ output")))
         self.body_lay.addWidget(self.trim)
 
     def wants_spectrum(self):
         return True
 
     def type_menu(self, n, at):
-        m = M.Menu(self.ctx, "inserts", f"Band {n}", help="panel/eq")
+        m = M.Menu(self.ctx, "inserts", TX.tr("Band {n}", n=n), help="panel/eq")
         now = int(self.value(f"b{n}.type"))
         for i, name in enumerate(TYPES):
-            m.do(name, lambda i=i: self.set_params({f"b{n}.type": float(i)}, True, f"Band {n} type"), checked=i == now)
+            m.do(TX.tr(name), lambda i=i: self.set_params({f"b{n}.type": float(i)}, True, TX.tr("Band {n} type", n=n)), checked=i == now)
         m.exec(at.mapToGlobal(QtCore.QPoint(0, at.height())))
 
     def choose_band(self, n):
@@ -395,7 +396,7 @@ class EqPanel(InsertPanel):
             for n, (on, typ, freq, gain, q) in self.cells.items():
                 t = int(self.value(f"b{n}.type"))
                 on.setChecked(self.value(f"b{n}.on") >= 0.5)
-                typ.setText(TYPES[t] if t < len(TYPES) else "?")
+                typ.setText(TX.tr(TYPES[t]) if t < len(TYPES) else "?")
                 freq.set_value(self.value(f"b{n}.freq"))
                 gain.set_value(self.value(f"b{n}.gain"))
                 gain.setEnabled(t not in GAINLESS)
@@ -419,33 +420,33 @@ class EqPanel(InsertPanel):
 class NoisePanel(InsertPanel):
     """A noise reducer's settings, the floor it works from, and what is heard."""
 
-    kind_title = "Noise Reduction"
+    kind_title = TX.tr_later("Noise Reduction")
 
     def make_body(self):
-        rows = [("reduction", "Reduction", 0, 40, "dB", 0), ("threshold", "Threshold", 0, 20, "dB", 1), ("smoothing", "Smoothing", 0, 100, "%", 0)]
+        rows = [("reduction", TX.tr_later("Reduction"), 0, 40, "dB", 0), ("threshold", TX.tr_later("Threshold"), 0, 20, "dB", 1), ("smoothing", TX.tr_later("Smoothing"), 0, 100, "%", 0)]
         self.rows = {}
         for pid, name, lo, hi, unit, dec in rows:
-            r = CT.ParamRow(self.ctx, name, lo, hi, 0.0, None, unit, dec, on_change=lambda v, f, pid=pid, name=name: self.set_params({pid: v}, f, name))
+            r = CT.ParamRow(self.ctx, TX.tr(name), lo, hi, 0.0, None, unit, dec, on_change=lambda v, f, pid=pid, name=name: self.set_params({pid: v}, f, name))
             self.rows[pid] = r
             self.body_lay.addWidget(r)
-        self.body_lay.addWidget(CT.heading(QtWidgets.QLabel("Noise floor"), self.ctx.theme))
-        self.floor = CT.Segmented(self.ctx, [("tracked", "Tracked"), ("learned", "Learned")], "tracked",
-                                  on_change=lambda k: self.set_params({"mode": 1.0 if k == "learned" else 0.0}, True, "Noise floor"))
+        self.body_lay.addWidget(CT.heading(QtWidgets.QLabel(TX.tr("Noise floor")), self.ctx.theme))
+        self.floor = CT.Segmented(self.ctx, [("tracked", TX.tr("Tracked")), ("learned", TX.tr("Learned"))], "tracked",
+                                  on_change=lambda k: self.set_params({"mode": 1.0 if k == "learned" else 0.0}, True, TX.tr("Noise floor")))
         self.body_lay.addWidget(self.floor)
         learn_row = QtWidgets.QHBoxLayout()
-        self.learn_note = CT.dim(QtWidgets.QLabel("Mark a second or more of room tone (noise alone), then learn: the floor is kept with this insert."))
+        self.learn_note = CT.dim(QtWidgets.QLabel(TX.tr("Mark a second or more of room tone (noise alone), then learn: the floor is kept with this insert.")))
         self.learn_note.setWordWrap(True)
         learn_row.addWidget(self.learn_note, 1)
-        self.learn = H.tag(CT.Button(self.ctx, "Learn from the marks", kind="primary", key=False), "audio.learn_noise")
+        self.learn = H.tag(CT.Button(self.ctx, TX.tr("Learn from the marks"), kind="primary", key=False), "audio.learn_noise")
         self.learn.clicked.connect(lambda: self.ctx.run("audio.learn_noise", **{"target": self.args()[0], "insert": self.args()[2]}))
         learn_row.addWidget(self.learn)
         self.body_lay.addLayout(learn_row)
-        self.body_lay.addWidget(CT.heading(QtWidgets.QLabel("Listen to"), self.ctx.theme))
-        self.listen = CT.Segmented(self.ctx, [("output", "Output"), ("removed", "What's removed")], "output",
-                                   on_change=lambda k: self.set_params({"listen": 1.0 if k == "removed" else 0.0}, True, "Listen to"))
+        self.body_lay.addWidget(CT.heading(QtWidgets.QLabel(TX.tr("Listen to")), self.ctx.theme))
+        self.listen = CT.Segmented(self.ctx, [("output", TX.tr("Output")), ("removed", TX.tr("What's removed"))], "output",
+                                   on_change=lambda k: self.set_params({"listen": 1.0 if k == "removed" else 0.0}, True, TX.tr("Listen to")))
         self.body_lay.addWidget(self.listen)
         self.view = Spectrum(self)
-        self.view.setToolTip("What goes in (gray) and what comes out (green), as it plays")
+        self.view.setToolTip(TX.tr("What goes in (gray) and what comes out (green), as it plays"))
         self.body_lay.addWidget(self.view, 1)
 
     def wants_spectrum(self):
@@ -457,8 +458,8 @@ class NoisePanel(InsertPanel):
         learned = self.value("mode") >= 0.5
         self.floor.set_value("learned" if learned else "tracked")
         kept = bool(self.row and self.row.get("state"))
-        self.learn_note.setText("A floor is learned and kept with this insert." if kept else
-                                "Mark a second or more of room tone (noise alone), then learn: the floor is kept with this insert.")
+        self.learn_note.setText(TX.tr("A floor is learned and kept with this insert.") if kept else
+                                TX.tr("Mark a second or more of room tone (noise alone), then learn: the floor is kept with this insert."))
         self.listen.set_value("removed" if self.value("listen") >= 0.5 else "output")
         # Only a clip's or a track's chain can learn (a bus has no one sound to learn from).
         self.learn.setEnabled(not self.args()[1])
@@ -471,7 +472,7 @@ class NoisePanel(InsertPanel):
 class SettingsPanel(InsertPanel):
     """Any effect's settings, a row each."""
 
-    kind_title = "Insert settings"
+    kind_title = TX.tr_later("Insert settings")
 
     def make_body(self):
         self.form = QtWidgets.QWidget()

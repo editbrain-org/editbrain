@@ -12,6 +12,8 @@ narrows it to that line."""
 
 import copy
 
+from editbrain import text as TX
+
 KEYFRAMES = "editbrain.keys"
 FLICKS = 705_600_000
 # Each track's soloed setting, {track id: setting} (none: solo off, every line shown): a
@@ -29,50 +31,55 @@ MODE_DEFAULT = {"Audio": "track", "Video": "clip"}
 TRACK_PICTURE = ("opacity", "position", "scale", "rotation")
 DEFAULT = {"Video": "opacity", "Audio": "level"}
 INTERPS = ("linear", "hold", "bezier", "auto", "ease_in", "ease_out")
-INTERP_TITLES = {"linear": "Linear", "hold": "Hold", "bezier": "Bezier", "auto": "Auto Bezier", "ease_in": "Ease in", "ease_out": "Ease out"}
+INTERP_TITLES = {"linear": TX.tr_later("Linear"), "hold": TX.tr_later("Hold"), "bezier": TX.tr_later("Bezier"), "auto": TX.tr_later("Auto Bezier"), "ease_in": TX.tr_later("Ease in"), "ease_out": TX.tr_later("Ease out")}
 
 # name: (label, parts' labels, shown as (times, unit), the drawer's range (lo, hi) in what
 # is shown, color). Picture settings in SetCompositing's units, sound's level in dB.
 SETTINGS = {
-    "opacity": ("Opacity", ("",), (100, "%"), (0, 100), "#f2f2f2"),
-    "position": ("Position", ("X", "Y"), (1, "px"), (-1920, 1920), "#5aa9ff"),
-    "scale": ("Scale", ("X", "Y"), (100, "%"), (0, 400), "#61d07a"),
-    "rotation": ("Rotation", ("",), (1, "°"), (-180, 180), "#ffa64d"),
-    "anchor": ("Anchor", ("X", "Y"), (1, "px"), (-960, 960), "#3fd1c4"),
-    "crop": ("Crop", ("Left", "Right", "Top", "Bottom"), (100, "%"), (0, 50), "#ff7fb0"),
-    "corner_radius": ("Corners", ("",), (1, "px"), (0, 100), "#c9a37c"),
-    "border_width": ("Border width", ("",), (1, "px"), (0, 50), "#c9a37c"),
-    "border_opacity": ("Border opacity", ("",), (100, "%"), (0, 100), "#c9a37c"),
-    "shadow_opacity": ("Shadow opacity", ("",), (100, "%"), (0, 100), "#a99bd9"),
-    "shadow_distance": ("Shadow distance", ("",), (1, "px"), (0, 100), "#a99bd9"),
-    "shadow_angle": ("Shadow angle", ("",), (1, "°"), (-180, 180), "#a99bd9"),
-    "shadow_softness": ("Shadow softness", ("",), (1, "px"), (0, 100), "#a99bd9"),
-    "mask_centre": ("Mask center", ("X", "Y"), (100, "%"), (0, 100), "#b6e05a"),
-    "mask_size": ("Mask size", ("Width", "Height"), (100, "%"), (0, 100), "#b6e05a"),
-    "mask_feather": ("Mask feather", ("",), (1, "px"), (0, 200), "#b6e05a"),
-    "level": ("Level", ("",), (1, "dB"), (-60, 24), "#f5d742"),
-    "pan": ("Pan", ("",), (100, ""), (-100, 100), "#4fd6ff"),
+    "opacity": (TX.tr_later("Opacity"), ("",), (100, "%"), (0, 100), "#f2f2f2"),
+    "position": (TX.tr_later("Position"), ("X", "Y"), (1, "px"), (-1920, 1920), "#5aa9ff"),
+    "scale": (TX.tr_later("Scale"), ("X", "Y"), (100, "%"), (0, 400), "#61d07a"),
+    "rotation": (TX.tr_later("Rotation"), ("",), (1, "°"), (-180, 180), "#ffa64d"),
+    "anchor": (TX.tr_later("Anchor"), ("X", "Y"), (1, "px"), (-960, 960), "#3fd1c4"),
+    "crop": (TX.tr_later("Crop"), (TX.tr_later("Left"), TX.tr_later("Right"), TX.tr_later("Top"), TX.tr_later("Bottom")), (100, "%"), (0, 50), "#ff7fb0"),
+    "corner_radius": (TX.tr_later("Corners"), ("",), (1, "px"), (0, 100), "#c9a37c"),
+    "border_width": (TX.tr_later("Border width"), ("",), (1, "px"), (0, 50), "#c9a37c"),
+    "border_opacity": (TX.tr_later("Border opacity"), ("",), (100, "%"), (0, 100), "#c9a37c"),
+    "shadow_opacity": (TX.tr_later("Shadow opacity"), ("",), (100, "%"), (0, 100), "#a99bd9"),
+    "shadow_distance": (TX.tr_later("Shadow distance"), ("",), (1, "px"), (0, 100), "#a99bd9"),
+    "shadow_angle": (TX.tr_later("Shadow angle"), ("",), (1, "°"), (-180, 180), "#a99bd9"),
+    "shadow_softness": (TX.tr_later("Shadow softness"), ("",), (1, "px"), (0, 100), "#a99bd9"),
+    "mask_centre": (TX.tr_later("Mask center"), ("X", "Y"), (100, "%"), (0, 100), "#b6e05a"),
+    "mask_size": (TX.tr_later("Mask size"), (TX.tr_later("Width"), TX.tr_later("Height")), (100, "%"), (0, 100), "#b6e05a"),
+    "mask_feather": (TX.tr_later("Mask feather"), ("",), (1, "px"), (0, 200), "#b6e05a"),
+    "level": (TX.tr_later("Level"), ("",), (1, "dB"), (-60, 24), "#f5d742"),
+    "pan": (TX.tr_later("Pan"), ("",), (100, ""), (-100, 100), "#4fd6ff"),
 }
 # A sound track's place in a surround mix (docs/audio-engine.md, A surround output): how
 # far back, how much from the center speaker, how much to the LFE. Drawn in colors other
 # sound lines do not use, borrowed from picture settings a sound track never has.
-SETTINGS["pan_depth"] = ("Depth", ("",), (100, "%"), (0, 100), SETTINGS["scale"][4])
-SETTINGS["pan_center"] = ("Center", ("",), (100, "%"), (0, 100), SETTINGS["anchor"][4])
-SETTINGS["lfe"] = ("LFE send", ("",), (100, "%"), (0, 100), SETTINGS["crop"][4])
+SETTINGS["pan_depth"] = (TX.tr_later("Depth"), ("",), (100, "%"), (0, 100), SETTINGS["scale"][4])
+SETTINGS["pan_center"] = (TX.tr_later("Center"), ("",), (100, "%"), (0, 100), SETTINGS["anchor"][4])
+SETTINGS["lfe"] = (TX.tr_later("LFE send"), ("",), (100, "%"), (0, 100), SETTINGS["crop"][4])
 # Variable speed (docs/speed-spec.md, step 6): percent, kept as percent; drawn in rotation's
 # orange (the two are seldom keyed on one item), so no color of its own.
-SETTINGS["speed"] = ("Speed", ("",), (1, "%"), (0, 400), SETTINGS["rotation"][4])
+SETTINGS["speed"] = (TX.tr_later("Speed"), ("",), (1, "%"), (0, 400), SETTINGS["rotation"][4])
 # Stabilizing's strength (docs/compositing-audio-spec.md, step 9): in anchor's teal (an anchor is
 # seldom keyed on a stabilized item), so no color of its own.
-SETTINGS["stabilize.strength"] = ("Stabilize strength", ("",), (100, "%"), (0, 100), SETTINGS["anchor"][4])
+SETTINGS["stabilize.strength"] = (TX.tr_later("Stabilize strength"), ("",), (100, "%"), (0, 100), SETTINGS["anchor"][4])
 EFFECT_COLOUR = "#d47cff"
+
+
+def _told(row):
+    """A table's row with its label and its parts' names in the language chosen."""
+    return (TX.tr(row[0]), tuple(TX.tr(p) if p else p for p in row[1])) + tuple(row[2:])
 
 
 def info(name, effects=None):
     """(label, parts, (times, unit), (lo, hi), color) for a setting; an effect's setting
     ("effect.<n>.<setting>") from `effects`, I.EFFECT_KINDS-style rows by kind if given."""
     if name in SETTINGS:
-        return SETTINGS[name]
+        return _told(SETTINGS[name])
     if name.startswith("effect."):
         _, n, setting = (name.split(".") + ["", ""])[:3]
         title, times, lo, hi = setting.replace("_", " ").title(), 1, 0, 100
@@ -80,28 +87,29 @@ def info(name, effects=None):
             if row[0] == setting:
                 title, lo, hi, times = row[1], row[2] * row[5], row[3] * row[5], row[5]
                 break
-        return (f"Effect {int(n) + 1 if n.isdigit() else '?'} {title}", ("",), (times, ""), (lo, hi), EFFECT_COLOUR)
+        return (TX.tr("Effect {number} {setting}", number=int(n) + 1 if n.isdigit() else "?", setting=TX.tr(title)), ("",), (times, ""), (lo, hi), EFFECT_COLOUR)
     if name.startswith("matte."):
         # A mask shape's setting ("matte.<id>.<setting>", engine::matte): as the
         # Inspector's mask stack shows it.
         _, n, setting = (name.split(".") + ["", ""])[:3]
         row = MATTE_SETTINGS.get(setting, (setting.replace("_", " "), ("",), (1, ""), (0, 1)))
-        return (f"Mask {n} {row[0]}", row[1], row[2], row[3], SETTINGS["mask_centre"][4])
+        row = _told(row)
+        return (TX.tr("Mask {number} {setting}", number=n, setting=row[0]), row[1], row[2], row[3], SETTINGS["mask_centre"][4])
     return (name, ("",), (1, ""), (0, 1), "#999999")
 
 
 # A mask shape's keyed settings: (label, parts, shown as, the drawer's range). "points" is
 # the whole shape a key (its line the first point's across).
 MATTE_SETTINGS = {
-    "centre": ("center", ("X", "Y"), (100, "%"), (0, 100)), "size": ("size", ("Width", "Height"), (100, "%"), (0, 200)),
-    "rotation": ("rotation", ("",), (1, "°"), (-180, 180)), "roundness": ("corners", ("",), (1, "px"), (0, 100)),
-    "feather_inner": ("feather inside", ("",), (1, "px"), (0, 200)), "feather_outer": ("feather outside", ("",), (1, "px"), (0, 200)),
-    "opacity": ("opacity", ("",), (100, "%"), (0, 100)), "points": ("shape", ("",), (100, "%"), (-50, 50)),
+    "centre": (TX.tr_later("center"), ("X", "Y"), (100, "%"), (0, 100)), "size": (TX.tr_later("size"), (TX.tr_later("Width"), TX.tr_later("Height")), (100, "%"), (0, 200)),
+    "rotation": (TX.tr_later("rotation"), ("",), (1, "°"), (-180, 180)), "roundness": (TX.tr_later("corners"), ("",), (1, "px"), (0, 100)),
+    "feather_inner": (TX.tr_later("feather inside"), ("",), (1, "px"), (0, 200)), "feather_outer": (TX.tr_later("feather outside"), ("",), (1, "px"), (0, 200)),
+    "opacity": (TX.tr_later("opacity"), ("",), (100, "%"), (0, 100)), "points": (TX.tr_later("shape"), ("",), (100, "%"), (-50, 50)),
     # A key's (the Keyer panel).
-    "colour": ("key color", ("R", "G", "B"), (255, ""), (0, 255)), "tolerance": ("tolerance", ("",), (100, "%"), (0, 100)),
-    "softness": ("softness", ("",), (100, "%"), (0, 100)), "saturation": ("saturation", ("Low", "High"), (100, "%"), (0, 200)),
-    "brightness": ("brightness", ("Low", "High"), (100, "%"), (0, 100)), "clip": ("clip", ("Black", "White"), (100, "%"), (0, 100)),
-    "grow": ("shrink/grow", ("",), (1, "px"), (-20, 20)), "blur": ("blur", ("",), (1, "px"), (0, 20)), "gamma": ("gamma", ("",), (1, ""), (0, 3)),
+    "colour": (TX.tr_later("key color"), ("R", "G", "B"), (255, ""), (0, 255)), "tolerance": (TX.tr_later("tolerance"), ("",), (100, "%"), (0, 100)),
+    "softness": (TX.tr_later("softness"), ("",), (100, "%"), (0, 100)), "saturation": (TX.tr_later("saturation"), (TX.tr_later("Low"), TX.tr_later("High")), (100, "%"), (0, 200)),
+    "brightness": (TX.tr_later("brightness"), (TX.tr_later("Low"), TX.tr_later("High")), (100, "%"), (0, 100)), "clip": (TX.tr_later("clip"), (TX.tr_later("Black"), TX.tr_later("White")), (100, "%"), (0, 100)),
+    "grow": (TX.tr_later("shrink/grow"), ("",), (1, "px"), (-20, 20)), "blur": (TX.tr_later("blur"), ("",), (1, "px"), (0, 20)), "gamma": (TX.tr_later("gamma"), ("",), (1, ""), (0, 3)),
 }
 
 

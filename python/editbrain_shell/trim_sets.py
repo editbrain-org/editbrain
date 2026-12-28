@@ -11,11 +11,13 @@ A2), items by id (0: filler, nothing there). Kept per sequence as view values: t
 slots as TRIM_SETS ({"1": shape}), the last eight let go as TRIM_RECENT ([shape],
 newest first)."""
 
+from editbrain import text as TX
+
 TRIM_SETS = "timeline.trim_sets"
 TRIM_RECENT = "timeline.trim_recent"
 RECENT = 8  # how many let-go trim selections Alt+U goes back through
 
-SIDES = {"out": "end before", "in": "start after", "both": "roll"}
+SIDES = {"out": TX.tr_later("end before"), "in": TX.tr_later("start after"), "both": TX.tr_later("roll")}
 
 
 def _track(tracks, tid):
@@ -167,16 +169,18 @@ def describe(tracks, kept, timecode):
         return kept["name"]
     points, _, gone = find(tracks, kept)
     if not points:
-        return "its cuts are gone"
+        return TX.tr("its cuts are gone")
     labels = {t["id"]: t["label"] for t in tracks}
     by_side = {}
     for tid, _, side in sorted(points, key=lambda p: [t["id"] for t in tracks].index(p[0]) if p[0] in labels else 0):
         by_side.setdefault(side, []).append(labels.get(tid, "?"))
     when = {at for _, at, _ in points}
-    sides = ", ".join(f"{' '.join(ls)} {SIDES[s]}" for s, ls in by_side.items())
+    sides = ", ".join(f"{' '.join(ls)} {TX.tr(SIDES[s])}" for s, ls in by_side.items())
     if len(by_side) == 1:
         side = next(iter(by_side))
-        sides = f"{' '.join(by_side[side])}" + (f" at {timecode(min(when))}" if len(when) == 1 else "") + f", {SIDES[side]}"
+        tracks = " ".join(by_side[side])
+        sides = (TX.tr("{tracks} at {timecode}, {side}", tracks=tracks, timecode=timecode(min(when)), side=TX.tr(SIDES[side])) if len(when) == 1
+                 else TX.tr("{tracks}, {side}", tracks=tracks, side=TX.tr(SIDES[side])))
     elif len(when) == 1:
-        sides += f" at {timecode(min(when))}"
-    return sides + (f" ({len(gone)} gone)" if gone else "")
+        sides = TX.tr("{sides} at {timecode}", sides=sides, timecode=timecode(min(when)))
+    return TX.tr("{sides} ({n} gone)", sides=sides, n=len(gone)) if gone else sides

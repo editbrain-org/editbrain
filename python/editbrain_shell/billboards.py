@@ -7,6 +7,7 @@ Flow's closed scenes have them too, drawn and asked for here (docs/second-shells
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from . import colours as CO
 from . import controls as C
 from . import help as H
@@ -149,7 +150,7 @@ class Swatches(QtWidgets.QWidget):
         if e.type() == QtCore.QEvent.Type.ToolTip:
             names = {h: n for n, h in CO.SWATCHES}
             hit = next((h for n, h in enumerate(self.all()) if self.rect_of(n).contains(QtCore.QPointF(e.pos()))), None)
-            QtWidgets.QToolTip.showText(e.globalPos(), names.get(hit, "Your own color") if hit else "", self)
+            QtWidgets.QToolTip.showText(e.globalPos(), (TX.tr(names[hit]) if hit in names else TX.tr("Your own color")) if hit else "", self)
             return True
         return super().event(e)
 
@@ -178,7 +179,7 @@ class Box(QtWidgets.QDialog):
     def __init__(self, ctx, parent, text, clips, now, image_of, command="bin.billboard", every=None):
         super().__init__(parent)
         self.ctx, self.image_of, self.removed = ctx, image_of, False
-        self.setWindowTitle(f"Billboards for every {every}" if every else "Billboard")
+        self.setWindowTitle(TX.tr("Billboards for every {every}", every=every) if every else TX.tr("Billboard"))
         H.tag(self, command)
         s = ctx.theme.size
         lay = QtWidgets.QVBoxLayout(self)
@@ -192,37 +193,37 @@ class Box(QtWidgets.QDialog):
         self.text.setObjectName("billboard_text")
         self.text.setMinimumWidth(320)
         self.text.textChanged.connect(lambda _t: self.preview.update())
-        form.addRow("Text", self.text)
+        form.addRow(TX.tr("Text"), self.text)
         self.kind = C.Segmented(ctx, KINDS, "clip" if now and "clip" in now else "color", lambda _k: self.show_kind())
-        form.addRow("Shows", self.kind)
+        form.addRow(TX.tr("Shows"), self.kind)
         row = QtWidgets.QHBoxLayout()
         row.setSpacing(s("space_3"))
         self.swatches = Swatches(ctx, (now or {}).get("color"))
         self.swatches.changed.connect(lambda _c: self.preview.update())
         row.addWidget(self.swatches)
-        self.other = C.Button(ctx, "Other…", kind="ghost", on_click=self.pick, key=False)
-        self.other.setToolTip("A color of your own, from the color picker")
+        self.other = C.Button(ctx, TX.tr("Other…"), kind="ghost", on_click=self.pick, key=False)
+        self.other.setToolTip(TX.tr("A color of your own, from the color picker"))
         row.addWidget(self.other)
         row.addStretch(1)
         self.colour_row = QtWidgets.QWidget()
         self.colour_row.setLayout(row)
         row.setContentsMargins(0, 0, 0, 0)
-        form.addRow("Color", self.colour_row)
+        form.addRow(TX.tr("Color"), self.colour_row)
         self.clip = QtWidgets.QComboBox()
         self.clip.setObjectName("billboard_clip")
         for cid, name in clips:
             self.clip.addItem(name, cid)
         self.clip.setCurrentIndex(max(0, self.clip.findData((now or {}).get("clip"))))
         self.clip.currentIndexChanged.connect(lambda _i: self.preview.update())
-        form.addRow("Clip", self.clip)
+        form.addRow(TX.tr("Clip"), self.clip)
         self.form = form
         lay.addLayout(form)
         foot = QtWidgets.QHBoxLayout()
         if now:
-            foot.addWidget(C.Button(ctx, "Remove every billboard" if every else "Remove billboard", kind="danger", on_click=self.remove, key=False))
+            foot.addWidget(C.Button(ctx, TX.tr("Remove every billboard") if every else TX.tr("Remove billboard"), kind="danger", on_click=self.remove, key=False))
         foot.addStretch(1)
-        foot.addWidget(C.Button(ctx, "Cancel", on_click=self.reject, key=False))
-        make = ("Change billboards" if now else "Make billboards") if every else ("Change billboard" if now else "Make billboard")
+        foot.addWidget(C.Button(ctx, TX.tr("Cancel"), on_click=self.reject, key=False))
+        make = (TX.tr("Change billboards") if now else TX.tr("Make billboards")) if every else (TX.tr("Change billboard") if now else TX.tr("Make billboard"))
         self.ok = C.Button(ctx, make, kind="primary", on_click=self.accept, key="Enter")
         self.ok.setDefault(True)
         foot.addWidget(self.ok)
@@ -245,7 +246,7 @@ class Box(QtWidgets.QDialog):
         """A color of your own from the picker, its custom colors kept for next time."""
         d = QtWidgets.QColorDialog(QtGui.QColor(self.swatches.value), self)
         d.setOption(QtWidgets.QColorDialog.ColorDialogOption.DontUseNativeDialog)
-        d.setWindowTitle("Billboard color")
+        d.setWindowTitle(TX.tr("Billboard color"))
         e = self.ctx.engine
         try:
             kept = e.preferences(CO.CUSTOM_COLOURS).get(CO.CUSTOM_COLOURS) or []

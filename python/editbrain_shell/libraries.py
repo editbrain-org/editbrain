@@ -7,6 +7,7 @@ import os
 
 from PySide6 import QtWidgets
 
+from editbrain import text as TX
 from .actions import action
 
 
@@ -36,7 +37,7 @@ class TypedDialog(QtWidgets.QDialog):
         t = QtWidgets.QLabel(text)
         t.setWordWrap(True)
         lay.addWidget(t)
-        lay.addWidget(QtWidgets.QLabel(f"Type its name, {name}, to delete it:"))
+        lay.addWidget(QtWidgets.QLabel(TX.tr("Type its name, {name}, to delete it:", name=name)))
         self.name = QtWidgets.QLineEdit()
         self.name.textChanged.connect(lambda s: self.ok.setEnabled(s == self.want))
         lay.addWidget(self.name)
@@ -56,21 +57,22 @@ def library_label(lib, name=None, used=None):
         # A stock library is no project's own: said so, with the projects it goes with.
         name = name or lib.get("name") or os.path.basename(lib["path"].rstrip("/"))
         goes = sorted({os.path.splitext(os.path.basename(p.rstrip("/")))[0] for p in lib.get("projects") or []}, key=str.lower)
-        return f"{name}  (stock library{': with ' + ', '.join(goes) if goes else ''})"
+        return TX.tr("{name}  (stock library: with {projects})", name=name, projects=", ".join(goes)) if goes else TX.tr("{name}  (stock library)", name=name)
     name = name or os.path.basename(lib["path"].rstrip("/"))
     made = lib["project"]["name"] if lib["project"] else None
     used = lib.get("used_by") if used is None else used
     if used is None:
-        return name + (f"  (for {made})" if made else "")
+        return TX.tr("{name}  (for {project})", name=name, project=made) if made else name
     own = next((u["name"] for u in used if u["own"]), None)
     others = sorted({u["name"] for u in used if not u["own"]})
     if own is not None:
-        return f"{name}  (for {own})"
+        return TX.tr("{name}  (for {project})", name=name, project=own)
     if others:
-        return f"{name}  ({f'made for {made}, ' if made else ''}used by {', '.join(others)})"
+        return (TX.tr("{name}  (made for {made}, used by {projects})", name=name, made=made, projects=", ".join(others)) if made
+                else TX.tr("{name}  (used by {projects})", name=name, projects=", ".join(others)))
     if made and name != made:
-        return f"{name}  (no project found: made for {made})"
-    return f"{name}  (no project found)"
+        return TX.tr("{name}  (no project found: made for {made})", name=name, made=made)
+    return TX.tr("{name}  (no project found)", name=name)
 
 
 def use_text(uses):
@@ -78,7 +80,7 @@ def use_text(uses):
     holding it, each kind named ("Film — Sequences: Reel 1 · Bins: Dailies")."""
     out = []
     for u in uses:
-        parts = [f"{kind}: {', '.join(names)}" for kind, names in (("Sequences", u["sequences"]), ("Bins", u["bins"])) if names]
+        parts = [f"{kind}: {', '.join(names)}" for kind, names in ((TX.tr("Sequences"), u["sequences"]), (TX.tr("Bins"), u["bins"])) if names]
         if parts:
             out.append(f"{u['name']} — {' · '.join(parts)}")
     return "; ".join(out)
@@ -97,17 +99,17 @@ def gather(ctx):
     e = ctx.engine
     plan = e.gather_media(dry_run=True)
     if not plan["files"]:
-        ctx.shell.say("All of this project's media is in its own library")
+        ctx.shell.say(TX.tr("All of this project's media is in its own library"))
         return None
     got = e.gather_media(resume=bool(plan["ingest"]) and ask_resume(_Asking(ctx)))
     relinked, missing = got["relinked"], got["missing"]
-    said = [f"{relinked} file{'s' if relinked != 1 else ''} now played from this project's library"] if relinked else []
+    said = [TX.trn("{n} file now played from this project's library", "{n} files now played from this project's library", relinked)] if relinked else []
     if got["ingesting"]:
         n = len(got["ingesting"])
-        said.append(f"{n} being ingested into it, played from it once in")
+        said.append(TX.tr("{files} being ingested into it, played from it once in", files=n))
     if missing:
-        said.append(f"not found, left where they are: {', '.join(missing[:3])}{' and more' if len(missing) > 3 else ''}")
-    ctx.shell.say("; ".join(said) or "Nothing to gather")
+        said.append(TX.tr("not found, left where they are: {files} and more", files=", ".join(missing[:3])) if len(missing) > 3 else TX.tr("not found, left where they are: {files}", files=", ".join(missing[:3])))
+    ctx.shell.say("; ".join(said) or TX.tr("Nothing to gather"))
     return got
 
 
@@ -123,16 +125,16 @@ def rename_folders(ctx, library, sure=False):
     todo = [r for r in plan if r["state"] == "renamed"]
     rest = [f"{base(r['from'])}: {r['note']}" for r in plan if r["state"] in ("later", "offline")]
     if not todo:
-        ctx.shell.say("Its folders are named to match already" + (f" ({'; '.join(rest)})" if rest else ""))
+        ctx.shell.say(TX.tr("Its folders are named to match already ({rest})", rest="; ".join(rest)) if rest else TX.tr("Its folders are named to match already"))
         return []
-    text = "Rename:\n" + "\n".join(f"{base(r['from'])}  →  {base(r['to'])}" for r in todo)
+    text = TX.tr("Rename:") + "\n" + "\n".join(f"{base(r['from'])}  →  {base(r['to'])}" for r in todo)
     if rest:
-        text += "\n\nLeft as they are:\n" + "\n".join(rest)
-    if not sure and ctx.shell.ask(text, {"rename": "Rename them" if len(todo) > 1 else "Rename it"}) != "rename":
+        text += "\n\n" + TX.tr("Left as they are:") + "\n" + "\n".join(rest)
+    if not sure and ctx.shell.ask(text, {"rename": TX.tr("Rename them") if len(todo) > 1 else TX.tr("Rename it")}) != "rename":
         return None
     done = e.rename_library_folders(library)
     n = sum(r["state"] == "renamed" for r in done)
-    ctx.shell.say(f"Renamed {n} folder{'s' if n != 1 else ''}")
+    ctx.shell.say(TX.trn("Renamed {n} folder", "Renamed {n} folders", n))
     return done
 
 

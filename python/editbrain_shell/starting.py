@@ -32,11 +32,11 @@ def line():
         d = max(0.0, t - last)
         last = t
         if waited:
-            parts.append(f"({name} {d:.1f}, not counted)")
+            parts.append(f"({name} {d:.1f}, not counted)")  # not text
         else:
             total += d
             parts.append(f"{name} {d:.1f}")
-    return f"start: {total:.1f} s to ready: " + ", ".join(parts)
+    return f"start: {total:.1f} s to ready: " + ", ".join(parts)  # not text
 
 
 def said():
@@ -75,7 +75,7 @@ def sample(path, every=0.05):
                 continue
             own = [ln.strip().split("/python/", 1)[1] for ln in text.splitlines() if "/python/editbrain_" in ln]
             # Waiting on the engine: the call that asked, not the reading of its answer.
-            own = [o for o in own if not any(w in o for w in (" in _read_exact", " in _recv", " in _exchange", " in query", " in command"))]
+            own = [o for o in own if not any(w in o for w in (" in _read_exact", " in _recv", " in _exchange", " in query", " in command"))]  # not text
             key = " < ".join(own[:4]) or text.strip().splitlines()[0] if text.strip() else "?"
             seen[key] = seen.get(key, 0) + every
         try:

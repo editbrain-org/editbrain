@@ -9,8 +9,10 @@ import json
 import os
 import shutil
 
+from editbrain import text as TX
+
 OFF, LOOK, WRITE = "off", "look", "write"
-MODES = ((OFF, "Off"), (LOOK, "Look only"), (WRITE, "Can write"))
+MODES = ((OFF, TX.tr_later("Off")), (LOOK, TX.tr_later("Look only")), (WRITE, TX.tr_later("Can write")))
 
 
 def config_dir():

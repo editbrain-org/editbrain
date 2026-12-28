@@ -2641,6 +2641,7 @@ message ListMedia {
 message QueryReply {
   uint64 id = 1;  // the query's
   string error = 2;  // empty on success
+  string error_shown = 3;  // error in the engine's language (CommandReply.error_shown)
   oneof kind {
     Status status = 10;                     // GetStatus
     Pixels pixels = 11;                     // ReadPixels

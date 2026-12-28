@@ -4,6 +4,7 @@
 //!
 //! A child module of the controller, so it reaches its insides.
 
+use text::tx;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -55,9 +56,9 @@ impl Controller {
             self.making.version += 1;
             return Ok(json!({"forgot": had}));
         }
-        ensure!(self.system.thread.is_none(), "this machine is being measured already");
+        ensure!(self.system.thread.is_none(), tx!("this machine is being measured already"));
         // Each kind of picture in the open project, an original and each proxy kind of it.
-        let p = self.editing.model().map_err(|_| anyhow!("open a project with footage in it first: the measurement uses its kinds of picture"))?.clone();
+        let p = self.editing.model().map_err(|_| anyhow!(tx!("open a project with footage in it first: the measurement uses its kinds of picture")))?.clone();
         let mut kinds: HashMap<String, Arc<Clip>> = HashMap::new();
         let mut paths: Vec<std::path::PathBuf> = Vec::new();
         for o in p.objects.values().filter(|o| o.kind == "editbrain.clip") {
@@ -79,7 +80,7 @@ impl Controller {
                 break;
             }
         }
-        ensure!(!kinds.is_empty(), "the open project has no footage to measure with: ingest some first");
+        ensure!(!kinds.is_empty(), tx!("the open project has no footage to measure with: ingest some first"));
         // Every location the project reads from, measured again: asked to measure, a speed
         // kept from before is measured too (a NAS read at its old 1 Gb link's 128 MB/s
         // on a 10 Gb one, and Measure this machine passed it over).
@@ -115,7 +116,7 @@ impl Controller {
             return;
         }
         let t = self.system.thread.take().expect("thread");
-        match t.join().unwrap_or_else(|_| Err(anyhow!("the measurement stopped unexpectedly"))) {
+        match t.join().unwrap_or_else(|_| Err(anyhow!(tx!("the measurement stopped unexpectedly")))) {
             Ok(r) => {
                 if let Err(e) = analytics::save(&r) {
                     eprintln!("system analytics: keeping the results: {e:#}");

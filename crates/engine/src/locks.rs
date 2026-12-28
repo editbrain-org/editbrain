@@ -12,6 +12,7 @@
 //! this machine is taken over by itself; one from another machine is taken over only
 //! when asked.
 
+use text::tx;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -116,12 +117,12 @@ pub fn read(lock: &Path) -> Option<Holder> {
 
 fn write(lock: &Path, h: &Holder) -> Result<()> {
     if let Some(d) = lock.parent() {
-        std::fs::create_dir_all(d).with_context(|| format!("making {}", d.display()))?;
+        std::fs::create_dir_all(d).with_context(|| tx!("making {folder}", folder = d.display()))?;
     }
     let to = lock.to_path_buf();
     let tmp = to.with_file_name(format!(".{}.part", to.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()));
-    std::fs::write(&tmp, serde_json::to_string_pretty(h)?).with_context(|| format!("writing {}", tmp.display()))?;
-    std::fs::rename(&tmp, &to).with_context(|| format!("writing {}", to.display()))?;
+    std::fs::write(&tmp, serde_json::to_string_pretty(h)?).with_context(|| tx!("writing {tmp}", tmp = tmp.display()))?;
+    std::fs::rename(&tmp, &to).with_context(|| tx!("writing {to}", to = to.display()))?;
     Ok(())
 }
 
@@ -189,7 +190,7 @@ pub fn take(lock: &Path, take_over: bool) -> Result<Option<Holder>> {
     match read(lock) {
         Some(got) if got == h => {}
         Some(got) => return Err(crate::editing::Refused(format!("open on {}", got.said())).into()),
-        None => anyhow::bail!("the lock {} could not be read back", lock.display()),
+        None => anyhow::bail!(tx!("the lock {lock} could not be read back", lock = lock.display())),
     }
     SEEN.lock().unwrap().get_or_insert_with(HashMap::new).remove(lock);
     Ok(over)
@@ -202,7 +203,7 @@ pub fn beat(lock: &Path) -> Result<()> {
             h.beat += 1;
             write(lock, &h)
         }
-        Some(h) => anyhow::bail!("{} was taken over by {}", lock.display(), h.said()),
+        Some(h) => anyhow::bail!(tx!("{lock} was taken over by {holder}", lock = lock.display(), holder = h.said())),
         None => take(lock, false).map(|_| ()),
     }
 }
@@ -231,9 +232,9 @@ pub fn free(lock: &Path) -> Result<()> {
             let _ = std::fs::remove_file(lock);
             Ok(())
         }
-        State::Ours => anyhow::bail!("this engine holds it: close it instead"),
+        State::Ours => anyhow::bail!(tx!("this engine holds it: close it instead")),
         State::Held { holder, stale: true } => {
-            std::fs::remove_file(lock).with_context(|| format!("freeing {}'s lock", holder.machine))?;
+            std::fs::remove_file(lock).with_context(|| tx!("freeing {machine}'s lock", machine = holder.machine))?;
             Ok(())
         }
         State::Held { holder, stale: false } => Err(crate::editing::Refused(format!(
@@ -369,7 +370,7 @@ pub fn guard(shared: Shared) -> project::Guard {
 /// Hold `u` for this engine (Hold).
 pub fn hold(shared: &Shared, u: Unit, take_over: bool) -> Result<Option<Holder>> {
     let mut h = shared.lock().unwrap();
-    let path = h.project.clone().ok_or_else(|| anyhow::anyhow!("no project is open"))?;
+    let path = h.project.clone().ok_or_else(|| anyhow::anyhow!(tx!("no project is open")))?;
     let over = take(&unit(&path, u), take_over)?;
     h.units.insert(u);
     h.changed = true;

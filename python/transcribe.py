@@ -60,6 +60,7 @@ import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "editbrain_api"))
 from editbrain import runtime  # noqa: E402  (the standard library only: a tool's environment has no more)
+from editbrain import text as TX  # noqa: E402  (the standard library only)
 
 # The CUDA libraries come as pip wheels in the tools venv; the loader has to be told
 # where before the process starts, so start again with them on the path.
@@ -131,7 +132,7 @@ LOADED = {}  # the models loaded, kept for the next job of a batch (--serve)
 
 def whisper(model_name):
     if ("whisper", model_name) not in LOADED:
-        stage("loading whisper")
+        stage(TX.tr("loading whisper"))
         try:
             model = WhisperModel(model_name, device="cuda", compute_type="float16")
         except Exception:
@@ -143,14 +144,14 @@ def whisper(model_name):
 def hear(pcm, model_name, language):
     """Whisper's sentences, each a list of words with its own times."""
     model = whisper(model_name)
-    stage("hearing the words")
+    stage(TX.tr("hearing the words"))
     # Primed with punctuated speech, and each stretch heard on its own: carried over from
     # one stretch to the next, whisper soon stops writing full stops and capitals, and
     # the sentences are lost. Only where someone speaks (Silero's voice finder): left to
     # listen to silence, whisper writes words never said, the prompt among them.
     def heard(word_times):
         segments, info = model.transcribe(pcm, word_timestamps=word_times, language=language, condition_on_previous_text=False,
-                                          initial_prompt="Hello. Are you ready? Yes, I am. Let's begin.",
+                                          initial_prompt="Hello. Are you ready? Yes, I am. Let's begin.",  # not text: what whisper is shown, for its punctuation
                                           vad_filter=True, vad_parameters={"min_silence_duration_ms": 500, "speech_pad_ms": 200})
         out = []
         for s in segments:
@@ -211,9 +212,9 @@ def align(pcm, sentences, language="en"):
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     bundle = torchaudio.pipelines.WAV2VEC2_ASR_BASE_960H
     if "aligner" not in LOADED:
-        stage("loading the aligner")
+        stage(TX.tr("loading the aligner"))
         LOADED["aligner"] = bundle.get_model().to(dev)
-    stage("placing the words")
+    stage(TX.tr("placing the words"))
     model = LOADED["aligner"]
     labels = bundle.get_labels()  # "-" the blank, "|" between words, then A to Z and '
     index = {c: i for i, c in enumerate(labels)}
@@ -350,7 +351,7 @@ def voice_model():
     """SpeechBrain's ECAPA speaker encoder, from the models folder (downloaded the first
     time), on the GPU if there is one: (model, device). Loaded once a process."""
     if "voice" not in LOADED:
-        stage("loading the voice model")
+        stage(TX.tr("loading the voice model"))
         LOADED["voice"] = load_voice_model()
     return LOADED["voice"]
 
@@ -361,7 +362,7 @@ def load_voice_model():
     try:
         from speechbrain.inference.speaker import EncoderClassifier
     except ImportError:
-        raise RuntimeError("SpeechBrain isn't in the transcriber's venv: install it there (pip install speechbrain) to find speakers") from None
+        raise RuntimeError(TX.tr("SpeechBrain isn't in the transcriber's venv: install it there (pip install speechbrain) to find speakers")) from None
 
     where = os.path.join(MODELS, "speechbrain", SPEAKER_MODEL.split("/")[-1])
     if not os.path.exists(os.path.join(where, "embedding_model.ckpt")):
@@ -479,7 +480,7 @@ def find_speakers(pcm, words, model=None):
     if not words:
         return []
     model = model or voice_model()
-    stage("finding who speaks")
+    stage(TX.tr("finding who speaks"))
     length = len(pcm) / RATE
     wins = windows(stretches(words), length)
     voices, centres = group(embed(pcm, wins, *model), np.array([b - a for a, b in wins]))
@@ -518,7 +519,7 @@ def find_speakers(pcm, words, model=None):
         order.setdefault(w["speaker"], len(order))
     for w in words:
         w["speaker"] = order[w["speaker"]]
-    return [{"name": f"Speaker {n + 1}"} for n in range(len(order))]
+    return [{"name": f"Speaker {n + 1}"} for n in range(len(order))]  # not text: kept in the transcript, and the engine names an unnamed speaker the same way
 
 
 def smooth(words):
@@ -614,16 +615,17 @@ def serve(model, language, no_speakers):
             traceback.print_exc(file=sys.stderr)  # for the engine's log: where it went wrong
             why = str(e).strip().splitlines()[-1] if str(e).strip() else type(e).__name__
             if isinstance(e, subprocess.CalledProcessError):
-                why = (e.stderr or b"").decode(errors="replace").strip().splitlines()[-1:] or ["ffmpeg could not read its sound"]
+                why = (e.stderr or b"").decode(errors="replace").strip().splitlines()[-1:] or [TX.tr("ffmpeg could not read its sound")]
                 why = why[0]
             if "out of memory" in why.lower():
-                why = "the graphics card ran out of memory (other programs using it, or a very long take): try it again"
+                why = TX.tr("the graphics card ran out of memory (other programs using it, or a very long take): try it again")
             print(f"job failed {why}", flush=True)
         finally:
             free_card()
 
 
 def main():
+    TX.set_language(os.environ.get("EDITBRAIN_LANGUAGE"))  # the engine's, which started this (docs/text.md)
     ap = argparse.ArgumentParser()
     ap.add_argument("media", nargs="?")
     ap.add_argument("out", nargs="?")
@@ -641,7 +643,7 @@ def main():
         serve(a.model, a.language, a.no_speakers)
         return
     if not (a.media and a.out):
-        ap.error("media and out are needed (or --serve)")
+        ap.error("media and out are needed (or --serve)")  # not text: for whoever runs it by hand
     global PROGRESS
     PROGRESS = a.progress
     if a.speakers_only:

@@ -22,6 +22,7 @@ import os
 from PySide6 import QtCore, QtGui, QtWidgets
 import shiboken6
 
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 
 from .overflow import OverflowRow
@@ -111,7 +112,8 @@ def add_takes(engine, key, ids):
 GRID_THUMBS = "page.take_thumbnails"  # preference: a picture over each setup's heading in the grid (off unless true)
 MINI_MAP = "page.mini_map"  # preference: the mini map at the grid's right (on unless false)
 ORDER_SETUPS = "page.order_setups"  # preference: how every scene's setups run across (by name unless set), but for a scene moved into an order of its own
-ORDER_CHOICES = {"name": "By setup name", "start_left": "By where they start, earliest on the left", "start_right": "By where they start, earliest on the right"}
+ORDER_CHOICES = {"name": TX.tr_later("By setup name"), "start_left": TX.tr_later("By where they start, earliest on the left"),
+                 "start_right": TX.tr_later("By where they start, earliest on the right")}
 HIDE_SILENT = "page.hide_without_dialogue"  # preference: setups with no dialogue on the page being read are not shown (off unless true)
 NEARLY_PREF = "page.nearly"  # the share of a speech's words as written that makes it "nearly" (a percent)
 NEARLY_DEFAULT = 80
@@ -226,23 +228,25 @@ def bring_in_action(ctx, path="", text="", how=""):
     tesseract is installed."""
     if not path and not text:
         from . import choosers as CH
-        path = CH.file(ctx.shell, "Load the script", filters=SCRIPT_FILES)
+        path = CH.file(ctx.shell, TX.tr("Load the script"), filters=SCRIPT_FILES)
         if not path:
             return None
-    ctx.shell.doing = "Reading the script…"  # a long one takes seconds: the busy notice says what
+    ctx.shell.doing = TX.tr("Reading the script…")  # a long one takes seconds: the busy notice says what
     try:
         got = bring_in(ctx.engine, path=path or None, text=text or None, how=how)
     except Exception as e:  # noqa: BLE001
-        ctx.shell.say(f"The script couldn't be read: {e}")
+        ctx.shell.say(TX.tr("The script couldn't be read: {problem}", problem=e))
         return None
     finally:
         ctx.shell.doing = None
     n = got["scenes"]
-    extra = f"; {got['scanned']} scanned page{'s' if got['scanned'] != 1 else ''} read from their pictures" if got.get("scanned") else ""
     if got["added"]:
-        ctx.shell.say(f"Added to the script: {n} scene{'s' if n != 1 else ''}; it has {got['total']} now{extra}")
+        said = [TX.trn("Added to the script: {n} scene; it has {total} now", "Added to the script: {n} scenes; it has {total} now", n, total=got["total"])]
     else:
-        ctx.shell.say(f"The script is in: {got.get('title') or 'untitled'}, {n} scene{'s' if n != 1 else ''}{extra}")
+        said = [TX.trn("The script is in: {title}, {n} scene", "The script is in: {title}, {n} scenes", n, title=got.get("title") or TX.tr("untitled"))]
+    if got.get("scanned"):
+        said.append(TX.trn("{n} scanned page read from their pictures", "{n} scanned pages read from their pictures", got["scanned"]))
+    ctx.shell.say("; ".join(said))
     return {"script": got["script"], "scenes": n, "title": got.get("title", ""), "added": got["added"]}
 
 
@@ -252,7 +256,7 @@ def add_takes_action(ctx, scene="", clips=None):
     else not a clip is refused, said why."""
     added, refused = add_takes(ctx.engine, str(scene), [int(c) for c in clips or []])
     if refused:
-        ctx.shell.say(f"{len(refused)} left out: {refused[0][1]}")
+        ctx.shell.say(TX.tr("{count} left out: {why}", count=len(refused), why=refused[0][1]))
     if added:
         ask_slates(ctx, added)
     return {"added": added, "refused": [i for i, _ in refused]}
@@ -278,21 +282,25 @@ def ask_slates(ctx, clips, again=False):
     def says(d):
         n, s = d["name_says"], d["sound_says"]
         sound = " ".join(x for x in (s["scene"], f"take {s['take']}" if s["take"] else "") if x)
-        return f"{d['name']}: named {n['setup']} take {n['take']}; its sound file says {sound}"
+        return TX.tr("{name}: named {setup} take {take}; its sound file says {sound}", name=d['name'], setup=n['setup'], take=n['take'], sound=sound)
 
     more = len(differ) - SLATES_SHOWN
-    listed = "\n".join(says(d) for d in differ[:SLATES_SHOWN]) + (f"\nand {more} more" if more > 0 else "")
+    listed = "\n".join(says(d) for d in differ[:SLATES_SHOWN]) + ("\n" + TX.tr("and {more} more", more=more) if more > 0 else "")
     one = len(differ) == 1
-    text = (f"{'This take is' if one else f'These {len(differ)} takes are'} named differently from what the sound recorder was told as "
-            f"{'it' if one else 'they'} rolled:\n\n{listed}\n\nWhich should the Page go by for {'it' if one else 'them'}? "
-            "Cancel leaves the names for now and asks again from the Page's ⋯ menu.")
-    choice = ctx.shell.ask(text, {"name": "The names", "sound": "The sound files"})
+    if one:
+        text = TX.tr("This take is named differently from what the sound recorder was told as it rolled:\n\n{listed}\n\nWhich should the Page go by for it? "
+                     "Cancel leaves the names for now and asks again from the Page's ⋯ menu.", listed=listed)
+    else:
+        text = TX.tr("These {count} takes are named differently from what the sound recorder was told as they rolled:\n\n{listed}\n\nWhich should the Page go by for them? "
+                     "Cancel leaves the names for now and asks again from the Page's ⋯ menu.", count=len(differ), listed=listed)
+    choice = ctx.shell.ask(text, {"name": TX.tr("The names"), "sound": TX.tr("The sound files")})
     if choice:
         try:
             ctx.engine.set_slate_from([d["clip"] for d in differ], choice)
-            ctx.shell.say(f"{len(differ)} take{'' if one else 's'}: the Page goes by {'the names' if choice == 'name' else 'the sound files'}")
+            ctx.shell.say(TX.trn("{n} take: the Page goes by the names", "{n} takes: the Page goes by the names", len(differ)) if choice == "name"
+                          else TX.trn("{n} take: the Page goes by the sound files", "{n} takes: the Page goes by the sound files", len(differ)))
         except Exception as ex:  # noqa: BLE001
-            ctx.shell.say(f"slates: {ex}")
+            ctx.shell.say(TX.tr("slates: {problem}", problem=ex))
             return got
         got["went_by"] = choice
     return got
@@ -304,7 +312,7 @@ def remove_takes_action(ctx, scene="", clips=None):
     their bins)."""
     gone = remove_takes(ctx.engine, str(scene), [int(c) for c in clips or []])
     if gone:
-        ctx.shell.say(f"{len(gone)} take{'s' if len(gone) != 1 else ''} taken off scene {scene} (still in their bins)")
+        ctx.shell.say(TX.trn("{n} take taken off scene {scene} (still in their bins)", "{n} takes taken off scene {scene} (still in their bins)", len(gone), scene=scene))
     return {"removed": gone}
 
 
@@ -334,7 +342,7 @@ def show_take_place_action(ctx, scene="", clip=0, place=0.0, n=None):
     try:
         got = ctx.engine.show_take_place(str(scene), int(clip), float(place), n=int(n) if n else None)
     except Exception as e:  # noqa: BLE001  (not lined up yet, or it says none of the scene's lines)
-        ctx.shell.say(f"The take can't be shown there: {e}")
+        ctx.shell.say(TX.tr("The take can't be shown there: {problem}", problem=e))
         return None
     ctx.shell.say(f"{got['name']}: pass {got['pass']}, about {clock(got['at'])} in")
     return got
@@ -661,7 +669,7 @@ def mark_words(p, at, width, text, font, marks, spans):
         ln.setPosition(QtCore.QPointF(0, y))
         y += ln.height()
     lay.endLayout()
-    looks = (("left out", G.RESTART.darker(130), 0.55), ("changed", G.DIFF_A.darker(120), 1.0))
+    looks = (("left out", G.RESTART.darker(130), 0.55), ("changed", G.DIFF_A.darker(120), 1.0))  # not text
     for kind, colour, where in looks:
         p.setPen(QtGui.QPen(colour, max(1.0, fm.height() / 14)))
         ks = set(marks.get(kind) or [])
@@ -715,8 +723,8 @@ class PageView(QtWidgets.QWidget):
         self.scenes = QtWidgets.QComboBox()
         self.scenes.setEditable(True)
         self.scenes.setInsertPolicy(QtWidgets.QComboBox.InsertPolicy.NoInsert)
-        self.scenes.setToolTip("The scene shown: choose one, or type its number, where it is or who is in it")
-        self.scenes.lineEdit().setPlaceholderText("Scene…")
+        self.scenes.setToolTip(TX.tr("The scene shown: choose one, or type its number, where it is or who is in it"))
+        self.scenes.lineEdit().setPlaceholderText(TX.tr("Scene…"))
         self.scenes.completer().setFilterMode(QtCore.Qt.MatchFlag.MatchContains)
         self.scenes.completer().setCompletionMode(QtWidgets.QCompleter.CompletionMode.PopupCompletion)
         self.scenes.setSizeAdjustPolicy(QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
@@ -729,20 +737,20 @@ class PageView(QtWidgets.QWidget):
         bl.addWidget(self.info, 1)
 
         self.jump = QtWidgets.QComboBox()
-        self.jump.setToolTip("Go to a page")
+        self.jump.setToolTip(TX.tr("Go to a page"))
         self.jump.activated.connect(lambda i: self.go_to_page(self.jump.itemData(i)))
         bl.addWidget(self.jump)
-        self.as_text = QtWidgets.QToolButton(text="Text", checkable=True, autoExclusive=True)
-        self.as_print = QtWidgets.QToolButton(text="Original", checkable=True, autoExclusive=True)
-        self.as_print.setToolTip("The PDF's own pages, as printed")
+        self.as_text = QtWidgets.QToolButton(text=TX.tr("Text"), checkable=True, autoExclusive=True)
+        self.as_print = QtWidgets.QToolButton(text=TX.tr("Original"), checkable=True, autoExclusive=True)
+        self.as_print.setToolTip(TX.tr("The PDF's own pages, as printed"))
         self.as_text.clicked.connect(lambda: self.show_original(False))
         self.as_print.clicked.connect(lambda: self.show_original(True))
         # Text or Original, and Load script: into a » when the Page is narrow.
         self.bar_buttons = OverflowRow()
         self.bar_buttons.add(self.as_text)
         self.bar_buttons.add(self.as_print)
-        self.load = QtWidgets.QToolButton(text="Load script…")
-        self.load.setToolTip("Load the script (PDF, Final Draft, Fountain): whole, a new draft of it, or more of it a file at a time (a scene's pages). Each scene keeps its takes")
+        self.load = QtWidgets.QToolButton(text=TX.tr("Load script…"))
+        self.load.setToolTip(TX.tr("Load the script (PDF, Final Draft, Fountain): whole, a new draft of it, or more of it a file at a time (a scene's pages). Each scene keeps its takes"))
         self.load.clicked.connect(lambda: self.bring_in())
         self.bar_buttons.add(self.load, gap=12)
         bl.addWidget(self.bar_buttons)
@@ -774,8 +782,8 @@ class PageView(QtWidgets.QWidget):
         self.hidden_button = CT.Button(owner.ctx, "", on_click=self.hidden_menu, key=False, menu=True)
         self.hidden_button.hide()
         top.addWidget(self.hidden_button)
-        self.add_takes = QtWidgets.QToolButton(text="+ Add takes…")
-        self.add_takes.setToolTip("Clips whose transcripts say this scene's lines: tick them to add them as takes (or drop clips on the Page)")
+        self.add_takes = QtWidgets.QToolButton(text=TX.tr("+ Add takes…"))
+        self.add_takes.setToolTip(TX.tr("Clips whose transcripts say this scene's lines: tick them to add them as takes (or drop clips on the Page)"))
         self.add_takes.clicked.connect(self.offer_takes)
         top.addWidget(self.add_takes)
         self.more = QtWidgets.QToolButton()
@@ -800,13 +808,14 @@ class PageView(QtWidgets.QWidget):
         rlay.addLayout(mid, 1)
         self.sel_panel = SelectionsPanel(self)
         rlay.addWidget(self.sel_panel)
-        self.legend = QtWidgets.QLabel(
+        self.legend = QtWidgets.QLabel(TX.tr(
             "<span style='color:#b3b0a8'><span style='background:#4f8fd6'>&nbsp;&nbsp;</span> said as written &nbsp;&nbsp; "
-            f"<span style='background:{G.NEARLY_B.name()}; color:{G.NEARLY_A.name()}'>╱╱</span> nearly as written &nbsp;&nbsp; "
-            f"<span style='background:{G.DIFF_B.name()}; color:{G.DIFF_A.name()}'>╱╱</span> said differently &nbsp;&nbsp; "
+            "<span style='background:{nearly_b}; color:{nearly_a}'>╱╱</span> nearly as written &nbsp;&nbsp; "
+            "<span style='background:{differ_b}; color:{differ_a}'>╱╱</span> said differently &nbsp;&nbsp; "
             "<span style='color:#8a877f'>⬚</span> skipped &nbsp;&nbsp; "
             "<span style='color:#ff8a73'><b>×</b></span> restart &nbsp;&nbsp; "
-            "<span style='background:#4f8fd6; color:white'>&nbsp;5&nbsp;</span> a setup in one column: passes that say the line</span>")
+            "<span style='background:#4f8fd6; color:white'>&nbsp;5&nbsp;</span> a setup in one column: passes that say the line</span>",
+            nearly_b=G.NEARLY_B.name(), nearly_a=G.NEARLY_A.name(), differ_b=G.DIFF_B.name(), differ_a=G.DIFF_A.name()))
         self.legend.setContentsMargins(8, 2, 8, 4)
         self.legend.setWordWrap(True)  # onto more lines, never holding the Page wide
         rlay.addWidget(self.legend)
@@ -815,20 +824,20 @@ class PageView(QtWidgets.QWidget):
         empty = QtWidgets.QWidget()
         el = QtWidgets.QVBoxLayout(empty)
         el.setContentsMargins(24, 24, 24, 24)
-        msg = QtWidgets.QLabel("<b>The script</b><br>Load the script for the whole production once: a PDF, a Final Draft file (.fdx) or "
-                               "Fountain. The Page then shows it a scene at a time.<br>Drop the file here, choose it, or paste the text below.")
+        msg = QtWidgets.QLabel("<b>" + TX.tr("The script") + "</b><br>" + TX.tr("Load the script for the whole production once: a PDF, a Final Draft file (.fdx) or Fountain. The Page then shows it a scene at a time.")
+                               + "<br>" + TX.tr("Drop the file here, choose it, or paste the text below."))
         msg.setWordWrap(True)
         el.addWidget(msg)
-        b = QtWidgets.QPushButton("Load the script…")
+        b = QtWidgets.QPushButton(TX.tr("Load the script…"))
         b.clicked.connect(lambda: self.bring_in())
         row = QtWidgets.QHBoxLayout()
         row.addWidget(b)
         row.addStretch(1)
         el.addLayout(row)
         self.paste = QtWidgets.QPlainTextEdit()
-        self.paste.setPlaceholderText("…or paste the script here (laid out as printed, or Fountain), then Read it")
+        self.paste.setPlaceholderText(TX.tr("…or paste the script here (laid out as printed, or Fountain), then Read it"))
         el.addWidget(self.paste, 1)
-        rb = QtWidgets.QPushButton("Read it")
+        rb = QtWidgets.QPushButton(TX.tr("Read it"))
         rb.clicked.connect(lambda: self.bring_in(text=self.paste.toPlainText()))
         row2 = QtWidgets.QHBoxLayout()
         row2.addWidget(rb)
@@ -897,7 +906,7 @@ class PageView(QtWidgets.QWidget):
         self.scenes.blockSignals(False)
         self.takes = takes_of(self.engine(), self.script, self.key)
         n = len(self.takes)
-        self.info.setText(f"{n} take{'s' if n != 1 else ''}" if n else "no takes yet: drop clips here")
+        self.info.setText(f"{n} take{'s' if n != 1 else ''}" if n else TX.tr("no takes yet: drop clips here"))
         # The pages this scene is on, each whole: its other lines dimmed. Its own lines
         # carry their place in it ("_id"), for the passes saying each.
         pages = list(sc.get("pages") or [])
@@ -931,7 +940,7 @@ class PageView(QtWidgets.QWidget):
             self.sel_panel.fill()
         self.jump.clear()
         for pg in pages:
-            self.jump.addItem(f"Page {pg}", pg)
+            self.jump.addItem(TX.tr("Page {page}", page=pg), pg)
         self.jump.setVisible(len(pages) > 1)
         # The scene's own file, where the script was loaded from more than one.
         mine = sc.get(SCENE_FILE) or {}
@@ -1077,11 +1086,16 @@ class PageView(QtWidgets.QWidget):
         n = len(self.groups)
         n_open = sum(1 for g in self.groups if g["mode"] == "open" and g["id"] not in hidden)
         over = len(self.grid.open)
-        busy = f" · lining up {self.lining_left} take{'s' if self.lining_left != 1 else ''}…" if self.lining_up == self.key and self.lining_left else ""
-        self.showing.setText((f"{n - len(hidden)} of {n} setups showing" if hidden else f"{n} setup{'s' if n != 1 else ''}")
-                             + (f" · {n_open} expanded" if n_open else "") + (f" · {over} over the page" if over else "") + busy)
-        self.hidden_button.setText(f"{len(hidden)} hidden")
-        self.hidden_button.setToolTip(f"{len(hidden)} setup{'s' if len(hidden) != 1 else ''} not shown: the list shows one again, or all")
+        said = [TX.tr("{shown} of {total} setups showing", shown=n - len(hidden), total=n) if hidden else TX.trn("{n} setup", "{n} setups", n)]
+        if n_open:
+            said.append(TX.tr("{count} expanded", count=n_open))
+        if over:
+            said.append(TX.tr("{count} over the page", count=over))
+        if self.lining_up == self.key and self.lining_left:
+            said.append(TX.trn("lining up {n} take…", "lining up {n} takes…", self.lining_left))
+        self.showing.setText(" · ".join(said))
+        self.hidden_button.setText(TX.tr("{count} hidden", count=len(hidden)))
+        self.hidden_button.setToolTip(TX.trn("{n} setup not shown: the list shows one again, or all", "{n} setups not shown: the list shows one again, or all", len(hidden)))
         self.hidden_button.setVisible(bool(hidden))
 
     def count_matching(self):
@@ -1108,7 +1122,7 @@ class PageView(QtWidgets.QWidget):
     def matching_counted(self, key, n):
         if key != self.key:
             return
-        self.more.setText(f"{n} more take{'s' if n != 1 else ''} match{'es' if n == 1 else ''}")
+        self.more.setText(TX.trn("{n} more take matches", "{n} more takes match", n))
         self.more.setVisible(n > 0)
 
     def setup_modes(self):
@@ -1183,11 +1197,11 @@ class PageView(QtWidgets.QWidget):
     def order_menu(self, m):
         """The Order setups submenu: the three orders, the one every scene follows
         ticked, and the scene's own order given up."""
-        o = m.sub("Order setups", help="panel/pages")
+        o = m.sub(TX.tr("Order setups"), help="panel/pages")
         for by, title in ORDER_CHOICES.items():
-            o.command("page.order_setups", title, checked=self.order_by == by and not self.own_order, by=by)
+            o.command("page.order_setups", TX.tr(title), checked=self.order_by == by and not self.own_order, by=by)
         o.sep()
-        o.command("page.setup_order", why=None if self.own_order else "this scene's setups were not moved by hand")
+        o.command("page.setup_order", why=None if self.own_order else TX.tr("this scene's setups were not moved by hand"))
 
     def move_setup(self, sid, to, shown=None):
         """Setup `sid` moved to place `to` among those `shown` (else all): the setups in
@@ -1338,7 +1352,7 @@ class PageView(QtWidgets.QWidget):
         """Only the setups with a pass that says the marked lines shown, or all again.
         False with no lines marked."""
         if on and not self.grid.marked:
-            self.owner.ctx.tip("Shift-click lines on the page to mark a stretch first", self.grid)
+            self.owner.ctx.tip(TX.tr("Shift-click lines on the page to mark a stretch first"), self.grid)
             return False
         self.only_covering = bool(on)
         self.shown_anyway = set()
@@ -1383,7 +1397,7 @@ class PageView(QtWidgets.QWidget):
         if at is None:
             at = self.hidden_button.mapToGlobal(QtCore.QPoint(0, self.hidden_button.height()))
         m = M.Menu(self.owner.ctx, "page.hidden", help="panel/pages", parent=self, thing={"scene": self.key})
-        whys = (("hand", "Hidden by hand"), ("page", f"No dialogue on page {self.auto_page}"), ("lines", f"Not saying {self.marked_words()}"))
+        whys = (("hand", TX.tr("Hidden by hand")), ("page", TX.tr("No dialogue on page {auto_page}", auto_page=self.auto_page)), ("lines", TX.tr("Not saying {words}", words=self.marked_words())))
         for why, title in whys:
             ids = [g for g in self.groups if hidden.get(g["id"]) == why]
             if not ids:
@@ -1391,9 +1405,9 @@ class PageView(QtWidgets.QWidget):
             m.section(f"{title} · {len(ids)}")
             for g in ids:
                 nt = len(g["takes"])
-                m.command("page.show_setup", f"{g['id']} · {nt} take{'s' if nt != 1 else ''}", setup=g["id"])
+                m.command("page.show_setup", TX.trn("{setup} · {n} take", "{setup} · {n} takes", nt, setup=g["id"]), setup=g["id"])
         m.sep()
-        m.command("page.show_all_setups", "Show all", why=None if hidden else "no setup is hidden")
+        m.command("page.show_all_setups", TX.tr("Show all"), why=None if hidden else TX.tr("no setup is hidden"))
         m.exec(at)
         return True
 
@@ -1423,7 +1437,7 @@ class PageView(QtWidgets.QWidget):
         if text:
             hits = self.setups_matching(text)
             if not hits:
-                self.owner.ctx.tip(f"No setup, take or note has “{text}” in it", self.grid)
+                self.owner.ctx.tip(TX.tr("No setup, take or note has “{text}” in it", text=text), self.grid)
                 return None
             self.show_setup(hits[0])
             return hits[0]
@@ -1434,7 +1448,7 @@ class PageView(QtWidgets.QWidget):
         pl.setContentsMargins(*[int(th.size("space_3"))] * 4)
         pl.setSpacing(int(th.size("space_2")))
         field = QtWidgets.QLineEdit()
-        field.setPlaceholderText("Find: setup, take or note")
+        field.setPlaceholderText(TX.tr("Find: setup, take or note"))
         field.setClearButtonEnabled(True)
         pl.addWidget(field)
         lst = QtWidgets.QListWidget()
@@ -1480,30 +1494,30 @@ class PageView(QtWidgets.QWidget):
         if not self.script or self.stack.currentWidget() is self.empty:
             return False
         page = (self.reading if self.reading in self.shown_pages else self.page_in_view()) if page is None else page
-        none = None if self.groups else "this scene has no takes"
+        none = None if self.groups else TX.tr("this scene has no takes")
         hidden = self.grid.hidden
         shown = [g for g in self.groups if g["id"] not in hidden]
-        m = M.Menu(self.owner.ctx, "page.sheet", f"Scene {self.key} · page {page}" if page not in (None, "title") else f"Scene {self.key}",
+        m = M.Menu(self.owner.ctx, "page.sheet", TX.tr("Scene {scene} · page {page}", scene=self.key, page=page) if page not in (None, "title") else TX.tr("Scene {scene}", scene=self.key),
                    help="panel/pages", parent=self, own=True, thing={"scene": self.key, "page": page})
         m.command("page.hide_without_dialogue", checked=self.hide_silent)
         words = self.marked_words()
-        m.command("page.only_covering", f"Only setups that cover {words}" if words else None, checked=self.only_covering,
-                  why=None if words else "Shift-click lines on the page to mark a stretch first")
-        m.command("page.show_all_setups", why=none or (None if hidden else "no setup is hidden"))
+        m.command("page.only_covering", TX.tr("Only setups that cover {words}", words=words) if words else None, checked=self.only_covering,
+                  why=None if words else TX.tr("Shift-click lines on the page to mark a stretch first"))
+        m.command("page.show_all_setups", why=none or (None if hidden else TX.tr("no setup is hidden")))
         m.sep()
-        m.command("page.expand_all", why=none or (None if any(g["mode"] != "open" for g in shown) else "every setup showing is expanded"))
-        m.command("page.collapse_all", why=none or (None if any(g["mode"] == "open" for g in shown) else "every setup showing is one column"))
+        m.command("page.expand_all", why=none or (None if any(g["mode"] != "open" for g in shown) else TX.tr("every setup showing is expanded")))
+        m.command("page.collapse_all", why=none or (None if any(g["mode"] == "open" for g in shown) else TX.tr("every setup showing is one column")))
         m.command("page.find_setup", why=none)
         self.order_menu(m)
         m.sep()
-        m.command("page.close_all", why=None if self.grid.open else "no take is open over the page")
-        m.command("page.line_up_again", why=None if self.takes else "this scene has no takes")
-        m.command("page.slate_differences", why=None if self.takes else "this scene has no takes")
-        m.command("page.delete_chosen", why=None if self.chosen_takes() else "click a take's column first, to open it over the page")
+        m.command("page.close_all", why=None if self.grid.open else TX.tr("no take is open over the page"))
+        m.command("page.line_up_again", why=None if self.takes else TX.tr("this scene has no takes"))
+        m.command("page.slate_differences", why=None if self.takes else TX.tr("this scene has no takes"))
+        m.command("page.delete_chosen", why=None if self.chosen_takes() else TX.tr("click a take's column first, to open it over the page"))
         m.sep()
-        m.command("page.take_thumbnails", "Thumbnails over the setups", checked=self.grid.thumbs)
+        m.command("page.take_thumbnails", TX.tr("Thumbnails over the setups"), checked=self.grid.thumbs)
         m.command("page.mini_map", checked=self.mini_map)
-        m.command("page.original", "Show the text" if self.wants_original else "Show the PDF's own pages", why=None if self.has_pdf else "this scene's script is not a PDF")
+        m.command("page.original", TX.tr("Show the text") if self.wants_original else TX.tr("Show the PDF's own pages"), why=None if self.has_pdf else TX.tr("this scene's script is not a PDF"))
         m.command("page.previous_scene")
         m.command("page.next_scene")
         m.sep()
@@ -1543,7 +1557,7 @@ class PageView(QtWidgets.QWidget):
             from . import page_grid as G
             p = G.best_reading(take, ln)
         if p is None:
-            self.owner.ctx.tip(f"{take['name']} doesn't say this line", self.grid)
+            self.owner.ctx.tip(TX.tr("{name} doesn't say this line", name=take["name"]), self.grid)
             return
         r = p["lines"][ln]
         # The take open over the page with the pass played picked, before the source
@@ -1701,7 +1715,7 @@ class PageView(QtWidgets.QWidget):
         pl.setSpacing(int(th.size("space_2")))
         pl.addWidget(CT.dim(QtWidgets.QLabel(f"{take['name']} · pass {n} · {self.grid.pass_words(take, [p['n'] for p in take['passes'] or []].index(n))}")))
         field = QtWidgets.QLineEdit(self.notes_of_take(take).get(n, ""))
-        field.setPlaceholderText("Note")
+        field.setPlaceholderText(TX.tr("Note"))
         field.setMinimumWidth(int(th.size("row_h")) * 12)
         pl.addWidget(field)
 
@@ -1726,7 +1740,7 @@ class PageView(QtWidgets.QWidget):
         text = text.strip()
         if notes_of(self.engine(), self.script, self.key).get(clip, {}).get(n, "") == text:
             return
-        pass_note_action(__import__("editbrain_shell.actions", fromlist=["Context"]).Context(self.owner.ctx._shell, None),
+        pass_note_action(__import__("editbrain_shell.actions", fromlist=["Context"]).Context(self.owner.ctx._shell, None),  # not text
                          scene=self.key, clip=clip, n=n, note=text)
         self.notes_stale = True
 
@@ -1757,7 +1771,7 @@ class PageView(QtWidgets.QWidget):
         try:
             sel = self.engine().add_selection(self.key, take["clip"], a, b, n=p["n"] if p else None, add=add)["selection"]
         except Exception:  # noqa: BLE001  (it says none of them)
-            self.owner.ctx.tip(f"{take['name']} doesn't say those lines", self.grid)
+            self.owner.ctx.tip(TX.tr("{name} doesn't say those lines", name=take["name"]), self.grid)
             return None
         self.selections_changed()
         return sel
@@ -1804,7 +1818,7 @@ class PageView(QtWidgets.QWidget):
     def sel_bounds(self, sel):
         """A selection's in and out in its take (flicks), as Mark in/out puts them."""
         if sel.get("in") is None:
-            raise RuntimeError(f"{sel['name']} no longer has those words")
+            raise RuntimeError(TX.tr("{name} no longer has those words", name=sel['name']))
         return sel["in"], sel["out"]
 
     def load_selection(self, sel, play=False):
@@ -1843,19 +1857,19 @@ class PageView(QtWidgets.QWidget):
         playhead, end to end, as one undo step; the playhead after the last."""
         from . import actions as A
         if not self.selections:
-            self.owner.ctx.tip("No selections: drag down a take's column or a pass's bar", self.sel_panel)
+            self.owner.ctx.tip(TX.tr("No selections: drag down a take's column or a pass's bar"), self.sel_panel)
             return False
         ctx = A.Context(self.owner.ctx._shell, None)
         rec = ctx.monitor("record")
         if not rec.sequence:
-            self.owner.ctx.say("Load a sequence in the record monitor to splice into")
+            self.owner.ctx.say(TX.tr("Load a sequence in the record monitor to splice into"))
             return False
         e = self.engine()
         at = rec.frame * A._frame_flicks(rec)
         try:
             done = A.asked(ctx, lambda **choices: e.splice_selections(self.key, sequence=rec.sequence, at=at, **choices))
         except Exception as ex:  # noqa: BLE001
-            self.owner.ctx.say(f"Splice all: {ex}")
+            self.owner.ctx.say(TX.tr("Splice all: {problem}", problem=ex))
             return False
         return done is not None
 
@@ -1892,7 +1906,7 @@ class PageView(QtWidgets.QWidget):
         screen the button is on."""
         got = suggest(self.engine(), self.script, self.key)
         if not got:
-            self.owner.ctx.tip("No clip's transcript says this scene's lines that isn't a take already (or none are transcribed yet). Drop clips on the Page to add them.",
+            self.owner.ctx.tip(TX.tr("No clip's transcript says this scene's lines that isn't a take already (or none are transcribed yet). Drop clips on the Page to add them."),
                                self.add_takes)
             return
         ctx = self.owner.ctx
@@ -1902,10 +1916,11 @@ class PageView(QtWidgets.QWidget):
         pl = QtWidgets.QVBoxLayout(pop)
         pl.setContentsMargins(*[int(th.size("space_3"))] * 4)
         pl.setSpacing(int(th.size("space_2")))
-        pl.addWidget(QtWidgets.QLabel(f"{len(got)} clip{'s' if len(got) != 1 else ''} say this scene's lines: tick the takes"))
+        pl.addWidget(QtWidgets.QLabel(TX.trn("{n} clip say this scene's lines: tick the takes", "{n} clips say this scene's lines: tick the takes", len(got))))
         lst = QtWidgets.QListWidget()
         for r in got:
-            it = QtWidgets.QListWidgetItem(f"{r['name']}  —  says line{'s' if len(r['lines']) > 1 else ''} {', '.join(map(str, r['lines']))}")
+            it = QtWidgets.QListWidgetItem(TX.tr("{name}  —  says lines {lines}", name=r["name"], lines=", ".join(map(str, r["lines"]))) if len(r["lines"]) > 1
+                                           else TX.tr("{name}  —  says line {lines}", name=r["name"], lines=", ".join(map(str, r["lines"]))))
             it.setData(QtCore.Qt.ItemDataRole.UserRole, r["clip"])
             it.setFlags(it.flags() | QtCore.Qt.ItemFlag.ItemIsUserCheckable)
             it.setCheckState(QtCore.Qt.CheckState.Unchecked)
@@ -1920,16 +1935,16 @@ class PageView(QtWidgets.QWidget):
             clips = [lst.item(k).data(QtCore.Qt.ItemDataRole.UserRole) for k in range(lst.count()) if lst.item(k).checkState() == QtCore.Qt.CheckState.Checked]
             lst.window().close()  # (the pop-up, by its list: the buttons' calls hold nothing that holds them)
             if clips:
-                add_takes_action(__import__("editbrain_shell.actions", fromlist=["Context"]).Context(self.owner.ctx._shell, None), scene=self.key, clips=clips)
+                add_takes_action(__import__("editbrain_shell.actions", fromlist=["Context"]).Context(self.owner.ctx._shell, None), scene=self.key, clips=clips)  # not text
                 self.refresh()
         # Tick all and Untick all at the left, the one primary at the right.
         foot = QtWidgets.QHBoxLayout()
         foot.setSpacing(int(th.size("space_2")))
-        pop.tick_all = CT.Button(ctx, "Tick all", kind="ghost", on_click=lambda: tick(True), key=False)
-        pop.tick_all.setToolTip("Tick every clip in the list")
-        pop.untick_all = CT.Button(ctx, "Untick all", kind="ghost", on_click=lambda: tick(False), key=False)
-        pop.untick_all.setToolTip("Untick every clip in the list")
-        add = CT.Button(ctx, "Add the ticked", kind="primary", on_click=go, key=False)
+        pop.tick_all = CT.Button(ctx, TX.tr("Tick all"), kind="ghost", on_click=lambda: tick(True), key=False)
+        pop.tick_all.setToolTip(TX.tr("Tick every clip in the list"))
+        pop.untick_all = CT.Button(ctx, TX.tr("Untick all"), kind="ghost", on_click=lambda: tick(False), key=False)
+        pop.untick_all.setToolTip(TX.tr("Untick every clip in the list"))
+        add = CT.Button(ctx, TX.tr("Add the ticked"), kind="primary", on_click=go, key=False)
         foot.addWidget(pop.tick_all)
         foot.addWidget(pop.untick_all)
         foot.addStretch(1)
@@ -1988,7 +2003,7 @@ class PageView(QtWidgets.QWidget):
 
     def bring_in(self, path=None, text=None, how=""):
         if text is not None and not text.strip():
-            self.owner.ctx.tip("Paste the script first", self.paste)
+            self.owner.ctx.tip(TX.tr("Paste the script first"), self.paste)
             return
         from .actions import Context
         got = bring_in_action(Context(self.owner.ctx._shell, None), path=path or "", text=text or "", how=how)
@@ -2053,13 +2068,13 @@ class SelectionsPanel(QtWidgets.QWidget):
         # and all of them (Splice all the one primary, always showing). Those with no room
         # go into the » at the end, so the Page narrows beside the bins.
         self.buttons = OverflowRow()
-        groups = ((("Play in to out", self.play, "Play the chosen selection in the source monitor, in to out", ""),
-                   ("Mark in the Source", self.mark, "The chosen selection's take in the source monitor, marked round it", "")),
-                  (("Splice in", lambda: self.cut("insert"), "Splice the chosen selection into the record sequence at its playhead", ""),
-                   ("Overwrite", lambda: self.cut("overwrite"), "Overwrite the chosen selection into the record sequence at its playhead", "")),
-                  (("Remove", self.remove, "Take the chosen selection off the list", "ghost"),),
-                  (("Play all", lambda: self.view.play_all(), "Every selection in order, each in to out: the cut previewed", ""),
-                   ("Splice all", lambda: self.view.splice_all(), "Every selection in order spliced in at the record playhead, one undo step", "primary")))
+        groups = (((TX.tr("Play in to out"), self.play, TX.tr("Play the chosen selection in the source monitor, in to out"), ""),
+                   (TX.tr("Mark in the Source"), self.mark, TX.tr("The chosen selection's take in the source monitor, marked round it"), "")),
+                  ((TX.tr("Splice in"), lambda: self.cut("insert"), TX.tr("Splice the chosen selection into the record sequence at its playhead"), ""),
+                   (TX.tr("Overwrite"), lambda: self.cut("overwrite"), TX.tr("Overwrite the chosen selection into the record sequence at its playhead"), "")),
+                  ((TX.tr("Remove"), self.remove, TX.tr("Take the chosen selection off the list"), "ghost"),),
+                  ((TX.tr("Play all"), lambda: self.view.play_all(), TX.tr("Every selection in order, each in to out: the cut previewed"), ""),
+                   (TX.tr("Splice all"), lambda: self.view.splice_all(), TX.tr("Every selection in order spliced in at the record playhead, one undo step"), "primary")))
         for gi, group in enumerate(groups):
             for bi, (label, fn, tip, kind) in enumerate(group):
                 b = QtWidgets.QPushButton(label)
@@ -2069,7 +2084,7 @@ class SelectionsPanel(QtWidgets.QWidget):
                 self.buttons.add(b, trailing=kind == "primary", gap=12 if gi and not bi else 0)
         row.addWidget(self.buttons, 3)
         lay.addLayout(row)
-        self.hint = "Drag down a take's column, or a pass's bar over the page, to select lines (Ctrl: another)"
+        self.hint = TX.tr("Drag down a take's column, or a pass's bar over the page, to select lines (Ctrl: another)")
 
     def fill(self):
         from . import page_grid as G
@@ -2124,7 +2139,7 @@ class SelectionsPanel(QtWidgets.QWidget):
     def chosen(self):
         k = self.list.currentRow()
         if k < 0 or k >= len(self.view.selections):
-            self.view.owner.ctx.tip("Choose a selection first (drag down a take's column to make one)", self)
+            self.view.owner.ctx.tip(TX.tr("Choose a selection first (drag down a take's column to make one)"), self)
             return None
         return self.view.selections[k]
 

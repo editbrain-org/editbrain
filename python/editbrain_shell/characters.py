@@ -14,13 +14,14 @@ panels show them, and the results panel a search opens.
 
 import time
 
+from editbrain import text as TX
 
 F = 705_600_000  # flicks a second
 
 # The shots as the panels name them, tightest first: (key, name, short name).
-SIZES = [("ecu", "Extreme close-up", "ECU"), ("cu", "Close-up", "CU"), ("mcu", "Medium close-up", "MCU"), ("medium", "Medium", "Med"), ("wide", "Wide", "Wide")]
+SIZES = [("ecu", TX.tr_later("Extreme close-up"), TX.tr_later("ECU")), ("cu", TX.tr_later("Close-up"), TX.tr_later("CU")), ("mcu", TX.tr_later("Medium close-up"), TX.tr_later("MCU")), ("medium", TX.tr_later("Medium"), TX.tr_later("Med")), ("wide", TX.tr_later("Wide"), TX.tr_later("Wide"))]
 # How many are in the shot.
-COUNTS = [("two", "Two-shot", "2-shot"), ("three", "Three-shot", "3-shot"), ("group", "Group", "Group"), ("none", "No one", "No one"), ("single", "Single", "Single")]
+COUNTS = [("two", TX.tr_later("Two-shot"), TX.tr_later("2-shot")), ("three", TX.tr_later("Three-shot"), TX.tr_later("3-shot")), ("group", TX.tr_later("Group"), TX.tr_later("Group")), ("none", TX.tr_later("No one"), TX.tr_later("No one")), ("single", TX.tr_later("Single"), TX.tr_later("Single"))]
 SIZE_KEYS = [k for k, *_ in SIZES]
 COUNT_KEYS = [k for k, *_ in COUNTS]
 SHOT_NAMES = {k: n for k, n, _ in SIZES + COUNTS}
@@ -42,16 +43,20 @@ def rule_words(rule):
     (GetCharacters' "rule")."""
     if not rule:
         return ""
-    takes = f"{rule['least_takes']} take{'s' if rule['least_takes'] != 1 else ''}"
-    said = (f"A character is seen at least {rule['share']:g}% as often as the most seen person and in at least {rule['takes']} "
-            f"take{'s' if rule['takes'] != 1 else ''}")
+    share = f"{rule['share']:g}"
     if not rule.get("most"):
-        return said + "."
-    now = f": now, at least {rule['least_seen']:,} times (the most seen is seen {rule['most']:,} times) in at least {takes}"
+        return TX.trn("A character is seen at least {share}% as often as the most seen person and in at least {n} take.",
+                      "A character is seen at least {share}% as often as the most seen person and in at least {n} takes.", rule["takes"], share=share)
+    seen, most = f"{rule['least_seen']:,}", f"{rule['most']:,}"
     if rule["least_takes"] != rule["takes"]:
-        now = (f": now, at least {rule['least_seen']:,} times (the most seen is seen {rule['most']:,} times); the takes aren't counted yet, "
-               f"with {rule['read']} read for faces and {rule['counted_from']} needed")
-    return said + now + "."
+        return TX.trn("A character is seen at least {share}% as often as the most seen person and in at least {n} take: now, at least {seen} times (the most seen is seen {most} times); "
+                      "the takes aren't counted yet, with {read} read for faces and {needed} needed.",
+                      "A character is seen at least {share}% as often as the most seen person and in at least {n} takes: now, at least {seen} times (the most seen is seen {most} times); "
+                      "the takes aren't counted yet, with {read} read for faces and {needed} needed.", rule["takes"], share=share, seen=seen, most=most, read=rule["read"], needed=rule["counted_from"])
+    # translators: {takes} is "1 take" or "4 takes"
+    return TX.trn("A character is seen at least {share}% as often as the most seen person and in at least {n} take: now, at least {seen} times (the most seen is seen {most} times) in at least {takes}.",
+                  "A character is seen at least {share}% as often as the most seen person and in at least {n} takes: now, at least {seen} times (the most seen is seen {most} times) in at least {takes}.",
+                  rule["takes"], share=share, seen=seen, most=most, takes=TX.trn("{n} take", "{n} takes", rule["least_takes"]))
 
 
 def characters(engine, everyone=False):
@@ -180,7 +185,7 @@ def keep_as_bin(engine, got, name=None):
     """A search's takes kept as an ordinary bin (KeepShotsAsBin): each whole take with
     its marks round its first match and a marker at every match, saying what matched.
     One undo step; the new bin's id."""
-    return engine.keep_shots_as_bin(got["takes"], (name or got["label"]).strip() or "Found")
+    return engine.keep_shots_as_bin(got["takes"], (name or got["label"]).strip() or TX.tr("Found"))
 
 
 from .actions import ACTIONS, action  # noqa: E402

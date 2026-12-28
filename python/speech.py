@@ -85,6 +85,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import transcribe as TR  # noqa: E402  (the same aligner and whisper, its models folder, its CUDA set-up)
+from editbrain import text as TX  # noqa: E402  (the standard library only; transcribe put editbrain_api on the path)
 
 import numpy as np  # noqa: E402
 
@@ -129,7 +130,7 @@ def no_watermark():
 def tts():
     if "tts" not in LOADED:
         no_watermark()
-        stage("loading the voice model")
+        stage(TX.tr("loading the voice model"))
         from chatterbox.tts import ChatterboxTTS
         m = ChatterboxTTS.from_pretrained(device=device())
         m.watermarker = NoMark()
@@ -141,7 +142,7 @@ def tts():
 def vc():
     if "vc" not in LOADED:
         no_watermark()
-        stage("loading the voice converter")
+        stage(TX.tr("loading the voice converter"))
         from chatterbox.vc import ChatterboxVC
         m = ChatterboxVC.from_pretrained(device())
         m.watermarker = NoMark()
@@ -188,16 +189,16 @@ def voice(j):
     pcm = sound(j["media"], j.get("start"), j.get("end"))
     secs = len(pcm) / SR
     if secs < MIN_VOICE:
-        raise RuntimeError(f"a voice needs at least {MIN_VOICE:.0f} seconds of speech; this is {secs:.1f}")
+        raise RuntimeError(TX.tr("a voice needs at least {least} seconds of speech; this is {secs}", least=f"{MIN_VOICE:.0f}", secs=f"{secs:.1f}"))
     peak = float(np.max(np.abs(pcm))) if len(pcm) else 0.0
     rms = float(np.sqrt(np.mean(pcm ** 2))) if len(pcm) else 0.0
     warnings = []
     if secs > LONG_VOICE:
-        warnings.append(f"{secs:.0f} seconds: more than {LONG_VOICE:.0f} gains nothing and is slower; 5 to 15 is best")
+        warnings.append(TX.tr("{secs} seconds: more than {most} gains nothing and is slower; 5 to 15 is best", secs=f"{secs:.0f}", most=f"{LONG_VOICE:.0f}"))
     if np.mean(np.abs(pcm) > 0.99) > 0.0005:
-        warnings.append("it clips: the voice will carry the distortion")
+        warnings.append(TX.tr("it clips: the voice will carry the distortion"))
     if db(rms) < -40:
-        warnings.append(f"it is quiet ({db(rms)} dB): noise will be a larger part of the voice")
+        warnings.append(TX.tr("it is quiet ({level} dB): noise will be a larger part of the voice", level=db(rms)))
     write_wav(j["out"], pcm)
     return {"path": j["out"], "seconds": round(secs, 3), "peak_db": db(peak), "rms_db": db(rms), "warnings": warnings}
 
@@ -249,7 +250,7 @@ def match(said, heard):
 
 def hear(pcm16):
     if "hear" not in LOADED:
-        stage("loading the ear")
+        stage(TX.tr("loading the ear"))
         from faster_whisper import WhisperModel
         try:  # 8-bit, about half float16's memory, beside the voice model on the card
             LOADED["hear"] = WhisperModel(HEAR_MODEL, device="cuda", compute_type="int8_float16")
@@ -273,18 +274,18 @@ def generate(j):
     m = tts()
     text = j["text"].strip()
     if not text:
-        raise RuntimeError("no words to say")
+        raise RuntimeError(TX.tr("no words to say"))
     n = max(1, int(j.get("n", 3)))
     seed = int(j.get("seed", 1))
     ex = float(j.get("exaggeration", 0.5))
     if LOADED.get("tts_voice") != (j["voice"], ex):
-        stage("taking in the voice")
+        stage(TX.tr("taking in the voice"))
         m.prepare_conditionals(j["voice"], exaggeration=ex)
         LOADED["tts_voice"] = (j["voice"], ex)
     os.makedirs(j["out_dir"], exist_ok=True)
     out = []
     for k in range(n):
-        stage(f"speaking take {k + 1} of {n}")
+        stage(TX.tr("speaking take {take} of {takes}", take=k + 1, takes=n))
         progress(k / n)
         torch.manual_seed(seed + k)
         if device() == "cuda":
@@ -309,7 +310,7 @@ def voice_over(j):
     m = tts()
     ex = float(j.get("exaggeration", 0.5))
     if LOADED.get("tts_voice") != (j["voice"], ex):
-        stage("taking in the voice")
+        stage(TX.tr("taking in the voice"))
         m.prepare_conditionals(j["voice"], exaggeration=ex)
         LOADED["tts_voice"] = (j["voice"], ex)
     rate = int(j.get("rate", 48000))
@@ -330,7 +331,7 @@ def voice_over(j):
         # A version is the script said with another seed: another reading of it.
         seed = first_seed + VERSION_SEEDS * v
         out, whole = voice_over_once(j, m, ex, paras, rate, seed, tries, pause, target, pace, f"vo-v{v + 1}-" if versions > 1 else "vo-", done, total,
-                                     total // versions, f"version {v + 1} of {versions}: " if versions > 1 else "")
+                                     total // versions, (v + 1, versions) if versions > 1 else None)
         done += sum(len(p) for p in paras)
         one = {"seed": seed, "paragraphs": out, "seconds": round(sum(p["seconds"] for p in out) + between * max(len(out) - 1, 0), 4)}
         if versions > 1:
@@ -360,7 +361,10 @@ def voice_over_once(j, m, ex, paras, rate, seed, tries, pause, target, pace, pre
     for pi, sentences in enumerate(paras):
         pieces, marks, t = [], [], 0.0
         for si, text in enumerate(sentences):
-            stage(f"{saying}saying sentence {done % per + 1} of {per}")
+            if saying:  # (which version, of how many)
+                stage(TX.tr("version {version} of {versions}: saying sentence {sentence} of {sentences}", version=saying[0], versions=saying[1], sentence=done % per + 1, sentences=per))
+            else:
+                stage(TX.tr("saying sentence {sentence} of {sentences}", sentence=done % per + 1, sentences=per))
             progress(done / total)
             best = None
             for k in range(tries):
@@ -407,7 +411,7 @@ def say_again(j):
     m = tts()
     ex = float(j.get("exaggeration", 0.5))
     if LOADED.get("tts_voice") != (j["voice"], ex):
-        stage("taking in the voice")
+        stage(TX.tr("taking in the voice"))
         m.prepare_conditionals(j["voice"], exaggeration=ex)
         LOADED["tts_voice"] = (j["voice"], ex)
     rate = int(j.get("rate", 48000))
@@ -416,7 +420,7 @@ def say_again(j):
     n = int(j["index"])
     text = (j.get("text") or marks[n]["text"]).strip()
     seed = int(j.get("seed", 1))
-    stage("saying the sentence again")
+    stage(TX.tr("saying the sentence again"))
     best = None
     for k in range(max(1, int(j.get("n", 2)))):
         torch.manual_seed(seed + k)
@@ -454,7 +458,7 @@ def say_again(j):
 
 def convert(j):
     m = vc()
-    stage("converting the read")
+    stage(TX.tr("converting the read"))
     wav = m.generate(j["audio"], target_voice_path=j["voice"])
     pcm = wav.squeeze(0).cpu().numpy().astype(np.float32)
     write_wav(j["out"], pcm, m.sr)
@@ -600,8 +604,8 @@ def splice(j):
     cw = j["cand_words"]
     k, l = int(j["cand_span"][0]), int(j["cand_span"][1])
     if not (0 <= i <= jj <= len(words)) or not (0 <= k < l <= len(cw)):
-        raise RuntimeError(f"spans out of range: words {i} to {jj} of {len(words)}, take's {k} to {l} of {len(cw)}")
-    stage("joining the take into the line")
+        raise RuntimeError(f"spans out of range: words {i} to {jj} of {len(words)}, take's {k} to {l} of {len(cw)}")  # not text: a fault in what was asked
+    stage(TX.tr("joining the take into the line"))
     orig = sound(j["original"], a, b, rate)
     cand = resample(sound(j["candidate"], rate=SR), SR, rate)
     line_len = len(orig) / rate
@@ -697,11 +701,11 @@ def run(j):
 def why(e):
     w = str(e).strip().splitlines()[-1] if str(e).strip() else type(e).__name__
     if isinstance(e, subprocess.CalledProcessError):
-        w = ((e.stderr or b"").decode(errors="replace").strip().splitlines()[-1:] or ["ffmpeg could not read its sound"])[0]
+        w = ((e.stderr or b"").decode(errors="replace").strip().splitlines()[-1:] or [TX.tr("ffmpeg could not read its sound")])[0]
     if "out of memory" in w.lower():
-        w = "the graphics card ran out of memory (other programs using it): try it again"
+        w = TX.tr("the graphics card ran out of memory (other programs using it): try it again")
     if isinstance(e, KeyError):
-        w = f"no such op or field: {e}"
+        w = f"no such op or field: {e}"  # not text: a fault in what was asked
     return w
 
 
@@ -753,6 +757,7 @@ def serve(idle_minutes):
 
 
 def main():
+    TX.set_language(os.environ.get("EDITBRAIN_LANGUAGE"))  # the engine's, which started this (docs/text.md)
     global PRECISION
     ap = argparse.ArgumentParser()
     ap.add_argument("--serve", action="store_true", help="jobs as lines of JSON on stdin")

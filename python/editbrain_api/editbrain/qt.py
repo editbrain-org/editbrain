@@ -21,6 +21,7 @@ import sys
 from PySide6 import QtCore, QtWidgets
 
 from editbrain import runtime
+from editbrain import text as TX
 
 _LIB = None
 # The viewers open in this process. Each is a thread drawing through the GPU's driver;
@@ -112,7 +113,7 @@ class Monitor(QtWidgets.QWidget):
                 path = runtime.default_socket() + ".viewer"  # (frameshare::viewer_socket)
             v = viewer_lib().eb_viewer_open_view(path.encode(), 2, ctypes.c_void_p(int(self.winId())))
             if not v:
-                raise RuntimeError("the scope's viewer could not start")
+                raise RuntimeError(TX.tr("the scope's viewer could not start"))
             self._viewer = v
             _OPEN.add(v)
         return viewer_lib().eb_viewer_window(v)
@@ -125,9 +126,9 @@ class Monitor(QtWidgets.QWidget):
         platform = QtWidgets.QApplication.platformName()
         if _MAC:
             if platform != "cocoa":
-                raise RuntimeError(f"the engine's picture is shown in Cocoa views on macOS, and Qt is on {platform!r}")
+                raise RuntimeError(f"the engine's picture is shown in Cocoa views on macOS, and Qt is on {platform!r}")  # not text
             if display_mode() == "window":
-                raise RuntimeError("EDITBRAIN_DISPLAY=window is not built on macOS: one process can't present into another's window there")
+                raise RuntimeError("EDITBRAIN_DISPLAY=window is not built on macOS: one process can't present into another's window there")  # not text
             self.detach()
             self._engine, self._monitor = engine, monitor
             v = self._open_viewer(engine, monitor)
@@ -137,7 +138,7 @@ class Monitor(QtWidgets.QWidget):
             self.window().installEventFilter(self)
             return
         if platform not in ("xcb", "windows"):
-            raise RuntimeError(f"the engine draws into X11 windows, and Qt is on {platform!r}: run on XWayland (QT_QPA_PLATFORM=xcb)")
+            raise RuntimeError(f"the engine draws into X11 windows, and Qt is on {platform!r}: run on XWayland (QT_QPA_PLATFORM=xcb)")  # not text
         self.detach()
         self._engine, self._monitor = engine, monitor
         try:
@@ -163,14 +164,14 @@ class Monitor(QtWidgets.QWidget):
         path = getattr(st.viewer, "viewer_socket", "")
         if not path:
             if _MAC:
-                raise RuntimeError("the engine has no viewer socket, and on macOS it can't present into the monitor itself")
+                raise RuntimeError(TX.tr("the engine has no viewer socket, and on macOS it can't present into the monitor itself"))
             print("editbrain: the engine has no viewer socket; it presents into the monitor itself", flush=True)
             return None
         try:
             lib = viewer_lib()
         except OSError as ex:
             if _MAC:
-                raise RuntimeError(f"no viewer library ({ex})") from ex
+                raise RuntimeError(TX.tr("no viewer library ({problem})", problem=ex)) from ex
             print(f"editbrain: no viewer library ({ex}); the engine presents into the monitor itself", flush=True)
             return None
         _VIEWER_SOCKET[0] = path
@@ -178,11 +179,11 @@ class Monitor(QtWidgets.QWidget):
         if _MAC:
             v = lib.eb_viewer_open_view(path.encode(), 1 if role == "source" else 0, ctypes.c_void_p(int(self.winId())))
             if not v:
-                raise RuntimeError("the viewer could not start for the monitor's view")
+                raise RuntimeError(TX.tr("the viewer could not start for the monitor's view"))
             return v
         v = lib.eb_viewer_open(path.encode(), 1 if role == "source" else 0, self.window_id())
         if not v:
-            raise RuntimeError(f"the viewer could not start for window {self.window_id():#x}")
+            raise RuntimeError(TX.tr("the viewer could not start for window {window}", window=f"{self.window_id():#x}"))
         return v
 
     def _watch_viewer(self, tries):
@@ -194,7 +195,7 @@ class Monitor(QtWidgets.QWidget):
             return
         if st["state"] == "failed" and _MAC:
             self.detach()
-            self.said.emit(f"its viewer failed: {st['error']}")
+            self.said.emit(TX.tr("its viewer failed: {problem}", problem=st['error']))
             return
         if st["state"] == "failed" and st["frames"] == 0:
             engine, monitor = self._engine, self._monitor

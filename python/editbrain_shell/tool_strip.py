@@ -11,26 +11,28 @@ script's panel) gets a button of its own, dragged out the same way."""
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
+
 from . import actions as A
 from . import icons as I
 from . import layout as L
 
 # (panel kind, the action that shows it (its icon the strip's), the strip's name for it)
 TOOLS = [
-    ("mixer", "audio.mixer", "Mixer"),
-    ("inspector", "inspector.window", "Inspector"),
-    ("history", "window.history", "Undo history"),
-    ("colour", "colour.window", "Color"),
-    ("titler", "titler.window", "Titler"),
-    ("markers", "window.markers", "Markers"),
-    ("output", "output.window", "Output"),
-    ("transcript", "window.transcript", "Transcript"),
-    ("editlist", "window.editlist", "Edit list"),
-    ("pages", "window.page", "Page"),
-    ("performances", "window.performances", "Performances"),
-    ("people", "window.people", "Characters"),
-    ("tracking", "window.tracking", "Tracking"),
-    ("particles", "window.particles", "Particles"),
+    ("mixer", "audio.mixer", TX.tr_later("Mixer")),
+    ("inspector", "inspector.window", TX.tr_later("Inspector")),
+    ("history", "window.history", TX.tr_later("Undo history")),
+    ("colour", "colour.window", TX.tr_later("Color")),
+    ("titler", "titler.window", TX.tr_later("Titler")),
+    ("markers", "window.markers", TX.tr_later("Markers")),
+    ("output", "output.window", TX.tr_later("Output")),
+    ("transcript", "window.transcript", TX.tr_later("Transcript")),
+    ("editlist", "window.editlist", TX.tr_later("Edit list")),
+    ("pages", "window.page", TX.tr_later("Page")),
+    ("performances", "window.performances", TX.tr_later("Performances")),
+    ("people", "window.people", TX.tr_later("Characters")),
+    ("tracking", "window.tracking", TX.tr_later("Tracking")),
+    ("particles", "window.particles", TX.tr_later("Particles")),
 ]
 
 
@@ -40,7 +42,7 @@ TOOLS_ACTION = [(k, a) for k, a, _ in TOOLS]
 class Label(QtWidgets.QWidget):
     """TOOLS written down the closed strip, top to bottom; a click opens the strip."""
 
-    TEXT = "TOOLS"
+    TEXT = TX.tr_later("TOOLS")
 
     def __init__(self, strip):
         super().__init__(strip)
@@ -50,9 +52,9 @@ class Label(QtWidgets.QWidget):
         f.setLetterSpacing(QtGui.QFont.SpacingType.PercentageSpacing, 130)
         self.setFont(f)
         self.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
-        self.setToolTip("Open the tool strip")
+        self.setToolTip(TX.tr("Open the tool strip"))
         fm = self.fontMetrics()
-        self.setFixedSize(fm.height() + 6, fm.horizontalAdvance(self.TEXT) + 16)
+        self.setFixedSize(fm.height() + 6, fm.horizontalAdvance(TX.tr(self.TEXT)) + 16)
 
     def paintEvent(self, _e):
         p = QtGui.QPainter(self)
@@ -61,7 +63,7 @@ class Label(QtWidgets.QWidget):
         w, h = self.width(), self.height()
         p.translate(w / 2, h / 2)
         p.rotate(90)
-        p.drawText(QtCore.QRectF(-h / 2, -w / 2, h, w), int(QtCore.Qt.AlignmentFlag.AlignCenter), self.TEXT)
+        p.drawText(QtCore.QRectF(-h / 2, -w / 2, h, w), int(QtCore.Qt.AlignmentFlag.AlignCenter), TX.tr(self.TEXT))
 
     def mousePressEvent(self, e):
         if e.button() == QtCore.Qt.MouseButton.LeftButton:
@@ -70,7 +72,7 @@ class Label(QtWidgets.QWidget):
 
 class ToolStrip(QtWidgets.QToolBar):
     def __init__(self, shell, window):
-        super().__init__("Tools")
+        super().__init__(TX.tr("Tools"))
         self.shell = shell
         self.setOrientation(QtCore.Qt.Orientation.Vertical)
         self.setMovable(False)
@@ -89,11 +91,11 @@ class ToolStrip(QtWidgets.QToolBar):
         self.label_action = self.addWidget(self.label)
         self.label_action.setVisible(False)
         self.show_chevron()
-        self.bins = self.add("bins", "Bins", "shell.show_bins", self.bins_clicked)
+        self.bins = self.add("bins", TX.tr("Bins"), "shell.show_bins", self.bins_clicked)
         self.bins.setToolTip(self.tip("shell.show_bins"))
         self.addSeparator()
         for kind, action, name in TOOLS:
-            b = self.add(kind, name, action, lambda k=kind, a=action: self.clicked(k, a))
+            b = self.add(kind, TX.tr(name), action, lambda k=kind, a=action: self.clicked(k, a))
             b.setToolTip(self.tip(action))
         window.across.insertWidget(0, self)
         self.setAcceptDrops(True)
@@ -106,8 +108,8 @@ class ToolStrip(QtWidgets.QToolBar):
 
     def menu(self, pos):
         from . import menus as M
-        m = M.Menu(A.Context(self.shell, self.shell.focused_panel()), "tool_strip", "Tool strip", help="task/layouts-and-keys", parent=self)
-        m.command("shell.tool_strip", "Open the tool strip" if self.compact else "Close the tool strip")
+        m = M.Menu(A.Context(self.shell, self.shell.focused_panel()), "tool_strip", TX.tr("Tool strip"), help="task/layouts-and-keys", parent=self)
+        m.command("shell.tool_strip", TX.tr("Open the tool strip") if self.compact else TX.tr("Close the tool strip"))
         m.command("shell.show_bins")
         m.exec(self.mapToGlobal(pos))
 
@@ -139,7 +141,7 @@ class ToolStrip(QtWidgets.QToolBar):
         b = self.widgetForAction(self.chevron)
         if b is not None:
             b.setToolButtonStyle(QtCore.Qt.ToolButtonStyle.ToolButtonIconOnly)
-        self.chevron.setToolTip(self.tip("shell.tool_strip") + (": open it" if self.compact else ": close it to this"))
+        self.chevron.setToolTip(TX.tr("{tip}: open it", tip=self.tip("shell.tool_strip")) if self.compact else TX.tr("{tip}: close it to this", tip=self.tip("shell.tool_strip")))
 
     def set_compact(self, on):
         """Closed (on): the chevron alone, the strip just wide enough for it; open: every
@@ -294,7 +296,7 @@ class ToolStrip(QtWidgets.QToolBar):
                 for i in range(g.count()):
                     p = g.widget(i).panel
                     if p["kind"] not in known:
-                        out[p["id"]] = p["title"]
+                        out[p["id"]] = L.shown(p)
         return out
 
     def refresh(self):

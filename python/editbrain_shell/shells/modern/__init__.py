@@ -15,6 +15,7 @@ import sys
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from ... import actions as A
 from ... import buttons as B
 from ... import controls as C
@@ -33,21 +34,21 @@ FAR_SIZES = "modern.far_sizes"  # preference: {tool kind: width on a second scre
 # On macOS the menu bar is the system's, at the top of the screen and never in the
 # window: Modern leaves it there (the Menus button holds the same menus), with no pin.
 SYSTEM_MENU_BAR = sys.platform == "darwin"
-FAR_CHOICES = [("own", "Its own width"), ("whole", "The whole screen"), ("last", "As wide as it was last there")]
+FAR_CHOICES = [("own", TX.tr_later("Its own width")), ("whole", TX.tr_later("The whole screen")), ("last", TX.tr_later("As wide as it was last there"))]
 WIDTH = 420  # a drawer's width until it is given one
 SLIDE_MS = 160
 EDGE = 6  # the outer edge's grip, in points
 
 # (panel kind, the action that shows it, its name on the rail): the bins and Find (one
 # search over the footage, kinds/find.py) first, then every tool the tool strip has.
-RAIL = [("bins", "window.bins", "Bins"), ("find", "window.find", "Find")] + list(TOOLS)
+RAIL = [("bins", "window.bins", TX.tr_later("Bins")), ("find", "window.find", TX.tr_later("Find"))] + list(TOOLS)
 
 
 def default_layout():
-    monitors = L.split("h", [L.tabs(L.panel("source", "monitor", "Source", monitor="source")),
-                             L.tabs(L.panel("record", "monitor", "Record", monitor="record"))], [1000, 1000])
+    monitors = L.split("h", [L.tabs(L.panel("source", "monitor", TX.tr_later("Source"), monitor="source")),
+                             L.tabs(L.panel("record", "monitor", TX.tr_later("Record"), monitor="record"))], [1000, 1000])
     top = L.split("v", [monitors, L.tabs(L.monitor_buttons())], [1000, 44])
-    root = L.split("v", [top, L.tabs(L.panel("timeline", "timeline", "Timeline"))], [1100, 944])
+    root = L.split("v", [top, L.tabs(L.panel("timeline", "timeline", TX.tr_later("Timeline")))], [1100, 944])
     bars = B.default_toolbars()
     bars["top"]["labels"] = "names"  # seated in a row, each button named
     # The editing buttons seated in the timeline's own tool row, ahead of the side
@@ -56,8 +57,8 @@ def default_layout():
     slots = edit_slots() + [B.DIVIDER] + list(bars["side"]["slots"])
     bars["side"] = {**bars["side"], "slots": slots, "down": len(slots)}
     return {"windows": [{"screen": "", "geometry": [0, 0, 1600, 900], "state": "maximized", "page": 0,
-                         "pages": [{"title": "Edit", "root": root}], "toolbars": bars,
-                         "drawers": {"bins": L.tabs(L.panel("bins", "bins", "Bins"))}}]}
+                         "pages": [{"title": TX.tr_later("Edit"), "root": root}], "toolbars": bars,
+                         "drawers": {"bins": L.tabs(L.panel("bins", "bins", TX.tr_later("Bins")))}}]}
 
 
 def edit_slots():
@@ -75,7 +76,7 @@ class TopRow(QtWidgets.QToolBar):
     height it is, so nothing beneath changes size (while playing too)."""
 
     def __init__(self, shell, window):
-        super().__init__("Modern")
+        super().__init__("Modern")  # not text: the toolbar's own name
         self.setObjectName("modern_top")  # Qt keeps toolbars' places by name
         self.shell, self.window_ = shell, window
         self.setMovable(False)
@@ -107,11 +108,11 @@ class TopRow(QtWidgets.QToolBar):
                 self.bar.addAction(q)
         self.bar.triggered.connect(self.chosen)
         self.a_bar = self.addWidget(self.bar)
-        self.pin = C.Button(ctx, "Pin", kind="ghost", on_click=self.toggle_pin, key=False)
-        self.pin.setToolTip("Keep the menus along the top")
+        self.pin = C.Button(ctx, TX.tr("Pin"), kind="ghost", on_click=self.toggle_pin, key=False)
+        self.pin.setToolTip(TX.tr("Keep the menus along the top"))
         self.a_pin = self.addWidget(self.pin)
-        self.menus = C.Button(ctx, "Menus", on_click=self.toggle, key=False)
-        self.menus.setToolTip("The menus, along the top")
+        self.menus = C.Button(ctx, TX.tr("Menus"), on_click=self.toggle, key=False)
+        self.menus.setToolTip(TX.tr("The menus, along the top"))
         self.addWidget(self.menus)
         window.windowTitleChanged.connect(self.titled)
         self.titled(window.windowTitle())
@@ -131,8 +132,8 @@ class TopRow(QtWidgets.QToolBar):
             a.setVisible(not on)
         self.a_bar.setVisible(on)
         self.a_pin.setVisible(on)
-        self.pin.setText("Unpin" if self.pinned else "Pin")
-        self.pin.setToolTip("Let the menus go after a command, as before" if self.pinned else "Keep the menus along the top")
+        self.pin.setText(TX.tr("Unpin") if self.pinned else TX.tr("Pin"))
+        self.pin.setToolTip(TX.tr("Let the menus go after a command, as before") if self.pinned else TX.tr("Keep the menus along the top"))
 
     def toggle(self):
         if self.showing() and not self.pinned:
@@ -326,7 +327,7 @@ class Edge(QtWidgets.QWidget):
         super().__init__(drawer)
         self.drawer = drawer
         self.setCursor(QtCore.Qt.CursorShape.SizeHorCursor)
-        self.setToolTip("Drag to make the drawer wider or narrower")
+        self.setToolTip(TX.tr("Drag to make the drawer wider or narrower"))
         self.from_x = None
 
     def paintEvent(self, _e):
@@ -384,9 +385,9 @@ class Drawer(QtWidgets.QWidget):
         m = int(shell.theme.size("space_2"))
         head.setContentsMargins(m, m, m, 0)
         head.addStretch(1)
-        self.pin = C.Button(C.ShellCtx(shell), "Pin", kind="ghost", key=False,
+        self.pin = C.Button(C.ShellCtx(shell), TX.tr("Pin"), kind="ghost", key=False,
                             on_click=lambda: A.run(A.Context(shell, shell.focused_panel()), {"action": "modern.pin", "args": {"tool": kind}}))
-        self.pin.setToolTip("Dock it where it is (beside the rail, or on the second screen), to stay while other drawers come and go")
+        self.pin.setToolTip(TX.tr("Dock it where it is (beside the rail, or on the second screen), to stay while other drawers come and go"))
         head.addWidget(self.pin)
         self.box.addLayout(head)
         self.edge = Edge(self)
@@ -584,7 +585,7 @@ class Drawer(QtWidgets.QWidget):
                         QtCore.QTimer.singleShot(50, find)
                     else:
                         # Never taken: out in the main window instead, rather than nowhere.
-                        self.shell.say(f"The {self.kind} drawer couldn't go onto {self.far.name()}; it is out here instead")
+                        self.shell.say(TX.tr("The {kind} drawer couldn't go onto {screen}; it is out here instead", kind=self.kind, screen=self.far.name()))
                         self.go(None)
                         self.place()
                         self.win().show()
@@ -655,7 +656,7 @@ class Rail(QtWidgets.QToolBar):
     lit while its drawer is out."""
 
     def __init__(self, face, shell, window):
-        super().__init__("Rail")
+        super().__init__("Rail")  # not text: the toolbar's own name
         self.face, self.shell = face, shell
         self.setOrientation(QtCore.Qt.Orientation.Vertical)
         self.setMovable(False)
@@ -666,6 +667,7 @@ class Rail(QtWidgets.QToolBar):
         self.setFont(font)
         self.buttons = {}
         for kind, action, name in RAIL:
+            name = TX.tr(name)
             icon_of = "shell.show_bins" if kind == "bins" else action
             pm = I.pixmap(icon_of, 22, shell.theme, self.devicePixelRatioF())
             q = QtGui.QAction(QtGui.QIcon(pm) if pm is not None else QtGui.QIcon(), name, self)
@@ -703,7 +705,7 @@ class Rail(QtWidgets.QToolBar):
 
 
 # The right edge's tabs: (panel kind, its action, the tab's name).
-EDGE_TABS = [("inspector", "inspector.window", "Inspector"), ("colour", "colour.window", "Color"), ("mixer", "audio.mixer", "Audio")]
+EDGE_TABS = [("inspector", "inspector.window", TX.tr_later("Inspector")), ("colour", "colour.window", TX.tr_later("Color")), ("mixer", "audio.mixer", TX.tr_later("Audio"))]
 
 
 class VTab(QtWidgets.QToolButton):
@@ -745,6 +747,7 @@ class EdgeTabs(QtWidgets.QWidget):
         v.setSpacing(m)
         self.buttons = {}
         for kind, action, name in EDGE_TABS:
+            name = TX.tr(name)
             b = VTab()
             b.shell_ = shell
             b.setText(name)
@@ -771,7 +774,7 @@ LOOK = T.FACE_LOOKS["modern"]
 
 @register
 class Modern(Face):
-    name, title = "modern", "Modern"
+    name, title = "modern", TX.tr_later("Modern")
     theme = LOOK
 
     def __init__(self):
@@ -940,10 +943,10 @@ class Modern(Face):
     def tool_menu(self, shell, kind, at):
         """A rail button's or edge tab's right-click: pin its tool, or put it back."""
         from ... import menus as M
-        m = M.Menu(A.Context(shell, shell.focused_panel()), "modern.tool", "Tool", help="task/layouts-and-keys")
+        m = M.Menu(A.Context(shell, shell.focused_panel()), "modern.tool", TX.tr("Tool"), help="task/layouts-and-keys")
         pinned = self.pinned(shell, kind)
-        m.command("modern.pin", "Pin it where it is", why="pinned already" if pinned else None, tool=kind)
-        m.command("modern.unpin", "Back into its drawer", why=None if pinned else "in its drawer already", tool=kind)
+        m.command("modern.pin", TX.tr("Pin it where it is"), why=TX.tr("pinned already") if pinned else None, tool=kind)
+        m.command("modern.unpin", TX.tr("Back into its drawer"), why=None if pinned else TX.tr("in its drawer already"), tool=kind)
         m.exec(at)
 
     def pinned(self, shell, kind):
@@ -961,7 +964,7 @@ class Modern(Face):
         w0 = lay["windows"][0]
         node = (w0.get("drawers") or {}).pop(kind, None)
         if d is None or node is None:
-            raise RuntimeError("nothing in that drawer to pin")
+            raise RuntimeError(TX.tr("nothing in that drawer to pin"))
         if d.far is not None and d.win().isVisible():
             g, k = d.far.geometry(), d.far.devicePixelRatio()
             w = min(d.current_width() + EDGE, g.width())
@@ -983,7 +986,7 @@ class Modern(Face):
         lay = shell.snapshot()
         ids = self.pinned(shell, kind)
         if not ids:
-            raise RuntimeError("it is in its drawer already")
+            raise RuntimeError(TX.tr("it is in its drawer already"))
         w0 = lay["windows"][0]
         drawers = w0.setdefault("drawers", {})
         for pid in ids:
@@ -1053,8 +1056,8 @@ def face_object():
     return FACES["modern"]
 
 
-A.NOT_IN_BAR["modern.pin_menu_bar"] = ("control", "shells/modern/__init__.py", "the Pin beside Modern's Menus button")
-I.NOT_BUTTONS["modern.pin_menu_bar"] = "the Pin beside Modern's Menus button, its own"
+A.NOT_IN_BAR["modern.pin_menu_bar"] = ("control", "shells/modern/__init__.py", "the Pin beside Modern's Menus button")  # not text
+I.NOT_BUTTONS["modern.pin_menu_bar"] = "the Pin beside Modern's Menus button, its own"  # not text
 
 
 @action("modern.pin", "Pin a tool")
@@ -1072,13 +1075,13 @@ def unpin_tool(ctx, tool):
 
 
 for _n in ("modern.pin", "modern.unpin"):
-    A.NOT_IN_BAR[_n] = ("args", "", "takes a tool; a rail button's right-click and a drawer's Pin are its form")
-    I.NOT_BUTTONS[_n] = "takes a tool: a drawer's Pin, and a rail button's right-click"
+    A.NOT_IN_BAR[_n] = ("args", "", "takes a tool; a rail button's right-click and a drawer's Pin are its form")  # not text
+    I.NOT_BUTTONS[_n] = "takes a tool: a drawer's Pin, and a rail button's right-click"  # not text
 
 
 def _place():
     from ... import menus as M
-    M.PLACES["modern.tool"] = "a tool's button on Modern's rail, or its tab down the right edge"
+    M.PLACES["modern.tool"] = "a tool's button on Modern's rail, or its tab down the right edge"  # not text
 
 
 _place()

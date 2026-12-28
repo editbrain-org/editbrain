@@ -11,6 +11,8 @@ import os
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
+
 from . import layout as L
 from .actions import action
 
@@ -30,18 +32,18 @@ OUTSIDE = {"lift": [0.0] * 3, "gamma": [0.0] * 3, "gain": [1.0] * 3, "offset": [
 # The engine's ranges of each control (Correction in crates/engine/src/correction.rs).
 RANGES = {"lift": (-1.0, 1.0), "gamma": (-2.0, 2.0), "gain": (0.0, 4.0), "offset": (-1.0, 1.0)}
 WHEELS = {
-    "lift": {"title": "Lift", "reach": 0.25, "master": (-0.5, 0.5)},
-    "gamma": {"title": "Gamma", "reach": 0.5, "master": (-1.0, 1.0)},
-    "gain": {"title": "Gain", "reach": 0.5, "master": (-1.0, 1.0)},
-    "offset": {"title": "Offset", "reach": 0.25, "master": (-0.5, 0.5)},
+    "lift": {"title": TX.tr_later("Lift"), "reach": 0.25, "master": (-0.5, 0.5)},
+    "gamma": {"title": TX.tr_later("Gamma"), "reach": 0.5, "master": (-1.0, 1.0)},
+    "gain": {"title": TX.tr_later("Gain"), "reach": 0.5, "master": (-1.0, 1.0)},
+    "offset": {"title": TX.tr_later("Offset"), "reach": 0.25, "master": (-0.5, 0.5)},
 }
 # name, title, the slider's range, default, the typed range, decimals
 SLIDERS = [
-    ("contrast", "Contrast", (0.5, 2.0), 1.0, (0.0, 4.0), 3),
-    ("pivot", "Pivot", (0.0, 1.0), 0.435, (0.0, 1.0), 3),
-    ("saturation", "Saturation", (0.0, 2.0), 1.0, (0.0, 4.0), 3),
-    ("temperature", "Temperature", (-1.0, 1.0), 0.0, (-1.0, 1.0), 3),
-    ("tint", "Tint", (-1.0, 1.0), 0.0, (-1.0, 1.0), 3),
+    ("contrast", TX.tr_later("Contrast"), (0.5, 2.0), 1.0, (0.0, 4.0), 3),
+    ("pivot", TX.tr_later("Pivot"), (0.0, 1.0), 0.435, (0.0, 1.0), 3),
+    ("saturation", TX.tr_later("Saturation"), (0.0, 2.0), 1.0, (0.0, 4.0), 3),
+    ("temperature", TX.tr_later("Temperature"), (-1.0, 1.0), 0.0, (-1.0, 1.0), 3),
+    ("tint", TX.tr_later("Tint"), (-1.0, 1.0), 0.0, (-1.0, 1.0), 3),
 ]
 
 
@@ -105,7 +107,7 @@ def place(shell):
     if found is None:
         return None
     t, it = found
-    name = "the item"
+    name = TX.tr("the item")
     src = it.get("source")
     if isinstance(src, dict) and "Clip" in src:
         ob = e.objects(ids=[src["Clip"]["clip"]])
@@ -127,7 +129,7 @@ def show_panel(ctx):
     """The Color tab, beside the Bins panel (opened there if the layout has none)."""
     sh = ctx.shell
     if PANEL not in sh.widgets:
-        sh.open_panel({"id": PANEL, "kind": PANEL, "title": "Color"}, next_to="bins" if "bins" in sh.widgets else None)
+        sh.open_panel({"id": PANEL, "kind": PANEL, "title": TX.tr_later("Color")}, next_to="bins" if "bins" in sh.widgets else None)
     h = sh.widgets.get(PANEL)
     if h is not None:
         sh.bring_forward(h)
@@ -137,7 +139,7 @@ def show_panel(ctx):
 def _shown(ctx):
     p = panel(ctx.shell) or show_panel(ctx)
     if p is None:
-        raise RuntimeError("the Color panel didn't open")
+        raise RuntimeError(TX.tr("the Color panel didn't open"))
     p.refresh()
     return p
 
@@ -146,7 +148,7 @@ def _target(ctx):
     p = _shown(ctx)
     t = p.target()
     if not t:
-        raise RuntimeError("Nothing to correct: park the record monitor on a picture in the sequence")
+        raise RuntimeError(TX.tr("Nothing to correct: park the record monitor on a picture in the sequence"))
     return p, t
 
 
@@ -181,7 +183,7 @@ def bypass(ctx):
     picture without it."""
     p, t = _target(ctx)
     on = not p.info["correction"].get("bypass")
-    ctx.engine.set_correction(t, {"bypass": on}, label="Bypass correction" if on else "Correction back on")
+    ctx.engine.set_correction(t, {"bypass": on}, label=TX.tr("Bypass correction") if on else TX.tr("Correction back on"))
     p.refresh()
 
 
@@ -190,7 +192,7 @@ def reset(ctx):
     """Put every control of the correction being edited back to its default: no
     correction (one undo step)."""
     p, t = _target(ctx)
-    ctx.engine.set_correction(t, {}, replace=True, label="Reset correction")
+    ctx.engine.set_correction(t, {}, replace=True, label=TX.tr("Reset correction"))
     p.refresh()
 
 
@@ -200,7 +202,7 @@ def copy_correction(ctx):
     other clips with Paste the correction."""
     p, t = _target(ctx)
     ctx.shell.copied_correction = {"name": p.place["name"], "correction": ctx.engine.correction(t)["correction"]}
-    ctx.shell.say(f"Copied the correction of {p.place['name']}")
+    ctx.shell.say(TX.tr("Copied the correction of {name}", name=p.place['name']))
 
 
 @action("colour.paste", "Paste the correction")
@@ -210,13 +212,13 @@ def paste_correction(ctx):
     from . import paste_settings as PS
     cp = getattr(ctx.shell, "copied_correction", None)
     if not cp:
-        raise RuntimeError("Nothing copied: Copy the correction first")
+        raise RuntimeError(TX.tr("Nothing copied: Copy the correction first"))
     to = [it["id"] for it, kind in PS.chosen_items(ctx.shell) if kind == "Video"]
     if not to:
         p, t = _target(ctx)
         to = [t]
-    ctx.engine.set_correction(to, cp["correction"], replace=True, label="Paste correction")
-    ctx.shell.say(f"Pasted the correction of {cp['name']} onto {len(to)} item{'s' if len(to) != 1 else ''}")
+    ctx.engine.set_correction(to, cp["correction"], replace=True, label=TX.tr("Paste correction"))
+    ctx.shell.say(TX.trn("Pasted the correction of {name} onto {n} item", "Pasted the correction of {name} onto {n} items", len(to), name=cp["name"]))
     shown = panel(ctx.shell)
     if shown is not None:
         shown.refresh()
@@ -229,16 +231,16 @@ def copy_to_uses(ctx):
     p, _ = _target(ctx)
     pl = p.place
     if not pl["clip"]:
-        raise RuntimeError("This item isn't a clip's use")
+        raise RuntimeError(TX.tr("This item isn't a clip's use"))
     tracks = ctx.engine.timeline(pl["sequence"]).get("tracks", [])
     others = [it["id"] for t in tracks if t["kind"] == "Video" for it in t["items"]
               if it["id"] != pl["item"] and isinstance(it.get("source"), dict) and it["source"].get("Clip", {}).get("clip") == pl["clip"]]
     if not others:
-        ctx.shell.say(f"{pl['name']} isn't used anywhere else in the sequence")
+        ctx.shell.say(TX.tr("{name} isn't used anywhere else in the sequence", name=pl['name']))
         return
     mine = ctx.engine.correction(pl["item"])["correction"]
-    ctx.engine.set_correction(others, mine, replace=True, label="Copy correction")
-    ctx.shell.say(f"Copied to {len(others)} other use{'s' if len(others) > 1 else ''} of {pl['name']}")
+    ctx.engine.set_correction(others, mine, replace=True, label=TX.tr("Copy correction"))
+    ctx.shell.say(TX.trn("Copied to {n} other use of {name}", "Copied to {n} other uses of {name}", len(others), name=pl["name"]))
 
 
 def look_library(ctx, p):
@@ -246,23 +248,23 @@ def look_library(ctx, p):
     project's own for an adjustment layer, which has no media."""
     clip = p.place["clip"]
     if not clip:
-        raise RuntimeError("A look goes on a clip's use: this item has no media")
+        raise RuntimeError(TX.tr("A look goes on a clip's use: this item has no media"))
     row = (ctx.engine.clips([clip]) or [{}])[0]
     return 0 if row.get("generated") == "adjustment" else clip
 
 
 def ask_made_for(ctx, name, now="", what="look"):
     """Ask what picture look `name` was made for: "rec709", "acescct", or None (put away)."""
-    said = f" It is said to be for {MADE_FOR[now]} now." if now in MADE_FOR else ""
+    said = " " + TX.tr("It is said to be for {picture} now.", picture=MADE_FOR[now]) if now in MADE_FOR else ""
     if what != "look":
-        return ctx.shell.ask(f"What picture was the {what} {name} made for?\n\n"
-                             "One made for Rec. 709 takes the picture as a screen shows it, after an ACES project's output transform. "
-                             "One made for ACEScct takes an ACES project's picture in place of that transform, and cannot be used in any other project.",
+        return ctx.shell.ask(TX.tr("What picture was the {what} {name} made for?", what=what, name=name) + "\n\n"
+                             + TX.tr("One made for Rec. 709 takes the picture as a screen shows it, after an ACES project's output transform.") + " "
+                             + TX.tr("One made for ACEScct takes an ACES project's picture in place of that transform, and cannot be used in any other project."),
                              MADE_FOR, default="rec709")
-    return ctx.shell.ask(f"What picture was the look {name} made for?{said}\n\n"
-                         "A look made for Rec. 709 is applied to the picture as a screen shows it; in an ACES project that goes "
-                         "by way of the output transform and back, and what is brighter than white is lost. "
-                         "A look made for ACEScct is applied to an ACES project's picture as it is, and to no other project's.",
+    return ctx.shell.ask(TX.tr("What picture was the look {name} made for?", name=name) + said + "\n\n"
+                         + TX.tr("A look made for Rec. 709 is applied to the picture as a screen shows it; in an ACES project that goes "
+                                 "by way of the output transform and back, and what is brighter than white is lost.") + " "
+                         + TX.tr("A look made for ACEScct is applied to an ACES project's picture as it is, and to no other project's."),
                          MADE_FOR, default=now if now in MADE_FOR else "rec709")
 
 
@@ -275,7 +277,7 @@ def import_look(ctx, path=None, made_for=None):
     clip = look_library(ctx, p)
     if path is None:
         from . import choosers as CH
-        path = CH.file(ctx, "Import a look", None, "LUTs (*.cube *.3dl)", over=QtWidgets.QApplication.activeWindow())
+        path = CH.file(ctx, TX.tr("Import a look"), None, "LUTs (*.cube *.3dl)", over=QtWidgets.QApplication.activeWindow())
         if not path:
             return
     if made_for is None:
@@ -293,14 +295,15 @@ def viewing_lut(ctx, on=None):
     is. The project's choice of LUT stays; renders never have it."""
     v = ctx.engine.color_management().get("viewing_lut") or {}
     if not v.get("name"):
-        raise RuntimeError("The project has no viewing LUT: choose one in Settings ▸ Project ▸ Viewing LUT")
+        raise RuntimeError(TX.tr("The project has no viewing LUT: choose one in Settings ▸ Project ▸ Viewing LUT"))
     on = (not v.get("on")) if on is None else bool(on)
     if on:
         ctx.engine.set_preference("color.viewing_lut_off", remove=True)
     else:
         ctx.engine.set_preference("color.viewing_lut_off", True)
     why = (ctx.engine.color_management().get("viewing_lut") or {}).get("problem")
-    ctx.shell.say(f"Viewing LUT {v['name']} " + ("off" if not on else f"cannot be shown: {why}" if why else "on"))
+    ctx.shell.say(TX.tr("Viewing LUT {name} off", name=v["name"]) if not on else TX.tr("Viewing LUT {name} cannot be shown: {why}", name=v["name"], why=why) if why
+                  else TX.tr("Viewing LUT {name} on", name=v["name"]))
 
 
 @action("colour.look_purpose", "What this look is for…")
@@ -310,7 +313,7 @@ def look_purpose(ctx, made_for=None):
     p, _ = _target(ctx)
     name = ((p.info or {}).get("correction") or {}).get("look")
     if not name:
-        raise RuntimeError("This correction has no look")
+        raise RuntimeError(TX.tr("This correction has no look"))
     if made_for is None:
         made_for = ask_made_for(ctx, name, ((p.info or {}).get("lut_purposes") or {}).get(name, {}).get("takes", ""))
         if made_for is None:
@@ -336,12 +339,12 @@ def show_scopes(shell, key, windows, values=None):
 def colour_layout():
     """The Color layout: the Color panel and the record monitor across the top with the
     scopes beside it, the timeline below."""
-    top = L.split("h", [L.tabs(L.panel(PANEL, PANEL, "Color"), L.panel("bins", "bins", "Bins")),
-                        L.tabs(L.panel("record", "monitor", "Record", monitor="record")),
-                        L.tabs(L.panel(SCOPES, SCOPES, "Scopes"))], [760, 960, 700])
-    root = L.split("v", [top, L.tabs(L.panel("timeline", "timeline", "Timeline"))], [1250, 750])
+    top = L.split("h", [L.tabs(L.panel(PANEL, PANEL, TX.tr_later("Color")), L.panel("bins", "bins", TX.tr_later("Bins"))),
+                        L.tabs(L.panel("record", "monitor", TX.tr_later("Record"), monitor="record")),
+                        L.tabs(L.panel(SCOPES, SCOPES, TX.tr_later("Scopes")))], [760, 960, 700])
+    root = L.split("v", [top, L.tabs(L.panel("timeline", "timeline", TX.tr_later("Timeline")))], [1250, 750])
     return {"windows": [{"screen": "", "geometry": [0, 0, 1600, 900], "state": "maximized", "page": 0,
-                         "pages": [{"title": "Color", "root": root}]}]}
+                         "pages": [{"title": TX.tr_later("Color"), "root": root}]}]}
 
 
 @action("colour.layout", "Color layout, in and out")
@@ -368,7 +371,7 @@ def isolate(ctx):
     sh, e = ctx.shell, ctx.engine
     p = place(sh)
     if p is None:
-        raise RuntimeError("Park the record monitor on a picture in the sequence, or choose one in the timeline")
+        raise RuntimeError(TX.tr("Park the record monitor on a picture in the sequence, or choose one in the timeline"))
     made = e.isolate(p["item"])
     layer, sid = made["item"], made["source"]
     tl = timeline_panel(sh)
@@ -376,7 +379,7 @@ def isolate(ctx):
         tl.select([{"id": layer}])
     from . import masking as MS
     MS.show(sh, layer, sid)
-    sh.say("A window over the item: move and size its ellipse on the record monitor, then correct it in the Color panel")
+    sh.say(TX.tr("A window over the item: move and size its ellipse on the record monitor, then correct it in the Color panel"))
     return layer
 
 
@@ -389,7 +392,7 @@ def reset_curve(ctx, curve=None):
     step."""
     p, t = _target(ctx)
     name = curve or (p.sections.editor.name if "curves" in p.sections.built else "master")
-    ctx.engine.set_correction(t, {"curves": {name: None}}, label="Reset the curve")
+    ctx.engine.set_correction(t, {"curves": {name: None}}, label=TX.tr("Reset the curve"))
     p.refresh()
 
 
@@ -398,13 +401,28 @@ def _solo(part):
         p, _t = _target(ctx)
         which = (part, int(secondary) or p.sections.sel + 1) if part == "secondary" else (part, 0)
         if part == "secondary" and which[1] > len(p.correction().get("secondaries") or []):
-            raise RuntimeError("The correction has no such secondary to solo")
+            raise RuntimeError(TX.tr("The correction has no such secondary to solo"))
         p.solo(None if p.soloed() == which else which)
-    what = {"shadows": "the shadows", "midtones": "the midtones", "highlights": "the highlights", "secondary": "the secondary shown"}[part]
-    run.__doc__ = (f"Solo {what} of the correction the Color tab shows: the record monitor shows, in black and white, how much of each pixel "
-                   "it takes (white all of it, black none), so what its controls change is seen before they are moved. Again turns it off. "
-                   "A way of looking: never saved, and not in renders." + (" `secondary`: which, from 1." if part == "secondary" else ""))
-    action(f"colour.solo_{part}", f"Solo {what}")(run)
+    title, first = SOLOS[part]
+    run.__doc__ = TX.sentences(first, TX.tr_later("Again turns it off. A way of looking: never saved, and not in renders."),
+                               *([TX.tr_later("`secondary`: which, from 1.")] if part == "secondary" else []))
+    action(f"colour.solo_{part}", title)(run)
+
+
+SOLOS = {  # part: its command's title, and how its help starts
+    "shadows": (TX.tr_later("Solo the shadows"), TX.tr_later(
+        "Solo the shadows of the correction the Color tab shows: the record monitor shows, in black and white, how much of each pixel "
+        "it takes (white all of it, black none), so what its controls change is seen before they are moved.")),
+    "midtones": (TX.tr_later("Solo the midtones"), TX.tr_later(
+        "Solo the midtones of the correction the Color tab shows: the record monitor shows, in black and white, how much of each pixel "
+        "it takes (white all of it, black none), so what its controls change is seen before they are moved.")),
+    "highlights": (TX.tr_later("Solo the highlights"), TX.tr_later(
+        "Solo the highlights of the correction the Color tab shows: the record monitor shows, in black and white, how much of each pixel "
+        "it takes (white all of it, black none), so what its controls change is seen before they are moved.")),
+    "secondary": (TX.tr_later("Solo the secondary shown"), TX.tr_later(
+        "Solo the secondary shown of the correction the Color tab shows: the record monitor shows, in black and white, how much of each pixel "
+        "it takes (white all of it, black none), so what its controls change is seen before they are moved.")),
+}
 
 
 for _part in ("shadows", "midtones", "highlights", "secondary"):
@@ -462,7 +480,7 @@ class SecondaryPick:
                         n = panel.sections.add_secondary(got["secondary"])
                         panel.solo(("secondary", n))
                         c = [round(v * 255) for v in got["color"]]
-                        sh.say(f"Secondary {n} picks R {c[0]} G {c[1]} B {c[2]}: soloed, so what it takes shows")
+                        sh.say(TX.tr("Secondary {n} picks R {red} G {green} B {blue}: soloed, so what it takes shows", n=n, red=c[0], green=c[1], blue=c[2]))
                     except Exception as err:  # noqa: BLE001  (refused: said)
                         sh.say(f"color: {err}")
                     self.end()
@@ -484,7 +502,7 @@ def pick_secondary(ctx):
         return
     p, t = _target(ctx)
     if p.place is None:
-        raise RuntimeError("Park the record monitor on the picture first")
+        raise RuntimeError(TX.tr("Park the record monitor on the picture first"))
     p.sections.build("secondaries")
     from . import keying as K
     from . import transforming as T
@@ -493,5 +511,5 @@ def pick_secondary(ctx):
     pic = T.picture(sh)
     if pic is not None:
         pic.setMouseTracking(True)
-    sh.say("Click a color on the record monitor, or drag a box over it; Esc stops")
+    sh.say(TX.tr("Click a color on the record monitor, or drag a box over it; Esc stops"))
 

@@ -17,6 +17,7 @@
 //!   little later, so one playing elsewhere is not cut off.
 //! - Rendering stops below `stop_pct` free on the drive (10%), said in the bar.
 
+use text::tx;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -90,11 +91,11 @@ pub fn read_claims(dirs: &[PathBuf]) -> Vec<(PathBuf, Claim)> {
 /// Writes a claim (whole, then put in place).
 pub fn write_claim(path: &Path, c: &Claim) -> Result<()> {
     if let Some(d) = path.parent() {
-        std::fs::create_dir_all(d).with_context(|| format!("making {}", d.display()))?;
+        std::fs::create_dir_all(d).with_context(|| tx!("making {folder}", folder = d.display()))?;
     }
     let part = path.with_extension("json.part");
-    std::fs::write(&part, serde_json::to_vec_pretty(c)?).with_context(|| format!("writing {}", part.display()))?;
-    std::fs::rename(&part, path).with_context(|| format!("putting {} in place", path.display()))?;
+    std::fs::write(&part, serde_json::to_vec_pretty(c)?).with_context(|| tx!("writing {part}", part = part.display()))?;
+    std::fs::rename(&part, path).with_context(|| tx!("putting {path} in place", path = path.display()))?;
     Ok(())
 }
 

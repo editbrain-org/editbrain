@@ -23,6 +23,7 @@
 //! not of what they now are are lined up, a scene's in one run. A run cancelled stops; it
 //! is not started again until something that scene's line-up is made from changes.
 
+use text::{tx, tx_later, txn};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
@@ -206,10 +207,6 @@ fn ids(v: &Value) -> Vec<u64> {
     v.as_array().into_iter().flatten().filter_map(Value::as_u64).collect()
 }
 
-fn plural(n: usize) -> &'static str {
-    if n == 1 { "" } else { "s" }
-}
-
 /// A scene number as it sorts: 4 before 16, 16A after 16.
 fn natural(number: &str) -> Vec<(u64, String)> {
     let mut out: Vec<(u64, String)> = Vec::new();
@@ -363,8 +360,8 @@ impl Controller {
 
     /// The script and scene `key` of it: (the script, the scene's place, the scene).
     fn script_scene(&mut self, key: &str) -> Result<(Value, usize, Value)> {
-        let obj = self.the_script()?.ok_or_else(|| anyhow!("load the script first"))?;
-        let (place, sc) = find_scene(scenes_of(&obj), key).map(|(i, sc)| (i, sc.clone())).ok_or_else(|| anyhow!("the script has no scene {key}"))?;
+        let obj = self.the_script()?.ok_or_else(|| anyhow!(tx!("load the script first")))?;
+        let (place, sc) = find_scene(scenes_of(&obj), key).map(|(i, sc)| (i, sc.clone())).ok_or_else(|| anyhow!(tx!("the script has no scene {key}")))?;
         Ok((obj, place, sc))
     }
 
@@ -394,8 +391,8 @@ impl Controller {
     /// answered at once when it is refused.
     pub(super) fn start_script(&mut self, l: &v1::LoadScript, id: u64, client: u64, reply: Option<Sender<v1::ServerMessage>>) {
         let asked = (|| {
-            ensure!(l.path.is_empty() != l.text.trim().is_empty(), "name a script file, or give the script's text");
-            ensure!(matches!(l.how.as_str(), "" | "add" | "replace"), "how is \"add\" or \"replace\", not \"{}\"", l.how);
+            ensure!(l.path.is_empty() != l.text.trim().is_empty(), tx!("name a script file, or give the script's text"));
+            ensure!(matches!(l.how.as_str(), "" | "add" | "replace"), tx!("how is \"add\" or \"replace\", not \"{how}\"", how = l.how));
             let tool = PdfTool::named(&l.pdf_tool)?;
             if !l.dry_run {
                 self.editing.model()?;
@@ -425,7 +422,7 @@ impl Controller {
                     k += 1;
                     continue;
                 }
-                Err(TryRecvError::Disconnected) => Err(anyhow!("the script was not read")),
+                Err(TryRecvError::Disconnected) => Err(anyhow!(tx!("the script was not read"))),
             };
             let a = self.script_asks.remove(k);
             let out = got.and_then(|(read, data)| {
@@ -449,13 +446,13 @@ impl Controller {
         let was: Vec<Value> = old.as_ref().map(|o| scenes_of(o).to_vec()).unwrap_or_default();
         let new: Vec<Value> = got["scenes"].as_array().cloned().unwrap_or_default();
         let add = old.is_some() && (l.how == "add" || (l.how != "replace" && adds_to(&was, &new)));
-        let label = if add {
-            "Add to the script"
+        let label = &text::tr(if add {
+            tx_later!("Add to the script")
         } else if old.is_some() {
-            "New draft of the script"
+            tx_later!("New draft of the script")
         } else {
-            "Load the script"
-        };
+            tx_later!("Load the script")
+        });
         let title = got["title"].as_str().filter(|t| !t.is_empty()).unwrap_or(&name).to_string();
         let (oid, total) = self.one_step(label, |c| {
             let fid = match data {
@@ -532,7 +529,7 @@ impl Controller {
     pub(super) fn script_json(&mut self, q: &v1::GetScript) -> Result<Value> {
         self.editing.model()?;
         let Some(obj) = self.the_script()? else {
-            ensure!(q.scene.is_empty(), "load the script first");
+            ensure!(q.scene.is_empty(), tx!("load the script first"));
             return Ok(json!({"script": 0, "scenes": []}));
         };
         let props = &obj["props"];
@@ -554,7 +551,7 @@ impl Controller {
             .collect();
         let mut out = json!({"script": obj["id"], "title": props[NAME], "kind": props[SCENES_PROP]["kind"], "source": props[SOURCE_PROP], "file": props[FILE_PROP], "pdf_pages": props[SCENES_PROP]["pdf_pages"], "scenes": scenes});
         if !q.scene.is_empty() {
-            let (place, sc) = find_scene(scenes_of(&obj), &q.scene).ok_or_else(|| anyhow!("the script has no scene {}", q.scene))?;
+            let (place, sc) = find_scene(scenes_of(&obj), &q.scene).ok_or_else(|| anyhow!(tx!("the script has no scene {scene}", scene = q.scene)))?;
             let (bin, lines) = (scene_bin(&obj, &q.scene), lines_with_spans(sc));
             out["scene"] = json!({"key": q.scene, "place": place, "lines": lines, "bin": bin, "takes": self.takes_of(&obj, &q.scene)?});
         }
@@ -580,11 +577,11 @@ impl Controller {
         let mut bin = scene_bin(&obj, key);
         if !added.is_empty() {
             let script = obj["id"].as_u64().unwrap_or(0);
-            bin = self.one_step(&format!("Add {} take{} to scene {key}", added.len(), plural(added.len())), |c| {
+            bin = self.one_step(&txn!("Add {n} take to scene {key}", "Add {n} takes to scene {key}", added.len()).shown(), |c| {
                 let mut bin = bin;
                 if bin == 0 {
                     let props = json!({NAME: format!("Scene {key} takes"), CONTENTS: [], SCENE_OF: script, SCENE: key});
-                    bin = c.sub(K::AddObject(v1::AddObject { kind: BIN.into(), props_json: props.to_string(), label: "Scene takes".into() }))?.0;
+                    bin = c.sub(K::AddObject(v1::AddObject { kind: BIN.into(), props_json: props.to_string(), label: text::tr(tx_later!("Scene takes")) }))?.0;
                     let mut bins = obj["props"][SCENE_BINS].as_object().cloned().unwrap_or_default();
                     bins.insert(key.to_string(), json!(bin));
                     c.set_prop(script, SCENE_BINS, Some(Value::Object(bins)))?;
@@ -664,8 +661,8 @@ impl Controller {
 
     /// SetSlateFrom.
     pub(super) fn set_slate_from(&mut self, r: &v1::SetSlateFrom) -> Result<(u64, String)> {
-        ensure!(matches!(r.from.as_str(), "" | "name" | "sound"), "from is \"name\", \"sound\" or nothing, not \"{}\"", r.from);
-        ensure!(!r.clips.is_empty(), "name the clips");
+        ensure!(matches!(r.from.as_str(), "" | "name" | "sound"), tx!("from is \"name\", \"sound\" or nothing, not \"{from}\"", from = r.from));
+        ensure!(!r.clips.is_empty(), tx!("name the clips"));
         let mut sets = Vec::new();
         for o in self.objects_json(&[], &r.clips)? {
             let Some(clip) = o["id"].as_u64() else { continue };
@@ -684,10 +681,11 @@ impl Controller {
         let set: Vec<u64> = sets.iter().map(|(c, _)| *c).collect();
         if !sets.is_empty() {
             let label = match r.from.as_str() {
-                "sound" => format!("Slate from the sound file for {} take{}", sets.len(), plural(sets.len())),
-                "name" => format!("Slate from the name for {} take{}", sets.len(), plural(sets.len())),
-                _ => format!("Slate not chosen for {} take{}", sets.len(), plural(sets.len())),
-            };
+                "sound" => txn!("Slate from the sound file for {n} take", "Slate from the sound file for {n} takes", sets.len()),
+                "name" => txn!("Slate from the name for {n} take", "Slate from the name for {n} takes", sets.len()),
+                _ => txn!("Slate not chosen for {n} take", "Slate not chosen for {n} takes", sets.len()),
+            }
+            .shown();
             self.one_step(&label, |c| {
                 for (clip, value) in sets {
                     c.set_prop(clip, SLATE_FROM, value)?;
@@ -706,7 +704,7 @@ impl Controller {
         let gone: Vec<u64> = have.iter().copied().filter(|i| r.clips.contains(i)).collect();
         if bin != 0 && !gone.is_empty() {
             let left: Vec<u64> = have.iter().copied().filter(|i| !gone.contains(i)).collect();
-            self.one_step(&format!("Remove {} take{} from scene {}", gone.len(), plural(gone.len()), r.scene), |c| c.set_prop(bin, CONTENTS, Some(json!(left))))?;
+            self.one_step(&txn!("Remove {n} take from scene {scene}", "Remove {n} takes from scene {scene}", gone.len(), scene = r.scene).shown(), |c| c.set_prop(bin, CONTENTS, Some(json!(left))))?;
         }
         Ok((0, json!({"removed": gone}).to_string()))
     }
@@ -747,7 +745,7 @@ impl Controller {
     pub(super) fn scripted_takes(&mut self, scene: &str, clips: &[u64]) -> Result<Vec<ScriptedTake>> {
         let mut out = Vec::new();
         let Some(obj) = self.the_script()? else { return Ok(out) };
-        ensure!(scene.is_empty() || find_scene(scenes_of(&obj), scene).is_some(), "the script has no scene {scene}");
+        ensure!(scene.is_empty() || find_scene(scenes_of(&obj), scene).is_some(), tx!("the script has no scene {scene}"));
         for (i, sc) in scenes_of(&obj).iter().enumerate() {
             let key = scene_key(sc, i);
             if !scene.is_empty() && key != scene {
@@ -797,7 +795,7 @@ impl Controller {
         if due.is_empty() {
             return;
         }
-        let asked = self.fixer.as_ref().ok_or_else(|| anyhow!("transcripts cannot be fixed")).and_then(|f| f.ask(crate::word_fixes::Job::ByScript { takes: due, dry: false, step: false }));
+        let asked = self.fixer.as_ref().ok_or_else(|| anyhow!(tx!("transcripts cannot be fixed"))).and_then(|f| f.ask(crate::word_fixes::Job::ByScript { takes: due, dry: false, step: false }));
         match asked {
             Ok(rx) => self.naming.push(Naming { scene: key.to_string(), project: self.project_key(), rx }),
             Err(e) => eprintln!("naming scene {key}'s speakers from the script: {e:#}"),
@@ -817,7 +815,7 @@ impl Controller {
                     k += 1;
                     continue;
                 }
-                Err(TryRecvError::Disconnected) => Err(anyhow!("the fix was not made")),
+                Err(TryRecvError::Disconnected) => Err(anyhow!(tx!("the fix was not made"))),
             };
             let n = self.naming.remove(k);
             if n.project != project {
@@ -879,7 +877,7 @@ impl Controller {
         let bin = scene_bin(&obj, &l.scene);
         let takes = self.takes_of(&obj, &l.scene)?;
         for c in &l.clips {
-            ensure!(takes.contains(c), "clip {c} is not a take of scene {}", l.scene);
+            ensure!(takes.contains(c), tx!("clip {c} is not a take of scene {scene}", scene = l.scene));
         }
         let lines = lines_of(&sc).to_vec();
         let todo = self.stale_takes(bin, &takes, &lines, &l.clips, l.again);
@@ -1239,21 +1237,21 @@ impl Controller {
     pub(super) fn show_take_place(&mut self, s: &v1::ShowTakePlace) -> Result<(u64, String)> {
         let (obj, _, sc) = self.script_scene(&s.scene)?;
         let bin = scene_bin(&obj, &s.scene);
-        ensure!(bin != 0 && self.takes_of(&obj, &s.scene)?.contains(&s.clip), "clip {} is not a take of scene {}", s.clip, s.scene);
-        ensure!(s.place.is_finite() && s.place >= 0.0, "place is a line's number and how far down it (12.5), not {}", s.place);
+        ensure!(bin != 0 && self.takes_of(&obj, &s.scene)?.contains(&s.clip), tx!("clip {clip} is not a take of scene {scene}", clip = s.clip, scene = s.scene));
+        ensure!(s.place.is_finite() && s.place >= 0.0, tx!("place is a line's number and how far down it (12.5), not {place}", place = s.place));
         let name = self.names_of(&[s.clip])?.remove(&s.clip).unwrap_or_else(|| format!("clip {}", s.clip));
         let lines = lines_of(&sc);
         let kept = self.kept_passes(bin);
         let (_, passes) = self.passes_kept(&kept, s.clip, lines);
-        let passes = passes.ok_or_else(|| anyhow!("{name} is not lined up with the scene yet"))?;
+        let passes = passes.ok_or_else(|| anyhow!(tx!("{name} is not lined up with the scene yet")))?;
         if let Some(n) = s.pass {
-            ensure!(passes.iter().any(|p| p["n"] == n), "{name} has no pass {n}");
+            ensure!(passes.iter().any(|p| p["n"] == n), tx!("{name} has no pass {n}"));
         }
         let length = self.clips_info(&[s.clip]).ok().and_then(|i| i.first().and_then(|c| c["length"].as_i64())).filter(|l| *l > 0);
         let Some(mut got) = align::place_in_take(lines, &passes, s.pass.map(u64::from), s.place, length) else {
             match s.pass {
-                Some(n) => bail!("pass {n} of {name} says none of the scene's lines"),
-                None => bail!("{name} says none of the scene's lines"),
+                Some(n) => bail!(tx!("pass {n} of {name} says none of the scene's lines")),
+                None => bail!(tx!("{name} says none of the scene's lines")),
             }
         };
         got["clip"] = json!(s.clip);
@@ -1269,7 +1267,7 @@ impl Controller {
     pub(super) fn set_pass_note(&mut self, n: &v1::SetPassNote) -> Result<(u64, String)> {
         let (obj, _, _) = self.script_scene(&n.scene)?;
         let bin = scene_bin(&obj, &n.scene);
-        let bin_obj = self.bin_object(bin)?.ok_or_else(|| anyhow!("scene {} has no takes", n.scene))?;
+        let bin_obj = self.bin_object(bin)?.ok_or_else(|| anyhow!(tx!("scene {scene} has no takes", scene = n.scene)))?;
         let mut all = bin_obj["props"][NOTES_PROP].as_object().cloned().unwrap_or_default();
         let mut mine = all.get(&n.clip.to_string()).and_then(Value::as_object).cloned().unwrap_or_default();
         match n.note.trim() {
@@ -1328,12 +1326,12 @@ impl Controller {
     pub(super) fn add_selection(&mut self, a: &v1::AddSelection) -> Result<(u64, String)> {
         let (obj, _, sc) = self.script_scene(&a.scene)?;
         let bin = scene_bin(&obj, &a.scene);
-        ensure!(bin != 0 && self.takes_of(&obj, &a.scene)?.contains(&a.clip), "clip {} is not a take of scene {}", a.clip, a.scene);
-        ensure!(a.first_line <= a.last_line, "the last line is before the first");
+        ensure!(bin != 0 && self.takes_of(&obj, &a.scene)?.contains(&a.clip), tx!("clip {clip} is not a take of scene {scene}", clip = a.clip, scene = a.scene));
+        ensure!(a.first_line <= a.last_line, tx!("the last line is before the first"));
         let name = self.names_of(&[a.clip])?.remove(&a.clip).unwrap_or_else(|| format!("clip {}", a.clip));
         let kept = self.kept_passes(bin);
         let (_, passes) = self.passes_kept(&kept, a.clip, lines_of(&sc));
-        let passes = passes.ok_or_else(|| anyhow!("{name} is not lined up with the scene yet"))?;
+        let passes = passes.ok_or_else(|| anyhow!(tx!("{name} is not lined up with the scene yet")))?;
         let said = |p: &Value| -> Vec<(u64, u64)> { (a.first_line..=a.last_line).filter_map(|ln| Some((p["lines"][ln.to_string()]["first"].as_u64()?, p["lines"][ln.to_string()]["last"].as_u64()?))).collect() };
         let pass = match a.pass {
             Some(n) => passes.iter().find(|p| p["n"] == n),
@@ -1341,7 +1339,7 @@ impl Controller {
             None => passes.iter().max_by_key(|p| (said(p).len(), p["n"].as_u64())),
         };
         let rows = pass.map(said).unwrap_or_default();
-        ensure!(!rows.is_empty(), "{name} doesn't say those lines");
+        ensure!(!rows.is_empty(), tx!("{name} doesn't say those lines"));
         let sel = json!({"clip": a.clip, "name": name, "n": pass.map(|p| p["n"].clone()), "a": a.first_line, "b": a.last_line,
                          "first": rows.iter().map(|r| r.0).min(), "last": rows.iter().map(|r| r.1).max()});
         let mut all = if a.add { self.kept_selections(bin) } else { Vec::new() };
@@ -1357,7 +1355,7 @@ impl Controller {
         let bin = scene_bin(&obj, &c.scene);
         let mut all = self.kept_selections(bin);
         let k = c.index as usize;
-        ensure!(k < all.len(), "scene {} has no selection {}", c.scene, c.index + 1);
+        ensure!(k < all.len(), tx!("scene {scene} has no selection {index}", scene = c.scene, index = c.index + 1));
         if c.remove {
             all.remove(k);
         } else {
@@ -1406,21 +1404,21 @@ impl Controller {
     pub(super) fn splice_selections(&mut self, s: &v1::SpliceSelections) -> Result<(u64, String)> {
         let (obj, _, _) = self.script_scene(&s.scene)?;
         let all = self.kept_selections(scene_bin(&obj, &s.scene));
-        ensure!(!all.is_empty(), "scene {} has no selections", s.scene);
-        ensure!(matches!(s.kind.as_str(), "" | "insert" | "overwrite"), "kind is \"insert\" or \"overwrite\", not {:?}", s.kind);
+        ensure!(!all.is_empty(), tx!("scene {scene} has no selections", scene = s.scene));
+        ensure!(matches!(s.kind.as_str(), "" | "insert" | "overwrite"), tx!("kind is \"insert\" or \"overwrite\", not {kind:?}", kind = s.kind));
         let first = match s.index {
             Some(k) => {
-                ensure!((k as usize) < all.len(), "scene {} has {} selection{}: no selection {}", s.scene, all.len(), plural(all.len()), k);
+                ensure!((k as usize) < all.len(), txn!("scene {scene} has {n} selection: no selection {k}", "scene {scene} has {n} selections: no selection {k}", all.len(), scene = s.scene));
                 k as usize
             }
             None => 0,
         };
         let all = if s.index.is_some() { &all[first..=first] } else { &all[..] };
         let seq = if s.sequence != 0 { s.sequence } else { self.record_monitor_sequence() };
-        ensure!(seq != 0, "Load a sequence in the record monitor to splice into");
+        ensure!(seq != 0, tx!("Load a sequence in the record monitor to splice into"));
         let mut clips = Vec::new();
         for (k, sel) in all.iter().enumerate() {
-            let Some((i, o)) = self.selection_bounds(sel) else { bail!("selection {}: its take no longer has those words", first + k + 1) };
+            let Some((i, o)) = self.selection_bounds(sel) else { bail!(tx!("selection {key}: its take no longer has those words", key = first + k + 1)) };
             clips.push(v1::StoryboardClip { clip: sel["clip"].as_u64().unwrap_or(0), source_in: Some(i), source_out: Some(o) });
         }
         if let (true, Some(_), [one]) = (s.show, s.index, &clips[..]) {
@@ -1435,7 +1433,7 @@ impl Controller {
         let marked = if s.index.is_some() { self.editing.marks(seq)?.0 } else { None };
         let at = s.at.or(marked).unwrap_or_else(|| self.record_playhead(seq));
         let overwrite = s.kind == "overwrite";
-        let label = format!("{} {} selection{}", if overwrite { "Overwrite" } else { "Splice in" }, clips.len(), plural(clips.len()));
+        let label = if overwrite { txn!("Overwrite {n} selection", "Overwrite {n} selections", clips.len()) } else { txn!("Splice in {n} selection", "Splice in {n} selections", clips.len()) }.shown();
         self.storyboard(&v1::Storyboard { kind: if overwrite { "overwrite" } else { "insert" }.into(), sequence: seq, clips, at: Some(at), dropped: false, unpatched: s.unpatched.clone(), match_first: s.match_first.clone(), label, keep_marks: marked.is_none() })
     }
 }

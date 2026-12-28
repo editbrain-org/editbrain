@@ -13,13 +13,15 @@ mask tools to place them."""
 
 from PySide6 import QtCore
 
+from editbrain import text as TX
+
 from . import correction as C
 from .actions import action
 
 PANEL = "keyer"
-KEYERS = [("chroma", "Chroma"), ("luma", "Luma"), ("difference", "Difference")]
-VIEWS = [("composite", "Picture"), ("matte", "Matte"), ("matte_overlay", "Over")]
-TITLES = {"chroma": "Chroma key", "luma": "Luma key", "difference": "Difference key"}
+KEYERS = [("chroma", TX.tr_later("Chroma")), ("luma", TX.tr_later("Luma")), ("difference", TX.tr_later("Difference"))]
+VIEWS = [("composite", TX.tr_later("Picture")), ("matte", TX.tr_later("Matte")), ("matte_overlay", TX.tr_later("Over"))]
+TITLES = {"chroma": TX.tr_later("Chroma key"), "luma": TX.tr_later("Luma key"), "difference": TX.tr_later("Difference key")}
 
 
 def place(sh):
@@ -47,7 +49,7 @@ def show_panel(ctx):
     """The Keyer tab, beside the Bins panel (opened there if the layout has none)."""
     sh = ctx.shell
     if PANEL not in sh.widgets:
-        sh.open_panel({"id": PANEL, "kind": PANEL, "title": "Keyer"}, next_to="bins" if "bins" in sh.widgets else None)
+        sh.open_panel({"id": PANEL, "kind": PANEL, "title": TX.tr_later("Keyer")}, next_to="bins" if "bins" in sh.widgets else None)
     h = sh.widgets.get(PANEL)
     if h is not None:
         sh.bring_forward(h)
@@ -66,7 +68,7 @@ def follow(sh):
 def _item(ctx):
     pl = place(ctx.shell)
     if pl is None:
-        raise RuntimeError("Nothing to key: park the record monitor on a picture in the sequence")
+        raise RuntimeError(TX.tr("Nothing to key: park the record monitor on a picture in the sequence"))
     return pl["item"]
 
 
@@ -75,7 +77,7 @@ def _shown_key(ctx):
     p = panel(ctx.shell)
     k, _ = the_key(ctx.engine, item, p.source if p is not None else 0)
     if k is None:
-        raise RuntimeError("This item has no key: add one in the Keyer")
+        raise RuntimeError(TX.tr("This item has no key: add one in the Keyer"))
     return item, k
 
 
@@ -129,7 +131,7 @@ class Picking:
             try:
                 r = self.e.pick_key_colour(self.item, *(a + p if moved else a), source=self.source)
                 c = [round(v * 255) for v in r["colour"]]
-                self.sh.say(f"Key color R {c[0]} G {c[1]} B {c[2]}")
+                self.sh.say(TX.tr("Key color R {red} G {green} B {blue}", red=c[0], green=c[1], blue=c[2]))
             except Exception as err:  # noqa: BLE001  (refused: said)
                 self.sh.say(f"keyer: {err}")
             self.end()
@@ -191,12 +193,14 @@ def _add(kind):
             p.refresh()
         follow(sh)
         return sid
-    run.__doc__ = {
-        "chroma": "Add a chroma key to the item (a green or blue screen): its color picked from the picture's edges by itself, and a despill with it.",
-        "luma": "Add a luma key to the item: it keeps a band of brightness.",
-        "difference": "Add a difference key to the item: it keeps what differs from a clean plate (Use this frame takes one).",
+    title, run.__doc__ = {
+        "chroma": (TX.tr_later("Add a chroma key"), TX.tr_later(
+            "Add a chroma key to the item (a green or blue screen): its color picked from the picture's edges by itself, and a despill with it.")),
+        "luma": (TX.tr_later("Add a luma key"), TX.tr_later("Add a luma key to the item: it keeps a band of brightness.")),
+        "difference": (TX.tr_later("Add a difference key"), TX.tr_later(
+            "Add a difference key to the item: it keeps what differs from a clean plate (Use this frame takes one).")),
     }[kind]
-    action(f"keyer.add_{kind}", f"Add a {kind} key")(run)
+    action(f"keyer.add_{kind}", title)(run)
 
 
 for _k, _t in KEYERS:
@@ -206,10 +210,14 @@ for _k, _t in KEYERS:
 def _keyer(kind):
     def run(ctx):
         item, k = _shown_key(ctx)
-        ctx.engine.set_matte_source(item, k["id"], keyer=kind, label=f"{TITLES[kind]}")
+        ctx.engine.set_matte_source(item, k["id"], keyer=kind, label=TX.tr(TITLES[kind]))
         follow(ctx.shell)
-    run.__doc__ = f"The Keyer's key made a {kind} key, its other settings kept."
-    action(f"keyer.keyer_{kind}", f"Keyer: {kind}")(run)
+    title, run.__doc__ = {
+        "chroma": (TX.tr_later("Keyer: chroma"), TX.tr_later("The Keyer's key made a chroma key, its other settings kept.")),
+        "luma": (TX.tr_later("Keyer: luma"), TX.tr_later("The Keyer's key made a luma key, its other settings kept.")),
+        "difference": (TX.tr_later("Keyer: difference"), TX.tr_later("The Keyer's key made a difference key, its other settings kept.")),
+    }[kind]
+    action(f"keyer.keyer_{kind}", title)(run)
 
 
 for _k, _t in KEYERS:
@@ -227,14 +235,14 @@ def pick(ctx):
         return
     item, k = _shown_key(ctx)
     if k.get("keyer") != "chroma":
-        raise RuntimeError("Only a chroma key has a color to pick")
+        raise RuntimeError(TX.tr("Only a chroma key has a color to pick"))
     from . import transforming as T
     sh.key_pick = Picking(sh, item, k["id"])
     changed(sh)
     pic = T.picture(sh)
     if pic is not None:
         pic.setMouseTracking(True)
-    sh.say("Click the screen on the record monitor, or drag a box over it; Esc stops")
+    sh.say(TX.tr("Click the screen on the record monitor, or drag a box over it; Esc stops"))
 
 
 @action("keyer.use_this_frame", "Use this frame as the clean plate")
@@ -243,7 +251,7 @@ def use_this_frame(ctx):
     it now (before the key), kept in its library. Take it again if its correction changes."""
     item, k = _shown_key(ctx)
     r = ctx.engine.set_reference_frame(item, k["id"])
-    ctx.shell.say(f"Clean plate: frame {r.get('frame')}")
+    ctx.shell.say(TX.tr("Clean plate: frame {frame}", frame=r.get('frame')))
     follow(ctx.shell)
 
 
@@ -253,7 +261,7 @@ def toggle(ctx, on=None):
     item, k = _shown_key(ctx)
     now = k.get("opacity", 1.0) > 0
     on = (not now) if on is None else bool(on)
-    ctx.engine.set_matte_source(item, k["id"], opacity=1.0 if on else 0.0, label="Key on" if on else "Key off")
+    ctx.engine.set_matte_source(item, k["id"], opacity=1.0 if on else 0.0, label=TX.tr("Key on") if on else TX.tr("Key off"))
     follow(ctx.shell)
 
 
@@ -279,16 +287,16 @@ def _around(which):
         sources = e.matte(item)["sources"]
         at = next(i for i, s in enumerate(sources) if s["id"] == k["id"])
         if which == "garbage":
-            sid = e.add_matte_source(item, kind="rectangle", centre=[0.5, 0.5], size=[0.7, 0.9], feather=20, combine="intersect", at=at, label="Add a garbage matte")
+            sid = e.add_matte_source(item, kind="rectangle", centre=[0.5, 0.5], size=[0.7, 0.9], feather=20, combine="intersect", at=at, label=TX.tr("Add a garbage matte"))
         else:
-            sid = e.add_matte_source(item, kind="ellipse", centre=[0.5, 0.5], size=[0.3, 0.4], feather=20, combine="union", at=at + 1, label="Add a holdout")
+            sid = e.add_matte_source(item, kind="ellipse", centre=[0.5, 0.5], size=[0.3, 0.4], feather=20, combine="union", at=at + 1, label=TX.tr("Add a holdout"))
         follow(ctx.shell)
         MS.show(ctx.shell, item, sid)
-        ctx.shell.say("Place it on the record monitor with the mask tools")
+        ctx.shell.say(TX.tr("Place it on the record monitor with the mask tools"))
         return sid
-    run.__doc__ = {"garbage": "Add a garbage matte before the key: a rectangle the key is kept inside (lights and stands outside it go). The mask tools show to place it.",
-                   "holdout": "Add a holdout after the key: an ellipse kept whatever the key says. The mask tools show to place it."}[which]
-    action(f"keyer.add_{which}", "Add a garbage matte" if which == "garbage" else "Add a holdout")(run)
+    run.__doc__ = {"garbage": TX.tr_later("Add a garbage matte before the key: a rectangle the key is kept inside (lights and stands outside it go). The mask tools show to place it."),
+                   "holdout": TX.tr_later("Add a holdout after the key: an ellipse kept whatever the key says. The mask tools show to place it.")}[which]
+    action(f"keyer.add_{which}", TX.tr_later("Add a garbage matte") if which == "garbage" else TX.tr_later("Add a holdout"))(run)
 
 
 for _w in ("garbage", "holdout"):
@@ -303,10 +311,10 @@ def _view(key, title):
         if p is not None:
             p.view = key
             p.show_view()
-    run.__doc__ = {"composite": "The record monitor shows the picture as it lands.",
-                   "matte": "The record monitor shows the keyed item's matte in black and white, what it keeps white. On the monitor only.",
-                   "matte_overlay": "The record monitor shows the keyed item with what its matte takes away tinted red. On the monitor only."}[key]
-    action(f"keyer.view_{key}", f"Keyer view: {title}")(run)
+    run.__doc__ = {"composite": TX.tr_later("The record monitor shows the picture as it lands."),
+                   "matte": TX.tr_later("The record monitor shows the keyed item's matte in black and white, what it keeps white. On the monitor only."),
+                   "matte_overlay": TX.tr_later("The record monitor shows the keyed item with what its matte takes away tinted red. On the monitor only.")}[key]
+    action(f"keyer.view_{key}", lambda: TX.tr("Keyer view: {view}", view=TX.tr(title)))(run)
 
 
 for _k, _t in VIEWS:

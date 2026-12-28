@@ -3275,6 +3275,9 @@ message CommandReply {
   // A sync rule would not make the edit; nothing changed, and error says why and what
   // else could be done.
   bool refused = 7;
+  // error in the engine's language (the preference "language"), for a person to read;
+  // error itself is English always, for a script.
+  string error_shown = 8;
 }
 
 // Your view of the open project's bins (GetBinView), kept in the project under your

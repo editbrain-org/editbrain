@@ -7,6 +7,7 @@ which, with Render now. The work is the engine's (SetOfx, GetOfx)."""
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
 from editbrain_shell import menus as M
@@ -27,15 +28,15 @@ class OfxSection(QtWidgets.QWidget):
         self.lay.setContentsMargins(0, 0, 0, 0)
         self.lay.setSpacing(int(t.size("space_1")))
         top = QtWidgets.QHBoxLayout()
-        self.add_b = CT.Button(self.ctx, "Add effect…", on_click=self.choose, key=False)
+        self.add_b = CT.Button(self.ctx, TX.tr("Add effect…"), on_click=self.choose, key=False)
         H.tag(self.add_b, "ofx.add")
         top.addWidget(self.add_b)
         top.addStretch(1)
-        self.scan_b = CT.Button(self.ctx, "Scan for plugins", kind="ghost", command="ofx.scan", key=False)
+        self.scan_b = CT.Button(self.ctx, TX.tr("Scan for plugins"), kind="ghost", command="ofx.scan", key=False)
         top.addWidget(self.scan_b)
         self.lay.addLayout(top)
-        self.state = CT.Banner(self.ctx, "Shows once rendered", "A plugin's effect is in every render and export. Playback shows it once this clip is rendered.", tone="info",
-                               buttons=[("Render now", "ofx.render", "secondary", False)])
+        self.state = CT.Banner(self.ctx, TX.tr("Shows once rendered"), TX.tr("A plugin's effect is in every render and export. Playback shows it once this clip is rendered."), tone="info",
+                               buttons=[(TX.tr("Render now"), "ofx.render", "secondary", False)])
         self.state.hide()
         self.lay.addWidget(self.state)
         self.note = CT.dim(QtWidgets.QLabel())
@@ -60,7 +61,7 @@ class OfxSection(QtWidgets.QWidget):
             try:
                 self.plugins = {p["id"]: p for p in self.ctx.engine.ofx_plugins()["plugins"]}
             except Exception as ex:  # noqa: BLE001
-                self.ctx.say(f"OpenFX: {ex}")
+                self.ctx.say(TX.tr("OpenFX: {problem}", problem=ex))
         return self.plugins
 
     def effects(self):
@@ -86,7 +87,7 @@ class OfxSection(QtWidgets.QWidget):
             fx = self.data.get("effects") or []
             self.add_b.setEnabled(bool(self.item))
             self.note.setVisible(not fx)
-            self.note.setText("Choose one picture clip." if not self.item else "No OpenFX effects on this clip.")
+            self.note.setText(TX.tr("Choose one picture clip.") if not self.item else TX.tr("No OpenFX effects on this clip."))
             waiting = bool(fx) and any(not e.get("off") for e in fx) and self.data.get("rendered") is False
             self.state.setVisible(waiting)
             (self.watch.start if waiting else self.watch.stop)()
@@ -120,19 +121,19 @@ class OfxSection(QtWidgets.QWidget):
         head.addStretch(1)
         on = CT.Toggle(self.ctx, "On", not e.get("off"), on_change=lambda v, n=n: self.change(n, off=not v))
         head.addWidget(on)
-        up = CT.Button(self.ctx, "Earlier", kind="ghost", on_click=lambda n=n: self.move(n, -1), key=False)
+        up = CT.Button(self.ctx, TX.tr("Earlier"), kind="ghost", on_click=lambda n=n: self.move(n, -1), key=False)
         up.setEnabled(n > 0)
-        up.setToolTip("Apply this effect before the one above it")
+        up.setToolTip(TX.tr("Apply this effect before the one above it"))
         head.addWidget(up)
-        head.addWidget(CT.Button(self.ctx, "Remove", kind="danger", on_click=lambda n=n: self.remove(n), key=False))
+        head.addWidget(CT.Button(self.ctx, TX.tr("Remove"), kind="danger", on_click=lambda n=n: self.remove(n), key=False))
         lay.addLayout(head)
         if e.get("second"):
             # The plugin's own name for the input, and what editbrain gives it.
-            under = CT.dim(QtWidgets.QLabel(f"Its second picture ({e['second']}) is what lies under this clip."))
+            under = CT.dim(QtWidgets.QLabel(TX.tr("Its second picture ({second}) is what lies under this clip.", second=e['second'])))
             under.setWordWrap(True)
             lay.addWidget(under)
         if e.get("problem"):
-            lay.addWidget(CT.Banner(self.ctx, "This effect is left out", e["problem"], tone="warn"))
+            lay.addWidget(CT.Banner(self.ctx, TX.tr("This effect is left out"), e["problem"], tone="warn"))
         hidden = 0
         for p in (plugin or {}).get("params") or []:
             if p["kind"] not in SHOWN or p.get("hidden"):
@@ -146,7 +147,7 @@ class OfxSection(QtWidgets.QWidget):
                 H.tag(w, "panel/inspector")
                 lay.addWidget(w)
         if hidden:
-            more = CT.dim(QtWidgets.QLabel(f"{hidden} setting{'s' if hidden != 1 else ''} of a kind not shown here (set at the plugin's defaults)"))
+            more = CT.dim(QtWidgets.QLabel(TX.trn("{n} setting of a kind not shown here (set at the plugin's defaults)", "{n} settings of a kind not shown here (set at the plugin's defaults)", hidden)))
             more.setWordWrap(True)
             lay.addWidget(more)
         return box
@@ -206,7 +207,7 @@ class OfxSection(QtWidgets.QWidget):
         try:
             self.data = self.ctx.engine.set_ofx(self.item, effects, label=label)
         except Exception as ex:  # noqa: BLE001  (refused: said)
-            self.ctx.say(f"OpenFX: {ex}")
+            self.ctx.say(TX.tr("OpenFX: {problem}", problem=ex))
             self.refresh()
             return
         # Rows are made again only when the effects themselves change, not at each value.
@@ -220,7 +221,7 @@ class OfxSection(QtWidgets.QWidget):
             fx[n]["values"].update(values)
         if off is not None:
             fx[n]["off"] = bool(off)
-        self.put(fx, "OpenFX setting" if values else ("OpenFX effect off" if off else "OpenFX effect on"))
+        self.put(fx, TX.tr("OpenFX setting") if values else (TX.tr("OpenFX effect off") if off else TX.tr("OpenFX effect on")))
         self.fill_state()
 
     def fill_state(self):
@@ -232,22 +233,22 @@ class OfxSection(QtWidgets.QWidget):
     def add(self, plugin):
         """Add plugin `plugin` (its identifier) after the item's other effects."""
         if not self.item:
-            raise RuntimeError("Choose one picture clip to add an OpenFX effect to")
-        self.put(self.effects() + [{"plugin": plugin}], "Add an OpenFX effect")
+            raise RuntimeError(TX.tr("Choose one picture clip to add an OpenFX effect to"))
+        self.put(self.effects() + [{"plugin": plugin}], TX.tr("Add an OpenFX effect"))
         self.fill()
 
     def remove(self, n):
         fx = self.effects()
         if n < len(fx):
             del fx[n]
-            self.put(fx, "Remove an OpenFX effect")
+            self.put(fx, TX.tr("Remove an OpenFX effect"))
             self.fill()
 
     def move(self, n, by):
         fx = self.effects()
         if 0 <= n + by < len(fx):
             fx[n], fx[n + by] = fx[n + by], fx[n]
-            self.put(fx, "Reorder OpenFX effects")
+            self.put(fx, TX.tr("Reorder OpenFX effects"))
             self.fill()
 
     def choose(self):
@@ -255,15 +256,15 @@ class OfxSection(QtWidgets.QWidget):
         host cannot run is grayed, with why."""
         self.plugins = {}
         cat = self.catalogue()
-        m = M.Menu(self.ctx, "ofx", "OpenFX effects", help="panel/inspector", parent=self.ctx._host, own=True)
+        m = M.Menu(self.ctx, "ofx", TX.tr("OpenFX effects"), help="panel/inspector", parent=self.ctx._host, own=True)
         groups = {}
         for p in cat.values():
             if not p.get("generator"):
                 groups.setdefault((p.get("group") or "Other").split("/")[0], []).append(p)
         if not groups:
-            m.command("ofx.scan", "No OpenFX plugins found: scan for them")
+            m.command("ofx.scan", TX.tr("No OpenFX plugins found: scan for them"))
         for g in sorted(groups, key=str.lower):
             sub = m.sub(g)
             for p in sorted(groups[g], key=lambda q: q["label"].lower()):
-                sub.command("ofx.add", p["label"], plugin=p["id"], why=None if p["usable"] else p.get("why") or "this host cannot run it")
+                sub.command("ofx.add", p["label"], plugin=p["id"], why=None if p["usable"] else p.get("why") or TX.tr("this host cannot run it"))
         m.exec(self.add_b.mapToGlobal(QtCore.QPoint(0, self.add_b.height())))

@@ -9,6 +9,7 @@
 //! as the Settings window shows it (a choice's name, a number, the shuttle caps as
 //! "2160:12, 1080:24").
 
+use text::tx;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -54,10 +55,10 @@ pub fn table() -> &'static Table {
 /// A settings file's contents; refused if it is not one this engine reads. `name` is
 /// what the refusal calls it.
 pub fn read(text: &str, name: &str) -> Result<Value> {
-    let data: Value = serde_json::from_str(text).map_err(|e| anyhow!("{name} is not a settings file: {e}"))?;
-    ensure!(data.is_object() && data["format"] == FORMAT, "{name} is not an editbrain settings file");
+    let data: Value = serde_json::from_str(text).map_err(|e| anyhow!(tx!("{name} is not a settings file: {e}")))?;
+    ensure!(data.is_object() && data["format"] == FORMAT, tx!("{name} is not an editbrain settings file"));
     let version = data["version"].as_i64().unwrap_or(0);
-    ensure!(version <= VERSION, "{name} was made by a newer editbrain (version {version})");
+    ensure!(version <= VERSION, tx!("{name} was made by a newer editbrain (version {version})"));
     Ok(data)
 }
 
@@ -108,7 +109,7 @@ pub fn parse_caps(text: &str) -> Result<Vec<(u32, u32)>> {
     for part in text.replace(';', ",").split(',').map(str::trim).filter(|p| !p.is_empty()) {
         let (h, n) = part.split_once(':').unwrap_or((part, ""));
         let (Ok(h), Ok(n)) = (h.trim().parse::<u32>(), n.trim().parse::<u32>()) else {
-            anyhow::bail!("{part:?}: a cap is height:pictures a second, as 2160:12");
+            anyhow::bail!(tx!("{part:?}: a cap is height:pictures a second, as 2160:12"));
         };
         caps.insert(h, n);
     }
@@ -148,13 +149,13 @@ pub fn backup_path(config: &Path, t: &platform::time::Local) -> PathBuf {
 /// The file written whole: beside it first, then in its place.
 pub fn write(path: &Path, data: &Value) -> Result<()> {
     if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
-        std::fs::create_dir_all(dir).with_context(|| format!("making {}", dir.display()))?;
+        std::fs::create_dir_all(dir).with_context(|| tx!("making {folder}", folder = dir.display()))?;
     }
     let mut tmp = path.as_os_str().to_owned();
     tmp.push(".part");
     let tmp = PathBuf::from(tmp);
-    std::fs::write(&tmp, serde_json::to_string_pretty(data)?).with_context(|| format!("writing {}", tmp.display()))?;
-    std::fs::rename(&tmp, path).with_context(|| format!("writing {}", path.display()))
+    std::fs::write(&tmp, serde_json::to_string_pretty(data)?).with_context(|| tx!("writing {file}", file = tmp.display()))?;
+    std::fs::rename(&tmp, path).with_context(|| tx!("writing {path}", path = path.display()))
 }
 
 #[cfg(test)]

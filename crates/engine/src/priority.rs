@@ -73,6 +73,14 @@ fn raise_thread_asked(tid: u64, nice: i32, what: String) {
     let _ = tx.lock().unwrap().send((tid, nice, what));
 }
 
+/// Whether a refusal is one that passes: RtKit busy (its limit on requests in a burst),
+/// or gone while it was asked (the system starts it again, and it answers the next
+/// request). A thread refused so is asked for again; one refused for good is not.
+#[cfg(not(target_os = "macos"))]
+fn passing(refusal: &str) -> bool {
+    ["busy", "disconnected", "NoReply", "not receive a reply", "timed out"].iter().any(|w| refusal.contains(w))
+}
+
 #[cfg(not(target_os = "macos"))]
 fn asker(rx: std::sync::mpsc::Receiver<(u64, i32, String)>) {
     use std::time::Instant;
@@ -98,7 +106,7 @@ fn asker(rx: std::sync::mpsc::Receiver<(u64, i32, String)>) {
                     }
                     false
                 }
-                Err(e) if e.contains("busy") && since.elapsed() < RETRY_FOR => {
+                Err(e) if passing(&e) && since.elapsed() < RETRY_FOR => {
                     *refused += 1;
                     true
                 }

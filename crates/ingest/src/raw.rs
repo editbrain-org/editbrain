@@ -22,6 +22,7 @@
 //! color between the sensor's sites is worked out, and the frame is written as Apple Log
 //! in Rec. 2020, the same stream the makers' tools send.
 
+use text::tx;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -215,10 +216,10 @@ fn last_lines(bytes: &[u8]) -> String {
 /// A tool run to its end; its standard output, or why it failed.
 fn run(mut c: Command, what: &str) -> Result<Vec<u8>> {
     c.stdout(Stdio::piped()).stderr(Stdio::piped());
-    let out = platform::process::output(&mut c, STARTED).with_context(|| format!("starting {what}"))?;
+    let out = platform::process::output(&mut c, STARTED).with_context(|| tx!("starting {what}"))?;
     if !out.status.success() {
         let said = if out.stderr.iter().any(|b| !b.is_ascii_whitespace()) { &out.stderr } else { &out.stdout };
-        bail!("{what} failed ({}): {}", out.status, last_lines(said));
+        bail!(tx!("{what} failed ({status}): {said}", status = out.status, said = last_lines(said)));
     }
     Ok(out.stdout)
 }
@@ -228,9 +229,9 @@ fn run(mut c: Command, what: &str) -> Result<Vec<u8>> {
 pub fn info(kind: Kind, tools: &Tools, src: &Path, work: &Path) -> Result<Info> {
     match kind {
         Kind::Braw => {
-            let mut c = command(tools.braw_develop.as_ref().context("no helper")?, None, true);
-            c.arg("--sdk").arg(tools.braw_sdk.as_ref().context("no SDK")?).arg("--info").arg(src);
-            let v: serde_json::Value = serde_json::from_slice(&run(c, "the Blackmagic RAW helper")?).context("the Blackmagic RAW helper's answer")?;
+            let mut c = command(tools.braw_develop.as_ref().context("no helper")?, None, true);  // not text
+            c.arg("--sdk").arg(tools.braw_sdk.as_ref().context("no SDK")?).arg("--info").arg(src);  // not text
+            let v: serde_json::Value = serde_json::from_slice(&run(c, "the Blackmagic RAW helper")?).context(tx!("the Blackmagic RAW helper's answer"))?;
             let n = |k: &str| v[k].as_f64().unwrap_or(0.0);
             Ok(Info {
                 rate: rate_of(n("rate")),
@@ -244,18 +245,18 @@ pub fn info(kind: Kind, tools: &Tools, src: &Path, work: &Path) -> Result<Info> 
             })
         }
         Kind::R3d => {
-            let mut c = command(tools.redline.as_ref().context("no REDline")?, tools.redline_libs.as_ref(), true);
+            let mut c = command(tools.redline.as_ref().context(tx!("no REDline"))?, tools.redline_libs.as_ref(), true);
             c.arg("--i").arg(src).args(["--printMeta", "1", "--silent"]);
             // REDline prints the clip's metadata and then exits as if it had failed: what
             // it printed is judged, below.
             c.stdout(Stdio::piped()).stderr(Stdio::null());
-            let out = platform::process::output(&mut c, STARTED).context("starting REDline")?;
+            let out = platform::process::output(&mut c, STARTED).context(tx!("starting REDline"))?;
             let text = String::from_utf8_lossy(&out.stdout).into_owned();
             let field = |name: &str| text.lines().find_map(|l| l.split_once(":\t").filter(|(k, _)| *k == name).map(|(_, v)| v.trim().to_string())).unwrap_or_default();
             let num = |name: &str| field(name).parse::<f64>().unwrap_or(0.0);
             let frames = num("Total Frames") as i64;
             if frames <= 0 || num("FPS") <= 0.0 {
-                bail!("REDline said nothing of the clip's length or rate");
+                bail!(tx!("REDline said nothing of the clip's length or rate"));
             }
             let aspect = num("Pixel Aspect Ratio");
             Ok(Info {
@@ -271,14 +272,14 @@ pub fn info(kind: Kind, tools: &Tools, src: &Path, work: &Path) -> Result<Info> 
         }
         Kind::Arri => {
             let meta = work.join("metadata.json");
-            let mut c = command(tools.art_cmd.as_ref().context("no art-cmd")?, tools.art_libs.as_ref(), true);
+            let mut c = command(tools.art_cmd.as_ref().context(tx!("no art-cmd"))?, tools.art_libs.as_ref(), true);
             c.current_dir(work);
             c.arg("export").arg("--input").arg(src).arg("--output").arg(&meta).arg("--skip-audio");
             run(c, "the ARRI Reference Tool")?;
-            let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&meta)?).context("the ARRI Reference Tool's metadata")?;
+            let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&meta)?).context(tx!("the ARRI Reference Tool's metadata"))?;
             let _ = std::fs::remove_file(&meta);
-            let frames = v["frameBasedMetadata"]["frames"].as_array().context("the clip's metadata lists no frames")?;
-            let first = frames.first().context("the clip has no frames")?;
+            let frames = v["frameBasedMetadata"]["frames"].as_array().context(tx!("the clip's metadata lists no frames"))?;
+            let first = frames.first().context(tx!("the clip has no frames"))?;
             let rate = first["frameBasedMetadataSets"]["Sensor State"]["sensorSampleRate"].as_str().and_then(|r| r.split_once('/')).and_then(|(n, d)| Some((n.parse().ok()?, d.parse().ok()?)));
             // The developed frame's size is in no metadata: the first frame says it.
             let mut size = None;
@@ -298,11 +299,11 @@ pub fn info(kind: Kind, tools: &Tools, src: &Path, work: &Path) -> Result<Info> 
             let size = match (size, last) {
                 (Some(s), _) => s,
                 (None, Some(e)) => return Err(e),
-                (None, None) => bail!("the ARRI Reference Tool developed no frame"),
+                (None, None) => bail!(tx!("the ARRI Reference Tool developed no frame")),
             };
             let camera = v["descriptiveMetadataSets"].as_array().and_then(|a| a.iter().find_map(|s| s["metadataSetPayload"]["cameraModel"].as_str())).unwrap_or("ARRI");
             Ok(Info {
-                rate: rate.filter(|(n, d): &(i64, i64)| *n > 0 && *d > 0).context("the clip's metadata gives no frame rate")?,
+                rate: rate.filter(|(n, d): &(i64, i64)| *n > 0 && *d > 0).context(tx!("the clip's metadata gives no frame rate"))?,
                 frames: frames.len() as i64,
                 timecode: first["timecode"].as_str().unwrap_or("").to_string(),
                 camera: camera.to_string(),
@@ -315,8 +316,8 @@ pub fn info(kind: Kind, tools: &Tools, src: &Path, work: &Path) -> Result<Info> 
         Kind::ProResRaw => {
             // The file says its length, rate and timecode; its first frame's header, the rest.
             let p = crate::probe::probe(src)?;
-            let v = p.video.as_ref().context("no picture in it")?;
-            let mut c = command(tools.ffmpeg_raw.as_ref().context("no FFmpeg for it")?, None, true);
+            let v = p.video.as_ref().context(tx!("no picture in it"))?;
+            let mut c = command(tools.ffmpeg_raw.as_ref().context(tx!("no FFmpeg for it"))?, None, true);
             c.args(["-v", "error", "-i"]).arg(src).args(["-map", "0:v:0", "-c", "copy", "-frames:v", "1", "-f", "rawvideo", "-"]);
             let sensor = Sensor::read(&run(c, "FFmpeg")?)?;
             let tag = |k: &str| p.tags.iter().find(|(name, _)| name.ends_with(k)).map(|(_, v)| v.trim().to_string()).unwrap_or_default();
@@ -355,14 +356,14 @@ pub struct Sensor {
 impl Sensor {
     /// From a frame as it is in the file (FFmpeg's libavcodec/prores_raw.c names the fields).
     pub fn read(frame: &[u8]) -> Result<Sensor> {
-        anyhow::ensure!(frame.len() >= 80 && &frame[4..8] == b"prrf", "not a ProRes RAW frame");
+        anyhow::ensure!(frame.len() >= 80 && &frame[4..8] == b"prrf", "not a ProRes RAW frame");  // not text
         let u16_at = |i: usize| u16::from_be_bytes([frame[i], frame[i + 1]]);
         let f32_at = |i: usize| f32::from_be_bytes([frame[i], frame[i + 1], frame[i + 2], frame[i + 3]]);
-        anyhow::ensure!(u16_at(8) >= 72 && frame[11] <= 1, "a ProRes RAW frame of a kind not known here (version {})", frame[11]);
+        anyhow::ensure!(u16_at(8) >= 72 && frame[11] <= 1, "a ProRes RAW frame of a kind not known here (version {frame})", frame = frame[11]);  // not text
         let (w, h) = (u16_at(16) as u32, u16_at(18) as u32);
         let [left, right, top, bottom] = [frame[20], frame[21], frame[22], frame[23]].map(u32::from);
-        anyhow::ensure!(w > left + right && h > top + bottom, "a ProRes RAW frame with no picture ({w}x{h})");
-        anyhow::ensure!(u16_at(24) & 3 == 0, "a ProRes RAW sensor pattern FFmpeg does not decode");
+        anyhow::ensure!(w > left + right && h > top + bottom, "a ProRes RAW frame with no picture ({w}x{h})");  // not text
+        anyhow::ensure!(u16_at(24) & 3 == 0, tx!("a ProRes RAW sensor pattern FFmpeg does not decode"));
         let mut camera = [[0f64; 3]; 3];
         for (i, v) in camera.iter_mut().flatten().enumerate() {
             *v = f32_at(36 + 4 * i) as f64;
@@ -371,7 +372,7 @@ impl Sensor {
         // The header's matrix takes the camera's colors to CIE XYZ (D65).
         let mut m = color::spaces::mul(&color::spaces::inverse(&color::Gamut::Bt2020.to_xyz()), &camera);
         m.iter_mut().flatten().for_each(|v| *v *= gain);
-        anyhow::ensure!(m.iter().flatten().all(|v| v.is_finite()) && gain > 0.0, "a ProRes RAW frame whose color matrix is not numbers");
+        anyhow::ensure!(m.iter().flatten().all(|v| v.is_finite()) && gain > 0.0, "a ProRes RAW frame whose color matrix is not numbers");  // not text
         Ok(Sensor {
             size: (w - left - right, h - top - bottom),
             phase: (left as usize & 1, top as usize & 1),
@@ -481,7 +482,7 @@ pub fn input_args(info: &Info) -> Vec<String> {
 
 /// ARRI's tool developing `n` frames from `at` into `work` as TIFFs, to `target`.
 fn arri_frames(tools: &Tools, src: &Path, work: &Path, target: &str, at: i64, n: i64, fast: bool) -> Result<()> {
-    let mut c = command(tools.art_cmd.as_ref().context("no art-cmd")?, tools.art_libs.as_ref(), fast);
+    let mut c = command(tools.art_cmd.as_ref().context(tx!("no art-cmd"))?, tools.art_libs.as_ref(), fast);
     // In the work folder: the tool writes its log (art.log) where it is run.
     c.current_dir(work);
     c.arg("process").arg("--input").arg(src).arg("--output").arg(work.join("%07d.tif")).args(["--target-colorspace", target]);
@@ -501,17 +502,17 @@ fn tiff_files(work: &Path) -> Result<Vec<PathBuf>> {
 /// strips, either byte order; anything else is refused.
 pub fn tiff_frame(path: &Path) -> Result<(u32, u32, Vec<u8>)> {
     use std::io::{Seek, SeekFrom};
-    let mut f = std::fs::File::open(path).with_context(|| format!("opening {}", path.display()))?;
+    let mut f = std::fs::File::open(path).with_context(|| tx!("opening {path}", path = path.display()))?;
     let mut head = [0u8; 8];
     f.read_exact(&mut head)?;
     let little = match &head[..2] {
         b"II" => true,
         b"MM" => false,
-        _ => bail!("{} is not a TIFF file", path.display()),
+        _ => bail!(tx!("{path} is not a TIFF file", path = path.display())),
     };
     let u16_at = |b: &[u8]| if little { u16::from_le_bytes([b[0], b[1]]) } else { u16::from_be_bytes([b[0], b[1]]) };
     let u32_at = |b: &[u8]| if little { u32::from_le_bytes([b[0], b[1], b[2], b[3]]) } else { u32::from_be_bytes([b[0], b[1], b[2], b[3]]) };
-    anyhow::ensure!(u16_at(&head[2..]) == 42, "{} is not a plain TIFF file", path.display());
+    anyhow::ensure!(u16_at(&head[2..]) == 42, tx!("{path} is not a plain TIFF file", path = path.display()));
     f.seek(SeekFrom::Start(u32_at(&head[4..]) as u64))?;
     let mut count = [0u8; 2];
     f.read_exact(&mut count)?;
@@ -523,9 +524,9 @@ pub fn tiff_frame(path: &Path) -> Result<(u32, u32, Vec<u8>)> {
         let width = match kind {
             3 => 2,
             4 => 4,
-            _ => bail!("a TIFF tag of a kind not read ({kind})"),
+            _ => bail!("a TIFF tag of a kind not read ({kind})"),  // not text
         };
-        anyhow::ensure!(n <= 1 << 20, "a TIFF tag of {n} values");
+        anyhow::ensure!(n <= 1 << 20, "a TIFF tag of {n} values");  // not text
         let mut bytes = vec![0u8; n * width];
         if bytes.len() <= 4 {
             bytes.copy_from_slice(&e[8..8 + n * width]);
@@ -552,9 +553,7 @@ pub fn tiff_frame(path: &Path) -> Result<(u32, u32, Vec<u8>)> {
     }
     anyhow::ensure!(
         w > 0 && h > 0 && compression == 1 && planar == 1 && (samples == 3 || samples == 4) && bits.iter().all(|b| *b == 16) && offsets.len() == counts.len(),
-        "{} is not uncompressed 16-bit RGB (compression {compression}, {samples} samples of {bits:?} bits)",
-        path.display()
-    );
+        tx!("{path} is not uncompressed 16-bit RGB (compression {compression}, {samples} samples of {bits:?} bits)", path = path.display()));
     let want = w as usize * h as usize * samples as usize * 2;
     let mut data = Vec::with_capacity(want);
     for (o, n) in offsets.iter().zip(&counts) {
@@ -563,7 +562,7 @@ pub fn tiff_frame(path: &Path) -> Result<(u32, u32, Vec<u8>)> {
         data.resize(at + *n as usize, 0);
         f.read_exact(&mut data[at..])?;
     }
-    anyhow::ensure!(data.len() == want, "{} holds {} bytes of picture where {want} were expected", path.display(), data.len());
+    anyhow::ensure!(data.len() == want, "{path} holds {data} bytes of picture where {want} were expected", path = path.display(), data = data.len());  // not text
     if !little {
         data.chunks_exact_mut(2).for_each(|p| p.swap(0, 1));
     }
@@ -588,10 +587,10 @@ const ARRI_TARGETS: [(&str, &str); 2] = [("AWG4/D65/LogC4", "logc4-awg4"), ("AWG
 pub fn develop(kind: Kind, tools: &Tools, src: &Path, info: &Info, work: &Path, fast: bool, mut to: impl Write, stop: &dyn Fn() -> bool) -> Result<&'static str> {
     match kind {
         Kind::Braw => {
-            let mut c = command(tools.braw_develop.as_ref().context("no helper")?, None, fast);
-            c.arg("--sdk").arg(tools.braw_sdk.as_ref().context("no SDK")?).arg(src);
+            let mut c = command(tools.braw_develop.as_ref().context("no helper")?, None, fast);  // not text
+            c.arg("--sdk").arg(tools.braw_sdk.as_ref().context("no SDK")?).arg(src);  // not text
             c.stdout(Stdio::piped()).stderr(Stdio::piped());
-            let mut child = platform::process::spawn(&mut c, STARTED).context("starting the Blackmagic RAW helper")?;
+            let mut child = platform::process::spawn(&mut c, STARTED).context(tx!("starting the Blackmagic RAW helper"))?;
             let mut out = child.stdout.take().expect("piped");
             let mut errors = child.stderr.take().expect("piped");
             let said = std::thread::spawn(move || {
@@ -602,13 +601,13 @@ pub fn develop(kind: Kind, tools: &Tools, src: &Path, info: &Info, work: &Path, 
             let mut buf = vec![0u8; 4 << 20];
             let sent: Result<()> = (|| loop {
                 if stop() {
-                    bail!("stopped");
+                    bail!(tx!("stopped"));
                 }
                 let n = out.read(&mut buf)?;
                 if n == 0 {
                     return Ok(());
                 }
-                to.write_all(&buf[..n]).context("FFmpeg stopped taking the frames")?;
+                to.write_all(&buf[..n]).context(tx!("FFmpeg stopped taking the frames"))?;
             })();
             if sent.is_err() {
                 let _ = platform::process::signal_group(child.id(), platform::process::Signal::Kill);
@@ -617,7 +616,7 @@ pub fn develop(kind: Kind, tools: &Tools, src: &Path, info: &Info, work: &Path, 
             let said = said.join().unwrap_or_default();
             sent?;
             if !status.success() {
-                bail!("the Blackmagic RAW helper failed ({status}): {}", last_lines(&said));
+                bail!(tx!("the Blackmagic RAW helper failed ({status}): {said}", said = last_lines(&said)));
             }
             Ok("bmdfilm5-widegamut")
         }
@@ -627,7 +626,7 @@ pub fn develop(kind: Kind, tools: &Tools, src: &Path, info: &Info, work: &Path, 
             let mut at = 0;
             while at < info.frames {
                 if stop() {
-                    bail!("stopped");
+                    bail!(tx!("stopped"));
                 }
                 let n = AT_A_TIME.min(info.frames - at);
                 match kind {
@@ -638,7 +637,7 @@ pub fn develop(kind: Kind, tools: &Tools, src: &Path, info: &Info, work: &Path, 
                         let tried: Vec<&str> = gpu.map_or(vec!["2", "0"], |g| vec![g]);
                         let mut last = None;
                         for g in tried {
-                            let mut c = command(tools.redline.as_ref().context("no REDline")?, tools.redline_libs.as_ref(), fast);
+                            let mut c = command(tools.redline.as_ref().context(tx!("no REDline"))?, tools.redline_libs.as_ref(), fast);
                             // Primary development: ungraded, REDWideGamutRGB and Log3G10.
                             c.arg("--i").arg(src).arg("--outDir").arg(work).args(["--o", "f", "--format", "1", "--primaryDev", "--silent", "--gpuPlatform", g]);
                             c.args(["--start", &at.to_string(), "--frameCount", &n.to_string()]);
@@ -680,12 +679,12 @@ pub fn develop(kind: Kind, tools: &Tools, src: &Path, info: &Info, work: &Path, 
                 }
                 let files = tiff_files(work)?;
                 if files.len() as i64 != n {
-                    bail!("{} wrote {} frames where {n} were asked for (from frame {at})", kind.tool(), files.len());
+                    bail!(tx!("{tool} wrote {made} frames where {n} were asked for (from frame {at})", tool = kind.tool(), made = files.len()));
                 }
                 for f in files {
                     let (w, h, pixels) = tiff_frame(&f)?;
-                    anyhow::ensure!((w, h) == info.size, "{} wrote a frame of {w}x{h} where {}x{} was expected", kind.tool(), info.size.0, info.size.1);
-                    to.write_all(&pixels).context("FFmpeg stopped taking the frames")?;
+                    anyhow::ensure!((w, h) == info.size, tx!("{tool} wrote a frame of {w}x{h} where {width}x{height} was expected", tool = kind.tool(), width = info.size.0, height = info.size.1));
+                    to.write_all(&pixels).context(tx!("FFmpeg stopped taking the frames"))?;
                     std::fs::remove_file(&f)?;
                 }
                 at += n;
@@ -693,11 +692,11 @@ pub fn develop(kind: Kind, tools: &Tools, src: &Path, info: &Info, work: &Path, 
             Ok(space.expect("frames were developed"))
         }
         Kind::ProResRaw => {
-            let sensor = info.sensor.as_ref().context("the clip's sensor was not read")?;
-            let mut c = command(tools.ffmpeg_raw.as_ref().context("no FFmpeg for it")?, None, fast);
+            let sensor = info.sensor.as_ref().context(tx!("the clip's sensor was not read"))?;
+            let mut c = command(tools.ffmpeg_raw.as_ref().context(tx!("no FFmpeg for it"))?, None, fast);
             c.args(["-v", "error", "-i"]).arg(src).args(["-map", "0:v:0", "-f", "rawvideo", "-pix_fmt", "bayer_rggb16le", "-"]);
             c.stdout(Stdio::piped()).stderr(Stdio::piped());
-            let mut child = platform::process::spawn(&mut c, STARTED).context("starting FFmpeg")?;
+            let mut child = platform::process::spawn(&mut c, STARTED).context(tx!("starting FFmpeg"))?;
             let mut out = child.stdout.take().expect("piped");
             let mut errors = child.stderr.take().expect("piped");
             let said = std::thread::spawn(move || {
@@ -712,7 +711,7 @@ pub fn develop(kind: Kind, tools: &Tools, src: &Path, info: &Info, work: &Path, 
             let mut done = 0;
             let sent: Result<()> = (|| loop {
                 if stop() {
-                    bail!("stopped");
+                    bail!(tx!("stopped"));
                 }
                 // A whole frame, or the end between two.
                 let mut got = 0;
@@ -725,9 +724,9 @@ pub fn develop(kind: Kind, tools: &Tools, src: &Path, info: &Info, work: &Path, 
                 if got == 0 {
                     return Ok(());
                 }
-                anyhow::ensure!(got == samples.len(), "FFmpeg stopped in the middle of frame {done}");
+                anyhow::ensure!(got == samples.len(), tx!("FFmpeg stopped in the middle of frame {done}"));
                 sensor.develop(&samples, &mut frame, threads);
-                to.write_all(&frame).context("FFmpeg stopped taking the frames")?;
+                to.write_all(&frame).context(tx!("FFmpeg stopped taking the frames"))?;
                 done += 1;
             })();
             if sent.is_err() {
@@ -737,9 +736,9 @@ pub fn develop(kind: Kind, tools: &Tools, src: &Path, info: &Info, work: &Path, 
             let said = said.join().unwrap_or_default();
             sent?;
             if !status.success() {
-                bail!("FFmpeg failed to decode it ({status}): {}", last_lines(&said));
+                bail!(tx!("FFmpeg failed to decode it ({status}): {said}", said = last_lines(&said)));
             }
-            anyhow::ensure!(done == info.frames, "FFmpeg decoded {done} frames of the clip's {}", info.frames);
+            anyhow::ensure!(done == info.frames, tx!("FFmpeg decoded {done} frames of the clip's {frames}", frames = info.frames));
             Ok("applelog")
         }
     }

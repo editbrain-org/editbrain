@@ -12,7 +12,6 @@ Two lists. **Open now** is the one list of what is still to do: a finished item 
   - Windows: the installer's own pages gone through by hand, its desktop shortcut, and what Windows says of the signed download (SmartScreen, while the publisher's reputation builds), with the download page saying what that warning looks like and how to go on; an install while a render is going.
   - An icon: the one in `packaging/` stands in for it.
 - [ ] One bug note sent by Open a GitHub issue ([bug-notes.md](bug-notes.md)); a note sent to editbrain has been.
-- [ ] The relay's public drafts ([bug-notes.md](bug-notes.md), A public issue from a note): the two tokens the relay falls back to taken away, the app being enough.
 - [ ] The project put to a fiscal host, which holds the project's money and pays its bills, so none of it is anyone's own income and the books are public. When the host has taken it on: the Sponsor button's file (`.github/FUNDING.yml`) and a short Supporting editbrain section in the README and on the website, saying what it costs to keep going and that sponsorship covers those costs.
 - [ ] Windows and Linux in one shared project on LucidLink, the Windows machine with a media drive of its own ([windows.md](windows.md), Sharing a project with Linux: what to set up first). The project's library is copied to that drive beforehand: its clips are offline there until it is, and a machine with none of it makes a library of its own when it ingests.
 
@@ -38,6 +37,10 @@ Two lists. **Open now** is the one list of what is still to do: a finished item 
 - [ ] On the Page, a click on a take's column opens its lane beside the lines, which moves the columns to the right under the pointer. Whether a double-click on a cell then plays the take first clicked or its neighbor is not looked into.
 - [ ] The lists of checksums `scripts/make_release.py` writes name every package in its output folder, an earlier build's among them; they are trimmed by hand.
 - [ ] A clip of a few seconds is not matched by its sound against a long take: it fits more than one place, so it is refused, by name, and lined up by marks or timecode instead. Whether the matcher can place such a clip for sure (by where the other clips of its camera sit, or its timecode as a first guess) is not looked into.
+
+**Being built**
+
+- [ ] Text that can be reworded and translated ([text.md](text.md)). Built: the markers, the catalogs and the file that rewords the English, the language setting, the test language, the Help panel's own text, and the check that counts what is left. Left, in order: commands' titles and their help; the rest of the interface, panel by panel, and the media tool, library worker and Assistant; the engine's own messages, each with a code a script can go by; the help's pages in a folder for each language, a page falling back to English.
 
 **Waiting on a decision or a try**
 

@@ -11,6 +11,7 @@ Everything goes through captions_ui's actions, so a key, a menu and a script do 
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import captions_ui as CU
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
@@ -43,23 +44,23 @@ class CaptionsPanel(registry.Panel):
         top = QtWidgets.QVBoxLayout()
         top.setContentsMargins(m, m, m, m)
         top.setSpacing(int(t.size("space_3")))
-        self.banner = CT.Banner(self.ctx, "", "", tone="warn", buttons=[("Show them", self.show_warned), ("Conform", "captions.conform", "primary", False)])
+        self.banner = CT.Banner(self.ctx, "", "", tone="warn", buttons=[(TX.tr("Show them"), self.show_warned), (TX.tr("Conform"), "captions.conform", "primary", False)])
         self.banner.title.setWordWrap(True)
         self.banner.text.setWordWrap(True)
         self.banner.text.setMinimumWidth(1)
         self.banner.text.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Preferred)
         top.addWidget(self.banner)
-        self.empty = CT.Banner(self.ctx, "No caption track", "Make cues from the transcript, or add a track to type or import them.", tone="info",
-                               buttons=[("New caption track", "captions.new_track", "secondary", False), ("Make captions…", "captions.make", "primary", False)])
+        self.empty = CT.Banner(self.ctx, TX.tr("No caption track"), TX.tr("Make cues from the transcript, or add a track to type or import them."), tone="info",
+                               buttons=[(TX.tr("New caption track"), "captions.new_track", "secondary", False), (TX.tr("Make captions…"), "captions.make", "primary", False)])
         self.empty.title.setWordWrap(True)
         self.empty.text.setWordWrap(True)
         self.empty.text.setMinimumWidth(1)
         self.empty.text.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Preferred)
         top.addWidget(self.empty)
         self.bar = O.OverflowRow()
-        for name, label, kind, gap in (("captions.make", "Make…", "secondary", 0), ("captions.add", "Add", "ghost", 0), ("captions.split", "Split", "ghost", 0),
-                                       ("captions.join", "Join", "ghost", 0), ("captions.import", "Import…", "ghost", int(t.size("space_3"))),
-                                       ("captions.export", "Export…", "ghost", 0)):
+        for name, label, kind, gap in (("captions.make", TX.tr("Make…"), "secondary", 0), ("captions.add", TX.tr("Add"), "ghost", 0), ("captions.split", TX.tr("Split"), "ghost", 0),
+                                       ("captions.join", TX.tr("Join"), "ghost", 0), ("captions.import", TX.tr("Import…"), "ghost", int(t.size("space_3"))),
+                                       ("captions.export", TX.tr("Export…"), "ghost", 0)):
             b = CT.Button(self.ctx, label, kind=kind, command=name, key=False)
             self.bar.add(b, gap=gap)
         top.addWidget(self.bar)
@@ -100,9 +101,9 @@ class CaptionsPanel(registry.Panel):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(int(self.ctx.theme.size("space_2")))
         self.track_b = CT.Button(self.ctx, "", kind="ghost", key=False, on_click=self.track_menu)
-        self.track_b.setToolTip("The caption track shown")
+        self.track_b.setToolTip(TX.tr("The caption track shown"))
         lay.addWidget(self.track_b)
-        self.which = CT.Segmented(self.ctx, [("all", "All"), ("warned", "Warnings")], "all", on_change=self.set_which)
+        self.which = CT.Segmented(self.ctx, [("all", TX.tr("All")), ("warned", TX.tr("Warnings"))], "all", on_change=self.set_which)
         lay.addWidget(self.which)
         self.show_header()
         return w
@@ -111,9 +112,9 @@ class CaptionsPanel(registry.Panel):
         if not hasattr(self, "track_b"):
             return
         t = next((t for t in self.tracks() if t["id"] == self.track), None)
-        self.track_b.setText((CU.track_title(t) if t else "No caption track") + "  ▾")
+        self.track_b.setText((CU.track_title(t) if t else TX.tr("No caption track")) + "  ▾")
         warned = sum(1 for c in self.rows if c["warnings"])
-        self.which.buttons["warned"].setText(f"Warnings {warned}" if warned else "Warnings")
+        self.which.buttons["warned"].setText(TX.tr("Warnings {count}", count=warned) if warned else TX.tr("Warnings"))
         self.which.set_value("warned" if self.only_warned else "all")
 
     def set_which(self, key):
@@ -131,18 +132,18 @@ class CaptionsPanel(registry.Panel):
             return []
 
     def track_menu(self):
-        m = M.Menu(self.ctx, "captions", "Caption track", help="panel/captions")
+        m = M.Menu(self.ctx, "captions", TX.tr("Caption track"), help="panel/captions")
         for t in self.tracks():
             m.do(CU.track_title(t), lambda t=t: self.show_track(t["id"]), checked=t["id"] == self.track)
         if not self.tracks():
-            m.none("No caption track yet")
+            m.none(TX.tr("No caption track yet"))
         m.sep()
         m.command("captions.new_track")
         if self.track:
-            lang = m.sub("Language")
+            lang = m.sub(TX.tr("Language"))
             now = (self.info or {}).get("language")
             for code, name in CU.LANGUAGES:
-                lang.command("captions.language", name, checked=code == now, track=self.track, language=code)
+                lang.command("captions.language", TX.tr(name), checked=code == now, track=self.track, language=code)
         m.exec(self.track_b.mapToGlobal(QtCore.QPoint(0, self.track_b.height())))
 
     def show_track(self, tid):
@@ -152,16 +153,16 @@ class CaptionsPanel(registry.Panel):
     # The footer: the track's standard and style.
 
     def standard_menu(self):
-        m = M.Menu(self.ctx, "captions", "Broadcast standard", help="panel/captions")
+        m = M.Menu(self.ctx, "captions", TX.tr("Broadcast standard"), help="panel/captions")
         now = self.info.get("standard")
         for sid, name in CU.STANDARDS:
-            m.command("captions.standard", name, checked=sid == now, track=self.track, standard=sid)
+            m.command("captions.standard", TX.tr(name), checked=sid == now, track=self.track, standard=sid)
         m.sep()
         m.command("captions.conform", track=self.track)
         m.exec(self.standard_b.mapToGlobal(QtCore.QPoint(0, 0)))
 
     def style_menu(self):
-        m = M.Menu(self.ctx, "captions", "Track style", help="panel/captions")
+        m = M.Menu(self.ctx, "captions", TX.tr("Track style"), help="panel/captions")
         now = self.info.get("style") or "default"
         try:
             styles = self.ctx.engine.caption_styles()
@@ -203,7 +204,7 @@ class CaptionsPanel(registry.Panel):
                 self.rows = got["cues"]
                 self.info = {k: v for k, v in got.items() if k != "cues"}
             except Exception as ex:  # noqa: BLE001
-                self.ctx.say(f"Captions: {ex}")
+                self.ctx.say(TX.tr("Captions: {problem}", problem=ex))
         if self.selected and self.selected not in {c["item"] for c in self.rows}:
             self.selected = 0
         has = bool(self.track)
@@ -214,9 +215,9 @@ class CaptionsPanel(registry.Panel):
         if has and (warned or self.report):
             if warned:
                 self.banner.set_text(f"{len(warned)} cue{'s' if len(warned) != 1 else ''} break{'' if len(warned) != 1 else 's'} {name}",
-                                     self.report[0] if self.report else "Conform fixes what it can without losing a word; what it can't is listed.")
+                                     self.report[0] if self.report else TX.tr("Conform fixes what it can without losing a word; what it can't is listed."))
             else:
-                self.banner.set_text("To look at", "; ".join(self.report[:2]))
+                self.banner.set_text(TX.tr("To look at"), "; ".join(self.report[:2]))
             self.banner.setVisible(True)
         else:
             self.banner.setVisible(False)
@@ -226,8 +227,8 @@ class CaptionsPanel(registry.Panel):
             sname = next((s.get("name") or s["id"] for s in self.ctx.engine.caption_styles() if s["id"] == style), style)
         except Exception:  # noqa: BLE001
             sname = style
-        self.style_b.setText(f"Style: {sname}  ▾")
-        self.count.setText(f"{len(self.rows)} cues · {len(warned)} warned" if self.rows else "No cues yet")
+        self.style_b.setText(TX.tr("Style: {sname}  ▾", sname=sname))
+        self.count.setText(f"{len(self.rows)} cues · {len(warned)} warned" if self.rows else TX.tr("No cues yet"))
         self.show_header()
         self.list.relayout()
 
@@ -265,25 +266,25 @@ class CaptionsPanel(registry.Panel):
 
     def row_menu(self, item, at):
         c = self.cue(item)
-        m = M.Menu(self.ctx, "captions", (c["text"].split("\n")[0][:30] if c else "Cue"), help="panel/captions", own=True)
+        m = M.Menu(self.ctx, "captions", (c["text"].split("\n")[0][:30] if c else TX.tr("Cue")), help="panel/captions", own=True)
         m.command("captions.edit_text")
         m.command("captions.split", at=None)
         m.command("captions.join", item=item)
-        nudge = m.sub("Nudge")
+        nudge = m.sub(TX.tr("Nudge"))
         for name in ("captions.in_earlier", "captions.in_later", "captions.out_earlier", "captions.out_later"):
             nudge.command(name, item=item)
         if c is not None:
-            m.command("captions.set", "Sound description", checked=c["sound"], item=item, sound=not c["sound"])
-            m.command("captions.set", "Italic", checked=c["italic"], item=item, italic=not c["italic"])
+            m.command("captions.set", TX.tr("Sound description"), checked=c["sound"], item=item, sound=not c["sound"])
+            m.command("captions.set", TX.tr("Italic"), checked=c["italic"], item=item, italic=not c["italic"])
             if c.get("position"):
-                m.command("captions.set", "Back to its style's place", item=item, position=None)
+                m.command("captions.set", TX.tr("Back to its style's place"), item=item, position=None)
         m.sep()
         m.command("captions.remove", item=item)
         m.exec(at)
         return True
 
     def more_menu(self, at):
-        m = M.Menu(self.ctx, "captions", "Captions", help="panel/captions")
+        m = M.Menu(self.ctx, "captions", TX.tr("Captions"), help="panel/captions")
         m.command("captions.make")
         m.command("captions.new_track")
         m.command("captions.add")
@@ -291,9 +292,9 @@ class CaptionsPanel(registry.Panel):
         m.command("captions.join")
         m.sep()
         m.command("captions.conform", track=self.track)
-        std = m.sub("Broadcast standard")
+        std = m.sub(TX.tr("Broadcast standard"))
         for sid, name in CU.STANDARDS:
-            std.command("captions.standard", name, checked=sid == self.info.get("standard"), track=self.track, standard=sid)
+            std.command("captions.standard", TX.tr(name), checked=sid == self.info.get("standard"), track=self.track, standard=sid)
         m.command("captions.styles")
         m.sep()
         m.command("captions.import")
@@ -325,8 +326,8 @@ class CueEditor(QtWidgets.QWidget):
         lay.addWidget(self.text)
         row = O.OverflowRow()
         self.speaker = CT.Button(self.ctx, "", key=False, on_click=self.speaker_menu)
-        self.sound = H.tag(CT.Toggle(self.ctx, "Sound", False, lambda v: self.set(sound=bool(v))), "captions.set")
-        self.italic = H.tag(CT.Toggle(self.ctx, "Italic", False, lambda v: self.set(italic=bool(v))), "captions.set")
+        self.sound = H.tag(CT.Toggle(self.ctx, TX.tr("Sound"), False, lambda v: self.set(sound=bool(v))), "captions.set")
+        self.italic = H.tag(CT.Toggle(self.ctx, TX.tr("Italic"), False, lambda v: self.set(italic=bool(v))), "captions.set")
         self.chars = CT.dim(QtWidgets.QLabel())
         self.chars.setFont(self.ctx.theme.font("mono"))
         row.add(self.speaker)
@@ -347,7 +348,7 @@ class CueEditor(QtWidgets.QWidget):
             if c["item"] != self.item or not self.text.hasFocus():
                 self.text.setPlainText(c["text"])
             self.item = c["item"]
-            self.speaker.setText(f"Speaker: {c['speaker'] or 'none'}  ▾")
+            self.speaker.setText(TX.tr("Speaker: {speaker}  ▾", speaker=c["speaker"]) if c["speaker"] else TX.tr("Speaker: none  ▾"))
             self.sound.setChecked(bool(c["sound"]))
             self.italic.setChecked(bool(c["italic"]))
             self.warn.setText("\n".join(c["warnings"]))
@@ -368,7 +369,7 @@ class CueEditor(QtWidgets.QWidget):
         try:
             self.ctx.run("captions.set", item=self.item, **fields)
         except Exception as ex:  # noqa: BLE001
-            self.ctx.say(f"Captions: {ex}")
+            self.ctx.say(TX.tr("Captions: {problem}", problem=ex))
 
     def commit(self):
         c = self.owner.cue(self.item)
@@ -383,20 +384,20 @@ class CueEditor(QtWidgets.QWidget):
         self.owner.list.setFocus()
 
     def speaker_menu(self):
-        m = M.Menu(self.ctx, "captions", "Speaker", help="panel/captions")
+        m = M.Menu(self.ctx, "captions", TX.tr("Speaker"), help="panel/captions")
         c = self.owner.cue(self.item) or {}
         names = sorted({r["speaker"] for r in self.owner.rows if r.get("speaker")})
         for n in names:
             m.do(n, lambda n=n: self.set(speaker=n), checked=n == c.get("speaker"))
         if not names:
-            m.none("No speakers on this track yet")
+            m.none(TX.tr("No speakers on this track yet"))
         m.sep()
-        m.do("None", lambda: self.set(speaker=""), checked=not c.get("speaker"))
-        m.do("New speaker…", self.new_speaker)
+        m.do(TX.tr("None"), lambda: self.set(speaker=""), checked=not c.get("speaker"))
+        m.do(TX.tr("New speaker…"), self.new_speaker)
         m.exec(self.speaker.mapToGlobal(QtCore.QPoint(0, self.speaker.height())))
 
     def new_speaker(self):
-        name, ok = QtWidgets.QInputDialog.getText(self, "New speaker", "Name:")
+        name, ok = QtWidgets.QInputDialog.getText(self, TX.tr("New speaker"), TX.tr("Name:"))
         if ok and name.strip():
             self.set(speaker=name.strip())
 
@@ -505,7 +506,7 @@ class CueList(QtWidgets.QWidget):
         small = t.font("label")
         p.setFont(small)
         p.setPen(t.color("text_dim"))
-        for x, label in ((x_tc, "In / out"), (x_dur, "Dur"), (x_cps, "CPS"), (x_text, "Text")):
+        for x, label in ((x_tc, TX.tr("In / out")), (x_dur, TX.tr("Dur")), (x_cps, TX.tr("CPS")), (x_text, TX.tr("Text"))):
             p.drawText(QtCore.QRectF(x, 0, 200, line + pad), QtCore.Qt.AlignmentFlag.AlignVCenter, label)
         p.fillRect(QtCore.QRectF(0, line + pad - 1, w, 1), t.color("line"))
         mono = t.font("mono")

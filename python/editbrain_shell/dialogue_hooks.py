@@ -4,6 +4,7 @@ load as plugins)."""
 
 from PySide6 import QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import actions as A
 
 
@@ -19,7 +20,7 @@ def say_again(ctx, sequence, row, ask=False, now=""):
     """A voice-over sentence (its marker) said again; with `ask`, in words asked for."""
     text = None
     if ask:
-        text, ok = QtWidgets.QInputDialog.getText(None, "Change the words", "Say instead:", text=now)
+        text, ok = QtWidgets.QInputDialog.getText(None, TX.tr("Change the words"), TX.tr("Say instead:"), text=now)
         if not ok or not text.strip():
             return
     p = panel(ctx)
@@ -27,7 +28,7 @@ def say_again(ctx, sequence, row, ask=False, now=""):
         p.say_again(sequence, row, text)
 
 
-def go_anyway(ctx, answer, doing="Export"):
+def go_anyway(ctx, answer, doing="Export"):  # not text
     """What a render or an export answered: when the engine asks about synthetic speech
     in voices whose speakers aren't marked as agreeing (it has done nothing yet), the
     person is asked. True: send it again with the choice stated; False: they canceled.
@@ -35,4 +36,5 @@ def go_anyway(ctx, answer, doing="Export"):
     if not (isinstance(answer, dict) and answer.get("ask") == "unagreed_voices"):
         return None
     sh = ctx._shell if hasattr(ctx, "_shell") else ctx.shell
-    return sh.ask(answer["text"], {"go": f"{doing} anyway"}) == "go"
+    go = {"Export": TX.tr("Export anyway"), "Send it": TX.tr("Send it anyway"), "Render": TX.tr("Render anyway")}.get(doing) or TX.tr("{doing} anyway", doing=doing)
+    return sh.ask(answer["text"], {"go": go}) == "go"

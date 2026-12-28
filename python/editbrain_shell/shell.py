@@ -31,6 +31,7 @@ import shiboken6
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 
 from . import actions as A
 from . import trim_view as _trim_view  # its actions: Trim shows, the keypad's Enter
@@ -164,7 +165,7 @@ def desktop_scale():
 KEYMAP, KEYMAPS, ACTIONS = "shell.keymap", "shell.keymaps", "shell.actions"
 KEYS = "shell.keys"  # the keys in use (the defaults with the keymap's changes made), for anyone reading
 ROLES = {1: "record", 2: "source"}
-STOP_TO_RESIZE = "Stop play to resize"
+STOP_TO_RESIZE = TX.tr_later("Stop play to resize")
 TIP_MS = 2000  # the tip stays this long after the last refusal
 SAVE_AFTER_MS = 500
 
@@ -488,21 +489,21 @@ class Group(QtWidgets.QTabWidget):
         self.header_slot.setSpacing(int(t.size("space_2")))
         cl.addLayout(self.header_slot)
         # Over the bins in a window with no tool strip: the way back to them.
-        self.bins_button = QtWidgets.QToolButton(text="Bins")
+        self.bins_button = QtWidgets.QToolButton(text=TX.tr("Bins"))
         self.bins_button.setAutoRaise(True)
-        self.bins_button.setToolTip("Show the bins again (Esc in a tool)")
+        self.bins_button.setToolTip(TX.tr("Show the bins again (Esc in a tool)"))
         self.bins_button.setProperty("editbrain_help", "shell.show_bins")
         self.bins_button.clicked.connect(lambda: shell.show_bins())
         self.bins_button.hide()
         cl.addWidget(self.bins_button)
         self.fold = CT.IconButton(A.Context(shell, None), "shell.fold_panel", on_click=self.fold_me)
-        self.fold.setToolTip("Fold these tabs to a strip (click the strip to open them again)")
+        self.fold.setToolTip(TX.tr("Fold these tabs to a strip (click the strip to open them again)"))
         cl.addWidget(self.fold)
         self.more = QtWidgets.QToolButton(text="⋯")
         self.more.setAutoRaise(True)
         self.more.setObjectName("panel_more")
         self.more.setFixedSize(int(t.size("icon_button")), int(t.size("icon_button")))
-        self.more.setToolTip("This panel's menu (its right-click)")
+        self.more.setToolTip(TX.tr("This panel's menu (its right-click)"))
         self.more.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
         self.more.clicked.connect(self.more_menu)
         cl.addWidget(self.more)
@@ -579,7 +580,7 @@ class Group(QtWidgets.QTabWidget):
         if panel is None:
             return
         text, colour = getattr(h, "tab_extra", None) or ("", None)
-        self.setTabText(i, f"{panel['title']} · {text}" if text else panel["title"])
+        self.setTabText(i, f"{L.shown(panel)} · {text}" if text else L.shown(panel))
         self.tabBar().setTabTextColor(i, self.shell.theme.color(colour) if colour else QtGui.QColor())
 
     def tabRemoved(self, i):
@@ -885,7 +886,7 @@ class Window(QtWidgets.QMainWindow):
         # The window's tips ("Stop play to resize" among them): a child window of this
         # one, as a window of its own costs 160 to 250 ms to show while the engine
         # presents into the monitors; kept clear of the monitors' pictures (show_tip).
-        self.tip = QtWidgets.QLabel(STOP_TO_RESIZE, self)
+        self.tip = QtWidgets.QLabel(TX.tr(STOP_TO_RESIZE), self)
         self.tip.setAttribute(QtCore.Qt.WidgetAttribute.WA_NativeWindow)
         self.tip.setBackgroundRole(QtGui.QPalette.ColorRole.ToolTipBase)
         self.tip.setForegroundRole(QtGui.QPalette.ColorRole.ToolTipText)
@@ -1595,7 +1596,7 @@ def desktop_scaled():
             except (ValueError, IndexError):
                 continue
             if abs(sx - 1.0) > 1e-3:
-                return f"{name} scaled by {sx:.3g}"
+                return TX.tr("{name} scaled by {scale}", name=name, scale=f"{sx:.3g}")
             name = ""
     return ""
 
@@ -1727,7 +1728,7 @@ class Shell:
         self.changes = {}
         km = engine.preferences(KEYMAP).get(KEYMAP)
         if km is not None and A.check(km):
-            self.say(f"the saved keymap is not used: {A.check(km)}")
+            self.say(TX.tr("the saved keymap is not used: {problem}", problem=A.check(km)))
         elif km is not None:
             A.use_base(A.base_of(km))
             self.changes = A.changes_of(km)
@@ -1751,10 +1752,10 @@ class Shell:
         app.editbrain_menu_watch = True
         self.drop_watch = _drops.watch(app, install=False)
         saved = engine.preferences(LAYOUT).get(LAYOUT)
-        problem = L.check(saved) if saved else "none saved"
+        problem = L.check(saved) if saved else TX.tr("none saved")
         if saved and problem:
-            self.say(f"the saved layout is not used: {problem}")
-        _starting.mark("settings and panels")
+            self.say(TX.tr("the saved layout is not used: {problem}", problem=problem))
+        _starting.mark("settings and panels")  # not text
         self.project_path = None
         # The project first, the windows after. With the windows built and shown and the
         # project opened after, they stand undrawn, or drawn empty, for as long as that
@@ -1764,7 +1765,7 @@ class Shell:
         # once, on the open project, and the notice goes when they have drawn (started).
         after = None
         if not os.environ.get(CHECKING) or os.environ.get(START_AS_USER) == "1":
-            _busy_notice.say("Starting editbrain…", at=self.middle_of(saved if not problem else None), step="start")
+            _busy_notice.say(TX.tr("Starting editbrain…"), at=self.middle_of(saved if not problem else None), step="start")
             self.inventory()
             after = self.open_at_start(saved if not problem else None)
             if self.quitting:
@@ -1773,7 +1774,7 @@ class Shell:
                 # which Quit ends, has not started.
                 _busy_notice.ready()
                 raise SystemExit(0)
-        _busy_notice.say("Building the windows…", step="windows")
+        _busy_notice.say(TX.tr("Building the windows…"), step="windows")
         self.apply(saved if not problem else self.my_default(), place=True)
         self.force_save = True  # what was built, for anyone reading
         self.timer.start()
@@ -1814,11 +1815,11 @@ class Shell:
         poll.start()
 
     def warn_scaled(self, how):
-        text = (f"The desktop is scaled to a fractional size ({how}). The screen is then drawn larger and shrunk to fit, "
-                "which slows editbrain's monitors: playback can miss frames.\n\nSet the desktop's scale to 100% in the "
-                "system's Display settings, and make editbrain bigger with its own Interface size "
-                "(Settings ▸ Appearance and scale) instead.")
-        if self.ask(text, {"ok": "OK", "never": "Don't warn again"}) == "never":
+        text = TX.tr("The desktop is scaled to a fractional size ({how}). The screen is then drawn larger and shrunk to fit, "
+                     "which slows editbrain's monitors: playback can miss frames.\n\nSet the desktop's scale to 100% in the "
+                     "system's Display settings, and make editbrain bigger with its own Interface size "
+                     "(Settings ▸ Appearance and scale) instead.", how=how)
+        if self.ask(text, {"ok": TX.tr("OK"), "never": TX.tr("Don't warn again")}) == "never":
             self.engine.set_preference(A.WARN_SCALED, False)
 
     # Projects.
@@ -1850,12 +1851,12 @@ class Shell:
             how = self.engine.preferences(P.STARTUP).get(P.STARTUP) or "last"
             listed = self.engine.projects()["recent"] if how == "last" else []
         except Exception as e:  # noqa: BLE001  (never in the way of starting)
-            self.say(f"at start: {e}")
+            self.say(TX.tr("at start: {problem}", problem=e))
             return ""
         recent = [r for r in listed if os.path.isfile(r)]
         reason = ""
         if how == "last" and listed and not recent:
-            reason = f"The last project, {P.name_of(listed[0])}, isn't where it was ({os.path.dirname(listed[0])})."
+            reason = TX.tr("The last project, {name}, isn't where it was ({folder}).", name=P.name_of(listed[0]), folder=os.path.dirname(listed[0]))
         path = recent[0] if recent else None
         while True:
             if path is None:
@@ -1870,17 +1871,17 @@ class Shell:
                 if got[0] == "new":
                     return "project.new"
                 path = got[1]
-            _busy_notice.say(f"Opening {P.name_of(path)}…", step="project")
+            _busy_notice.say(TX.tr("Opening {name}…", name=P.name_of(path)), step="project")
             try:
                 with P.opening(self, path):
                     self.engine.open_project(path)
                 _starting.mark(f"opening {P.name_of(path)}")
                 if self.read_index(P.name_of(path)):
-                    _starting.mark("reading its transcripts")
+                    _starting.mark("reading its transcripts")  # not text
                 return ""
             except Exception as e:  # noqa: BLE001
-                self.say(f"{P.name_of(path)} did not open: {e}")
-                reason = f"{P.name_of(path)} didn't open: {e}"
+                self.say(TX.tr("{name} did not open: {problem}", name=P.name_of(path), problem=e))
+                reason = TX.tr("{name} didn't open: {problem}", name=P.name_of(path), problem=e)
                 path = None
 
     def inventory(self):
@@ -1893,14 +1894,14 @@ class Shell:
         try:
             if self.engine.project(header=True).get("open"):
                 return
-            _busy_notice.say("Reading projects and libraries…", step="inventory")
+            _busy_notice.say(TX.tr("Reading projects and libraries…"), step="inventory")
             found = self.engine.projects()
             libs = self.engine.libraries()
             n, m = len(found.get("projects") or found.get("recent") or []), len(libs)
             _busy_notice.say(f"{n:,} project{'s' if n != 1 else ''}, {m:,} librar{'ies' if m != 1 else 'y'}", step="inventory")
         except Exception as e:  # noqa: BLE001  (never in the way of starting)
-            self.say(f"at start: {e}")
-        _starting.mark("projects and libraries")
+            self.say(TX.tr("at start: {problem}", problem=e))
+        _starting.mark("projects and libraries")  # not text
 
     # How long a project's transcripts may still be being read before the start-up
     # notice says so and waits for them, and how often it looks.
@@ -1928,13 +1929,13 @@ class Shell:
             if time.monotonic() - t0 >= self.INDEX_GRACE_S:
                 most = max(most, left)
                 waited = True
-                say(f"Reading {name}'s transcripts: {most - left:,} of {most:,}…" if most > 1 else f"Reading {name}'s transcripts…")
+                say(TX.tr("Reading {name}'s transcripts: {done} of {total}…", name=name, done=f"{most - left:,}", total=f"{most:,}") if most > 1 else TX.tr("Reading {name}'s transcripts…", name=name))
             time.sleep(self.INDEX_EVERY_S)
 
     def started(self):
         """The windows are up and have drawn: the start-up notice goes (the watchdog's
         from here), and how long each stage took is written in the log."""
-        _starting.mark("first draw")
+        _starting.mark("first draw")  # not text
         _busy_notice.ready()
         line = _starting.said()
         if line:
@@ -1951,14 +1952,14 @@ class Shell:
             recent = [r for r in listed if os.path.isfile(r)]
             reason = ""
             if how == "last" and listed and not recent:
-                reason = f"The last project, {P.name_of(listed[0])}, isn't where it was ({os.path.dirname(listed[0])})."
+                reason = TX.tr("The last project, {name}, isn't where it was ({folder}).", name=P.name_of(listed[0]), folder=os.path.dirname(listed[0]))
             if recent:
                 try:
                     with P.opening(self, recent[0]):
                         self.engine.open_project(recent[0])
                 except Exception as e:  # noqa: BLE001
-                    self.say(f"{P.name_of(recent[0])} did not open: {e}")
-                    reason = f"The last project, {P.name_of(recent[0])}, didn't open: {e}"
+                    self.say(TX.tr("{name} did not open: {problem}", name=P.name_of(recent[0]), problem=e))
+                    reason = TX.tr("The last project, {name}, didn't open: {problem}", name=P.name_of(recent[0]), problem=e)
             if not self.engine.project(header=True).get("open"):
                 _projects_window.open_window(self)
                 # Asked up front which project, rather than left with an empty editor.
@@ -1985,12 +1986,13 @@ class Shell:
         try:
             got = self.engine.sync_title_files(titles)
         except Exception as e:  # noqa: BLE001
-            self.say(f"Title files: {e}")
+            self.say(TX.tr("Title files: {problem}", problem=e))
             return
         if got.get("taken"):
-            self.say(f"{got['taken']} title{'s' if got['taken'] != 1 else ''} changed elsewhere taken in from {'their files' if got['taken'] != 1 else 'its file'}")
+            self.say(TX.trn("{n} title changed elsewhere taken in from its file", "{n} titles changed elsewhere taken in from their files", got["taken"]))
         if got.get("both"):
-            self.say(f"{got['both']} title{'s' if got['both'] != 1 else ''} changed here and elsewhere: this project's kept, the other saved beside it")
+            self.say(TX.trn("{n} title changed here and elsewhere: this project's kept, the other saved beside it",
+                            "{n} titles changed here and elsewhere: this project's kept, the other saved beside it", got["both"]))
 
     def project_changed(self, show_edit=True):
         """A project opened, closed or renamed: the windows say which, and the bins of the
@@ -2046,7 +2048,7 @@ class Shell:
                 if active:
                     e.set_monitor(active)
         except Exception as ex:  # noqa: BLE001  (the bins still close)
-            self.say(f"closing what was loaded from the bin: {ex}")
+            self.say(TX.tr("closing what was loaded from the bin: {problem}", problem=ex))
         self.close_in_place(ids)
         return emptied
 
@@ -2112,7 +2114,7 @@ class Shell:
                 w = self.widgets.get(t["id"]) or panels.Host(self, t)
                 w.panel = t
                 self.widgets[t["id"]] = w
-                g.addTab(w, t["title"])
+                g.addTab(w, L.shown(t))
             g.setCurrentIndex(node["current"])
             return g
         if node["split"] == "stack":
@@ -2294,7 +2296,7 @@ class Shell:
             km = {"changes": {}} if removed else json.loads(value_json)
             problem = A.check(km)
             if problem:
-                self.say(f"a keymap from the engine is not used: {problem}")
+                self.say(TX.tr("a keymap from the engine is not used: {problem}", problem=problem))
             else:
                 A.use_base(A.base_of(km))
                 self.changes = A.changes_of(km)
@@ -2311,7 +2313,7 @@ class Shell:
         layout = json.loads(value_json)
         problem = L.check(layout)
         if problem:
-            self.say(f"a layout from the engine is not used: {problem}")
+            self.say(TX.tr("a layout from the engine is not used: {problem}", problem=problem))
             return
         self.apply(layout, place=True, wait=True)
 
@@ -2386,7 +2388,7 @@ class Shell:
         `at`, the event's place on the screen, if given)."""
         if not self.playing:
             return False
-        self.show_tip(STOP_TO_RESIZE, widget, at)
+        self.show_tip(TX.tr(STOP_TO_RESIZE), widget, at)
         return True
 
     def show_tip(self, text, widget=None, at=None):
@@ -2497,9 +2499,9 @@ class Shell:
         for kind in registry.panels.values():
             for pa in kind.actions:
                 if pa.name in A.ACTIONS:
-                    self.say(f"panel {kind.kind}: action {pa.name} is already an action")
+                    self.say(TX.tr("panel {kind}: action {name} is already an action", kind=kind.kind, name=pa.name))
                     continue
-                A.ACTIONS[pa.name] = A.Action(pa.name, pa.title, self._panel_runner(kind.kind, pa.method, pa.name), pa.doc, pa.repeat)
+                A.ACTIONS[pa.name] = A.Action(pa.name, pa.title_as, self._panel_runner(kind.kind, pa.method, pa.name), pa.doc_as, pa.repeat)
                 self.panel_actions.add(pa.name)
         if hasattr(self, "palette_popup"):
             self.publish_actions()
@@ -2515,7 +2517,7 @@ class Shell:
             host = host or self.widgets.get(self.last_focused.get(kind))  # the one used last
             host = host or next((h for h in self.widgets.values() if h.panel["kind"] == kind and h.instance is not None), None)
             if host is None or host.instance is None:
-                raise RuntimeError(f"no {kind} panel is open")
+                raise RuntimeError(TX.tr("no {kind} panel is open", kind=kind))
             why = getattr(host.instance, "refuses", lambda _name: None)(name)
             if why:  # the panel can't do it now (the timeline's Source tab: nothing changes)
                 raise RuntimeError(why)
@@ -2565,7 +2567,7 @@ class Shell:
             self.settings_window.update()
         bad = _icons.check_all(self.theme)
         if bad:
-            self.say(f"Icons drawn as built in, yours can't be read: {', '.join(os.path.basename(p) for p in bad)}")
+            self.say(TX.tr("Icons drawn as built in, yours can't be read: {names}", names=", ".join(os.path.basename(p) for p in bad)))
 
     def load_theme(self, value=...):
         """Use the theme the preference names (... : the one in use, its file read
@@ -2575,7 +2577,7 @@ class Shell:
         try:
             th, path = T.load(value)
         except ValueError as e:
-            self.say(f"the theme is not used: {e}")
+            self.say(TX.tr("the theme is not used: {problem}", problem=e))
             return
         th = _shells.dressed(self, th)  # the face's own look laid over it
         self.theme, self.theme_file = th, path
@@ -2725,19 +2727,19 @@ class Shell:
         Bins list alone in one). It folds beside something showing that takes its room."""
         from editbrain_shell.maximize import FoldStrip
         if g is None or not g.count() or all(g.widget(i).panel["kind"] in BAR_KINDS for i in range(g.count())):
-            return None, None, "a bar of buttons doesn't fold"
+            return None, None, TX.tr("a bar of buttons doesn't fold")
         node = g
         st = g.parentWidget()
         if isinstance(st, Stack):
             if st.currentWidget() is not g:
-                return None, None, "it is not showing"
+                return None, None, TX.tr("it is not showing")
             node = st
         sp = node.parentWidget()
         if not isinstance(sp, Splitter):
-            return None, None, "nothing is beside it to take its room"
+            return None, None, TX.tr("nothing is beside it to take its room")
         beside = [x for x in (sp.widget(i) for i in range(sp.count())) if x is not node and showing(x)]
         if not beside and self.fold_outer(sp) is None:
-            return None, None, "nothing is left showing beside it to take its room"
+            return None, None, TX.tr("nothing is left showing beside it to take its room")
         return sp, node, ""
 
     def fold_outer(self, sp):
@@ -3025,7 +3027,7 @@ class Shell:
             sp.setSizes([max(width - take, 1), max(take, 1)])
         h = panels.Host(self, dict(panel, args=dict(panel.get("args", {}))))
         self.widgets[panel["id"]] = h
-        g.addTab(h, panel["title"])
+        g.addTab(h, L.shown(panel))
         self.changed()
         return h
 
@@ -3092,7 +3094,7 @@ class Shell:
             if h is None:
                 h = panels.Host(self, dict(panel, args=dict(panel.get("args", {}))))
                 self.widgets[panel["id"]] = h
-                group.addTab(h, panel["title"])
+                group.addTab(h, L.shown(panel))
                 self.changed()
         group = h.parentWidget()
         while group is not None and not isinstance(group, Group):
@@ -3148,7 +3150,7 @@ class Shell:
 
         def add(m, name, title=None):
             key = self.key_text(name)
-            title = title or A.ACTIONS[name].title
+            title = TX.tr(title) if title else A.ACTIONS[name].title
             a = m.addAction(f"{title}\t{key}" if key else title, lambda name=name: A.run(A.Context(self, panel or self.focused_panel()), name))
             a.setData(name)  # F1 on it: its help
             on = checked(self, name) if checked else None
@@ -3187,7 +3189,7 @@ class Shell:
                 for part in group.split("/"):
                     path += "/" + part
                     if path not in subs:
-                        subs[path] = sub.addMenu(part)
+                        subs[path] = sub.addMenu(TX.tr(part))
                     sub = subs[path]
             sub.setToolTipsVisible(True)
             for e in entries:
@@ -3206,7 +3208,7 @@ class Shell:
 
     def _commands_on_show(self, menu, kind, skip=(), rest=True):
         menu.aboutToShow.connect(lambda: (menu.clear(), self.panel_commands(menu, kind, skip, rest=rest),
-                                          menu.isEmpty() and menu.addAction("None").setEnabled(False)))
+                                          menu.isEmpty() and menu.addAction(TX.trc("no commands", "None")).setEnabled(False)))
 
     def panel_under_pointer(self):
         """The panel the mouse is over, else the focused one: its id, or None."""
@@ -3305,24 +3307,24 @@ class Shell:
         panel = self.widgets[panel_id].panel if panel_id in self.widgets else None
         kind = panel["kind"] if panel else ""
         m = mm.q
-        mm.command("shell.expand_panel", "Put back as it was" if self.expanded is not None else "Maximize (the rest fold to strips)", panel=panel_id)
+        mm.command("shell.expand_panel", TX.tr("Put back as it was") if self.expanded is not None else TX.tr("Maximize (the rest fold to strips)"), panel=panel_id)
         if kind not in BAR_KINDS and panel_id in self.widgets:
-            mm.command("shell.fold_panel", "Fold to a strip", why=self.fold_place(self.group_of(panel_id))[2] or None, panel=panel_id, folded=True)
+            mm.command("shell.fold_panel", TX.tr("Fold to a strip"), why=self.fold_place(self.group_of(panel_id))[2] or None, panel=panel_id, folded=True)
         m.addSeparator()
         if commands and kind in registry.panels and registry.panels[kind].actions:
-            self.panel_commands(m.addMenu(f"{registry.panels[kind].title} commands"), kind, panel=panel)
+            self.panel_commands(m.addMenu(TX.tr("{panel} commands", panel=registry.panels[kind].shown)), kind, panel=panel)
             m.addSeparator()
         if panel is not None and kind not in BAR_KINDS:
-            text = mm.sub("Text size")
-            text.command("shell.text_larger", "Larger")
-            text.command("shell.text_smaller", "Smaller")
-            text.command("shell.text_normal", "The usual size")
+            text = mm.sub(TX.tr("Text size"))
+            text.command("shell.text_larger", TX.tr("Larger"))
+            text.command("shell.text_smaller", TX.tr("Smaller"))
+            text.command("shell.text_normal", TX.tr("The usual size"))
             m.addSeparator()
         self.move_entries(m, panel_id, at)
         m.addSeparator()
-        m.addAction("Close", lambda: self.close_bins([panel_id]) if kind == "bin" else self.close_in_place([panel_id]))
+        m.addAction(TX.tr("Close"), lambda: self.close_bins([panel_id]) if kind == "bin" else self.close_in_place([panel_id]))
         if kind == "bin":
-            mm.command("bins.close_all", "Close all bins")
+            mm.command("bins.close_all", TX.tr("Close all bins"))
 
     def move_entries(self, m, panel_id, at):
         """Into QMenu `m`: where panel `panel_id` can be moved (a new page, a new window,
@@ -3331,18 +3333,18 @@ class Shell:
         found = L.find(self.snapshot(), panel_id)
         if found is None:
             return
-        m.addAction("Move to a new page", lambda: self.move(panel_id, {"page": found[0], "at": found[1] + 1}))
-        m.addAction("Move to a new window", lambda: self.to_window(panel_id, at))
-        pages = m.addMenu("Move to page")
+        m.addAction(TX.tr("Move to a new page"), lambda: self.move(panel_id, {"page": found[0], "at": found[1] + 1}))
+        m.addAction(TX.tr("Move to a new window"), lambda: self.to_window(panel_id, at))
+        pages = m.addMenu(TX.tr("Move to page"))
         for wi, w in enumerate(self.windows):
             for pi in range(w.pages.count()):
                 if (wi, pi) != found[:2]:
-                    name = w.pages.tabText(pi) if len(self.windows) == 1 else f"Window {wi + 1}: {w.pages.tabText(pi)}"
+                    name = w.pages.tabText(pi) if len(self.windows) == 1 else TX.tr("Window {n}: {page}", n=wi + 1, page=w.pages.tabText(pi))
                     pages.addAction(name, lambda wi=wi, pi=pi: self.to_page(panel_id, wi, pi))
         pages.setEnabled(not pages.isEmpty())
         for i, w in enumerate(self.windows):
             if i != found[0]:
-                m.addAction(f"Move to window {i + 1} as a page", lambda i=i: self.move(panel_id, {"page": i}))
+                m.addAction(TX.tr("Move to window {n} as a page", n=i + 1), lambda i=i: self.move(panel_id, {"page": i}))
 
     def page_menu(self, window, page, at):
         mm = menus.Menu(A.Context(self, self.focused_panel()), "page.tab", help="task/layouts-and-keys", thing={"window": window, "page": page})
@@ -3352,13 +3354,13 @@ class Shell:
             pos = at
             screen = QtGui.QGuiApplication.screenAt(pos) or QtGui.QGuiApplication.primaryScreen()
             g = screen.geometry()
-            m.addAction("Move to a new window", lambda: self.apply(
+            m.addAction(TX.tr("Move to a new window"), lambda: self.apply(
                 L.move_page(snap, window, page, geometry=[round(v * screen.devicePixelRatio()) for v in (pos.x() - g.x(), pos.y() - g.y(), 960, 600)],
                             screen=screen.name())))
         for i in range(len(self.windows)):
             if i != window:
-                m.addAction(f"Move to window {i + 1}", lambda i=i: self.apply(L.move_page(snap, window, page, to_window=i)))
-        m.addAction("Rename…", lambda: self.rename_page(window, page))
+                m.addAction(TX.tr("Move to window {n}", n=i + 1), lambda i=i: self.apply(L.move_page(snap, window, page, to_window=i)))
+        m.addAction(TX.tr("Rename…"), lambda: self.rename_page(window, page))
         m.addSeparator()
         mm.command("shell.save_layout_as")
         mm.command("shell.default_layout")
@@ -3366,7 +3368,7 @@ class Shell:
 
     def rename_page(self, window, page):
         w = self.windows[window]
-        name, ok = QtWidgets.QInputDialog.getText(w, "Rename page", "Name:", text=w.pages.tabText(page))
+        name, ok = QtWidgets.QInputDialog.getText(w, TX.tr("Rename page"), TX.tr("Name:"), text=w.pages.tabText(page))
         if ok:
             w.titles[page] = name
             w.pages.setTabText(page, name or L.page_title({"root": snapshot(w.stack.widget(page))}))
@@ -3385,220 +3387,221 @@ class Shell:
         already says what it acts on, its full title on hover."""
         from .tool_strip import TOOLS as STRIP_TOOLS
         bar = window.menuBar()
-        sort_by = [("name", "Name"), ("start", "Start"), ("duration", "Duration"), ("created", "Made"), ("color", "Color"), ("reel", "Reel")]
-        self.menu_list(bar.addMenu("&File"), [
-            "project.window", "project.new", "project.open", ("Open recent", []), "project.close", None,
-            ("project.save", "Save now"), "project.save_as", "project.people",
-            ("Copy project", [("project.rename", "Rename it…"), None, ("project.copy_with_media", "With its media…"), ("project.copy_without_media", "Without media…"), None,
-                              ("project.duplicate", "Duplicate beside it…"), None, ("project.bring_back", "Bring a travel copy back…")]), None,
-            ("Import", [("media.ingest", "Media…"), None,
-                        ("window.interchange", "Cut (OTIO, EDL, XML, AAF)…"), ("avid.convert", "Avid project…"), None,
-                        ("script.bring_in", "Script (PDF, Final Draft, Fountain)…"), ("captions.import", "Captions…"), ("titler.import_file", "Title file…")]),
-            ("Export", [("frames.export_frame", "Frame…"), ("frames.export_marked", "Marked frames…"), None,
-                        ("window.interchange", "Cut (OTIO, EDL, XML, AAF, ALE)…"), ("captions.export", "Captions…")]),
-            "output.window", ("output.render_again", "Render again as last time"), None,
-            ("media_tool.open", "Media tool…"), None,
-            ("Trash", [("project.trash", "Move project to the Trash…"), ("project.trash_with_media", "Delete project with its media…")]),
+        sort_by = [("name", TX.tr_later("Name")), ("start", TX.tr_later("Start")), ("duration", TX.tr_later("Duration")), ("created", TX.tr_later("Made")), ("color", TX.tr_later("Color")), ("reel", TX.tr_later("Reel"))]
+        self.menu_list(bar.addMenu(TX.tr("&File")), [
+            "project.window", "project.new", "project.open", (TX.tr_later("Open recent"), []), "project.close", None,
+            ("project.save", TX.tr_later("Save now")), "project.save_as", "project.people",
+            (TX.tr_later("Copy project"), [("project.rename", TX.tr_later("Rename it…")), None, ("project.copy_with_media", TX.tr_later("With its media…")), ("project.copy_without_media", TX.tr_later("Without media…")), None,
+                              ("project.duplicate", TX.tr_later("Duplicate beside it…")), None, ("project.bring_back", TX.tr_later("Bring a travel copy back…"))]), None,
+            (TX.tr_later("Import"), [("media.ingest", TX.tr_later("Media…")), None,
+                        ("window.interchange", TX.tr_later("Cut (OTIO, EDL, XML, AAF)…")), ("avid.convert", TX.tr_later("Avid project…")), None,
+                        ("script.bring_in", TX.tr_later("Script (PDF, Final Draft, Fountain)…")), ("captions.import", TX.tr_later("Captions…")), ("titler.import_file", TX.tr_later("Title file…"))]),
+            (TX.tr_later("Export"), [("frames.export_frame", TX.tr_later("Frame…")), ("frames.export_marked", TX.tr_later("Marked frames…")), None,
+                        ("window.interchange", TX.tr_later("Cut (OTIO, EDL, XML, AAF, ALE)…")), ("captions.export", TX.tr_later("Captions…"))]),
+            "output.window", ("output.render_again", TX.tr_later("Render again as last time")), None,
+            ("media_tool.open", TX.tr_later("Media tool…")), None,
+            (TX.tr_later("Trash"), [("project.trash", TX.tr_later("Move project to the Trash…")), ("project.trash_with_media", TX.tr_later("Delete project with its media…"))]),
             None,
             "shell.quit"])
-        self.menu_list(bar.addMenu("&Edit"), [
+        self.menu_list(bar.addMenu(TX.tr("&Edit")), [
             "editbrain.undo", "editbrain.redo", None,
             "editbrain.splice_in", "editbrain.overwrite", "editbrain.sync_point_overwrite", "editbrain.fit_to_fill", None,
             "editbrain.lift", "editbrain.extract", None,
-            "editbrain.add_edit", ("editbrain.join_edit", "Join the through edit"), None,
+            "editbrain.add_edit", ("editbrain.join_edit", TX.tr_later("Join the through edit")), None,
             "inspector.copy_settings", "inspector.paste_settings", "inspector.paste_settings_choose", None,
             "shell.settings",
-            ("Keymap", [("shell.keyboard", "Keymap editor…"), None,
+            (TX.tr_later("Keymap"), [("shell.keyboard", TX.tr_later("Keymap editor…")), None,
                         "shell.keys_avid", "shell.keys_premiere", "shell.keys_resolve", None,
-                        ("shell.save_keymap_as", "Save keymap as…"), ("Saved keymaps", []),
-                        ("shell.default_keymap", "Put every key back"), None,
+                        ("shell.save_keymap_as", TX.tr_later("Save keymap as…")), (TX.tr_later("Saved keymaps"), []),
+                        ("shell.default_keymap", TX.tr_later("Put every key back")), None,
                         "shell.export_keymap", "shell.import_keymap"]),
-            ("Buttons and icons", [("shell.buttons", "Buttons…"), ("shell.icons", "Icons…")])])
-        new = [("media.new_colour", "Color…")] + [(n, t) for _, n, t in _generated.KINDS_MADE] + [None, ("particles.new", "Particles…")]
-        self.menu_list(bar.addMenu("&Bin"), [
-            ("bins.new_bin", "New bin"), ("bins.new_folder", "New folder"),
-            ("New", new),
-            ("New, cut in", [(f"{n}_cut_in", t) for _, n, t in _generated.KINDS_MADE]),
-            ("bin.ingest", "Ingest files into the bin…"), ("bin.project_media", "Project media"),
+            (TX.tr_later("Buttons and icons"), [("shell.buttons", TX.tr_later("Buttons…")), ("shell.icons", TX.tr_later("Icons…"))])])
+        new = [("media.new_colour", TX.tr_later("Color…"))] + [(n, t) for _, n, t in _generated.KINDS_MADE] + [None, ("particles.new", TX.tr_later("Particles…"))]
+        self.menu_list(bar.addMenu(TX.tr("&Bin")), [
+            ("bins.new_bin", TX.tr_later("New bin")), ("bins.new_folder", TX.tr_later("New folder")),
+            (TX.tr_later("New"), new),
+            (TX.tr_later("New, cut in"), [(f"{n}_cut_in", t) for _, n, t in _generated.KINDS_MADE]),
+            ("bin.ingest", TX.tr_later("Ingest files into the bin…")), ("bin.project_media", TX.tr_later("Project media")),
             None,
-            ("View", [("bin.show_list", "As a list"), ("bin.show_frames", "As frames"), ("bin.toggle_map", "Bin map"), None,
-                      ("bins.show_all", "Show all bins"), ("bins.hide_not_mine", "Hide bins I didn't make"), None,
-                      ("shell.fold_bins", "Fold the Bins list")]),
-            ("Sort", [("bin.tidy", t, {"by": k}) for k, t in sort_by] + [None, ("bin.tidy", "Tidy in the present order")]),
-            ("Arrange", [("bin.arrange_row", "In a row"), ("bin.arrange_column", "In a column"), ("bin.arrange_grid", "As a grid"), None,
-                         ("bin.straighten", "Straighten"), ("bin.arrange_back", "Put back as they were")]),
-            ("Stack", [("bin.stack", "Stack the chosen"), ("bin.unstack", "Unstack"), ("bin.stack_top", "Put on top"),
-                       ("bin.billboard", "Billboard…"), ("bin.remove_billboard", "Remove billboard"), None,
-                       ("bin.next_take", "Next take"), ("bin.previous_take", "Previous take")]),
+            (TX.tr_later("View"), [("bin.show_list", TX.tr_later("As a list")), ("bin.show_frames", TX.tr_later("As frames")), ("bin.toggle_map", TX.tr_later("Bin map")), None,
+                      ("bins.show_all", TX.tr_later("Show all bins")), ("bins.hide_not_mine", TX.tr_later("Hide bins I didn't make")), None,
+                      ("shell.fold_bins", TX.tr_later("Fold the Bins list"))]),
+            (TX.tr_later("Sort"), [("bin.tidy", t, {"by": k}) for k, t in sort_by] + [None, ("bin.tidy", TX.tr_later("Tidy in the present order"))]),
+            (TX.tr_later("Arrange"), [("bin.arrange_row", TX.tr_later("In a row")), ("bin.arrange_column", TX.tr_later("In a column")), ("bin.arrange_grid", TX.tr_later("As a grid")), None,
+                         ("bin.straighten", TX.tr_later("Straighten")), ("bin.arrange_back", TX.tr_later("Put back as they were"))]),
+            (TX.tr_later("Stack"), [("bin.stack", TX.tr_later("Stack the chosen")), ("bin.unstack", TX.tr_later("Unstack")), ("bin.stack_top", TX.tr_later("Put on top")),
+                       ("bin.billboard", TX.tr_later("Billboard…")), ("bin.remove_billboard", TX.tr_later("Remove billboard")), None,
+                       ("bin.next_take", TX.tr_later("Next take")), ("bin.previous_take", TX.tr_later("Previous take"))]),
             None,
-            ("bin.storyboard_splice", "Splice in, in storyboard order"), ("bin.storyboard_overwrite", "Overwrite, in storyboard order"),
+            ("bin.storyboard_splice", TX.tr_later("Splice in, in storyboard order")), ("bin.storyboard_overwrite", TX.tr_later("Overwrite, in storyboard order")),
             None,
-            ("Find footage", [("characters.search", "By character…"), ("performances.find_marked", "Performances of the marked words")]),
-            ("Sharing", [("sharing.open_for_editing", "Open for editing"), ("sharing.ask", "Ask for it"), ("sharing.take_over", "Take over…"),
-                         ("sharing.duplicate_mine", "Duplicate into a bin of mine…")]),
+            (TX.tr_later("Find footage"), [("characters.search", TX.tr_later("By character…")), ("performances.find_marked", TX.tr_later("Performances of the marked words"))]),
+            (TX.tr_later("Sharing"), [("sharing.open_for_editing", TX.tr_later("Open for editing")), ("sharing.ask", TX.tr_later("Ask for it")), ("sharing.take_over", TX.tr_later("Take over…")),
+                         ("sharing.duplicate_mine", TX.tr_later("Duplicate into a bin of mine…"))]),
             None,
-            ("bins.close_all", "Close all bins")])
+            ("bins.close_all", TX.tr_later("Close all bins"))])
         # The chosen clip, in a bin or in the timeline.
-        self.menu_list(bar.addMenu("C&lip"), [
-            ("bin.subclip", "Subclip from the marks"), ("bin.add_note", "Add a note"), ("bin.thumbnail_to_in", "Set the bin frame to the mark in"), None,
-            ("clip.gain", "Gain…"),
-            ("Channels", [(n, t) for _, n, t in _channels.LAYOUTS]),
-            ("clip.sound_tracks", "Sound tracks that play…"),
-            ("Input color", [("clip.colour", "Input color…"), None,
-                             ("clip.camera_luts_auto", "Camera LUTs back to Automatic…"), ("clip.no_named_colour", "Clips with no named color…")]),
-            ("Alpha", [("clip.alpha_straight", "Straight"), ("clip.alpha_premultiplied", "Premultiplied"),
-                       ("clip.alpha_ignore", "Ignore"), ("clip.alpha_invert", "Invert")]),
+        self.menu_list(bar.addMenu(TX.tr("C&lip")), [
+            ("bin.subclip", TX.tr_later("Subclip from the marks")), ("bin.add_note", TX.tr_later("Add a note")), ("bin.thumbnail_to_in", TX.tr_later("Set the bin frame to the mark in")), None,
+            ("clip.gain", TX.tr_later("Gain…")),
+            (TX.tr_later("Channels"), [(n, t) for _, n, t in _channels.LAYOUTS]),
+            ("clip.sound_tracks", TX.tr_later("Sound tracks that play…")),
+            (TX.tr_later("Input color"), [("clip.colour", TX.tr_later("Input color…")), None,
+                             ("clip.camera_luts_auto", TX.tr_later("Camera LUTs back to Automatic…")), ("clip.no_named_colour", TX.tr_later("Clips with no named color…"))]),
+            (TX.tr_later("Alpha"), [("clip.alpha_straight", TX.tr_later("Straight")), ("clip.alpha_premultiplied", TX.tr_later("Premultiplied")),
+                       ("clip.alpha_ignore", TX.tr_later("Ignore")), ("clip.alpha_invert", TX.tr_later("Invert"))]),
             None,
-            ("Speed", [("speed.box", "Speed…"), ("speed.freeze_frame", "Freeze frame…"), None, ("speed.backwards", "Backwards"),
-                       ("speed.every_frame", "Play every frame (slow motion)"), ("speed.add_key", "Add a speed keyframe at the playhead"), None,
-                       ("speed.normal", "Remove speed effect")]),
-            ("timeline.off_on", "Turn off or on"), ("timeline.only_this", "Only this one on"),
-            ("Shot", [("shot.send_nuke", "Send to Nuke"), ("shot.send_fusion", "Send to Fusion"), ("shot.send_resolve", "Send to Resolve"), ("shot.send_plate", "Send the plate alone"), None,
-                      ("shot.take", "Take the result"), None,
-                      ("shot.play_original", "Play the original"), ("shot.play_newest", "Play the newest version"), None,
-                      ("shot.say", "Say which shots are out"), None, ("shot.open_script", "Open the version's script"), ("shot.keep_script", "Keep the saved script with this version")]),
+            (TX.tr_later("Speed"), [("speed.box", TX.tr_later("Speed…")), ("speed.freeze_frame", TX.tr_later("Freeze frame…")), None, ("speed.backwards", TX.tr_later("Backwards")),
+                       ("speed.every_frame", TX.tr_later("Play every frame (slow motion)")), ("speed.add_key", TX.tr_later("Add a speed keyframe at the playhead")), None,
+                       ("speed.normal", TX.tr_later("Remove speed effect"))]),
+            ("timeline.off_on", TX.tr_later("Turn off or on")), ("timeline.only_this", TX.tr_later("Only this one on")),
+            (TX.tr_later("Shot"), [("shot.send_nuke", TX.tr_later("Send to Nuke")), ("shot.send_fusion", TX.tr_later("Send to Fusion")), ("shot.send_resolve", TX.tr_later("Send to Resolve")), ("shot.send_plate", TX.tr_later("Send the plate alone")), None,
+                      ("shot.take", TX.tr_later("Take the result")), None,
+                      ("shot.play_original", TX.tr_later("Play the original")), ("shot.play_newest", TX.tr_later("Play the newest version")), None,
+                      ("shot.say", TX.tr_later("Say which shots are out")), None, ("shot.open_script", TX.tr_later("Open the version's script")), ("shot.keep_script", TX.tr_later("Keep the saved script with this version"))]),
             None,
-            ("Sync", [("sync.by_waveform", "By waveform"), ("sync.by_timecode", "By timecode"), ("sync.by_marks", "By marks"), ("sync.mode", "Sync mode"),
-                      ("sync.clips", "Sync panel…"), None,
-                      ("timeline.move_into_sync", "Move into sync"), ("timeline.slip_into_sync", "Slip into sync")]),
-            ("Multicam", _multicam.MAKE_MENU),
-            ("Transcript and faces", [("media.transcribe", "Transcribe…"), ("media.find_speakers", "Find speakers…"), ("media.find_faces", "Find faces…"), None,
-                                      ("media.transcribe_not_done", "Transcribe all not done"), ("media.find_faces_not_done", "Find faces in all not done"),
-                                      ("people.find_all", "Find faces in every take"), None,
-                                      ("media.cancel_transcribe", "Cancel transcribing"), ("media.delete_transcript", "Delete transcript…")]),
-            ("Media", [("media.move_to_library", "Move to another library…"), ("media.trash", "Move media to the Trash…"), None,
-                       ("media.say_where", "Say where media is…"), ("media.check_files", "Check files")])])
-        self.menu_list(bar.addMenu("&Mark"), [
+            (TX.tr_later("Sync"), [("sync.by_waveform", TX.tr_later("By waveform")), ("sync.by_timecode", TX.tr_later("By timecode")), ("sync.by_marks", TX.tr_later("By marks")), ("sync.mode", TX.tr_later("Sync mode")),
+                      ("sync.clips", TX.tr_later("Sync panel…")), None,
+                      ("timeline.move_into_sync", TX.tr_later("Move into sync")), ("timeline.slip_into_sync", TX.tr_later("Slip into sync"))]),
+            (TX.tr_later("Multicam"), _multicam.MAKE_MENU),
+            (TX.tr_later("Transcript and faces"), [("media.transcribe", TX.tr_later("Transcribe…")), ("media.find_speakers", TX.tr_later("Find speakers…")), ("media.find_faces", TX.tr_later("Find faces…")), None,
+                                      ("media.transcribe_not_done", TX.tr_later("Transcribe all not done")), ("media.find_faces_not_done", TX.tr_later("Find faces in all not done")),
+                                      ("people.find_all", TX.tr_later("Find faces in every take")), None,
+                                      ("media.cancel_transcribe", TX.tr_later("Cancel transcribing")), ("media.delete_transcript", TX.tr_later("Delete transcript…"))]),
+            (TX.tr_later("Media"), [("media.move_to_library", TX.tr_later("Move to another library…")), ("media.trash", TX.tr_later("Move media to the Trash…")), None,
+                       ("media.say_where", TX.tr_later("Say where media is…")), ("media.check_files", TX.tr_later("Check files"))])])
+        self.menu_list(bar.addMenu(TX.tr("&Mark")), [
             "editbrain.mark_in", "editbrain.mark_out", "editbrain.clear_in", "editbrain.clear_out", "editbrain.clear_marks", None,
-            ("Go to", [("editbrain.go_to_in", "In"), ("editbrain.go_to_out", "Out"), None,
-                       ("editbrain.previous_edit", "Previous edit"), ("editbrain.next_edit", "Next edit"),
-                       ("editbrain.edits_every_track", "Edits on every track"), None,
-                       ("editbrain.go_to_start", "Start"), ("editbrain.go_to_end", "End"), None,
-                       ("editbrain.type_timecode", "Timecode…")]),
+            (TX.tr_later("Go to"), [("editbrain.go_to_in", TX.tr_later("In")), ("editbrain.go_to_out", TX.tr_later("Out")), None,
+                       ("editbrain.previous_edit", TX.tr_later("Previous edit")), ("editbrain.next_edit", TX.tr_later("Next edit")),
+                       ("editbrain.edits_every_track", TX.tr_later("Edits on every track")), None,
+                       ("editbrain.go_to_start", TX.tr_later("Start")), ("editbrain.go_to_end", TX.tr_later("End")), None,
+                       ("editbrain.type_timecode", TX.tr_later("Timecode…"))]),
             None,
-            "editbrain.match_frame", "editbrain.reverse_match_frame", ("editbrain.find_bin", "Find the clip's bin"), None,
-            ("marker.add", "Add marker"), ("marker.add_sequence", "Add sequence marker"), ("marker.add_note", "Add marker and type its note"),
-            ("marker.previous", "Previous marker"), ("marker.next", "Next marker"), None,
-            ("Relative sync", [("marker.set_boss", "Set Boss"), ("marker.set_worker", "Set Worker"),
-                               ("marker.clear_boss", "Clear the waiting Boss"), ("marker.break_pair", "Break the pair")])])
+            "editbrain.match_frame", "editbrain.reverse_match_frame", ("editbrain.find_bin", TX.tr_later("Find the clip's bin")), None,
+            ("marker.add", TX.tr_later("Add marker")), ("marker.add_sequence", TX.tr_later("Add sequence marker")), ("marker.add_note", TX.tr_later("Add marker and type its note")),
+            ("marker.previous", TX.tr_later("Previous marker")), ("marker.next", TX.tr_later("Next marker")), None,
+            (TX.tr_later("Relative sync"), [("marker.set_boss", TX.tr_later("Set Boss")), ("marker.set_worker", TX.tr_later("Set Worker")),
+                               ("marker.clear_boss", TX.tr_later("Clear the waiting Boss")), ("marker.break_pair", TX.tr_later("Break the pair"))])])
         proxies = [n for n, _, _ in _proxies.MODES] + [None, "playback.make_missing_proxies"]
-        self.menu_list(bar.addMenu("&Play"), [
+        self.menu_list(bar.addMenu(TX.tr("&Play")), [
             "editbrain.play_stop", "editbrain.shuttle_back", "editbrain.stop", "editbrain.shuttle_forward", None,
-            ("editbrain.step_back", "Back a frame"), ("editbrain.step_forward", "Forward a frame"), None,
-            "editbrain.gang", ("shell.screening", "Full-screen playback"), None,
-            ("Proxies", proxies)])
-        seq = bar.addMenu("Se&quence")  # Alt+S is a bin's Make subclip
+            ("editbrain.step_back", TX.tr_later("Back a frame")), ("editbrain.step_forward", TX.tr_later("Forward a frame")), None,
+            "editbrain.gang", ("shell.screening", TX.tr_later("Full-screen playback")), None,
+            (TX.tr_later("Proxies"), proxies)])
+        seq = bar.addMenu(TX.tr("Se&quence"))  # Alt+S is a bin's Make subclip
         self.menu_list(seq, [
-            "editbrain.new_sequence", ("bin.duplicate", "Duplicate as a new version"), "editbrain.sequence_settings", "editbrain.match_sequence_to_clip", None,
-            ("bin.load_source", "Load in the source monitor"), ("bin.compare", "Compare the chosen versions"), None,
-            ("Titles", [("title.new", "New title"), ("title.edit", "Edit title"), None, ("titler.new", "New Titler title")]),
-            ("Captions", [("captions.make", "Make captions…"), ("captions.new_track", "New caption track"), None,
-                          ("captions.add", "Add cue"), ("captions.split", "Split cue at the playhead"), ("captions.join", "Join cue with the next"), None,
-                          ("captions.conform", "Conform to the standard"), ("captions.styles", "Caption styles…")]),
-            ("Multicam", _multicam.MENU)])
+            "editbrain.new_sequence", ("bin.duplicate", TX.tr_later("Duplicate as a new version")), "editbrain.sequence_settings", "editbrain.match_sequence_to_clip", None,
+            ("bin.load_source", TX.tr_later("Load in the source monitor")), ("bin.compare", TX.tr_later("Compare the chosen versions")), None,
+            (TX.tr_later("Titles"), [("title.new", TX.tr_later("New title")), ("title.edit", TX.tr_later("Edit title")), None, ("titler.new", TX.tr_later("New Titler title"))]),
+            (TX.tr_later("Captions"), [("captions.make", TX.tr_later("Make captions…")), ("captions.new_track", TX.tr_later("New caption track")), None,
+                          ("captions.add", TX.tr_later("Add cue")), ("captions.split", TX.tr_later("Split cue at the playhead")), ("captions.join", TX.tr_later("Join cue with the next")), None,
+                          ("captions.conform", TX.tr_later("Conform to the standard")), ("captions.styles", TX.tr_later("Caption styles…"))]),
+            (TX.tr_later("Multicam"), _multicam.MENU)])
         _titles.matte_menu(self, seq)
         self.menu_list(seq, [
             None,
-            ("Render", [("timeline.render_in_out", "In to out (else the whole sequence)"), ("timeline.render_needed", "Everything that needs it"),
-                        ("timeline.render_items", "The chosen clips, with their effects"), ("timeline.make_sub_master", "Make sub-master…"), None,
-                        ("timeline.delete_renders_in_out", "Delete renders in to out"), ("timeline.keep_renders", "Keep this sequence's renders"),
-                        ("timeline.background_renders", "Background rendering"), None,
-                        ("renders.cache", "Render cache…"), ("renders.delete_unused", "Delete unused renders")])])
+            (TX.tr_later("Render"), [("timeline.render_in_out", TX.tr_later("In to out (else the whole sequence)")), ("timeline.render_needed", TX.tr_later("Everything that needs it")),
+                        ("timeline.render_items", TX.tr_later("The chosen clips, with their effects")), ("timeline.make_sub_master", TX.tr_later("Make sub-master…")), None,
+                        ("timeline.delete_renders_in_out", TX.tr_later("Delete renders in to out")), ("timeline.keep_renders", TX.tr_later("Keep this sequence's renders")),
+                        ("timeline.background_renders", TX.tr_later("Background rendering")), None,
+                        ("renders.cache", TX.tr_later("Render cache…")), ("renders.delete_unused", TX.tr_later("Delete unused renders"))])])
         # The timeline's own grouping (its menu_groups), built as it opens: its ticks are live.
-        self._commands_on_show(bar.addMenu("&Timeline"), "timeline", rest=False)
+        self._commands_on_show(bar.addMenu(TX.tr("&Timeline")), "timeline", rest=False)
         # What is put on a clip or a cut. A tool's own controls (which mask tool, the brush,
         # the matte view) are with the tool, not here.
-        self.menu_list(bar.addMenu("Effe&cts"), [
-            ("transition.quick", "Quick transition"), ("transition.box", "Transition…"),
-            ("Add transition", [("transition.dissolve", "Dissolve"), ("transition.dip_black", "Dip to black"), ("transition.dip_white", "Dip to white"), None,
-                                ("transition.wipe_left", "Wipe left"), ("transition.wipe_right", "Wipe right"), ("transition.wipe_up", "Wipe up"),
-                                ("transition.wipe_down", "Wipe down")]),
-            ("transition.remove", "Remove transition"),
+        self.menu_list(bar.addMenu(TX.tr("Effe&cts")), [
+            ("transition.quick", TX.tr_later("Quick transition")), ("transition.box", TX.tr_later("Transition…")),
+            (TX.tr_later("Add transition"), [("transition.dissolve", TX.tr_later("Dissolve")), ("transition.dip_black", TX.tr_later("Dip to black")), ("transition.dip_white", TX.tr_later("Dip to white")), None,
+                                ("transition.wipe_left", TX.tr_later("Wipe left")), ("transition.wipe_right", TX.tr_later("Wipe right")), ("transition.wipe_up", TX.tr_later("Wipe up")),
+                                ("transition.wipe_down", TX.tr_later("Wipe down"))]),
+            ("transition.remove", TX.tr_later("Remove transition")),
             None,
-            ("Picture effect", [("inspector.add_blur", "Blur"), ("inspector.add_sharpen", "Sharpen"), ("inspector.add_vignette", "Vignette"),
-                                ("inspector.add_mosaic", "Mosaic"), None,
-                                ("inspector.flip_horizontal", "Flip horizontally"), ("inspector.flip_vertical", "Flip vertically"), None,
-                                ("inspector.remove_effects", "Remove all effects")]),
-            ("Mask", [("inspector.add_mask_rectangle", "Rectangle"), ("inspector.add_mask_ellipse", "Ellipse"),
-                      ("inspector.draw_mask", "Draw a spline"), ("inspector.draw_polygon", "Draw a polygon"),
-                      ("inspector.add_mask_auto", "Automatic mask"), ("inspector.add_mask_track", "Track matte"), None,
-                      ("inspector.remove_mask_source", "Remove the chosen shape"), ("inspector.reset_mask", "Remove the mask"),
-                      ("inspector.reset_matte", "Remove the track matte")]),
-            ("Keyer", [("keyer.add_chroma", "Chroma key"), ("keyer.add_luma", "Luma key"), ("keyer.add_difference", "Difference key"), None,
-                       ("keyer.add_garbage", "Garbage matte"), ("keyer.add_holdout", "Holdout"), None,
-                       ("keyer.toggle", "Key on or off")]),
-            ("Stabilize", [("stabilize.analyse", "Analyze"), ("stabilize.toggle", "On or off"), ("stabilize.lock", "Lock or smooth"), None,
-                           ("stabilize.off", "Remove")]),
-            ("paint.window", "Paint on the monitor"),
+            (TX.tr_later("Picture effect"), [("inspector.add_blur", TX.tr_later("Blur")), ("inspector.add_sharpen", TX.tr_later("Sharpen")), ("inspector.add_vignette", TX.tr_later("Vignette")),
+                                ("inspector.add_mosaic", TX.tr_later("Mosaic")), None,
+                                ("inspector.flip_horizontal", TX.tr_later("Flip horizontally")), ("inspector.flip_vertical", TX.tr_later("Flip vertically")), None,
+                                ("inspector.remove_effects", TX.tr_later("Remove all effects"))]),
+            (TX.tr_later("Mask"), [("inspector.add_mask_rectangle", TX.tr_later("Rectangle")), ("inspector.add_mask_ellipse", TX.tr_later("Ellipse")),
+                      ("inspector.draw_mask", TX.tr_later("Draw a spline")), ("inspector.draw_polygon", TX.tr_later("Draw a polygon")),
+                      ("inspector.add_mask_auto", TX.tr_later("Automatic mask")), ("inspector.add_mask_track", TX.tr_later("Track matte")), None,
+                      ("inspector.remove_mask_source", TX.tr_later("Remove the chosen shape")), ("inspector.reset_mask", TX.tr_later("Remove the mask")),
+                      ("inspector.reset_matte", TX.tr_later("Remove the track matte"))]),
+            (TX.tr_later("Keyer"), [("keyer.add_chroma", TX.tr_later("Chroma key")), ("keyer.add_luma", TX.tr_later("Luma key")), ("keyer.add_difference", TX.tr_later("Difference key")), None,
+                       ("keyer.add_garbage", TX.tr_later("Garbage matte")), ("keyer.add_holdout", TX.tr_later("Holdout")), None,
+                       ("keyer.toggle", TX.tr_later("Key on or off"))]),
+            (TX.tr_later("Stabilize"), [("stabilize.analyse", TX.tr_later("Analyze")), ("stabilize.toggle", TX.tr_later("On or off")), ("stabilize.lock", TX.tr_later("Lock or smooth")), None,
+                           ("stabilize.off", TX.tr_later("Remove"))]),
+            ("paint.window", TX.tr_later("Paint on the monitor")),
             None,
-            ("Color", [("colour.layout", "Color layout, in and out"), None,
-                        ("colour.bypass", "Bypass"), ("colour.reset", "Reset"), ("colour.copy", "Copy the correction"), ("colour.paste", "Paste the correction"), ("colour.copy_to_uses", "Copy to the clip's other uses"), None,
-                        ("colour.import_look", "Import a look LUT…"), ("colour.look_purpose", "What this look is for…"), ("colour.viewing_lut", "Viewing LUT on or off"), ("colour.isolate", "Isolate: a second window")]),
-            ("Sound", [("window.eq", "EQ"), ("window.noise_reduction", "Noise Reduction"), None,
-                       ("plugins.scan", "Scan for plugins"), ("plugins.settings", "Plugin settings…")])])
+            (TX.tr_later("Color"), [("colour.layout", TX.tr_later("Color layout, in and out")), None,
+                        ("colour.bypass", TX.tr_later("Bypass")), ("colour.reset", TX.tr_later("Reset")), ("colour.copy", TX.tr_later("Copy the correction")), ("colour.paste", TX.tr_later("Paste the correction")), ("colour.copy_to_uses", TX.tr_later("Copy to the clip's other uses")), None,
+                        ("colour.import_look", TX.tr_later("Import a look LUT…")), ("colour.look_purpose", TX.tr_later("What this look is for…")), ("colour.viewing_lut", TX.tr_later("Viewing LUT on or off")), ("colour.isolate", TX.tr_later("Isolate: a second window"))]),
+            (TX.tr_later("Sound"), [("window.eq", TX.tr_later("EQ")), ("window.noise_reduction", TX.tr_later("Noise Reduction")), None,
+                       ("plugins.scan", TX.tr_later("Scan for plugins")), ("plugins.settings", TX.tr_later("Plugin settings…"))])])
         # What the production's AI policy governs (ai_policy_ui.GATED), and the policy itself.
-        self.menu_list(bar.addMenu("&AI"), [
-            ("window.assistant", "Assistant"), None,
-            ("gen.shot", "Generate a shot…"), ("gen.still", "Generate a still…"), ("gen.shot_from_frame", "Generate a shot from this frame…"), None,
-            ("gen.again", "Make it again (another seed)"), ("gen.stop", "Stop making"), ("gen.jobs", "Show jobs"), None,
-            ("window.dialogue", "Dialogue"), None,
-            "project.ai_policy", ("gen.settings", "Generative AI settings…"), ("gen.setup", "Set up ComfyUI…")])
-        m = bar.addMenu("&Window")
+        self.menu_list(bar.addMenu(TX.tr("&AI")), [
+            ("window.assistant", TX.tr_later("Assistant")), None,
+            ("gen.shot", TX.tr_later("Generate a shot…")), ("gen.still", TX.tr_later("Generate a still…")), ("gen.shot_from_frame", TX.tr_later("Generate a shot from this frame…")), None,
+            ("gen.again", TX.tr_later("Make it again (another seed)")), ("gen.stop", TX.tr_later("Stop making")), ("gen.jobs", TX.tr_later("Show jobs")), None,
+            ("window.dialogue", TX.tr_later("Dialogue")), None,
+            "project.ai_policy", ("gen.settings", TX.tr_later("Generative AI settings…")), ("gen.setup", TX.tr_later("Set up ComfyUI…"))])
+        m = bar.addMenu(TX.tr("&Window"))
         # Every panel, so one is always found here (the one place a command may be a second
         # time): Tools is the tool strip's list in its order, Other panels the rest.
         self.menu_list(m, [
-            ("window.bins", "Bins"), ("window.source", "Source"), ("window.record", "Record"), ("window.timeline", "Timeline"),
-            ("window.jobs", "Jobs"),
-            ("Tools", [(a, t) for _, a, t in STRIP_TOOLS]),
-            ("Other panels", [("title.window", "Title"), ("keyer.window", "Keyer"), ("window.scopes", "Scopes"), ("window.captions", "Captions"),
-                              ("window.sync", "Sync"), ("window.find", "Find"), None,
-                              ("window.eq", "EQ"), ("window.noise_reduction", "Noise Reduction"), ("window.insert", "Insert settings"), None,
-                              ("window.interchange", "Interchange"), ("window.generate", "Generate"), ("window.dialogue", "Dialogue"),
-                              ("window.assistant", "Assistant"), ("bin.project_media", "Project media"), None,
-                              ("Plugin panels", []), None,
-                              ("shell.settings", "Settings"), ("shell.keyboard", "Keymap editor"), ("shell.buttons", "Buttons"), ("help.contents", "Help")]),
+            ("window.bins", TX.tr_later("Bins")), ("window.source", TX.tr_later("Source")), ("window.record", TX.tr_later("Record")), ("window.timeline", TX.tr_later("Timeline")),
+            ("window.jobs", TX.tr_later("Jobs")),
+            (TX.tr_later("Tools"), [(a, t) for _, a, t in STRIP_TOOLS]),
+            (TX.tr_later("Other panels"), [("title.window", TX.tr_later("Title")), ("keyer.window", TX.tr_later("Keyer")), ("window.scopes", TX.tr_later("Scopes")), ("window.captions", TX.tr_later("Captions")),
+                              ("window.sync", TX.tr_later("Sync")), ("window.find", TX.tr_later("Find")), None,
+                              ("window.eq", TX.tr_later("EQ")), ("window.noise_reduction", TX.tr_later("Noise Reduction")), ("window.insert", TX.tr_later("Insert settings")), None,
+                              ("window.interchange", TX.tr_later("Interchange")), ("window.generate", TX.tr_later("Generate")), ("window.dialogue", TX.tr_later("Dialogue")),
+                              ("window.assistant", TX.tr_later("Assistant")), ("bin.project_media", TX.tr_later("Project media")), None,
+                              (TX.tr_later("Plugin panels"), []), None,
+                              ("shell.settings", TX.tr_later("Settings")), ("shell.keyboard", TX.tr_later("Keymap editor")), ("shell.buttons", TX.tr_later("Buttons")), ("help.contents", TX.tr_later("Help"))]),
             None,
-            ("Layouts", [("shell.save_layout_as", "Save layout as…"), ("Saved layouts", []), None,
-                         ("shell.default_layout", "Default layout"), ("shell.make_default_layout", "Make this my default layout"),
-                         ("shell.factory_layout", "Factory layout"), ("shell.forget_default_layout", "Forget my default layout")]),
-            ("Toolbars", [("shell.toolbar_top", "Top toolbar"), ("shell.toolbar_side", "Side toolbar"), ("window.monitor_buttons", "Monitor buttons"),
-                          ("shell.tool_strip", "Tool strip")]),
-            ("Interface", [("shell.save_interface", "Save the interface as a package…"), ("Load an interface package", []), None,
-                           ("shell.default_interface", "Start the default interface"), ("shell.my_interface", "Back to my interface"),
-                           ("shell.adopt_default_interface", "Make the default interface mine"), None,
-                           ("shell.interfaces_folder", "Open the interfaces folder")]),
-            ("Go to", [("shell.go_to_bin", "The bin used last"), ("shell.go_to_source", "The source monitor"), ("shell.go_to_record", "The record monitor"),
-                       ("shell.go_to_timeline", "The timeline"), None, ("shell.next_panel", "Next panel"), ("shell.previous_panel", "Previous panel")]),
+            (TX.tr_later("Layouts"), [("shell.save_layout_as", TX.tr_later("Save layout as…")), (TX.tr_later("Saved layouts"), []), None,
+                         ("shell.default_layout", TX.tr_later("Default layout")), ("shell.make_default_layout", TX.tr_later("Make this my default layout")),
+                         ("shell.factory_layout", TX.tr_later("Factory layout")), ("shell.forget_default_layout", TX.tr_later("Forget my default layout"))]),
+            (TX.tr_later("Toolbars"), [("shell.toolbar_top", TX.tr_later("Top toolbar")), ("shell.toolbar_side", TX.tr_later("Side toolbar")), ("window.monitor_buttons", TX.tr_later("Monitor buttons")),
+                          ("shell.tool_strip", TX.tr_later("Tool strip"))]),
+            (TX.tr_later("Interface"), [("shell.save_interface", TX.tr_later("Save the interface as a package…")), (TX.tr_later("Load an interface package"), []), None,
+                           ("shell.default_interface", TX.tr_later("Start the default interface")), ("shell.my_interface", TX.tr_later("Back to my interface")),
+                           ("shell.adopt_default_interface", TX.tr_later("Make the default interface mine")), None,
+                           ("shell.interfaces_folder", TX.tr_later("Open the interfaces folder"))]),
+            (TX.tr_later("Go to"), [("shell.go_to_bin", TX.tr_later("The bin used last")), ("shell.go_to_source", TX.tr_later("The source monitor")), ("shell.go_to_record", TX.tr_later("The record monitor")),
+                       ("shell.go_to_timeline", TX.tr_later("The timeline")), None, ("shell.next_panel", TX.tr_later("Next panel")), ("shell.previous_panel", TX.tr_later("Previous panel"))]),
             None,
-            ("shell.full_screen", "Full screen"),
-            ("Panel", [("shell.expand_panel", "Maximize, or put it back"), ("shell.fold_panel", "Fold, or open it")]),
-            ("shell.show_bins", "Show the bins"),
+            ("shell.full_screen", TX.tr_later("Full screen")),
+            (TX.tr_later("Panel"), [("shell.expand_panel", TX.tr_later("Maximize, or put it back")), ("shell.fold_panel", TX.tr_later("Fold, or open it"))]),
+            ("shell.show_bins", TX.tr_later("Show the bins")),
             None,
-            ("monitor.toggle_guides", "Monitor guides"),
-            ("Waveforms", [("monitor.toggle_waveform", "Under the monitors"), ("monitor.waveform_closer", "Closer"), ("monitor.waveform_wider", "Wider"), None,
-                           ("audio.wave_taller", "Taller"), ("audio.wave_shorter", "Shorter"), ("audio.wave_actual", "As loud as they are")])])
-        recent = next(q for q in bar.findChildren(QtWidgets.QMenu) if q.title() == "Open recent")
+            ("monitor.toggle_guides", TX.tr_later("Monitor guides")),
+            (TX.tr_later("Waveforms"), [("monitor.toggle_waveform", TX.tr_later("Under the monitors")), ("monitor.waveform_closer", TX.tr_later("Closer")), ("monitor.waveform_wider", TX.tr_later("Wider")), None,
+                           ("audio.wave_taller", TX.tr_later("Taller")), ("audio.wave_shorter", TX.tr_later("Shorter")), ("audio.wave_actual", TX.tr_later("As loud as they are"))])])
+        recent = next(q for q in bar.findChildren(QtWidgets.QMenu) if q.title() == TX.tr("Open recent"))
         recent.aboutToShow.connect(lambda recent=recent: _projects_window.fill_recent_menu(self, recent))
-        load = next(q for q in m.findChildren(QtWidgets.QMenu) if q.title() == "Load an interface package")
+        load = next(q for q in m.findChildren(QtWidgets.QMenu) if q.title() == TX.tr("Load an interface package"))
         load.aboutToShow.connect(lambda load=load: _interface_actions.fill_load_menu(self, load))
-        self.menu_item(load, "shell.load_interface", "From a file…")  # filled as it opens; here for its key and help
+        self.menu_item(load, "shell.load_interface", TX.tr_later("From a file…"))  # filled as it opens; here for its key and help
         _interface_actions.notice(self, window)
-        for title, key, action in (("Saved layouts", LAYOUTS, "shell.use_layout"), ("Saved keymaps", KEYMAPS, "shell.use_keymap")):
-            sub = next(q for q in bar.findChildren(QtWidgets.QMenu) if q.title() == title)
+        for title, key, action in ((TX.tr_later("Saved layouts"), LAYOUTS, "shell.use_layout"), (TX.tr_later("Saved keymaps"), KEYMAPS, "shell.use_keymap")):
+            sub = next(q for q in bar.findChildren(QtWidgets.QMenu) if q.title() == TX.tr(title))
             sub.aboutToShow.connect(lambda sub=sub, key=key, action=action: self._fill(sub, key, action))
-        sub = next(q for q in bar.findChildren(QtWidgets.QMenu) if q.title() == "Layouts")
+        sub = next(q for q in bar.findChildren(QtWidgets.QMenu) if q.title() == TX.tr("Layouts"))
         sub.aboutToShow.connect(lambda sub=sub: _shells.fill_menu(self, sub))  # the faces at its top
-        sub = next(q for q in m.findChildren(QtWidgets.QMenu) if q.title() == "Plugin panels")
+        sub = next(q for q in m.findChildren(QtWidgets.QMenu) if q.title() == TX.tr("Plugin panels"))
         sub.aboutToShow.connect(lambda sub=sub: self._fill_plugin_panels(sub))
-        self.menu_list(bar.addMenu("&Help"), [
-            ("shell.palette", "Find a command…"), None,
+        self.menu_list(bar.addMenu(TX.tr("&Help")), [
+            ("shell.palette", TX.tr_later("Find a command…")), None,
             "help.context", "help.contents", None,
             "help.note_bug", "help.send_bug_note", "help.bug_notes", "help.shell_log", "help.slow_waits", "shell.screenshot", "shell.restart", None,
             "help.whats_new", "help.check_updates", "help.about"])
         self.show_keys()
 
     def menu_list(self, menu, items):
-        """Entries into `menu` (menus() says how they are written)."""
+        """Entries into `menu` (menus() says how they are written). Their titles are
+        marked where they are written (tr_later) and given in the language here."""
         menu.setToolTipsVisible(True)
         for it in items:
             if it is None:
@@ -3606,7 +3609,7 @@ class Shell:
             elif isinstance(it, str):
                 self.menu_item(menu, it)
             elif isinstance(it[1], list):
-                self.menu_list(menu.addMenu(it[0]), it[1])
+                self.menu_list(menu.addMenu(TX.tr(it[0])), it[1])
             else:
                 self.menu_item(menu, it[0], it[1], it[2] if len(it) > 2 else None)
 
@@ -3619,6 +3622,7 @@ class Shell:
         if name not in A.ACTIONS:
             return  # a command not loaded here (a panel kind missing): left out
         run = {"action": name, "args": args} if args else name
+        text = TX.tr(text) if text else text
         q = menu.addAction(text or A.ACTIONS[name].title, lambda: A.run(A.Context(self, self.focused_panel()), run))
         q.setData(name)  # F1 on it: its help
         q.setProperty("editbrain_args", bool(args))  # a choice given it here: the one command may be there once a choice
@@ -3656,14 +3660,14 @@ class Shell:
             q.setToolTip(kind)
         menu.setToolTipsVisible(True)
         if menu.isEmpty():
-            menu.addAction("None loaded yet").setEnabled(False)
+            menu.addAction(TX.tr("None loaded yet")).setEnabled(False)
 
     def _fill(self, menu, key, action):
         menu.clear()
         for n in sorted(self.named(key)):
             menu.addAction(n, lambda n=n: A.run(A.Context(self, self.focused_panel()), {"action": action, "args": {"name": n}}))
         if menu.isEmpty():
-            menu.addAction("None saved yet").setEnabled(False)
+            menu.addAction(TX.tr("None saved yet")).setEnabled(False)
 
     def show_keys(self):
         """Each menu item with its key, as the keymap has it now (shown only: the keymap
@@ -3702,14 +3706,14 @@ class Shell:
     def make_default_layout(self, forget=False):
         if forget:
             self.engine.set_preference(MY_DEFAULT, remove=True)
-            self.say("Default layout: the factory one again")
+            self.say(TX.tr("Default layout: the factory one again"))
             return
         self.engine.set_preference(MY_DEFAULT, L.lasting(self.snapshot()))
-        self.say("Default layout: this one, from now on")
+        self.say(TX.tr("Default layout: this one, from now on"))
 
     def save_as(self, name=None):
         if name is None:
-            name, ok = QtWidgets.QInputDialog.getText(self.windows[0], "Save layout", "Name:")
+            name, ok = QtWidgets.QInputDialog.getText(self.windows[0], TX.tr("Save layout"), TX.tr("Name:"))
             if not ok or not name:
                 return
         named = self.engine.preferences(LAYOUTS).get(LAYOUTS, {})
@@ -3719,7 +3723,7 @@ class Shell:
     def use_layout(self, name):
         layout = self.named(LAYOUTS).get(name)
         if layout is None:
-            raise RuntimeError(f"no layout {name!r}")
+            raise RuntimeError(TX.tr("no layout {name}", name=repr(name)))
         problem = L.check(layout)
         if problem:
             raise RuntimeError(problem)
@@ -3741,7 +3745,7 @@ class Shell:
 
     def save_keymap_as(self, name=None):
         if name is None:
-            name, ok = QtWidgets.QInputDialog.getText(self.windows[0], "Save keymap", "Name:")
+            name, ok = QtWidgets.QInputDialog.getText(self.windows[0], TX.tr("Save keymap"), TX.tr("Name:"))
             if not ok or not name:
                 return
         named = self.named(KEYMAPS)
@@ -3751,7 +3755,7 @@ class Shell:
     def use_keymap(self, name):
         km = self.named(KEYMAPS).get(name)
         if km is None:
-            raise RuntimeError(f"no keymap {name!r}")
+            raise RuntimeError(TX.tr("no keymap {name}", name=repr(name)))
         self.set_keymap(km)
 
     def palette(self, panel):
@@ -3883,7 +3887,7 @@ class Shell:
         if pid is None and kind == "bin":
             pid = next((i for i in self.widgets if self.widgets[i].panel["kind"] == "bins"), None)
         if pid is None:
-            self.say(f"no {'bin' if kind == 'bin' else kind} is open" if not monitor else f"no {monitor} monitor is open")
+            self.say(TX.tr("no {kind} is open", kind=kind) if not monitor else TX.tr("no {monitor} monitor is open", monitor=monitor))
             return
         self.show_panel(pid, keep_monitor=keep_monitor)
 
@@ -3894,19 +3898,19 @@ class Shell:
         fixes its scale at start), the engine and the project carrying on; while playing,
         once play stops."""
         if not isinstance(scale, (int, float)) or not 100 <= scale <= 300:
-            self.say(f"the interface size is from 100 to 300 percent, not {scale!r}")
+            self.say(TX.tr("the interface size is from 100 to 300 percent, not {scale}", scale=repr(scale)))
             return
         self.scale_owed = False
         if round(scale) == self.scale:
             return
         if self.playing:
             self.scale_owed = True
-            self.say(f"the interface goes to {round(scale)}% when play stops")
+            self.say(TX.tr("the interface goes to {percent}% when play stops", percent=round(scale)))
             return
         if self.relaunch is None:  # run inside something else (a check): it cannot start again
-            self.say(f"the interface goes to {round(scale)}% when editbrain starts again")
+            self.say(TX.tr("the interface goes to {percent}% when editbrain starts again", percent=round(scale)))
             return
-        self.say(f"the interface goes to {round(scale)}%")
+        self.say(TX.tr("the interface goes to {percent}%", percent=round(scale)))
         self.quit(relaunch=True)
 
     def show_settings(self, area=None, find=None):
@@ -3919,7 +3923,7 @@ class Shell:
             # A page of its own after the one in front, the whole window wide (beside the
             # bins it was too narrow to read); a panel like any other, moved where one likes.
             pid = "settings"
-            self.open_panel({"id": pid, "kind": "settings", "title": "Settings"}, next_to=None)
+            self.open_panel({"id": pid, "kind": "settings", "title": TX.tr_later("Settings")}, next_to=None)
             where = L.find(self.snapshot(), pid)
             if where is not None:
                 win = self.snapshot()["windows"][where[0]]
@@ -4017,16 +4021,18 @@ class Shell:
             return
         n = len(waiting)
         lib = os.path.basename(waiting[0].library)
-        choice = self.ask(f"{n} file{'s' if n != 1 else ''} were left waiting to ingest into {lib} when an ingest stopped part way "
-                          f"(editbrain or its engine closed while it went). They start only if you say so.",
-                          {"carry": "Carry on ingesting", "show": "Show them"})
+        choice = self.ask(TX.trn("{n} file were left waiting to ingest into {library} when an ingest stopped part way "
+                                 "(editbrain or its engine closed while it went). They start only if you say so.",
+                                 "{n} files were left waiting to ingest into {library} when an ingest stopped part way "
+                                 "(editbrain or its engine closed while it went). They start only if you say so.", n, library=lib),
+                          {"carry": TX.tr("Carry on ingesting"), "show": TX.tr("Show them")})
         if choice == "carry":
             self.engine.carry_on_ingest()
-            self.say(f"Carrying on with {n} file{'s' if n != 1 else ''} left waiting from before (Window ▸ Jobs)")
+            self.say(TX.trn("Carrying on with {n} file left waiting from before (Window ▸ Jobs)", "Carrying on with {n} files left waiting from before (Window ▸ Jobs)", n))
         if choice in ("carry", "show"):
             _jobs.open_popup(self)
         else:
-            self.say(f"{n} file{'s' if n != 1 else ''} left waiting to ingest from before: Window ▸ Jobs has them")
+            self.say(TX.trn("{n} file left waiting to ingest from before: Window ▸ Jobs has them", "{n} files left waiting to ingest from before: Window ▸ Jobs has them", n))
 
     def quit(self, relaunch=False, stop_engine=False):
         """Save and quit; with `relaunch`, to start again at a new size. Asked to quit
@@ -4048,20 +4054,24 @@ class Shell:
                 left = [j for j in self.engine.status().ingest if j.state == "waiting"]
             except Exception:  # noqa: BLE001
                 left = []
-            if left and self.ask(f"{len(left)} file{'s' if len(left) != 1 else ''} left waiting to ingest from before, not started. "
-                                 "They stay waiting, and editbrain asks about them when it opens.",
-                                 {"quit": "Quit"}) is None:
+            if left and self.ask(TX.trn("{n} file left waiting to ingest from before, not started. They stay waiting, and editbrain asks about them when it opens.",
+                                        "{n} files left waiting to ingest from before, not started. They stay waiting, and editbrain asks about them when it opens.", len(left)),
+                                 {"quit": TX.tr("Quit")}) is None:
                 return False
         if renders or ingests:
-            what = " and ".join(p for p in (
-                f"{len(renders)} render{'s' if len(renders) != 1 else ''}" if renders else "",
-                f"{len(ingests)} file{'s' if len(ingests) != 1 else ''} ingesting" if ingests else "") if p)
-            them = 'them' if renders and ingests or len(renders) + len(ingests) > 1 else 'it'
-            if self.stopping_engine:
-                choices = {"wait": "Stop once they finish", "cancel": f"Cancel {them}, quit and stop the engine"}
+            if renders and ingests:
+                going = TX.tr("{renders} and {ingesting} still going.", renders=TX.trn("{n} render", "{n} renders", len(renders)),
+                              ingesting=TX.trn("{n} file ingesting", "{n} files ingesting", len(ingests)))
+            elif renders:
+                going = TX.trn("{n} render still going.", "{n} renders still going.", len(renders))
             else:
-                choices = {"go": "Quit; they carry on in the engine", "wait": "Quit once they finish", "cancel": f"Cancel {them} and quit"}
-            choice = self.ask(f"{what[:1].upper()}{what[1:]} still going.", choices)
+                going = TX.trn("{n} file ingesting still going.", "{n} files ingesting still going.", len(ingests))
+            many = bool(renders and ingests or len(renders) + len(ingests) > 1)
+            if self.stopping_engine:
+                choices = {"wait": TX.tr("Stop once they finish"), "cancel": TX.tr("Cancel them, quit and stop the engine") if many else TX.tr("Cancel it, quit and stop the engine")}
+            else:
+                choices = {"go": TX.tr("Quit; they carry on in the engine"), "wait": TX.tr("Quit once they finish"), "cancel": TX.tr("Cancel them and quit") if many else TX.tr("Cancel it and quit")}
+            choice = self.ask(going, choices)
             if choice is None:
                 self.stopping_engine = False
                 return False
@@ -4069,7 +4079,7 @@ class Shell:
                 self.quit_waiting = QtCore.QTimer(interval=1000)
                 self.quit_waiting.timeout.connect(lambda: None if any(self.still_going()) else self.quit())
                 self.quit_waiting.start()
-                self.say("Quitting once they finish (Quit again quits now, leaving them going)")
+                self.say(TX.tr("Quitting once they finish (Quit again quits now, leaving them going)"))
                 return False
             if choice == "cancel":
                 for r in renders:
@@ -4081,7 +4091,7 @@ class Shell:
                     try:
                         self.engine.cancel_ingest(lib, [j.job for j in ingests if j.library == lib])
                     except Exception as e:  # noqa: BLE001
-                        self.say(f"canceling an ingest: {e}")
+                        self.say(TX.tr("canceling an ingest: {problem}", problem=e))
         if self.quit_waiting is not None:
             self.quit_waiting.stop()
         self.relaunching = relaunch and not self.quit_asked
@@ -4176,7 +4186,7 @@ def fold_panel(ctx, panel=None, folded=None):
     sh = ctx.shell
     pid = panel or sh.panel_under_pointer() or sh.focused
     if pid not in sh.widgets:
-        sh.say("No panel to fold")
+        sh.say(TX.tr("No panel to fold"))
         return False
     g = sh.group_of(pid)
     now = sh.fold_of(g) is not None
@@ -4195,7 +4205,7 @@ def fold_bins(ctx, folded=None):
     is, what is beside it taking its width, or open it again (folded: true or false, else
     the other way): shell.fold_panel of the Bins panel."""
     if "bins" not in ctx.shell.widgets:
-        ctx.shell.say("The Bins panel is closed")
+        ctx.shell.say(TX.tr("The Bins panel is closed"))
         return False
     return fold_panel(ctx, panel="bins", folded=folded)
 

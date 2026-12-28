@@ -8,6 +8,7 @@ track (its strokes move with it from the frames they were painted on); Ungroup."
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
 from editbrain_shell import painting as PT
@@ -29,7 +30,7 @@ class Row(QtWidgets.QWidget):
         lay.setContentsMargins(int(ctx.theme.size("space_2")) + (int(ctx.theme.size("space_4")) if indent else 0), 0, int(ctx.theme.size("space_2")), 0)
         lay.setSpacing(int(ctx.theme.size("space_2")))
         self.eye = CT.Toggle(ctx, "", checked=not hidden, on_change=lambda on: section.set_hidden(kind, key, not on))
-        self.eye.setToolTip("Shown, or hidden (it plays nothing)")
+        self.eye.setToolTip(TX.tr("Shown, or hidden (it plays nothing)"))
         lay.addWidget(self.eye)
         name = QtWidgets.QLabel(text)
         if kind == "group":
@@ -68,33 +69,33 @@ class PaintSection(QtWidgets.QWidget):
         self.note = CT.dim(QtWidgets.QLabel())
         self.note.setWordWrap(True)
         top.addWidget(self.note, 1)
-        b = CT.Button(self.ctx, "Paint on the monitor", command="paint.window", key=False)
+        b = CT.Button(self.ctx, TX.tr("Paint on the monitor"), command="paint.window", key=False)
         H.tag(b, "paint.window")
         top.addWidget(b)
         lay.addLayout(top)
         lay.addWidget(CT.heading(QtWidgets.QLabel("BRUSH"), t))
-        self.size = CT.ParamRow(self.ctx, "Size", 1, 400, 24, unit="px", decimals=0, on_change=lambda v, f: f and PT.set_brush(self.ctx._shell, size=v))
-        self.hardness = CT.ParamRow(self.ctx, "Hardness", 0, 100, 60, unit="%", decimals=0, on_change=lambda v, f: f and PT.set_brush(self.ctx._shell, hardness=v / 100))
-        self.opacity = CT.ParamRow(self.ctx, "Opacity", 0, 100, 100, unit="%", decimals=0, on_change=lambda v, f: f and PT.set_brush(self.ctx._shell, opacity=v / 100))
-        self.spacing = CT.ParamRow(self.ctx, "Spacing", 1, 100, 15, unit="%", decimals=0, on_change=lambda v, f: f and PT.set_brush(self.ctx._shell, spacing=v / 100))
+        self.size = CT.ParamRow(self.ctx, TX.tr("Size"), 1, 400, 24, unit="px", decimals=0, on_change=lambda v, f: f and PT.set_brush(self.ctx._shell, size=v))
+        self.hardness = CT.ParamRow(self.ctx, TX.tr("Hardness"), 0, 100, 60, unit="%", decimals=0, on_change=lambda v, f: f and PT.set_brush(self.ctx._shell, hardness=v / 100))
+        self.opacity = CT.ParamRow(self.ctx, TX.tr("Opacity"), 0, 100, 100, unit="%", decimals=0, on_change=lambda v, f: f and PT.set_brush(self.ctx._shell, opacity=v / 100))
+        self.spacing = CT.ParamRow(self.ctx, TX.tr("Spacing"), 1, 100, 15, unit="%", decimals=0, on_change=lambda v, f: f and PT.set_brush(self.ctx._shell, spacing=v / 100))
         for w in (self.size, self.hardness, self.opacity, self.spacing):
             lay.addWidget(w)
         pr = QtWidgets.QHBoxLayout()
-        pl = CT.dim(QtWidgets.QLabel("Pressure"))
+        pl = CT.dim(QtWidgets.QLabel(TX.tr("Pressure")))
         pl.setMinimumWidth(96)
         pr.addWidget(pl)
-        self.pressure = CT.Segmented(self.ctx, [("size", "Size"), ("opacity", "Opacity"), ("both", "Both"), ("neither", "Neither")], "size",
+        self.pressure = CT.Segmented(self.ctx, [("size", TX.tr("Size")), ("opacity", TX.tr("Opacity")), ("both", TX.tr("Both")), ("neither", TX.tr("Neither"))], "size",
                                      on_change=lambda k: PT.set_brush(self.ctx._shell, pressure=k))
-        self.pressure.setToolTip("What a pen's pressure changes as you paint")
+        self.pressure.setToolTip(TX.tr("What a pen's pressure changes as you paint"))
         pr.addWidget(self.pressure)
         pr.addStretch(1)
         lay.addLayout(pr)
         cr = QtWidgets.QHBoxLayout()
-        cl = CT.dim(QtWidgets.QLabel("Color"))
+        cl = CT.dim(QtWidgets.QLabel(TX.tr("Color")))
         cl.setMinimumWidth(96)
         cr.addWidget(cl)
-        self.colour_b = CT.Button(self.ctx, "Color…", on_click=self.pick_colour, key=False)
-        self.colour_b.setToolTip("The Color tool's color (Alt-click the picture with it to pick one there)")
+        self.colour_b = CT.Button(self.ctx, TX.tr("Color…"), on_click=self.pick_colour, key=False)
+        self.colour_b.setToolTip(TX.tr("The Color tool's color (Alt-click the picture with it to pick one there)"))
         cr.addWidget(self.colour_b)
         self.colour_note = CT.dim(QtWidgets.QLabel())
         cr.addWidget(self.colour_note, 1)
@@ -112,34 +113,34 @@ class PaintSection(QtWidgets.QWidget):
         self.stroke_title = CT.heading(QtWidgets.QLabel(), t)
         sl.addWidget(self.stroke_title)
         fr = QtWidgets.QHBoxLayout()
-        flab = CT.dim(QtWidgets.QLabel("Frames"))
+        flab = CT.dim(QtWidgets.QLabel(TX.tr("Frames")))
         flab.setMinimumWidth(96)
         fr.addWidget(flab)
         self.frames_note = QtWidgets.QLabel()
         fr.addWidget(self.frames_note, 1)
-        self.whole_b = CT.Button(self.ctx, "Whole item", kind="ghost", on_click=lambda: self.set_fields({"from": None, "to": None}, "Stroke on the whole item"), key=False)
+        self.whole_b = CT.Button(self.ctx, TX.tr("Whole item"), kind="ghost", on_click=lambda: self.set_fields({"from": None, "to": None}, TX.tr("Stroke on the whole item")), key=False)
         fr.addWidget(self.whole_b)
-        self.extend_b = CT.Button(self.ctx, "Extend to here", command="paint.extend_here", key=False)
-        self.extend_b.setToolTip("Make the stroke reach the frame the record monitor shows, either way")
+        self.extend_b = CT.Button(self.ctx, TX.tr("Extend to here"), command="paint.extend_here", key=False)
+        self.extend_b.setToolTip(TX.tr("Make the stroke reach the frame the record monitor shows, either way"))
         fr.addWidget(self.extend_b)
         sl.addLayout(fr)
         fo = QtWidgets.QHBoxLayout()
-        folab = CT.dim(QtWidgets.QLabel("Follows"))
+        folab = CT.dim(QtWidgets.QLabel(TX.tr("Follows")))
         folab.setMinimumWidth(96)
         fo.addWidget(folab)
         self.follows = QtWidgets.QComboBox()
         H.tag(self.follows, "panel/inspector")
         self.follows.setFocusPolicy(QtCore.Qt.FocusPolicy.ClickFocus)
-        self.follows.setToolTip("Ride a point or plane tracked in the Tracking panel: from the frame it was painted on it moves with it, staying where it was painted")
+        self.follows.setToolTip(TX.tr("Ride a point or plane tracked in the Tracking panel: from the frame it was painted on it moves with it, staying where it was painted"))
         self.follows.activated.connect(self.chose_follows)
         fo.addWidget(self.follows, 1)
         sl.addLayout(fo)
         br = QtWidgets.QHBoxLayout()
         br.addStretch(1)
-        self.group_b = CT.Button(self.ctx, "Group", kind="ghost", on_click=self.make_group, key=False)
-        self.group_b.setToolTip("Make the chosen strokes a group (Ctrl-click strokes to choose several): it can be hidden and follow a tracker together")
-        self.ungroup_b = CT.Button(self.ctx, "Ungroup", kind="ghost", on_click=self.ungroup, key=False)
-        self.remove_b = CT.Button(self.ctx, "Remove", kind="ghost", on_click=self.remove, key=False)
+        self.group_b = CT.Button(self.ctx, TX.tr("Group"), kind="ghost", on_click=self.make_group, key=False)
+        self.group_b.setToolTip(TX.tr("Make the chosen strokes a group (Ctrl-click strokes to choose several): it can be hidden and follow a tracker together"))
+        self.ungroup_b = CT.Button(self.ctx, TX.tr("Ungroup"), kind="ghost", on_click=self.ungroup, key=False)
+        self.remove_b = CT.Button(self.ctx, TX.tr("Remove"), kind="ghost", on_click=self.remove, key=False)
         for w in (self.group_b, self.ungroup_b, self.remove_b):
             br.addWidget(w)
         sl.addLayout(br)
@@ -166,12 +167,12 @@ class PaintSection(QtWidgets.QWidget):
         if self.group and not any(g["id"] == self.group for g in groups):
             self.group = 0
         if self.data is None:
-            self.note.setText("Choose one picture item to paint on it.")
+            self.note.setText(TX.tr("Choose one picture item to paint on it."))
         elif not strokes:
-            self.note.setText("No strokes: Paint on the monitor, then drag on the picture.")
+            self.note.setText(TX.tr("No strokes: Paint on the monitor, then drag on the picture."))
         else:
-            self.note.setText(f"{len(strokes)} stroke{'s' if len(strokes) != 1 else ''}, painted in this order.")
-        self.strokes_head.setText(f"STROKES · {len(strokes)}" if strokes else "STROKES")
+            self.note.setText(TX.trn("{n} stroke, painted in this order.", "{n} strokes, painted in this order.", len(strokes)))
+        self.strokes_head.setText(TX.tr("STROKES · {count}", count=len(strokes)) if strokes else TX.tr("STROKES"))
         while self.rows_box.count():
             w = self.rows_box.takeAt(0).widget()
             if w is not None:
@@ -199,13 +200,13 @@ class PaintSection(QtWidgets.QWidget):
 
     def frames_text(self, s):
         if s.get("whole_item"):
-            return "whole item"
+            return TX.tr("whole item")
         st = self.ctx._shell.monitor_states["record"]
         ff = st.frame_flicks() or 1
 
         a, b = s.get("from"), s.get("to")
         if a is None or b is None:
-            return "from the start" if a is None else "to the end"
+            return TX.tr("from the start") if a is None else TX.tr("to the end")
         # The clip's frames it is on.
         first, n = a // ff, max(1, round((b - a) / ff))
         return f"frame {first}" if n == 1 else f"frames {first}–{first + n - 1} ({n})"
@@ -238,9 +239,9 @@ class PaintSection(QtWidgets.QWidget):
             self.ungroup_b.setVisible(grp is not None and not self.chosen)
             self.remove_b.setVisible(bool(self.chosen))
             self.follows.clear()
-            self.follows.addItem("Nothing", 0)
+            self.follows.addItem(TX.tr("Nothing"), 0)
             for a in self.clip_tracks():
-                self.follows.addItem(a.get("props", {}).get("editbrain.name") or f"Track {a['id']}", a["id"])
+                self.follows.addItem(a.get("props", {}).get("editbrain.name") or TX.tr("Track {id}", id=a['id']), a["id"])
             self.follows.setCurrentIndex(max(0, self.follows.findData(follows)))
             self.follows.setEnabled(one is not None or (grp is not None and not self.chosen))
         finally:
@@ -314,7 +315,7 @@ class PaintSection(QtWidgets.QWidget):
         if self.group and not self.chosen:
             self.run(self.ctx.engine.set_stroke_group, self.item, self.group, follows=track, label="Strokes follow" if track else "Strokes follow nothing")
         else:
-            self.set_fields({"follows": track}, "Stroke follows" if track else "Stroke follows nothing")
+            self.set_fields({"follows": track}, TX.tr("Stroke follows") if track else TX.tr("Stroke follows nothing"))
 
     def make_group(self):
         if self.chosen:
@@ -331,7 +332,7 @@ class PaintSection(QtWidgets.QWidget):
         ids = sorted(self.chosen)
         try:
             if ids:
-                self.ctx.engine.remove_stroke(self.item, ids[0], label="Remove strokes", also=[(self.item, sid) for sid in ids[1:]])
+                self.ctx.engine.remove_stroke(self.item, ids[0], label=TX.tr("Remove strokes"), also=[(self.item, sid) for sid in ids[1:]])
         except Exception as ex:  # noqa: BLE001
             self.ctx.say(f"paint: {ex}")
         self.chosen = set()

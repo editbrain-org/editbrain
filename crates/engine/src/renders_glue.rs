@@ -4,6 +4,7 @@
 //!
 //! A child module of the controller, so it reaches its insides.
 
+use text::tx;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -391,7 +392,7 @@ impl Controller {
     /// The range [from, to) of sequence `id` in frames, from flicks (to 0: its end).
     fn frame_range(&self, id: u64, from: i64, to: i64, len: i64) -> Result<(i64, i64)> {
         let seq = self.editing.playing()?.sequence(id)?;
-        let frame = timeline::time::frame_flicks(seq.rate.0, seq.rate.1).ok_or_else(|| anyhow!("rate {}/{} is not a whole number of flicks", seq.rate.0, seq.rate.1))?;
+        let frame = timeline::time::frame_flicks(seq.rate.0, seq.rate.1).ok_or_else(|| anyhow!(tx!("rate {num}/{den} is not a whole number of flicks", num = seq.rate.0, den = seq.rate.1)))?;
         let a = from.max(0).div_euclid(frame);
         let b = if to <= 0 { len } else { (to + frame - 1).div_euclid(frame).min(len) };
         Ok((a, b))
@@ -400,7 +401,7 @@ impl Controller {
     /// RenderTimeline: the stretches of the range not rendered, each a job in the render
     /// queue writing its render.
     pub(super) fn render_timeline(&mut self, x: &v1::RenderTimeline) -> Result<Value> {
-        ensure!(x.sequence != 0, "RenderTimeline needs a sequence");
+        ensure!(x.sequence != 0, tx!("RenderTimeline needs a sequence"));
         self.follow_renders();
         self.editing.ensure_named(&x.sequence.to_string(), false)?;
         // Asked for by a person, who waits for it: a library it uses that is not where it
@@ -422,7 +423,7 @@ impl Controller {
             let why = if ingest::locations::searching() { format!("library {library} is still being looked for; ask again in a moment") } else { format!("{e:#}") };
             return Err(crate::editing::Refused(format!("not rendered: {why}")).into());
         }
-        ensure!(!self.renders.dirs.is_empty(), "no render cache: this project has no library to keep renders in (add a media location)");
+        ensure!(!self.renders.dirs.is_empty(), tx!("no render cache: this project has no library to keep renders in (add a media location)"));
         let len = view.layers.iter().map(Layer::end).max().unwrap_or(0);
         let (a, b) = self.frame_range(x.sequence, x.from, x.to, len)?;
         // Whole stretches, from edit point to edit point, so each is named as the bar
@@ -494,20 +495,20 @@ impl Controller {
     /// RenderItems: each item's chunks not rendered, each a job writing its picture and
     /// its alpha.
     pub(super) fn render_items(&mut self, x: &v1::RenderItems) -> Result<Value> {
-        ensure!(x.sequence != 0, "RenderItems needs a sequence");
-        ensure!(!x.items.is_empty(), "RenderItems needs items");
+        ensure!(x.sequence != 0, tx!("RenderItems needs a sequence"));
+        ensure!(!x.items.is_empty(), tx!("RenderItems needs items"));
         self.render_cache();
-        ensure!(!self.renders.dirs.is_empty(), "no render cache: this project has no library to keep renders in (add a media location)");
+        ensure!(!self.renders.dirs.is_empty(), tx!("no render cache: this project has no library to keep renders in (add a media location)"));
         let view = self.stack_view(x.sequence)?;
         let seq = self.editing.playing()?.sequence(x.sequence)?.clone();
-        let frame = timeline::time::frame_flicks(seq.rate.0, seq.rate.1).context("the sequence's rate")?;
+        let frame = timeline::time::frame_flicks(seq.rate.0, seq.rate.1).context(tx!("the sequence's rate"))?;
         let busy: HashSet<String> = self.making.jobs.values().map(|j| j.0.clone()).collect();
         let (mut queued, mut rendered, mut skipped, mut jobs) = (0, 0, 0, Vec::new());
         let mut asked: HashSet<String> = HashSet::new();
         let mut drawn = HashMap::new();
         for id in &x.items {
-            let Some((track, item)) = seq.tracks.iter().find_map(|t| t.items.iter().find(|i| i.id == *id).map(|i| (t, i))) else { anyhow::bail!("item {id} is not in this sequence") };
-            ensure!(track.kind == timeline::TrackKind::Video, "item {id} is sound: only picture is rendered");
+            let Some((track, item)) = seq.tracks.iter().find_map(|t| t.items.iter().find(|i| i.id == *id).map(|i| (t, i))) else { anyhow::bail!(tx!("item {id} is not in this sequence")) };
+            ensure!(track.kind == timeline::TrackKind::Video, tx!("item {id} is sound: only picture is rendered"));
             let (s, e) = (item.start.div_euclid(frame), (item.start + item.dur).div_euclid(frame));
             let mut any = false;
             for (i, l) in view.layers.iter().enumerate() {
@@ -585,7 +586,7 @@ impl Controller {
 
     /// DeleteRenders: the renders of the range's stretches deleted.
     pub(super) fn delete_renders(&mut self, x: &v1::DeleteRenders) -> Result<Value> {
-        ensure!(x.sequence != 0, "DeleteRenders needs a sequence");
+        ensure!(x.sequence != 0, tx!("DeleteRenders needs a sequence"));
         self.render_cache();
         let view = self.stack_view(x.sequence)?;
         let len = view.layers.iter().map(Layer::end).max().unwrap_or(0);
@@ -766,7 +767,7 @@ impl Controller {
     /// GetRenderBar: what of the sequence is rendered, rendering, queued, or would drop
     /// frames live.
     pub(super) fn render_bar(&mut self, x: &v1::GetRenderBar) -> Result<Value> {
-        ensure!(x.sequence != 0, "GetRenderBar needs a sequence");
+        ensure!(x.sequence != 0, tx!("GetRenderBar needs a sequence"));
         // A render that has just finished is rendered here and now: the queue says it
         // is done as it ends, and the housekeeping pass that takes it in may not have
         // come round (the bar said "will drop frames" of a stretch whose job was done).
@@ -778,7 +779,7 @@ impl Controller {
         let t_view = t0.elapsed();
         let len = view.layers.iter().map(Layer::end).max().unwrap_or(0);
         let seq = self.editing.playing()?.sequence(x.sequence)?;
-        let frame = timeline::time::frame_flicks(seq.rate.0, seq.rate.1).context("the sequence's rate")?;
+        let frame = timeline::time::frame_flicks(seq.rate.0, seq.rate.1).context(tx!("the sequence's rate"))?;
         let states = self.bar_states(&view, 0, len);
         let t_states = t0.elapsed();
         // Named only when a name could find something (a render kept, a job making one):
@@ -1034,7 +1035,7 @@ impl Controller {
                 self.making.low_space = true;
                 self.making.version += 1;
             }
-            anyhow::bail!("the render cache's drive ({}) has less than {stop}% free: rendering stopped (Settings ▸ Render cache)", dir.display());
+            anyhow::bail!(tx!("the render cache's drive ({folder}) has less than {stop}% free: rendering stopped (Settings ▸ Render cache)", folder = dir.display()));
         }
         if self.making.low_space {
             self.making.low_space = false;
@@ -1121,7 +1122,7 @@ impl Controller {
     pub(super) fn delete_unused_renders(&mut self, x: &v1::DeleteUnusedRenders) -> Result<Value> {
         let (claims, states) = self.cache_states();
         let hashes: Vec<String> = if !x.claim.is_empty() {
-            let c = crate::render_cache::read_claims(&self.renders.dirs).into_iter().find(|(p, _)| p.display().to_string() == x.claim).map(|(_, c)| c).ok_or_else(|| anyhow!("no claim {}", x.claim))?;
+            let c = crate::render_cache::read_claims(&self.renders.dirs).into_iter().find(|(p, _)| p.display().to_string() == x.claim).map(|(_, c)| c).ok_or_else(|| anyhow!(tx!("no claim {claim}", claim = x.claim)))?;
             c.hashes.into_iter().chain(c.released.into_keys()).filter(|h| self.renders.have.contains_key(h)).collect()
         } else if x.recent {
             states.iter().filter(|(_, s)| **s != crate::render_cache::State::Claimed).map(|(h, _)| h.clone()).collect()

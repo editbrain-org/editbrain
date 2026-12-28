@@ -43,6 +43,7 @@ import urllib.error
 import urllib.request
 
 from editbrain import runtime
+from editbrain import text as TX
 
 KEYRING = "editbrain"  # the keyring's service name for every key
 MODEL_PREFERENCE = "assistant.model"
@@ -50,7 +51,7 @@ MAC = sys.platform == "darwin"
 if MAC:
     from editbrain import mac_keychain
 
-SERVICES = {
+SERVICES = {  # not text (the names of products; "Local model" is marked)
     "claude": {
         "name": "Claude", "wire": "anthropic", "key_name": "anthropic_api_key", "starts": "sk-ant-",
         "env": ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"), "base": "https://api.anthropic.com/v1",
@@ -80,7 +81,7 @@ SERVICES = {
     # address is the machine's preference "assistant.local_address", Ollama's unset;
     # its models are whatever the server lists.
     "local": {
-        "name": "Local model", "wire": "chat", "key": False, "key_name": "local_api_key", "starts": "", "env": ("EDITBRAIN_LOCAL_MODEL_KEY",),
+        "name": TX.tr_later("Local model"), "wire": "chat", "key": False, "key_name": "local_api_key", "starts": "", "env": ("EDITBRAIN_LOCAL_MODEL_KEY",),
         "base": "http://127.0.0.1:11434/v1", "models": [],
     },
 }
@@ -122,11 +123,11 @@ def load_user():
     except FileNotFoundError:
         return
     except (OSError, ValueError, AttributeError) as e:
-        USER_PROBLEM = f"{user_file()} couldn't be read: {e}"
+        USER_PROBLEM = TX.tr("{file} couldn't be read: {problem}", file=user_file(), problem=e)
         return
     for sid, d in said.items():
         if not isinstance(d, dict) or ":" in sid or not sid:
-            USER_PROBLEM = f"{user_file()}: \"{sid}\" isn't a service (a name without a colon, and its settings in braces)"
+            USER_PROBLEM = TX.tr("{file}: \"{service}\" isn't a service (a name without a colon, and its settings in braces)", file=user_file(), service=sid)
             continue
         d = dict(d)
         if "models" in d:
@@ -141,7 +142,7 @@ def load_user():
             SERVICES[sid] = {**SERVICES[sid], **d}
             continue
         if d.get("wire") not in ("chat", "responses") or not str(d.get("base") or "").startswith(("http://", "https://")):
-            USER_PROBLEM = f"{user_file()}: \"{sid}\" needs \"wire\" (\"chat\" or \"responses\") and \"base\" (its address)"
+            USER_PROBLEM = TX.tr("{file}: \"{service}\" needs \"wire\" (\"chat\" or \"responses\") and \"base\" (its address)", file=user_file(), service=sid)
             continue
         SERVICES[sid] = {"name": sid.capitalize(), "key_name": f"{sid}_api_key", "starts": "", "env": (), "models": [], **d}
 
@@ -247,25 +248,25 @@ def list_models(service, base=None, key=None):
     d = SERVICES[service]
     key = key or env_key(service) or (api_key(service) if needs_key(service) else None)
     if not key and needs_key(service):
-        raise OSError(f"no {d['name']} API key is kept")
+        raise OSError(TX.tr("no {name} API key is kept", name=TX.tr(d['name'])))
     headers = {"Accept": "application/json"}
     if d["wire"] == "anthropic":
         headers.update({"x-api-key": key, "anthropic-version": "2023-06-01"})
     elif key:
-        headers["Authorization"] = f"Bearer {key}"
+        headers["Authorization"] = f"Bearer {key}"  # not text
     url = (base or d["base"]).rstrip("/") + "/models" + ("?limit=1000" if d["wire"] == "anthropic" else "")
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=20) as r:
             got = json.loads(r.read().decode("utf-8", "replace"))
     except urllib.error.HTTPError as e:
-        raise OSError(f"{d['name']} answered {e.code} when asked for its models") from None
+        raise OSError(TX.tr("{name} answered {code} when asked for its models", name=TX.tr(d['name']), code=e.code)) from None
     except urllib.error.URLError as e:
-        raise OSError(f"{d['name']} wasn't reached: {e.reason}") from None
+        raise OSError(TX.tr("{name} wasn't reached: {reason}", name=TX.tr(d['name']), reason=e.reason)) from None
     rows = got.get("data") if isinstance(got, dict) else got
     if isinstance(got, dict) and rows is None:
         rows = got.get("models")
     if not isinstance(rows, list):
-        raise ValueError(f"{d['name']}'s answer was not a list of models")
+        raise ValueError(TX.tr("{name}'s answer was not a list of models", name=TX.tr(d['name'])))
     # Newest first where the service says when each was made (OpenAI and Grok: created;
     # Claude: created_at, a date in words, which sorts as it reads).
     when = [(row.get("created") or row.get("created_at")) if isinstance(row, dict) else None for row in rows]
@@ -288,7 +289,7 @@ def refresh(service, base=None):
     Raises as list_models does, leaving what was kept."""
     got, dated = list_models(service, base)
     if not got:
-        raise ValueError(f"{SERVICES[service]['name']} listed no model the Assistant can talk to")
+        raise ValueError(TX.tr("{name} listed no model the Assistant can talk to", name=TX.tr(SERVICES[service]['name'])))
     all_ = kept()
     all_[service] = {"at": time.time(), "dated": dated, "models": [list(m) for m in got]}
     path = kept_file()
@@ -308,8 +309,8 @@ def service_of(model):
     s = str(model).split(":", 1)[0]
     if ":" in str(model) and s in SERVICES:
         return s
-    raise ValueError(f"no model \"{model}\": a service and a model as in \"openai:model-id\", or one of {', '.join(m for m, _, _ in models())} "
-                     f"(services: {', '.join(SERVICES)})")
+    raise ValueError(TX.tr("no model \"{model}\": a service and a model as in \"openai:model-id\", or one of {models} (services: {services})",
+                           model=model, models=', '.join(m for m, _, _ in models()), services=', '.join(SERVICES)))
 
 
 def model_id(model):
@@ -329,7 +330,7 @@ def model_name(model):
 
 
 def label(service):
-    return f"editbrain: {SERVICES[service]['name']} API key"
+    return f"editbrain: {SERVICES[service]['name']} API key"  # not text
 
 
 def api_key(service="claude"):
@@ -371,24 +372,24 @@ def store_command(service="claude"):
     name = SERVICES[service]["key_name"]
     if MAC:
         return mac_keychain.store_command(KEYRING, name, label(service))
-    return f"secret-tool store --label='{label(service)}' service {KEYRING} username {name}"
+    return f"secret-tool store --label='{label(service)}' service {KEYRING} username {name}"  # not text
 
 
 def clear_command(service="claude"):
     name = SERVICES[service]["key_name"]
     if MAC:
         return mac_keychain.clear_command(KEYRING, name)
-    return f"secret-tool clear service {KEYRING} username {name}"
+    return f"secret-tool clear service {KEYRING} username {name}"  # not text
 
 
 def key_problem(key, service):
     """Why a key typed for the service can't be it ("" when it can): only what is sure,
     since a service's keys change their form."""
     if len(key) < (40 if service == "claude" else 20):
-        return f"that is only {len(key)} character{'s' if len(key) != 1 else ''}: the whole key didn't come in"
+        return TX.trn("that is only {n} character: the whole key didn't come in", "that is only {n} characters: the whole key didn't come in", len(key))
     if any(ch.isspace() for ch in key):
-        return "it has spaces or line breaks in it: copy just the key"
+        return TX.tr("it has spaces or line breaks in it: copy just the key")
     starts = SERVICES[service]["starts"]
     if starts and not key.startswith(starts):
-        return f"a {SERVICES[service]['name']} API key starts {starts}"
+        return TX.tr("a {name} API key starts {starts}", name=TX.tr(SERVICES[service]['name']), starts=starts)
     return ""

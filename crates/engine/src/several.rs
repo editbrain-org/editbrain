@@ -4,6 +4,7 @@
 //! points), a track made with properties (AddTrack with
 //! props_json), a sync point set or taken off with its reference's (SetSyncPoint).
 
+use text::{tx, tx_later};
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
@@ -23,7 +24,7 @@ pub fn with_member(whole: Option<Value>, path: &[String], value: Option<Value>) 
     let mut map = match whole {
         None | Some(Value::Null) => Map::new(),
         Some(Value::Object(m)) => m,
-        Some(other) => bail!("{first} is a member of a map, and what is there is {other}"),
+        Some(other) => bail!(tx!("{first} is a member of a map, and what is there is {other}")),
     };
     match with_member(map.remove(first), rest, value)? {
         Some(v) => {
@@ -37,13 +38,13 @@ pub fn with_member(whole: Option<Value>, path: &[String], value: Option<Value>) 
 impl Controller {
     /// SetProperties.
     pub(super) fn set_properties(&mut self, x: &v1::SetProperties) -> Result<(u64, String)> {
-        ensure!(!x.sets.is_empty(), "name the properties to set");
+        ensure!(!x.sets.is_empty(), tx!("name the properties to set"));
         // Members of one property are set together: the property is written once.
         let mut sets: Vec<v1::SetProperty> = Vec::new();
         let mut members: BTreeMap<(u64, String), usize> = BTreeMap::new();
         for s in &x.sets {
-            ensure!(!s.key.is_empty(), "a property has a name: key");
-            let value = if s.remove { None } else { Some(serde_json::from_str::<Value>(&s.value_json).context("value_json must be JSON")?) };
+            ensure!(!s.key.is_empty(), tx!("a property has a name: key"));
+            let value = if s.remove { None } else { Some(serde_json::from_str::<Value>(&s.value_json).context(tx!("value_json must be JSON"))?) };
             if s.path.is_empty() {
                 sets.push(v1::SetProperty { target: s.target, key: s.key.clone(), value_json: s.value_json.clone(), remove: s.remove });
                 continue;
@@ -51,7 +52,7 @@ impl Controller {
             let at = match members.get(&(s.target, s.key.clone())) {
                 Some(&i) => i,
                 None => {
-                    let now = self.editing.model_with(&[s.target])?.props(s.target).map_err(|_| anyhow!("nothing has the id {}", s.target))?.get(&s.key).map(serde_json::to_value).transpose()?;
+                    let now = self.editing.model_with(&[s.target])?.props(s.target).map_err(|_| anyhow!(tx!("nothing has the id {target}", target = s.target)))?.get(&s.key).map(serde_json::to_value).transpose()?;
                     sets.push(v1::SetProperty { target: s.target, key: s.key.clone(), value_json: now.map(|v| v.to_string()).unwrap_or_default(), remove: false });
                     members.insert((s.target, s.key.clone()), sets.len() - 1);
                     sets.len() - 1
@@ -73,8 +74,8 @@ impl Controller {
                 changed.push(s);
                 continue;
             }
-            let now = self.editing.model_with(&[s.target])?.props(s.target).map_err(|_| anyhow!("nothing has the id {}", s.target))?.get(&s.key).map(serde_json::to_value).transpose()?;
-            let to = if s.remove { None } else { Some(serde_json::from_str::<Value>(&s.value_json).context("value_json must be JSON")?) };
+            let now = self.editing.model_with(&[s.target])?.props(s.target).map_err(|_| anyhow!(tx!("nothing has the id {target}", target = s.target)))?.get(&s.key).map(serde_json::to_value).transpose()?;
+            let to = if s.remove { None } else { Some(serde_json::from_str::<Value>(&s.value_json).context(tx!("value_json must be JSON"))?) };
             if now != to {
                 changed.push(s);
             }
@@ -83,7 +84,7 @@ impl Controller {
         if sets.is_empty() {
             return Ok((0, String::new()));
         }
-        let label = if x.label.is_empty() { "set properties" } else { &x.label };
+        let label = &crate::editing::step_name(&x.label, tx_later!("set properties"));
         self.one_step(label, |c| {
             for s in sets {
                 c.sub(K::SetProperty(s))?;
@@ -95,8 +96,8 @@ impl Controller {
 
     /// RemoveTrack with tracks: each removed, one undo step.
     pub(super) fn remove_tracks(&mut self, x: &v1::RemoveTrack) -> Result<(u64, String)> {
-        ensure!(x.track == 0, "name the tracks in tracks, or one in track");
-        let label = if x.label.is_empty() { "remove tracks" } else { &x.label };
+        ensure!(x.track == 0, tx!("name the tracks in tracks, or one in track"));
+        let label = &crate::editing::step_name(&x.label, tx_later!("remove tracks"));
         self.one_step(label, |c| {
             for &track in &x.tracks {
                 c.sub(K::RemoveTrack(v1::RemoveTrack { sequence: x.sequence, track, close_gaps: x.close_gaps, ..Default::default() }))?;
@@ -113,18 +114,14 @@ impl Controller {
         {
             let p = self.editing.model()?;
             for &i in items {
-                let (track, item) = p.item(i).map_err(|_| anyhow!("no item {i}"))?;
+                let (track, item) = p.item(i).map_err(|_| anyhow!(tx!("no item {i}")))?;
                 let tracks = spans.entry((item.start, item.end())).or_default();
                 if !tracks.contains(&track.id) {
                     tracks.push(track.id);
                 }
             }
         }
-        let label = match (label, close) {
-            ("", true) => "cut",
-            ("", false) => "lift",
-            (l, _) => l,
-        };
+        let label = &crate::editing::step_name(label, if close { tx_later!("cut") } else { tx_later!("lift") });
         self.one_step(label, |c| {
             for ((from, to), tracks) in spans.into_iter().rev() {
                 let kind = match close {
@@ -140,12 +137,12 @@ impl Controller {
 
     /// JoinEdit with points: the through edits at each time joined, one undo step.
     pub(super) fn join_edits(&mut self, x: &v1::JoinEdit) -> Result<(u64, String)> {
-        ensure!(x.tracks.is_empty(), "name the through edits in points, or the tracks of one time in tracks");
+        ensure!(x.tracks.is_empty(), tx!("name the through edits in points, or the tracks of one time in tracks"));
         let mut by_time: BTreeMap<i64, Vec<u64>> = BTreeMap::new();
         for p in &x.points {
             by_time.entry(p.at).or_default().push(p.track);
         }
-        let label = if x.label.is_empty() { "join edit" } else { &x.label };
+        let label = &crate::editing::step_name(&x.label, tx_later!("join edit"));
         self.one_step(label, |c| {
             for (at, tracks) in by_time {
                 c.sub(K::JoinEdit(v1::JoinEdit { tracks, at, label: label.into(), ..Default::default() }))?;
@@ -157,8 +154,8 @@ impl Controller {
 
     /// AddTrack with props_json: the track made with its properties, one undo step.
     pub(super) fn add_track_with(&mut self, x: &v1::AddTrack) -> Result<(u64, String)> {
-        let props: Map<String, Value> = serde_json::from_str(&x.props_json).context("props_json must be a JSON object")?;
-        let label = if x.name.trim().is_empty() { "new track".to_string() } else { format!("new track {}", x.name.trim()) };
+        let props: Map<String, Value> = serde_json::from_str(&x.props_json).context(tx!("props_json must be a JSON object"))?;
+        let label = if x.name.trim().is_empty() { text::tr(tx_later!("new track")) } else { tx!("new track {name}", name = x.name.trim()).shown() };
         let id = self.one_step(&label, |c| {
             let id = c.sub(K::AddTrack(v1::AddTrack { props_json: String::new(), ..x.clone() }))?.0;
             for (key, v) in props {
@@ -174,13 +171,13 @@ impl Controller {
         if x.remove != 0 {
             let reference = {
                 let p = self.editing.model()?;
-                let a = p.annotations.get(&x.remove).filter(|a| a.kind == POINT).ok_or_else(|| anyhow!("{} is not a sync point", x.remove))?;
+                let a = p.annotations.get(&x.remove).filter(|a| a.kind == POINT).ok_or_else(|| anyhow!(tx!("{remove} is not a sync point", remove = x.remove)))?;
                 match a.props.get("against") {
                     Some(timeline::Value::Int(r)) => Some(*r as u64).filter(|r| p.annotations.get(r).is_some_and(|a| a.kind == POINT)),
                     _ => None,
                 }
             };
-            let label = if x.label.is_empty() { "remove sync point" } else { &x.label };
+            let label = &crate::editing::step_name(&x.label, tx_later!("remove sync point"));
             self.one_step(label, |c| {
                 c.sub(K::RemoveAnnotation(v1::RemoveAnnotation { id: x.remove, ..Default::default() }))?;
                 if let Some(id) = reference {
@@ -192,17 +189,17 @@ impl Controller {
         }
         let reference = {
             let p = self.editing.model()?;
-            let seq = p.track_sequence(x.track).map_err(|_| anyhow!("{} is not a track", x.track))?;
+            let seq = p.track_sequence(x.track).map_err(|_| anyhow!(tx!("{track} is not a track", track = x.track)))?;
             match x.reference {
-                0 => p.sequence(seq)?.tracks.iter().find(|t| t.kind == TrackKind::Video).map(|t| t.id).ok_or_else(|| anyhow!("the sequence has no picture track to hold the point against: name the reference"))?,
+                0 => p.sequence(seq)?.tracks.iter().find(|t| t.kind == TrackKind::Video).map(|t| t.id).ok_or_else(|| anyhow!(tx!("the sequence has no picture track to hold the point against: name the reference")))?,
                 r => {
-                    ensure!(p.track_sequence(r).ok() == Some(seq), "the reference is a track of the same sequence");
+                    ensure!(p.track_sequence(r).ok() == Some(seq), tx!("the reference is a track of the same sequence"));
                     r
                 }
             }
         };
-        ensure!(reference != x.track, "a sync point holds a track against another track");
-        let label = if x.label.is_empty() { "set sync point" } else { &x.label };
+        ensure!(reference != x.track, tx!("a sync point holds a track against another track"));
+        let label = &crate::editing::step_name(&x.label, tx_later!("set sync point"));
         let (point, against) = self.one_step(label, |c| {
             let against = c.sub(K::AddAnnotation(v1::AddAnnotation { target: reference, kind: POINT.into(), start: x.at, props_json: "{}".into(), ..Default::default() }))?.0;
             let point = c.sub(K::AddAnnotation(v1::AddAnnotation { target: x.track, kind: POINT.into(), start: x.at, props_json: json!({"against": against}).to_string(), ..Default::default() }))?.0;

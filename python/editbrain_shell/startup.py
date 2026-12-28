@@ -22,6 +22,7 @@ import os
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
 from . import actions as A
 from . import controls as C
 from . import projects as P
@@ -75,7 +76,7 @@ class Prompt(QtWidgets.QDialog):
         parent = shell.windows[0] if shell.windows and not standalone else None
         super().__init__(parent)
         self.shell, self.standalone, self.got = shell, standalone, None
-        self.setWindowTitle("Open a project — editbrain" if standalone else "Open a project")
+        self.setWindowTitle("Open a project — editbrain" if standalone else TX.tr("Open a project"))
         self.setModal(False)
         t = shell.theme
         ctx = C.ShellCtx(shell)
@@ -83,7 +84,7 @@ class Prompt(QtWidgets.QDialog):
         pad = int(t.size("space_5"))
         lay.setContentsMargins(pad, pad, pad, pad)
         lay.setSpacing(int(t.size("space_3")))
-        head = QtWidgets.QLabel("Which project?")
+        head = QtWidgets.QLabel(TX.tr("Which project?"))
         C.heading(head, t)
         lay.addWidget(head)
         if reason:
@@ -92,7 +93,7 @@ class Prompt(QtWidgets.QDialog):
             C.dim(why)
             lay.addWidget(why)
         self.list = QtWidgets.QTreeWidget()
-        self.list.setHeaderLabels(["Project", "Folder", "Last saved"])
+        self.list.setHeaderLabels([TX.tr("Project"), TX.tr("Folder"), TX.tr("Last saved")])
         self.list.setRootIsDecorated(False)
         self.list.setAlternatingRowColors(True)
         self.list.itemActivated.connect(lambda *_: self.open_chosen())
@@ -106,17 +107,17 @@ class Prompt(QtWidgets.QDialog):
         if self.list.topLevelItemCount():
             self.list.setCurrentItem(self.list.topLevelItem(0))
         lay.addWidget(self.list, 1)
-        self.empty = QtWidgets.QLabel("No projects yet: make one with New project.")
+        self.empty = QtWidgets.QLabel(TX.tr("No projects yet: make one with New project."))
         self.empty.setVisible(self.list.topLevelItemCount() == 0)
         lay.addWidget(self.empty)
         # One primary on the right, the way out left of it (docs/design-guide.md: Dialogs).
         buttons = QtWidgets.QHBoxLayout()
         buttons.setSpacing(int(t.size("space_3")))
-        self.new_button = C.Button(ctx, "New project…", on_click=self.new_project, key=False)
-        self.other_button = C.Button(ctx, "Open another…", on_click=self.open_other, key=False)
-        self.later_button = C.Button(ctx, "Not now", on_click=self.close, key=False)
-        self.later_button.setToolTip("Start with no project open: the Projects and libraries window shows")
-        self.open_button = C.Button(ctx, "Open", kind="primary", on_click=self.open_chosen, key=False)
+        self.new_button = C.Button(ctx, TX.tr("New project…"), on_click=self.new_project, key=False)
+        self.other_button = C.Button(ctx, TX.tr("Open another…"), on_click=self.open_other, key=False)
+        self.later_button = C.Button(ctx, TX.tr("Not now"), on_click=self.close, key=False)
+        self.later_button.setToolTip(TX.tr("Start with no project open: the Projects and libraries window shows"))
+        self.open_button = C.Button(ctx, TX.tr("Open"), kind="primary", on_click=self.open_chosen, key=False)
         self.open_button.setDefault(True)
         self.open_button.setEnabled(self.list.topLevelItemCount() > 0)
         buttons.addWidget(self.new_button)
@@ -168,9 +169,9 @@ class Prompt(QtWidgets.QDialog):
         from . import choosers as CH
         if self.standalone:
             # No window of the shell's to put its own chooser over yet: the system's.
-            path = CH.system_file(self, "Open a project", os.path.expanduser("~"), "editbrain projects (*.ebp)")
+            path = CH.system_file(self, TX.tr("Open a project"), os.path.expanduser("~"), TX.tr("editbrain projects (*.ebp)"))
         else:
-            path = CH.file(A.Context(self.shell, self.shell.focused_panel()), "Open a project", os.path.expanduser("~"), "editbrain projects (*.ebp)", over=self)
+            path = CH.file(A.Context(self.shell, self.shell.focused_panel()), TX.tr("Open a project"), os.path.expanduser("~"), TX.tr("editbrain projects (*.ebp)"), over=self)
         if not path:
             return
         if self.standalone:

@@ -6,6 +6,7 @@ the timeline's and the monitor's both: Alt+= taller, Alt+- shorter, Alt+0 as the
 
 import json
 
+from editbrain import text as TX
 from .actions import action
 
 # The times across the picture Alt+] and Alt+[ step through, in seconds.
@@ -55,7 +56,7 @@ def set_waveform(ctx, on=None, seconds=None, height=None, monitor="source"):
 def toggle_waveform(ctx, monitor="source"):
     """Show the source monitor's clip's sound over the bottom of its picture, or hide it."""
     w = set_waveform(ctx, on=not waveform_of(ctx, monitor)["on"], monitor=monitor)
-    ctx.shell.say("Waveform shown" if w["on"] else "Waveform hidden")
+    ctx.shell.say(TX.tr("Waveform shown") if w["on"] else TX.tr("Waveform hidden"))
     return w
 
 
@@ -63,9 +64,10 @@ def _step(ctx, closer, monitor):
     now = waveform_of(ctx, monitor)["seconds"]
     pick = [s for s in STEPS if s < now - 1e-9] if closer else [s for s in STEPS if s > now + 1e-9]
     if not pick:
-        raise RuntimeError(f"the waveform is as {'close' if closer else 'wide'} as it goes ({now:g} s across)")
+        raise RuntimeError(TX.tr("the waveform is as close as it goes ({seconds} s across)", seconds=f"{now:g}") if closer
+                           else TX.tr("the waveform is as wide as it goes ({seconds} s across)", seconds=f"{now:g}"))
     w = set_waveform(ctx, on=True, seconds=float(pick[-1] if closer else pick[0]), monitor=monitor)
-    ctx.shell.say(f"Waveform: {w['seconds']:g} s across")
+    ctx.shell.say(TX.tr("Waveform: {seconds} s across", seconds=f"{w['seconds']:g}"))
     return w
 
 
@@ -171,7 +173,7 @@ def _chosen_step(ctx, got, up=None, whole=False):
             by_track[tid] = z
             for it in t.get("items", []):  # the whole track moves together
                 items.pop(str(it["id"]), None)
-            said.append(f"{t.get('name', 'the track')}: every clip {z:g}×")
+            said.append(TX.tr("{track}: every clip {zoom}×", track=t.get("name", TX.tr("the track")), zoom=f"{z:g}"))
         else:
             moved = None
             for it in its:
@@ -181,17 +183,19 @@ def _chosen_step(ctx, got, up=None, whole=False):
                     items[str(it["id"])] = z
                     moved = z
             if moved is not None:
-                said.append(f"{t.get('name', 'the track')}: the clip at the playhead {moved:g}×")
+                said.append(TX.tr("{track}: the clip at the playhead {zoom}×", track=t.get("name", TX.tr("the track")), zoom=f"{moved:g}"))
     if not said:
         if not any(its for t, its in tracks if not _by_track(inst, t)) and not any(_by_track(inst, t) for t, _ in tracks):
-            raise RuntimeError("no clip under the playhead on the selected sound tracks")
-        raise RuntimeError(f"{'those waveforms are' if len(tracks) > 1 else 'that waveform is'} as {'tall' if up else 'short'} as they go")
+            raise RuntimeError(TX.tr("no clip under the playhead on the selected sound tracks"))
+        if len(tracks) > 1:
+            raise RuntimeError(TX.tr("those waveforms are as tall as they go") if up else TX.tr("those waveforms are as short as they go"))
+        raise RuntimeError(TX.tr("that waveform is as tall as they go") if up else TX.tr("that waveform is as short as they go"))
     tz = {k: v for k, v in by_track.items() if v != every}
     track_of = {str(it["id"]): str(t["id"]) for t in inst.tracks for it in t.get("items", [])}
     iz = {k: v for k, v in items.items() if v != float(tz.get(track_of.get(k, ""), every))}
     _put(ctx, seq, TRACK_ZOOMS, tz)
     _put(ctx, seq, ITEM_ZOOMS, iz)
-    ctx.shell.say("Waveform: " + "; ".join(said))
+    ctx.shell.say(TX.tr("Waveform: {changes}", changes="; ".join(said)))
     return said
 
 
@@ -210,12 +214,12 @@ def set_wave_zoom(ctx, zoom=1):
     monitor's. 1 is as loud as they are."""
     z = float(zoom)
     if not 1 <= z <= 16:
-        raise RuntimeError(f"the waveforms' magnify is 1 to 16, not {zoom}")
+        raise RuntimeError(TX.tr("the waveforms' magnify is 1 to 16, not {zoom}", zoom=zoom))
     if z == 1:
         ctx.engine.set_preference(ZOOM, remove=True)
     else:
         ctx.engine.set_preference(ZOOM, z)
-    ctx.shell.say("Waveforms as loud as they are" if z == 1 else f"Waveforms {z:g}× taller")
+    ctx.shell.say(TX.tr("Waveforms as loud as they are") if z == 1 else TX.tr("Waveforms {zoom}× taller", zoom=f"{z:g}"))
     return z
 
 
@@ -228,7 +232,7 @@ def _one_track(ctx, track):
         t = next((t for t in getattr(inst, "tracks", []) if t["id"] == track and t["kind"] == "Audio"), None)
         if t is not None:
             return inst, inst.sequence, [(t, list(t.get("items", [])))]
-    raise RuntimeError("no sound track of that id in an open timeline")
+    raise RuntimeError(TX.tr("no sound track of that id in an open timeline"))
 
 
 def _zoom_step(ctx, up, track=0):
@@ -240,7 +244,7 @@ def _zoom_step(ctx, up, track=0):
     now = zoom_of(ctx)
     z = _next(now, up)
     if z is None:
-        raise RuntimeError(f"the waveforms are as {'tall' if up else 'short'} as they go ({now:g}×)")
+        raise RuntimeError(TX.tr("the waveforms are as tall as they go ({zoom}×)", zoom=f"{now:g}") if up else TX.tr("the waveforms are as short as they go ({zoom}×)", zoom=f"{now:g}"))
     return set_wave_zoom(ctx, z)
 
 

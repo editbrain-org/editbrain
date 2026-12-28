@@ -17,6 +17,7 @@ import threading
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
 from editbrain_shell import controls as CT
 
 from editbrain_shell.actions import action
@@ -33,7 +34,7 @@ class SetupWindow(QtWidgets.QDialog):
     def __init__(self, shell, plan=None, fits=None):
         super().__init__(shell.windows[0])
         self.shell = shell
-        self.setWindowTitle("Set up ComfyUI")
+        self.setWindowTitle(TX.tr("Set up ComfyUI"))
         self.setMinimumWidth(680)
         self.setModal(False)
         from editbrain_gen import setup as GS
@@ -43,20 +44,20 @@ class SetupWindow(QtWidgets.QDialog):
         self.fits = fits or SP.allowed(floor)
         lay = QtWidgets.QVBoxLayout(self)
         lay.setSpacing(12)
-        head = QtWidgets.QLabel("1 · What it found")
+        head = QtWidgets.QLabel(TX.tr("1 · What it found"))
         CT.strong(head)
         lay.addWidget(head)
         grid = QtWidgets.QGridLayout()
         card = self.plan.get("card")
         mem = self.fits.get("memory")
         rows = [
-            ("Card", f"{card['name']}, {card['gb']} GB" if card else "no NVIDIA card found"),
-            ("Memory", f"{mem} GB" if mem else "unknown"),
-            ("Driver", str(self.plan.get("driver") or "not found")),
-            ("Install", (f"{self.plan['install']}, found and kept" + (f" · PyTorch {self.plan['torch']}" if self.plan.get("torch") else ""))
-             if self.plan.get("install") else f"none yet: a fresh one in {self.plan['folder']} ({GS.SOFTWARE_GB} GB)"),
-            ("Free disk", f"{self.plan.get('free_gb', 0)} GB"),
-            ("Makes here", ", ".join(self.titles(self.fits["workflows"])) if self.fits["ok"] else "nothing: " + self.fits["why"]),
+            (TX.tr("Card"), f"{card['name']}, {card['gb']} GB" if card else TX.tr("no NVIDIA card found")),
+            (TX.tr("Memory"), f"{mem} GB" if mem else TX.tr("unknown")),
+            (TX.tr("Driver"), str(self.plan.get("driver") or TX.tr("not found"))),
+            (TX.tr("Install"), (TX.tr("{folder}, found and kept", folder=self.plan['install']) + (f" · PyTorch {self.plan['torch']}" if self.plan.get("torch") else ""))
+             if self.plan.get("install") else TX.tr("none yet: a fresh one in {folder} ({SOFTWARE_GB} GB)", folder=self.plan['folder'], SOFTWARE_GB=GS.SOFTWARE_GB)),
+            (TX.tr("Free disk"), f"{self.plan.get('free_gb', 0)} GB"),
+            (TX.tr("Makes here"), ", ".join(self.titles(self.fits["workflows"])) if self.fits["ok"] else TX.tr("nothing: {why}", why=self.fits["why"])),
         ]
         for i, (k, v) in enumerate(rows):
             kl = QtWidgets.QLabel(k)
@@ -80,21 +81,21 @@ class SetupWindow(QtWidgets.QDialog):
             w = W.WORKFLOWS[wf]
             size = sum(m[3] for m in W.missing(models, wf)) / 1e9
             ok = wf in self.fits["workflows"]
-            b = QtWidgets.QCheckBox(f"{w['title']}" + (f"  ·  {size:.1f} GB to download" if size else "  ·  its models are there"))
+            b = QtWidgets.QCheckBox(f"{w['title']}  ·  " + (TX.tr("{size} GB to download", size=f"{size:.1f}") if size else TX.tr("its models are there")))
             b.setEnabled(ok)
             b.setChecked(ok and w["kind"] == "video")
             if not ok:
-                b.setToolTip(self.fits["why"] or "this machine doesn't run it")
+                b.setToolTip(self.fits["why"] or TX.tr("this machine doesn't run it"))
             b.toggled.connect(self.explain)
             self.boxes[wf] = b
             lay.addWidget(b)
-        self.torch = QtWidgets.QCheckBox("Update PyTorch in the install found (some models need a newer one; it changes your install)")
+        self.torch = QtWidgets.QCheckBox(TX.tr("Update PyTorch in the install found (some models need a newer one; it changes your install)"))
         self.torch.setVisible(bool(self.plan.get("install")))
         self.torch.setChecked(False)
         self.torch.toggled.connect(self.explain)
         lay.addWidget(self.torch)
 
-        self.progress_head = QtWidgets.QLabel("2 · Installing (the box can close; it goes on)")
+        self.progress_head = QtWidgets.QLabel(TX.tr("2 · Installing (the box can close; it goes on)"))
         CT.strong(self.progress_head)
         self.progress_head.hide()
         lay.addWidget(self.progress_head)
@@ -110,7 +111,7 @@ class SetupWindow(QtWidgets.QDialog):
         self.total = QtWidgets.QLabel()
         CT.strong(self.total)
         foot.addWidget(self.total, 1)
-        close = QtWidgets.QPushButton("Close")
+        close = QtWidgets.QPushButton(TX.tr("Close"))
         close.clicked.connect(self.close)
         foot.addWidget(close)
         self.install = QtWidgets.QPushButton()
@@ -128,7 +129,7 @@ class SetupWindow(QtWidgets.QDialog):
     @staticmethod
     def titles(names):
         from editbrain_gen import workflows as W
-        return [W.WORKFLOWS[n]["title"].split(":")[0] for n in names]
+        return [TX.tr(W.WORKFLOWS[n]["title"]).split(":")[0] for n in names]
 
     def chosen(self):
         return [wf for wf, b in self.boxes.items() if b.isChecked() and b.isEnabled()]
@@ -138,8 +139,8 @@ class SetupWindow(QtWidgets.QDialog):
         chosen = self.chosen()
         gb = GS.plan_size(self.plan["folder"], chosen, self.plan.get("install"), self.torch.isChecked())
         free = self.plan.get("free_gb", 0)
-        self.total.setText(f"Downloads {gb:.1f} GB" + (f" · {free} GB free" if free else ""))
-        self.install.setText(f"Install {gb:.1f} GB" if gb else "Install")
+        self.total.setText(TX.tr("Downloads {size} GB", size=f"{gb:.1f}") + (" · " + TX.tr("{size} GB free", size=free) if free else ""))
+        self.install.setText(TX.tr("Install {size} GB", size=f"{gb:.1f}") if gb else TX.tr("Install"))
         can = not self.plan.get("blockers") and bool(chosen) and STATE["state"] != "running" and (not free or gb + 5 <= free)
         self.install.setEnabled(can)
         self.gb = gb
@@ -167,9 +168,9 @@ class SetupWindow(QtWidgets.QDialog):
             try:
                 GS.run(self.plan, chosen, torch_update=self.torch.isChecked(),
                        on_step=lambda name, frac: (STATE["steps"].append((name, frac)), signals.step.emit(name, frac)), engine=Engine(engine_socket))
-                STATE.update(state="done", said="ComfyUI is set up: AI ▸ Generate a shot… makes shots on this machine")
+                STATE.update(state="done", said=TX.tr("ComfyUI is set up: AI ▸ Generate a shot… makes shots on this machine"))
             except Exception as e:  # noqa: BLE001
-                STATE.update(state="failed", said=f"Set up ComfyUI stopped: {e} (it picks up where it stopped next time)")
+                STATE.update(state="failed", said=TX.tr("Set up ComfyUI stopped: {problem} (it picks up where it stopped next time)", problem=e))
             signals.ended.emit(STATE["said"])
         threading.Thread(target=work, daemon=True, name="setup comfyui").start()
 
@@ -208,7 +209,7 @@ def setup_comfyui(ctx):
 @action("gen.settings", "Generative AI settings…")
 def generative_settings(ctx):
     """Settings ▸ Generative AI: what this machine may make, its ComfyUI, the card floor."""
-    ctx.shell.show_settings(area="Generative AI")
+    ctx.shell.show_settings(area="Generative AI")  # not text
     return "open"
 
 
@@ -218,12 +219,12 @@ def describe_key(key, problem):
     if not key:
         return "", None
     why = problem(key)
-    shape = f"{len(key)} character" + ("" if len(key) == 1 else "s")
+    shape = TX.trn("{n} character", "{n} characters", len(key))
     if ":" in key:
         a, _, b = key.partition(":")
-        shape += f" · two parts ({len(a)} and {len(b)})"
-    shape += f" · starts {key[:4]}… ends …{key[-3:]}" if len(key) >= 12 else ""
-    return (f"{shape} · {why}" if why else f"{shape} · looks right"), not why
+        shape += " · " + TX.tr("two parts ({first} and {second})", first=len(a), second=len(b))
+    shape += " · " + TX.tr("starts {start}… ends …{end}", start=key[:4], end=key[-3:]) if len(key) >= 12 else ""
+    return (f"{shape} · {why}" if why else shape + " · " + TX.tr("looks right")), not why
 
 
 def key_field(theme, hint, problem):
@@ -234,13 +235,13 @@ def key_field(theme, hint, problem):
     field.setEchoMode(QtWidgets.QLineEdit.EchoMode.Password)
     row = QtWidgets.QHBoxLayout()
     row.addWidget(field, 1)
-    show = QtWidgets.QPushButton("Show")
+    show = QtWidgets.QPushButton(TX.tr("Show"))
     show.setCheckable(True)
     show.toggled.connect(lambda on: (field.setEchoMode(QtWidgets.QLineEdit.EchoMode.Normal if on else QtWidgets.QLineEdit.EchoMode.Password),
-                                     show.setText("Hide" if on else "Show")))
+                                     show.setText(TX.tr("Hide") if on else TX.tr("Show"))))
     row.addWidget(show)
-    paste = QtWidgets.QPushButton("Paste")
-    paste.setToolTip("Puts in what is on the clipboard")
+    paste = QtWidgets.QPushButton(TX.tr("Paste"))
+    paste.setToolTip(TX.tr("Puts in what is on the clipboard"))
     paste.clicked.connect(lambda: field.setText(QtWidgets.QApplication.clipboard().text().strip()))
     row.addWidget(paste)
     said = QtWidgets.QLabel()
@@ -248,7 +249,7 @@ def key_field(theme, hint, problem):
 
     def follow(text):
         line, ok = describe_key(text, problem)
-        said.setText(line or "Nothing pasted yet")
+        said.setText(line or TX.tr("Nothing pasted yet"))
         colour = t.color("text_dim") if ok is None else (t.color("text_bright") if ok else t.color("record_monitor"))
         said.setStyleSheet(f"color: {colour.name()};")
     field.textChanged.connect(follow)
@@ -274,24 +275,24 @@ class KeyRow(QtWidgets.QWidget):
         self.head = QtWidgets.QLabel()
         self.head.setWordWrap(True)
         lay.addWidget(self.head)
-        self.field, self.said = key_field(t, v.key_hint, v.key_problem)
+        self.field, self.said = key_field(t, TX.tr(v.key_hint), v.key_problem)
         self.field.returnPressed.connect(self.keep)
         lay.addLayout(self.field.row)
         lay.addWidget(self.said)
         row = QtWidgets.QHBoxLayout()
-        keep = QtWidgets.QPushButton("Keep it")
+        keep = QtWidgets.QPushButton(TX.tr("Keep it"))
         keep.clicked.connect(self.keep)
         row.addWidget(keep)
-        self.test_b = QtWidgets.QPushButton("Test")
-        self.test_b.setToolTip(f"Asks {v.title} whether it takes the key kept (its price list: free)")
+        self.test_b = QtWidgets.QPushButton(TX.tr("Test"))
+        self.test_b.setToolTip(TX.tr("Asks {title} whether it takes the key kept (its price list: free)", title=v.title))
         self.test_b.clicked.connect(self.test)
         row.addWidget(self.test_b)
-        self.forget_b = QtWidgets.QPushButton("Forget")
+        self.forget_b = QtWidgets.QPushButton(TX.tr("Forget"))
         self.forget_b.clicked.connect(self.forget)
         row.addWidget(self.forget_b)
         row.addStretch(1)
         lay.addLayout(row)
-        how = QtWidgets.QLabel(f"Get a key at {v.key_help}. Or keep it from a terminal: run this and paste the key when it asks (not saved in your shell's history), then Test.")
+        how = QtWidgets.QLabel(TX.tr("Get a key at {key_help}. Or keep it from a terminal: run this and paste the key when it asks (not saved in your shell's history), then Test.", key_help=TX.tr(v.key_help)))
         how.setWordWrap(True)
         CT.dim(how)
         lay.addWidget(how)
@@ -301,8 +302,8 @@ class KeyRow(QtWidgets.QWidget):
         self.command.setCursorPosition(0)
         self.command.setMinimumWidth(80)
         line.addWidget(self.command, 1)
-        copy = QtWidgets.QPushButton("Copy")
-        copy.clicked.connect(lambda: (QtWidgets.QApplication.clipboard().setText(v.store_command()), shell.say("The command is copied: run it in a terminal")))
+        copy = QtWidgets.QPushButton(TX.tr("Copy"))
+        copy.clicked.connect(lambda: (QtWidgets.QApplication.clipboard().setText(v.store_command()), shell.say(TX.tr("The command is copied: run it in a terminal"))))
         line.addWidget(copy)
         lay.addLayout(line)
         self.verdict = None  # what Test said last
@@ -312,13 +313,13 @@ class KeyRow(QtWidgets.QWidget):
         key = self.v.key()
         why = self.v.key_problem(key) if key else ""
         if not key:
-            text = f"No {self.v.title} key kept yet."
+            text = TX.tr("No {title} key kept yet.", title=self.v.title)
         elif why:
-            text = f"The {self.v.title} key kept won't work: {why}. Paste it again and Keep it."
+            text = TX.tr("The {title} key kept won't work: {why}. Paste it again and Keep it.", title=self.v.title, why=why)
         elif self.verdict is not None:
-            text = (f"✓ {self.v.title} takes the key: its models are in AI ▸ Generate a shot…" if not self.verdict else f"Not taken: {self.verdict}")
+            text = (TX.tr("✓ {title} takes the key: its models are in AI ▸ Generate a shot…", title=self.v.title) if not self.verdict else TX.tr("Not taken: {why}", why=self.verdict))
         else:
-            text = f"A {self.v.title} key is kept ({len(key)} characters). Test asks {self.v.title} whether it takes it."
+            text = TX.tr("A {title} key is kept ({count} characters). Test asks {title} whether it takes it.", title=self.v.title, count=len(key))
         self.head.setText(text)
         self.forget_b.setEnabled(bool(key))
         self.test_b.setEnabled(bool(key) and not why)
@@ -327,7 +328,7 @@ class KeyRow(QtWidgets.QWidget):
         key = self.v.key()
         if not key:
             return self.show_state()
-        self.head.setText(f"Asking {self.v.title}…")
+        self.head.setText(TX.tr("Asking {title}…", title=self.v.title))
         QtWidgets.QApplication.processEvents()
         self.verdict = self.v.test(key)
         self.show_state()
@@ -338,32 +339,32 @@ class KeyRow(QtWidgets.QWidget):
             return
         why = self.v.key_problem(key)
         if why:
-            self.head.setText(f"Not kept: {why}.")
+            self.head.setText(TX.tr("Not kept: {why}.", why=why))
             return
         try:
             self.v.set_key(key)
         except Exception as e:  # noqa: BLE001  (no keyring on this machine)
-            self.head.setText(f"It couldn't be kept: {e}")
+            self.head.setText(TX.tr("It couldn't be kept: {problem}", problem=e))
             return
         self.field.clear()
         self.field.show_button.setChecked(False)
-        self.shell.say(f"The {self.v.title} key is kept")
+        self.shell.say(TX.tr("The {title} key is kept", title=self.v.title))
         self.test()
 
     def forget(self):
         try:
             self.v.set_key("")
         except Exception as e:  # noqa: BLE001
-            self.head.setText(f"It couldn't be taken out: {e}")
+            self.head.setText(TX.tr("It couldn't be taken out: {problem}", problem=e))
             return
         self.verdict = None
         self.show_state()
-        self.shell.say(f"The {self.v.title} key is forgotten")
+        self.shell.say(TX.tr("The {title} key is forgotten", title=self.v.title))
 
 
 def key_box(shell, vendor):
     """Settings ▸ Generative AI, at the vendor's key, its field ready to paste into."""
-    shell.show_settings(area="Generative AI")
+    shell.show_settings(area="Generative AI")  # not text
     w = getattr(shell, "settings_window", None)
     row = next((r for r in getattr(w, "rows", []) if getattr(r.s, "vendor", "") == vendor), None)
     if row is not None:

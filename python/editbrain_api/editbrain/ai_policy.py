@@ -14,10 +14,11 @@ policy doesn't allow coming into the project as a backstop.
 """
 
 from .client import Refused
+from .text import tr, tr_later
 
 LEVELS = ("none", "local", "services")
-SAY = {"none": "no AI", "local": "AI on this machine only", "services": "AI on this machine and services"}
-SHORT = {"none": "No AI", "local": "This machine only", "services": "This machine and services"}
+SAY = {"none": tr_later("no AI"), "local": tr_later("AI on this machine only"), "services": tr_later("AI on this machine and services")}
+SHORT = {"none": tr_later("No AI"), "local": tr_later("This machine only"), "services": tr_later("This machine and services")}
 
 
 class NotAllowed(Refused):
@@ -48,8 +49,8 @@ def why_not(engine, where, what="it"):  # engine None: the running one
     if lv == "services" or (lv == "local" and where == "local"):
         return ""
     if lv == "none":
-        return f"This production has {SAY['none']}: {what} isn't used in it (AI ▸ AI in this production…)"
-    return f"This production keeps AI to this machine: {what} uses a service (AI ▸ AI in this production…)"
+        return tr("This production has no AI: {what} isn't used in it (AI ▸ AI in this production…)", what=what)
+    return tr("This production keeps AI to this machine: {what} uses a service (AI ▸ AI in this production…)", what=what)
 
 
 def check(engine, where, what="it"):

@@ -5,6 +5,7 @@
 //! sound, and the query or command is answered when it is done, the engine serving
 //! everything else meanwhile.
 
+use text::{tx, tx_later, txn};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -116,10 +117,6 @@ pub struct AsideAsk {
     stage: Stage,
 }
 
-fn plural(n: usize) -> &'static str {
-    if n == 1 { "" } else { "s" }
-}
-
 /// A sound's loudness across [from, to) (flicks), a column every step, from the samples
 /// themselves: of lanes mixed as a track's waveform is, each at its gain.
 fn heard(lanes: &[(TrackSource, f32)], from: i64, to: i64) -> Option<(Vec<f64>, Vec<f64>)> {
@@ -148,7 +145,7 @@ impl Controller {
     /// picture, the takes' shots): its id, so a new project made where another was has
     /// none of the other's.
     fn open_key(&self) -> Result<String> {
-        ensure!(self.editing.path().is_some(), "no project is open");
+        ensure!(self.editing.path().is_some(), tx!("no project is open"));
         Ok(self.editing.uid().unwrap_or_else(|| self.project_key()))
     }
 
@@ -163,12 +160,12 @@ impl Controller {
         let mut n = 0;
         match c.fewer_takes {
             Some(takes) => {
-                ensure!(c.ids.is_empty() && !c.only, "fewer_takes is in place of ids");
+                ensure!(c.ids.is_empty() && !c.only, tx!("fewer_takes is in place of ids"));
                 let few: Vec<i64> = characters().iter().filter(|p| (p["media"].as_array().map_or(0, Vec::len) as u32) < takes).filter_map(id).collect();
                 n += ch::change(&mut people, &few, c.actor.as_deref(), Some(c.hidden.unwrap_or(true)))?;
             }
             None if c.only => {
-                ensure!(c.hidden != Some(true), "only keeps these as characters: hidden is false");
+                ensure!(c.hidden != Some(true), tx!("only keeps these as characters: hidden is false"));
                 let rest: Vec<i64> = characters().iter().filter_map(id).filter(|p| !c.ids.contains(p)).collect();
                 n += ch::change(&mut people, &c.ids, c.actor.as_deref(), Some(false))?;
                 n += ch::change(&mut people, &rest, None, Some(true))?;
@@ -176,12 +173,12 @@ impl Controller {
             None => n += ch::change(&mut people, &c.ids, c.actor.as_deref(), c.hidden)?,
         }
         if let Some(name) = c.name.as_deref().map(str::trim).filter(|n| !n.is_empty()) {
-            ensure!(c.ids.len() == 1 && c.fewer_takes.is_none() && !c.only, "a name is one person's: one id");
-            ensure!(crate::faces::rename(&mut people, c.ids[0], name), "the project has no person {}", c.ids[0]);
+            ensure!(c.ids.len() == 1 && c.fewer_takes.is_none() && !c.only, tx!("a name is one person's: one id"));
+            ensure!(crate::faces::rename(&mut people, c.ids[0], name), tx!("the project has no person {id}", id = c.ids[0]));
             n += 1;
         }
         if c.rule_share.is_some() || c.rule_takes.is_some() {
-            ensure!(c.ids.is_empty() && c.fewer_takes.is_none() && !c.only && c.hidden.is_none() && c.actor.is_none(), "the rule is set by itself");
+            ensure!(c.ids.is_empty() && c.fewer_takes.is_none() && !c.only && c.hidden.is_none() && c.actor.is_none(), tx!("the rule is set by itself"));
             let was = ch::characters(&people, false).len();
             if ch::set_rule(&mut people, c.rule_share, c.rule_takes)? {
                 n += 1;
@@ -201,7 +198,7 @@ impl Controller {
     /// FixShot.
     pub(super) fn fix_shot(&mut self, f: &v1::FixShot) -> Result<(u64, String)> {
         self.editing.model()?;
-        ensure!(f.media.contains('#'), "{}: not a media key", f.media);
+        ensure!(f.media.contains('#'), tx!("{media}: not a media key", media = f.media));
         let mut people = self.people_value();
         ch::fix(&mut people, &f.media, f.from, f.to, &f.shot)?;
         self.keep_people(people)?;
@@ -210,15 +207,15 @@ impl Controller {
 
     /// KeepShotsAsBin.
     pub(super) fn keep_shots_as_bin(&mut self, k: &v1::KeepShotsAsBin) -> Result<(u64, String)> {
-        ensure!(!k.takes.is_empty(), "no takes to keep");
+        ensure!(!k.takes.is_empty(), tx!("no takes to keep"));
         let name = if k.name.trim().is_empty() { "Found" } else { k.name.trim() }.to_string();
         let flicks = |secs: f64| (secs * F as f64).round_ties_even() as i64;
         let cast = Cast::of(&self.people_value());
         for m in k.takes.iter().flat_map(|t| &t.matches) {
-            ensure!(m.size.is_empty() || ch::is_size(&m.size), "no size called {}", m.size);
-            ensure!(ch::is_count(&m.count), "no count called {}", m.count);
+            ensure!(m.size.is_empty() || ch::is_size(&m.size), tx!("no size called {size}", size = m.size));
+            ensure!(ch::is_count(&m.count), tx!("no count called {count}", count = m.count));
         }
-        let bin = self.one_step(&format!("Keep {name} as a bin"), |c| {
+        let bin = self.one_step(&tx!("Keep {name} as a bin").shown(), |c| {
             let props = json!({NAME: name, "editbrain.contents": k.takes.iter().map(|t| t.clip).collect::<Vec<_>>()});
             let bin = c.sub(K::AddObject(v1::AddObject { kind: "editbrain.bin".into(), props_json: props.to_string(), label: String::new() }))?.0;
             for t in &k.takes {
@@ -249,7 +246,7 @@ impl Controller {
             K::NameVoice(n) => self.start_voice(n),
             K::CutReadings(c) => self.start_cut(c),
             K::TryReading(t) => self.start_try(t),
-            _ => Err(anyhow!("not a command of this kind")),
+            _ => Err(anyhow!(tx!("not a command of this kind"))),
         };
         match stage {
             Ok(stage) => self.aside_asks.push(AsideAsk { id, client, name, reply, stage }),
@@ -260,7 +257,7 @@ impl Controller {
     fn start_picture(&mut self, m: &v1::MakePersonPicture) -> Result<Stage> {
         let project = self.open_key()?;
         let cast = Cast::of(&self.people_value());
-        let medias = cast.media.get(&m.id).cloned().ok_or_else(|| anyhow!("the project has no person {}", m.id))?;
+        let medias = cast.media.get(&m.id).cloned().ok_or_else(|| anyhow!(tx!("the project has no person {id}", id = m.id)))?;
         let id = m.id;
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::Builder::new().name("person picture".into()).spawn(move || {
@@ -282,7 +279,7 @@ impl Controller {
     fn start_voice(&mut self, n: &v1::NameVoice) -> Result<Stage> {
         let project = self.open_key()?;
         let cast = Cast::of(&self.people_value());
-        let name = cast.names.get(&n.id).cloned().ok_or_else(|| anyhow!("the project has no person {}", n.id))?;
+        let name = cast.names.get(&n.id).cloned().ok_or_else(|| anyhow!(tx!("the project has no person {id}", id = n.id)))?;
         let id = n.id;
         let (tx, rx) = std::sync::mpsc::channel();
         // Someone not yet named names no voice.
@@ -297,7 +294,7 @@ impl Controller {
     pub(super) fn finish_asides(&mut self) {
         let mut k = 0;
         while k < self.aside_asks.len() {
-            let gone = || anyhow!("the work was not done");
+            let gone = || anyhow!(tx!("the work was not done"));
             let next: Option<std::result::Result<Stage, Result<(u64, String)>>> = match &mut self.aside_asks[k].stage {
                 Stage::Answer(rx) => match rx.try_recv() {
                     Ok(r) => Some(Err(r.map(|v| (0, v.to_string())))),
@@ -307,7 +304,7 @@ impl Controller {
                 Stage::Voices(rx, name, dry) => match rx.try_recv() {
                     Ok(Ok(takes)) if *dry || takes.is_empty() => Some(Err(Ok((0, json!({"takes": takes, "named": 0}).to_string())))),
                     Ok(Ok(takes)) => Some(match &self.fixer {
-                        None => Err(Err(anyhow!("transcripts cannot be fixed: the engine's log says why"))),
+                        None => Err(Err(anyhow!(tx!("transcripts cannot be fixed: the engine's log says why")))),
                         Some(fixer) => {
                             let asked: Vec<_> = takes.iter().filter_map(|(media, index)| fixer.ask(crate::word_fixes::Job::Rename { media: media.clone(), index: *index, name: name.clone() }).ok()).collect();
                             Ok(Stage::Naming(asked, takes, 0))
@@ -375,11 +372,11 @@ impl Controller {
     pub(super) fn run_aside(&mut self, id: u64, reply: Option<Sender<v1::ServerMessage>>, job: Aside) {
         let send = move |r: Result<query_reply::Kind>| {
             let (kind, error) = match r {
-                Ok(k) => (Some(k), String::new()),
-                Err(e) => (None, format!("{e:#}")),
+                Ok(k) => (Some(k), Default::default()),
+                Err(e) => (None, crate::controller::both(&e)),
             };
             if let Some(tx) = reply {
-                let _ = tx.send(v1::ServerMessage { kind: Some(server_message::Kind::QueryReply(v1::QueryReply { id, error, kind })) });
+                let _ = tx.send(v1::ServerMessage { kind: Some(server_message::Kind::QueryReply(v1::QueryReply { id, error: error.0, error_shown: error.1, kind })) });
             }
         };
         // The thread's own copy of the answer's way back, so one that cannot start still answers.
@@ -394,7 +391,7 @@ impl Controller {
         if let Err(e) = started
             && let Some(send) = send.lock().unwrap().take()
         {
-            send(Err(anyhow!("no thread for it: {e}")));
+            send(Err(anyhow!("no thread for it: {e}")));  // not text
         }
     }
 
@@ -450,12 +447,12 @@ impl Controller {
     /// GetInView: (the file, from and to in seconds into it).
     fn view_span(&mut self, q: &v1::GetInView) -> Result<(String, f64, f64)> {
         if q.item == 0 {
-            ensure!(q.media.contains('#'), "name a media key or a sequence item");
+            ensure!(q.media.contains('#'), tx!("name a media key or a sequence item"));
             return Ok((q.media.clone(), q.from, q.to));
         }
         let p = self.editing.model()?;
         let (_, it) = p.item(q.item)?;
-        let (media, _, offset) = p.resolve_item(it)?.ok_or_else(|| anyhow!("item {} plays no file", q.item))?;
+        let (media, _, offset) = p.resolve_item(it)?.ok_or_else(|| anyhow!(tx!("item {item} plays no file", item = q.item)))?;
         let (a, b) = if q.item_from == 0 && q.item_to == 0 { (it.start, it.end()) } else { (q.item_from, q.item_to) };
         let secs = |t: i64| (t - it.start + it.source_in + offset) as f64 / F as f64;
         Ok((media, secs(a), secs(b)))
@@ -480,7 +477,7 @@ impl Controller {
     pub(super) fn person_picture_job(&mut self, q: &v1::GetPersonPicture) -> Result<impl FnOnce() -> Result<v1::PersonPicture> + Send + use<>> {
         let project = self.open_key()?;
         let people = self.people_value();
-        let face = people["people"].as_array().into_iter().flatten().find(|p| p["id"].as_i64() == Some(q.id)).map(|p| p["face"].clone()).ok_or_else(|| anyhow!("the project has no person {}", q.id))?;
+        let face = people["people"].as_array().into_iter().flatten().find(|p| p["id"].as_i64() == Some(q.id)).map(|p| p["face"].clone()).ok_or_else(|| anyhow!(tx!("the project has no person {id}", id = q.id)))?;
         let (id, small) = (q.id, q.small);
         Ok(move || {
             let got = if small { ch::crop(&face).map(|b| (b, false)) } else { ch::picture(&project, id, &face) };
@@ -518,8 +515,8 @@ impl Controller {
         let project = self.open_key()?;
         let cast = Cast::of(&self.people_value());
         ch::check_shots(&q.shots)?;
-        ensure!(matches!(q.mode.as_str(), "" | "with" | "any"), "mode is \"with\" or \"any\", not \"{}\"", q.mode);
-        ensure!(matches!(q.camera.as_str(), "" | "on" | "speaking" | "off"), "camera is \"\", \"speaking\" or \"off\", not \"{}\"", q.camera);
+        ensure!(matches!(q.mode.as_str(), "" | "with" | "any"), tx!("mode is \"with\" or \"any\", not \"{mode}\"", mode = q.mode));
+        ensure!(matches!(q.camera.as_str(), "" | "on" | "speaking" | "off"), tx!("camera is \"\", \"speaking\" or \"off\", not \"{camera}\"", camera = q.camera));
         let who = q.who.iter().map(|w| cast.character(w)).collect::<Result<Vec<_>>>()?;
         let ask = ch::Ask { who, mode: if q.mode.is_empty() { "with".into() } else { q.mode.clone() }, scenes: q.scenes.clone(), shots: q.shots.clone(), reframes: q.reframes, camera: q.camera.clone() };
         let (pool, looking) = if q.label_only { (Vec::new(), None) } else { (ch::pool(&self.every_clip()?, &q.scenes), Some(self.look("shots"))) };
@@ -607,13 +604,13 @@ impl Controller {
     fn marked(&mut self, sequence: u64, within: Option<(i64, i64)>) -> Result<Value> {
         let (mi, mo) = match within {
             Some((a, b)) => {
-                ensure!(b > a, "within_to is after within_from");
+                ensure!(b > a, tx!("within_to is after within_from"));
                 (a, b)
             }
             None => {
                 let (mi, mo) = self.editing.marks(sequence)?;
-                let (Some(mi), Some(mo)) = (mi, mo) else { bail!("Mark in and out round the words in the cut first") };
-                ensure!(mo > mi, "Mark in and out round the words in the cut first");
+                let (Some(mi), Some(mo)) = (mi, mo) else { bail!(tx!("Mark in and out round the words in the cut first")) };
+                ensure!(mo > mi, tx!("Mark in and out round the words in the cut first"));
                 (mi, mo)
             }
         };
@@ -623,9 +620,9 @@ impl Controller {
         let (track, rows, trs) = el::words(p, &find, Of::Sequence(sequence), Some((mi, mo)))?;
         let Some(track) = track else {
             if el::words(p, &find, Of::Sequence(sequence), None)?.0.is_none() {
-                bail!("Nothing in this sequence is transcribed");
+                bail!(tx!("Nothing in this sequence is transcribed"));
             }
-            bail!("No words are said {place}");
+            bail!(if place == "there" { tx!("No words are said there") } else { tx!("No words are said between the marks") });
         };
         let inside: Vec<&el::Row> = rows
             .iter()
@@ -635,12 +632,12 @@ impl Controller {
                 w.said && !crate::word_index::token(&w.text).is_empty()
             })
             .collect();
-        let (Some(first), Some(last)) = (inside.first(), inside.last()) else { bail!("No words are said {place}") };
+        let (Some(first), Some(last)) = (inside.first(), inside.last()) else { bail!(if place == "there" { tx!("No words are said there") } else { tx!("No words are said between the marks") }) };
         let clip = first.item.and_then(|i| p.item(i).ok()).and_then(|(_, it)| match &it.source {
             timeline::Source::Clip { clip, .. } => Some(*clip),
             _ => None,
         });
-        let Some(clip) = clip.filter(|c| *c != 0) else { bail!("The words {place} aren't from a take") };
+        let Some(clip) = clip.filter(|c| *c != 0) else { bail!(if place == "there" { tx!("The words there aren't from a take") } else { tx!("The words between the marks aren't from a take") }) };
         let name = self.clip_name(clip);
         // The take's tracks the cut uses where the words are: so do the takes cut in.
         let mut used = Vec::new();
@@ -668,14 +665,14 @@ impl Controller {
 
     pub(super) fn find_readings_job(&mut self, q: &v1::FindReadings) -> Result<impl FnOnce() -> Result<Value> + Send + use<>> {
         let project = self.open_key()?;
-        ensure!(matches!(q.scope.as_str(), "" | "setup" | "scene" | "project" | "none"), "scope is \"setup\", \"scene\" or \"project\", not \"{}\"", q.scope);
-        ensure!(matches!(q.camera.as_str(), "" | "both" | "on" | "off"), "camera is \"both\", \"on\" or \"off\", not \"{}\"", q.camera);
+        ensure!(matches!(q.scope.as_str(), "" | "setup" | "scene" | "project" | "none"), tx!("scope is \"setup\", \"scene\" or \"project\", not \"{scope}\"", scope = q.scope));
+        ensure!(matches!(q.camera.as_str(), "" | "both" | "on" | "off"), tx!("camera is \"both\", \"on\" or \"off\", not \"{camera}\"", camera = q.camera));
         ch::check_shots(&q.shots)?;
         let sequence = if q.sequence != 0 { q.sequence } else { self.record_monitor_sequence() };
-        ensure!(sequence != 0, "Load a sequence in the record monitor first");
-        ensure!(q.within_from.is_some() == q.within_to.is_some(), "within_from and within_to go together");
+        ensure!(sequence != 0, tx!("Load a sequence in the record monitor first"));
+        ensure!(q.within_from.is_some() == q.within_to.is_some(), tx!("within_from and within_to go together"));
         let within = q.within_from.zip(q.within_to);
-        let marked: Value = if q.marked_json.trim().is_empty() { self.marked(sequence, within)? } else { serde_json::from_str(&q.marked_json).map_err(|e| anyhow!("marked_json: {e}"))? };
+        let marked: Value = if q.marked_json.trim().is_empty() { self.marked(sequence, within)? } else { serde_json::from_str(&q.marked_json).map_err(|e| anyhow!(tx!("marked_json: {e}")))? };
         let scope = if q.scope.is_empty() { "scene" } else { q.scope.as_str() };
         // The clips to look in: those of the marked take's setup, its scene, or all.
         let mut pool = Vec::new();
@@ -722,14 +719,14 @@ impl Controller {
     /// CutReadings: what is to place taken from the project, the readings' sound given
     /// to a thread to compare with the cut's.
     fn start_cut(&mut self, c: &v1::CutReadings) -> Result<Stage> {
-        ensure!(!c.readings.is_empty(), "Choose the takes to cut in");
-        ensure!(matches!(c.what.as_str(), "" | "both" | "picture" | "sound"), "what is \"both\", \"picture\" or \"sound\", not \"{}\"", c.what);
+        ensure!(!c.readings.is_empty(), tx!("Choose the takes to cut in"));
+        ensure!(matches!(c.what.as_str(), "" | "both" | "picture" | "sound"), tx!("what is \"both\", \"picture\" or \"sound\", not \"{what}\"", what = c.what));
         let sequence = if c.sequence != 0 { c.sequence } else { self.record_monitor_sequence() };
-        ensure!(sequence != 0, "Load a sequence in the record monitor to cut into");
+        ensure!(sequence != 0, tx!("Load a sequence in the record monitor to cut into"));
         self.editing.ensure_named(&format!("{:?} {sequence}", c.readings), false)?;
-        let marked: Value = if c.marked_json.trim().is_empty() { self.marked(sequence, None)? } else { serde_json::from_str(&c.marked_json).map_err(|e| anyhow!("marked_json: {e}"))? };
+        let marked: Value = if c.marked_json.trim().is_empty() { self.marked(sequence, None)? } else { serde_json::from_str(&c.marked_json).map_err(|e| anyhow!(tx!("marked_json: {e}")))? };
         let (t0, t1, track) = (marked["start"].as_i64().unwrap_or(0), marked["end"].as_i64().unwrap_or(0), marked["track"].as_u64().unwrap_or(0));
-        ensure!(t1 > t0, "marked_json names no words");
+        ensure!(t1 > t0, tx!("marked_json names no words"));
         let frame = self.editing.model()?.sequence(sequence)?.frame();
         let used = |kind: &str, least: &str| -> Vec<String> {
             let got: BTreeSet<String> = marked["source_tracks"].as_array().into_iter().flatten().filter(|u| u["kind"] == kind).filter_map(|u| u["source_track"].as_str().filter(|t| !t.is_empty()).map(str::to_owned)).collect();
@@ -739,7 +736,7 @@ impl Controller {
         let waveforms = c.waveforms.unwrap_or(true);
         let mut placings = Vec::new();
         for rd in &c.readings {
-            let info = self.clips_info(&[rd.clip])?.into_iter().next().ok_or_else(|| anyhow!("no clip {}", rd.clip))?;
+            let info = self.clips_info(&[rd.clip])?.into_iter().next().ok_or_else(|| anyhow!(tx!("no clip {clip}", clip = rd.clip)))?;
             let have: BTreeSet<&str> = info["tracks"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
             let of = |src: &[String], on: bool| -> Vec<String> { if on { src.iter().filter(|n| have.contains(n.as_str())).cloned().collect() } else { Vec::new() } };
             let picture = of(&v_src, matches!(c.what.as_str(), "" | "both" | "picture"));
@@ -786,17 +783,17 @@ impl Controller {
     /// TryReading: what is to put in taken from the project, the reading's sound given
     /// to a thread to compare with the cut's (unless its slip is said).
     fn start_try(&mut self, t: &v1::TryReading) -> Result<Stage> {
-        let rd = t.reading.as_ref().ok_or_else(|| anyhow!("name the reading to try"))?;
-        ensure!(matches!(t.what.as_str(), "" | "both" | "picture" | "sound"), "what is \"both\", \"picture\" or \"sound\", not \"{}\"", t.what);
+        let rd = t.reading.as_ref().ok_or_else(|| anyhow!(tx!("name the reading to try")))?;
+        ensure!(matches!(t.what.as_str(), "" | "both" | "picture" | "sound"), tx!("what is \"both\", \"picture\" or \"sound\", not \"{what}\"", what = t.what));
         let sequence = if t.sequence != 0 { t.sequence } else { self.record_monitor_sequence() };
-        ensure!(sequence != 0, "Load a sequence in the record monitor to try it in");
+        ensure!(sequence != 0, tx!("Load a sequence in the record monitor to try it in"));
         self.editing.ensure_named(&format!("{} {sequence}", rd.clip), false)?;
-        ensure!(self.editing.in_preview() || !self.editing.in_transaction(), "not inside a transaction: a reading is tried as a preview of its own");
-        let marked: Value = if t.marked_json.trim().is_empty() { self.marked(sequence, None)? } else { serde_json::from_str(&t.marked_json).map_err(|e| anyhow!("marked_json: {e}"))? };
+        ensure!(self.editing.in_preview() || !self.editing.in_transaction(), tx!("not inside a transaction: a reading is tried as a preview of its own"));
+        let marked: Value = if t.marked_json.trim().is_empty() { self.marked(sequence, None)? } else { serde_json::from_str(&t.marked_json).map_err(|e| anyhow!(tx!("marked_json: {e}")))? };
         let (mark_in, mark_out, first) = (marked["in"].as_i64().unwrap_or(0), marked["out"].as_i64().unwrap_or(0), marked["start"].as_i64().unwrap_or(0));
-        ensure!(mark_out > mark_in, "marked_json names no words");
+        ensure!(mark_out > mark_in, tx!("marked_json names no words"));
         let frame = self.editing.model()?.sequence(sequence)?.frame();
-        let info = self.clips_info(&[rd.clip])?.into_iter().next().ok_or_else(|| anyhow!("no clip {}", rd.clip))?;
+        let info = self.clips_info(&[rd.clip])?.into_iter().next().ok_or_else(|| anyhow!(tx!("no clip {clip}", clip = rd.clip)))?;
         let have: BTreeSet<&str> = info["tracks"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
         let on = |kind: &str| matches!((kind, t.what.as_str()), ("Video", "" | "both" | "picture") | ("Audio", "" | "both" | "sound"));
         let patch: BTreeMap<String, u64> = marked["source_tracks"]
@@ -806,7 +803,7 @@ impl Controller {
             .filter(|u| on(u["kind"].as_str().unwrap_or("")))
             .filter_map(|u| Some((u["source_track"].as_str().filter(|n| have.contains(n))?.to_string(), u["track"].as_u64()?)))
             .collect();
-        ensure!(!patch.is_empty(), "nothing to change: the take has none of the picture or sound the cut uses there");
+        ensure!(!patch.is_empty(), tx!("nothing to change: the take has none of the picture or sound the cut uses there"));
         let tried = Box::new(Try { sequence, frame, clip: rd.clip, name: self.clip_name(rd.clip), start: rd.start, mark_in, mark_out, first, patch, start_later: i64::from(t.start_later), end_later: i64::from(t.end_later) });
         // Lined up by its sound when its sound goes in, unless how far is said already.
         let sound = tried.patch.keys().any(|n| n.starts_with('A'));
@@ -815,7 +812,7 @@ impl Controller {
                 let dry = v1::CutReadings { sequence, readings: vec![*rd], what: String::new(), waveforms: t.waveforms, head: None, tail: None, marked_json: marked.to_string(), dry_run: true };
                 match self.start_cut(&dry)? {
                     Stage::Slips(rx, _) => rx,
-                    _ => bail!("the reading's sound was not compared"),
+                    _ => bail!(tx!("the reading's sound was not compared")),
                 }
             }
             (slip, _) => {
@@ -835,7 +832,7 @@ impl Controller {
         let f = t.frame;
         let source_in = ((t.start - slip - (t.first - t.mark_in)) as f64 / f as f64).round_ties_even() as i64 * f + t.start_later * f;
         let dur = (t.mark_out - t.mark_in) + (t.end_later - t.start_later) * f;
-        let label = format!("Try {}", t.name);
+        let label = tx!("Try {name}", name = t.name).shown();
         let said = |tried: bool| json!({"tried": tried, "name": t.name, "at": t.mark_in, "dur": dur, "source_in": source_in, "slip": slip, "match": (how * 100.0).round_ties_even() / 100.0,
                                         "change": dur - (t.mark_out - t.mark_in), "label": label});
         if dur < f || source_in < 0 {
@@ -870,16 +867,16 @@ impl Controller {
     /// LayOutShots: takes cut end to end into a new sequence, each from its first match's
     /// start to its end and marked there, as one undo step.
     pub(super) fn lay_out_shots(&mut self, l: &v1::LayOutShots) -> Result<(u64, String)> {
-        ensure!(!l.takes.is_empty(), "no takes to lay out");
-        ensure!(!self.editing.in_transaction() && !self.editing.in_preview(), "not inside a transaction: laying takes out is a step of its own");
+        ensure!(!l.takes.is_empty(), tx!("no takes to lay out"));
+        ensure!(!self.editing.in_transaction() && !self.editing.in_preview(), tx!("not inside a transaction: laying takes out is a step of its own"));
         let name = l.name.trim().to_string();
         let flicks = |secs: f64| (secs * F as f64).round_ties_even() as i64;
         let first = l.takes[0].clip;
-        let info = self.clips_info(&[first])?.into_iter().next().ok_or_else(|| anyhow!("no clip {first}"))?;
+        let info = self.clips_info(&[first])?.into_iter().next().ok_or_else(|| anyhow!(tx!("no clip {first}")))?;
         let size = |k: &str, or: u32| info[k].as_u64().filter(|v| *v > 0).map_or(or, |v| v as u32);
         let (rate_num, rate_den) = (info["rate"][0].as_i64().unwrap_or(24000), info["rate"][1].as_i64().unwrap_or(1001));
         let format = v1::SequenceFormat { width: Some(size("width", 1920)), height: Some(size("height", 1080)), fit: Some("fit".into()), ..Default::default() };
-        let label = if name.is_empty() { "Lay out in a sequence".to_string() } else { format!("Lay out {name} in a sequence") };
+        let label = if name.is_empty() { text::tr(tx_later!("Lay out in a sequence")) } else { tx!("Lay out {name} in a sequence").shown() };
         self.sub(K::Begin(v1::BeginTransaction { label: label.clone(), preview: false }))?;
         let made = (|| -> Result<std::result::Result<(u64, Value), String>> {
             let mut clips = Vec::new();
@@ -968,11 +965,11 @@ impl Controller {
     /// The readings cut in, each where its sound (or its first word) puts it: one undo step.
     fn place_readings(&mut self, cut: Cut, slips: &[(i64, f64)]) -> Result<(u64, String)> {
         let f = cut.frame;
-        ensure!(!cut.placings.is_empty(), "none of the takes has the tracks the cut uses there");
+        ensure!(!cut.placings.is_empty(), tx!("none of the takes has the tracks the cut uses there"));
         let n = cut.chosen;
         // The picture's place: the frame nearest the cut's first word.
         let at = (cut.t0 as f64 / f as f64).round_ties_even() as i64 * f;
-        let label = format!("Cut {n} performance{} in, stacked", plural(n));
+        let label = txn!("Cut {n} performance in, stacked", "Cut {n} performances in, stacked", n).shown();
         let place = |c: &mut Self| {
             let mut placed = Vec::new();
             for (p, (slip, how)) in cut.placings.iter().zip(slips.iter().copied().chain(std::iter::repeat((0, 0.0)))) {

@@ -9,15 +9,16 @@ import os
 import copy
 import json
 
+from editbrain import text as TX
 from .actions import action
 
 PROP = "editbrain.titler"
 PANEL = "titler"
 
 
-def text_layer(content="Title", lid="text1", y=0.0):
-    return {"type": "text", "id": lid, "content": content,
-            "style": {"font_family": "Inter", "font_weight": 700, "size": 0.08},
+def text_layer(content=None, lid="text1", y=0.0):
+    return {"type": "text", "id": lid, "content": TX.tr("Title") if content is None else content,
+            "style": {"font_family": "Inter", "font_weight": 700, "size": 0.08},  # not text
             "transform": {"anchor": "center", "position": [0.0, y]}, "fill": "#ffffff",
             "shadow": {"offset": [0.003, -0.003], "blur": 0.006, "opacity": 0.5}}
 
@@ -57,7 +58,7 @@ def titler_window(ctx):
     placed on the frame, styled, shadowed and outlined, drawn sharp at any size."""
     sh = ctx.shell
     if PANEL not in sh.widgets:
-        sh.open_panel({"id": PANEL, "kind": PANEL, "title": "Titler"}, next_to="bins" if "bins" in sh.widgets else None)
+        sh.open_panel({"id": PANEL, "kind": PANEL, "title": TX.tr_later("Titler")}, next_to="bins" if "bins" in sh.widgets else None)
     h = sh.widgets.get(PANEL)
     if h is not None:
         sh.show_panel(PANEL)
@@ -115,16 +116,16 @@ def titler_import_file(ctx, path=""):
     is shared by every project that imports it."""
     if not path:
         from . import choosers as CH
-        path = CH.file(ctx.shell, "Import title file", filters="Title files (*.ebtitle)")
+        path = CH.file(ctx.shell, TX.tr("Import title file"), filters=TX.tr("Title files (*.ebtitle)"))
         if not path:
             return None
     sh = ctx.shell
     try:
         clip = ctx.engine.import_title_file(path, bin=last_bin(sh))["clip"]
     except Exception as e:  # noqa: BLE001  (not a title file: said)
-        sh.say(f"Import title file: {e}")
+        sh.say(TX.tr("Import title file: {problem}", problem=e))
         return None
-    sh.say(f"Imported {os.path.basename(path)}")
+    sh.say(TX.tr("Imported {file}", file=os.path.basename(path)))
     return {"clip": clip}
 
 

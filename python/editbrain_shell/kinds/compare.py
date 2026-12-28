@@ -18,6 +18,7 @@ changed too is marked as a conflict, to be decided by watching."""
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from editbrain import registry
+from editbrain import text as TX
 from editbrain_shell import compare as C
 from editbrain_shell import controls as CT
 from editbrain_shell import help as H
@@ -34,10 +35,10 @@ BAR = (("compare.previous", "compare.next", "compare.open_block", "compare.close
        ("compare.play", "compare.flip", "compare.play_result"),
        ("compare.follow_up", "compare.follow_up_note"),
        ("compare.leave", "compare.take"))
-BAR_TEXT = {"compare.previous": "Previous", "compare.next": "Next", "compare.open_block": "Open block",
-            "compare.close_block": "Close block", "compare.play": "Play", "compare.flip": "A or B",
-            "compare.play_result": "Play in result", "compare.follow_up": "Follow-up",
-            "compare.follow_up_note": "Follow-up with note", "compare.leave": "Leave", "compare.take": "Take"}
+BAR_TEXT = {"compare.previous": TX.tr_later("Previous"), "compare.next": TX.tr_later("Next"), "compare.open_block": TX.tr_later("Open block"),
+            "compare.close_block": TX.tr_later("Close block"), "compare.play": TX.tr_later("Play"), "compare.flip": "A or B",
+            "compare.play_result": TX.tr_later("Play in result"), "compare.follow_up": "Follow-up",
+            "compare.follow_up_note": TX.tr_later("Follow-up with note"), "compare.leave": TX.tr_later("Leave"), "compare.take": TX.tr_later("Take")}
 
 
 def order(labels):
@@ -344,11 +345,11 @@ class Lanes(QtWidgets.QWidget):
 
 
 # What taking a change does to the result, by its kind (the first that fits).
-TAKING = [("moved", "the shot is moved to where B has it"), ("replaced", "B's shot is put in place of A's"),
-          ("added", "B's shot is spliced in"), ("removed", "the shot is cut out, what follows closing up"),
-          ("trimmed", "the shot is trimmed as B has it (a ripple trim)"), ("slipped", "the shot is slipped to B's frames"),
-          ("sound", "B's levels and pan are set"), ("transition", "B's transition is put on"), ("off", "it is turned on or off as B has it"),
-          ("finishing", "B's color and effects are set"), ("shifted", "the track is lined up with B from here (a hole put in or taken out)")]
+TAKING = [("moved", TX.tr_later("the shot is moved to where B has it")), ("replaced", TX.tr_later("B's shot is put in place of A's")),
+          ("added", TX.tr_later("B's shot is spliced in")), ("removed", TX.tr_later("the shot is cut out, what follows closing up")),
+          ("trimmed", TX.tr_later("the shot is trimmed as B has it (a ripple trim)")), ("slipped", TX.tr_later("the shot is slipped to B's frames")),
+          ("sound", TX.tr_later("B's levels and pan are set")), ("transition", TX.tr_later("B's transition is put on")), ("off", TX.tr_later("it is turned on or off as B has it")),
+          ("finishing", TX.tr_later("B's color and effects are set")), ("shifted", TX.tr_later("the track is lined up with B from here (a hole put in or taken out)"))]
 LANE_WORDS = {"moved": "moved", "replaced": "replaced", "added": "added", "removed": "removed", "trimmed": "trim", "slipped": "slip",
               "sound": "sound", "transition": "trans", "off": "off", "finishing": "finish", "shifted": "shift"}
 
@@ -372,20 +373,20 @@ def word(d):
 
 
 def taking(kinds):
-    return next((t for k, t in TAKING if k in kinds), "it is made as B has it")
+    return next((TX.tr(t) for k, t in TAKING if k in kinds), TX.tr("it is made as B has it"))
 
 
 class Key(QtWidgets.QWidget):
     """The color key under the lanes: what each color and shape means."""
 
-    ENTRIES = [("swatch", "compare_removed", "Taken out"), ("swatch", "compare_added", "Put in"), ("swatch", "compare_moved", "Moved"),
-               ("swatch", "compare_trimmed", "Trimmed"), ("stripes", "compare_added", "Extended, on B: frames added, arrow old cut \u2192 new"),
-               ("stripes", "compare_removed", "Shortened, on A: frames taken off, arrow old cut \u2192 new"), ("swatch", "compare_replaced", "Replaced"),
-               ("swatch", "compare_changed", "Changed in place: sound, transition, slip, color"),
-               ("swatch", None, "The same in both (picture, sound)"),
-               ("taken", "compare_moved", "\u2713 outlined: taken into the result"), ("left", "compare_moved", "\u2715 faded: left as A has it"),
-               ("ribbon", None, "Ribbon: the same shot in A and B; slanted when it moved in time"),
-               ("mark", "compare_removed", "Mark: where a shot on one side only would be on the other")]
+    ENTRIES = [("swatch", "compare_removed", TX.tr_later("Taken out")), ("swatch", "compare_added", TX.tr_later("Put in")), ("swatch", "compare_moved", TX.tr_later("Moved")),
+               ("swatch", "compare_trimmed", TX.tr_later("Trimmed")), ("stripes", "compare_added", TX.tr_later("Extended, on B: frames added, arrow old cut \u2192 new")),
+               ("stripes", "compare_removed", TX.tr_later("Shortened, on A: frames taken off, arrow old cut \u2192 new")), ("swatch", "compare_replaced", TX.tr_later("Replaced")),
+               ("swatch", "compare_changed", TX.tr_later("Changed in place: sound, transition, slip, color")),
+               ("swatch", None, TX.tr_later("The same in both (picture, sound)")),
+               ("taken", "compare_moved", TX.tr_later("\u2713 outlined: taken into the result")), ("left", "compare_moved", TX.tr_later("\u2715 faded: left as A has it")),
+               ("ribbon", None, TX.tr_later("Ribbon: the same shot in A and B; slanted when it moved in time")),
+               ("mark", "compare_removed", TX.tr_later("Mark: where a shot on one side only would be on the other"))]
 
     def __init__(self, panel):
         super().__init__()
@@ -395,7 +396,7 @@ class Key(QtWidgets.QWidget):
     def entries(self):
         e = list(self.ENTRIES)
         if self.o.base:
-            e.insert(11, ("conflict", "compare_conflict", "Dashed: both versions changed it"))
+            e.insert(11, ("conflict", "compare_conflict", TX.tr_later("Dashed: both versions changed it")))
         return e
 
     def paintEvent(self, _):
@@ -404,6 +405,7 @@ class Key(QtWidgets.QWidget):
         fm = p.fontMetrics()
         x, y, h = MARGIN, 2, fm.height()
         for shape, colour, text in self.entries():
+            text = TX.tr(text)
             w = 22 + fm.horizontalAdvance(text) + 14
             if x + w > self.width() and x > MARGIN:
                 x, y = MARGIN, y + h + 4
@@ -484,7 +486,7 @@ class Compare(registry.Panel):
         lay.setContentsMargins(sp3, sp3, sp3, sp3)
         lay.setSpacing(sp2)
         # What this page is for, in words.
-        self.banner = CT.Banner(self.ctx, "Compare", "", tone="info", closable=True)
+        self.banner = CT.Banner(self.ctx, TX.tr("Compare"), "", tone="info", closable=True)
         lay.addWidget(self.banner)
         self.what = QtWidgets.QLabel()
         self.what.setWordWrap(True)
@@ -497,7 +499,7 @@ class Compare(registry.Panel):
         first = True
         for group in BAR:
             for n, cmd in enumerate(group):
-                b = CT.Button(self.ctx, BAR_TEXT[cmd], kind="primary" if cmd == "compare.take" else "secondary", command=cmd)
+                b = CT.Button(self.ctx, TX.tr(BAR_TEXT[cmd]), kind="primary" if cmd == "compare.take" else "secondary", command=cmd)
                 self.bar.add(b, trailing=cmd == "compare.take", gap=gap if n == 0 and not first else 0)
             first = False
         lay.addWidget(self.bar)
@@ -523,7 +525,7 @@ class Compare(registry.Panel):
         ll.addWidget(self.doing)
         split.addWidget(left)
         self.list = QtWidgets.QTreeWidget()
-        self.list.setHeaderLabels(["Change", "Where", "Status"])
+        self.list.setHeaderLabels([TX.tr("Change"), TX.tr("Where"), TX.tr("Status")])
         self.list.setColumnWidth(0, 260)
         self.list.setFocusPolicy(QtCore.Qt.FocusPolicy.StrongFocus)
         self.list.currentItemChanged.connect(self.row_changed)
@@ -533,7 +535,7 @@ class Compare(registry.Panel):
         foot = FlowLayout()  # wraps when the panel is narrow
         e = self.ctx.engine
         self.spins = {}
-        for key, read, text, tag in ((C.HANDLES, C.handles, "A and B handles", "compare.play"), (C.PREROLL, C.preroll, "Result pre-roll", "compare.play_result"),
+        for key, read, text, tag in ((C.HANDLES, C.handles, "A and B handles", "compare.play"), (C.PREROLL, C.preroll, TX.tr("Result pre-roll"), "compare.play_result"),
                                      (C.POSTROLL, C.postroll, "Post-roll", "compare.play_result")):
             try:
                 v = read(e)
@@ -547,7 +549,7 @@ class Compare(registry.Panel):
             foot.addWidget(H.tag(f, tag))
             self.spins[key] = f
         foot.addStretch(1)
-        foot.addWidget(CT.Button(self.ctx, "Done", kind="primary", command="compare.done"))
+        foot.addWidget(CT.Button(self.ctx, TX.tr("Done"), kind="primary", command="compare.done"))
         lay.addLayout(foot)
         H.tag(root, "panel/compare")
         self.read()
@@ -559,17 +561,17 @@ class Compare(registry.Panel):
         lay = QtWidgets.QHBoxLayout(w)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(int(self.ctx.theme.size("space_2")))
-        self.track_b = CT.Button(self.ctx, "All tracks  ▾", kind="ghost", key=False, on_click=self.track_menu)
-        self.track_b.setToolTip("Show the changes on one track, or on all")
+        self.track_b = CT.Button(self.ctx, TX.tr("All tracks  ▾"), kind="ghost", key=False, on_click=self.track_menu)
+        self.track_b.setToolTip(TX.tr("Show the changes on one track, or on all"))
         lay.addWidget(H.tag(self.track_b, "panel/compare"))
-        lay.addWidget(CT.Button(self.ctx, "Whole cut", kind="ghost", command="compare.whole", key=False))
+        lay.addWidget(CT.Button(self.ctx, TX.tr("Whole cut"), kind="ghost", command="compare.whole", key=False))
         lay.addWidget(CT.Button(self.ctx, "Swap A and B", kind="ghost", command="compare.swap", key=False))
         self.show_track()
         return w
 
     def track_menu(self):
-        m = M.Menu(self.ctx, "compare", "Tracks", help="panel/compare")
-        m.do("All tracks", lambda: self.set_track(""), checked=not self.track)
+        m = M.Menu(self.ctx, "compare", TX.tr("Tracks"), help="panel/compare")
+        m.do(TX.tr("All tracks"), lambda: self.set_track(""), checked=not self.track)
         for t in order(self.labels):
             m.do(t, lambda t=t: self.set_track(t), checked=t == self.track)
         m.exec(self.track_b.mapToGlobal(QtCore.QPoint(0, self.track_b.height())))
@@ -610,7 +612,7 @@ class Compare(registry.Panel):
         e = self.ctx.engine
         try:
             if not self.a or not self.b:
-                raise RuntimeError("choose two sequences in a bin, and Compare… on their right-click")
+                raise RuntimeError(TX.tr("choose two sequences in a bin, and Compare… on their right-click"))
             kept = (e.view(self.a[0]).get(self.a[0]) or {}).get(KEPT) or {}
             if kept.get("b") == self.b:
                 self.taken, self.left = set(kept.get("taken", [])), set(kept.get("left", []))
@@ -653,7 +655,7 @@ class Compare(registry.Panel):
         except Exception as ex:  # noqa: BLE001
             self.c = None
             self.what.setText("")
-            self.banner.set_text("Nothing to compare", str(ex))
+            self.banner.set_text(TX.tr("Nothing to compare"), str(ex))
             self.banner.set_tone("warn")
         self.fill_tracks()
         self.fill()
@@ -668,7 +670,7 @@ class Compare(registry.Panel):
         made = [d for d in self.rc["changes"] if d["key"] not in known]
         if not made:
             return
-        blk = {"id": len(self.c["blocks"]), "changes": [], "kinds": {}, "marker": "Made by your takes", "sequence": self.result[0], "start": 0, "end": 0}
+        blk = {"id": len(self.c["blocks"]), "changes": [], "kinds": {}, "marker": TX.tr("Made by your takes"), "sequence": self.result[0], "start": 0, "end": 0}
         for d in made:
             d = dict(d, id=len(self.c["changes"]), block=blk["id"], made=True)
             blk["changes"].append(d["id"])
@@ -711,13 +713,13 @@ class Compare(registry.Panel):
             return ""
         n, done = len(members), sum(m in self.taken for m in members)
         if short:
-            return f"{done} of {n} together" if 0 < done < n else f"one of {n} together"
+            return TX.tr("{done} of {n} together", done=done, n=n) if 0 < done < n else TX.tr("one of {n} together", n=n)
         tracks = sorted({(c.get("b") or c.get("a"))["track"] for c in self.c["changes"] if c["key"] in members})
         if done == 0:
-            return f"One of {n} changes B made together ({', '.join(tracks)}): take all {n} to keep sync; taking only some puts tracks out of sync until the rest are taken."
+            return TX.tr("One of {n} changes B made together ({tracks}): take all {n} to keep sync; taking only some puts tracks out of sync until the rest are taken.", n=n, tracks=", ".join(tracks))
         if done < n:
-            return f"{done} of the {n} changes B made together are taken: out of sync until the other {n - done} are."
-        return f"All {n} changes B made together are taken: in sync."
+            return TX.tr("{done} of the {n} changes B made together are taken: out of sync until the other {rest} are.", done=done, n=n, rest=n - done)
+        return TX.tr("All {n} changes B made together are taken: in sync.", n=n)
 
     def sync_words(self):
         """The true state: where the result's sync differs from B's."""
@@ -725,11 +727,12 @@ class Compare(registry.Panel):
             return ""
         diff = self.rc.get("sync") or []
         if not diff:
-            return "Sync: as B has it."
+            return TX.tr("Sync: as B has it.")
         ff = lambda d: self.reel_at.get(d["sequence"], (0, FLICKS // 24))[1] or 1
-        first = ", ".join(f"{d['track']} at {self.timecode(d)} ({(d['a'] - d['b']) // ff(d):+d} f)" for d in diff[:3])
-        more = f" and {len(diff) - 3} more" if len(diff) > 3 else ""
-        return f"Sync differs from B on {len(diff)} piece{'s' if len(diff) > 1 else ''}: {first}{more}."
+        first = ", ".join(TX.tr("{track} at {timecode} ({frames} f)", track=d["track"], timecode=self.timecode(d), frames=f"{(d['a'] - d['b']) // ff(d):+d}") for d in diff[:3])
+        if len(diff) > 3:
+            return TX.trn("Sync differs from B on {n} piece: {first} and {more} more.", "Sync differs from B on {n} pieces: {first} and {more} more.", len(diff), first=first, more=len(diff) - 3)
+        return TX.trn("Sync differs from B on {n} piece: {first}.", "Sync differs from B on {n} pieces: {first}.", len(diff), first=first)
 
     def names(self, side):
         try:
@@ -743,11 +746,14 @@ class Compare(registry.Panel):
         n = len(self.c["changes"])
         taken = sum(self.status(d) == "taken" for d in self.c["changes"])
         left = sum(self.status(d) == "left" for d in self.c["changes"])
-        three = f" since {self.names('base')}" if self.base else ""
-        res = f" · Result: {self.names('r')}" if self.result else ""
+        if self.base:
+            who = TX.tr("A: {a} · B: {b} since {base}", a=self.names("a"), b=self.names("b"), base=self.names("base"))
+        else:
+            who = TX.tr("A: {a} · B: {b}", a=self.names("a"), b=self.names("b"))
+        res = " · " + TX.tr("Result: {names}", names=self.names("r")) if self.result else ""
         sync = self.sync_words()
-        self.what.setText(f"A: {self.names('a')} · B: {self.names('b')}{three}{res}\n"
-                          f"{n} changes in {len(self.c['blocks'])} blocks: {taken} taken, {left} left, {n - taken - left} to decide"
+        self.what.setText(who + res + "\n"
+                          + TX.tr("{n} changes in {blocks} blocks: {taken} taken, {left} left, {todo} to decide", n=n, blocks=len(self.c["blocks"]), taken=taken, left=left, todo=n - taken - left)
                           + (f"\n{sync}" if sync else ""))
         self.say_how()
 
@@ -757,18 +763,18 @@ class Compare(registry.Panel):
             return
         todo = sum(self.status(d) == "decide" for d in self.c["changes"])
         if not self.c["changes"]:
-            title, text = "No changes", "A and B have the same cut."
+            title, text = TX.tr("No changes"), TX.tr("A and B have the same cut.")
         elif not todo:
-            title, text = "All decided", "Every change is taken or left. Done goes back to the layout you were in; the result is beside A in the bin."
+            title, text = TX.tr("All decided"), TX.tr("Every change is taken or left. Done goes back to the layout you were in; the result is beside A in the bin.")
         else:
-            title = "Go through B's changes"
-            text = ("Choose a change in the list (Next and Previous step through them) and watch it: Play loops it in the "
-                    "source monitor, A or B shows either version. Then Take puts it into the result, or Leave keeps A's. "
-                    + ("The result is a new version of A, made at the first Take and put beside A in the bin." if not self.result
-                       else "Play in result loops what you took in the record monitor."))
+            title = TX.tr("Go through B's changes")
+            text = (TX.tr("Choose a change in the list (Next and Previous step through them) and watch it: Play loops it in the "
+                          "source monitor, A or B shows either version. Then Take puts it into the result, or Leave keeps A's.") + " "
+                    + (TX.tr("The result is a new version of A, made at the first Take and put beside A in the bin.") if not self.result
+                       else TX.tr("Play in result loops what you took in the record monitor.")))
         if self.unrelated:
-            text += (" These two weren't made from one another, so shots are matched by their clip and source range: "
-                     "a change marked likely is one to watch closely.")
+            text += " " + TX.tr("These two weren't made from one another, so shots are matched by their clip and source range: "
+                                "a change marked likely is one to watch closely.")
         self.banner.set_text(title, text)
 
     def status(self, d):
@@ -835,7 +841,7 @@ class Compare(registry.Panel):
                     continue
                 kinds = ", ".join(f"{v} {k}" for k, v in blk["kinds"].items())
                 done = sum(self.status(self.c["changes"][n]) != "decide" for n in ch)
-                top = QtWidgets.QTreeWidgetItem([blk.get("marker") or f"Block {blk['id'] + 1}", kinds, f"{done} of {len(ch)} decided"])
+                top = QtWidgets.QTreeWidgetItem([blk.get("marker") or TX.tr("Block {n}", n=blk["id"] + 1), kinds, TX.tr("{done} of {n} decided", done=done, n=len(ch))])
                 top.setData(0, QtCore.Qt.ItemDataRole.UserRole, ("block", blk["id"]))
                 self.list.addTopLevelItem(top)
                 for n in ch:
@@ -843,9 +849,9 @@ class Compare(registry.Panel):
                     span = d["b"] or d["a"]
                     st = self.status(d)
                     together = self.partner_words(d, short=True)
-                    words = (" ".join(d["kinds"]) + ("  (both changed it)" if self.base and d.get("conflicts") else "") + ("  (likely)" if d.get("likely") else "")
+                    words = (" ".join(d["kinds"]) + ("  " + TX.tr("(both changed it)") if self.base and d.get("conflicts") else "") + ("  " + TX.tr("(likely)") if d.get("likely") else "")
                              + (f"  ({together})" if together else ""))
-                    row = QtWidgets.QTreeWidgetItem([f"{MARK[st]}  {span['track']}  {words}", self.timecode(span), {"decide": "to decide"}.get(st, st)])
+                    row = QtWidgets.QTreeWidgetItem([f"{MARK[st]}  {span['track']}  {words}", self.timecode(span), {"decide": TX.tr("to decide"), "taken": TX.tr("taken"), "left": TX.tr("left")}.get(st, st)])
                     row.setForeground(0, self.colour_of(n))
                     row.setData(0, QtCore.Qt.ItemDataRole.UserRole, ("change", n))
                     top.addChild(row)
@@ -883,33 +889,35 @@ class Compare(registry.Panel):
         if what == "block":
             ch = [self.c["changes"][m] for m in self.c["blocks"][n]["changes"] if self.on_track(self.c["changes"][m])]
             todo = [d for d in ch if self.status(d) != "taken"]
-            self.doing.setText(f"Take puts all {len(todo)} changes still to take in this block into the result; "
-                               "Open block lists them, to take them one at a time." if todo else "Everything in this block is taken.")
+            self.doing.setText(TX.tr("Take puts all {n} changes still to take in this block into the result; "
+                                     "Open block lists them, to take them one at a time.", n=len(todo)) if todo else TX.tr("Everything in this block is taken."))
             return
         d = self.c["changes"][n]
         sp = d["b"] or d["a"]
         st = self.status(d)
-        res = "the result" if self.result else "the result (made now, a new version of A)"
+        res = TX.tr("the result") if self.result else TX.tr("the result (made now, a new version of A)")
         how = taking(d["kinds"])
         if word(d) in ("extended", "shortened"):
             ff = self.reel_at.get(d["b"]["sequence"], (0, FLICKS // 24))[1]
             frames = abs((d["b"]["end"] - d["b"]["start"]) - (d["a"]["end"] - d["a"]["start"])) // max(ff, 1)
-            how = f"the shot is {word(d)} by {frames} frames as B has it (a ripple trim)"
+            how = (TX.tr("the shot is extended by {frames} frames as B has it (a ripple trim)", frames=frames) if word(d) == "extended"
+                   else TX.tr("the shot is shortened by {frames} frames as B has it (a ripple trim)", frames=frames))
         if st == "taken":
-            text = f"Taken: on {sp['track']}, {how}. Play in result loops it in the record monitor; Undo takes it back."
+            text = TX.tr("Taken: on {track}, {how}. Play in result loops it in the record monitor; Undo takes it back.", track=sp['track'], how=how)
         else:
-            text = (f"Take: in {res}, on {sp['track']}, {how}. "
-                    f"Leave {'puts it back to decide' if st == 'left' else 'keeps it as A has it'}.")
+            text = (TX.tr("Take: in {where}, on {track}, {how}. Leave puts it back to decide.", where=res, track=sp["track"], how=how) if st == "left"
+                    else TX.tr("Take: in {where}, on {track}, {how}. Leave keeps it as A has it.", where=res, track=sp["track"], how=how))
         if self.base and d.get("conflicts"):
-            text += " A changed this too: watch both before taking."
+            text += " " + TX.tr("A changed this too: watch both before taking.")
         if d.get("likely"):
-            text += " Matched by clip and source range only: watch it to be sure."
+            text += " " + TX.tr("Matched by clip and source range only: watch it to be sure.")
         if word(d) == "shift":
             ff = self.reel_at.get(sp["sequence"], (0, FLICKS // 24))[1] or 1
             by = (d.get("detail") or {}).get("by", 0) // ff
-            text += f" B has {sp['track']} {abs(by)} frames {'later' if by > 0 else 'earlier'} from here."
+            text += " " + (TX.tr("B has {track} {frames} frames later from here.", track=sp["track"], frames=abs(by)) if by > 0
+                           else TX.tr("B has {track} {frames} frames earlier from here.", track=sp["track"], frames=abs(by)))
         if d.get("made"):
-            text += " Your takes made this one: taking it lines the result up with B again."
+            text += " " + TX.tr("Your takes made this one: taking it lines the result up with B again.")
         together = self.partner_words(d)
         if together:
             text += " " + together
@@ -1017,7 +1025,7 @@ class Compare(registry.Panel):
     def play_on(self, monitor):
         loop = self.loops.get(monitor)
         if not loop:
-            self.ctx.say("nothing taken here to look at in the result" if monitor == "record" else "choose a change")
+            self.ctx.say(TX.tr("nothing taken here to look at in the result") if monitor == "record" else "choose a change")
             return
         e = self.ctx.engine
         seq, f0, f1 = loop
@@ -1125,10 +1133,10 @@ class Compare(registry.Panel):
         A beside it in the bin. One undo step. The record monitor then loops round it."""
         keys = [k for k in self.chosen_keys() if k not in self.taken]
         if not keys:
-            self.ctx.say("already taken")
+            self.ctx.say(TX.tr("already taken"))
             return
         e = self.ctx.engine
-        label = f"Take {len(keys)} changes" if len(keys) > 1 else "Take a change"
+        label = TX.tr("Take {n} changes", n=len(keys)) if len(keys) > 1 else TX.tr("Take a change")
         first = not self.result
         try:
             if first:  # the result made with its first take: a new version of each of A's reels, beside it in the bin
@@ -1177,8 +1185,8 @@ class Compare(registry.Panel):
             self.ctx.say("choose a change")
             return
         seq, at = self.follow_up_at()
-        self.ctx.engine.add_marker(seq, at, colour="yellow", name="follow-up", note=note, label="Follow-up marker")
-        self.ctx.say("follow-up marker put " + ("on the result" if seq in self.result else "on B"))
+        self.ctx.engine.add_marker(seq, at, colour="yellow", name="follow-up", note=note, label=TX.tr("Follow-up marker"))
+        self.ctx.say(TX.tr("follow-up marker put on the result") if seq in self.result else TX.tr("follow-up marker put on B"))
 
     @registry.panel_action("compare.follow_up", "Mark for follow-up")
     def mark_follow_up(self):
@@ -1189,7 +1197,7 @@ class Compare(registry.Panel):
     @registry.panel_action("compare.follow_up_note", "Mark for follow-up, with a note")
     def mark_follow_up_note(self):
         """The same, with a note of what to do, typed first."""
-        note, ok = QtWidgets.QInputDialog.getText(self.list, "Follow-up", "What needs doing here")
+        note, ok = QtWidgets.QInputDialog.getText(self.list, "Follow-up", TX.tr("What needs doing here"))
         if ok:
             self.follow_up(note)
 
@@ -1198,7 +1206,7 @@ class Compare(registry.Panel):
         """B as A and A as B: the result is then a version of the other. Only before the
         first take."""
         if self.result:
-            self.ctx.say("swap before the first take: the result is a version of A")
+            self.ctx.say(TX.tr("swap before the first take: the result is a version of A"))
             return
         self.a, self.b = self.b, self.a
         self.ctx.set_args(a=self.a, b=self.b)

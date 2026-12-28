@@ -39,6 +39,7 @@ import subprocess
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "editbrain_api"))
 from editbrain import runtime  # noqa: E402  (the standard library only: a tool's environment has no more)
+from editbrain import text as TX  # noqa: E402  (the standard library only)
 
 
 def say(**kw):
@@ -143,6 +144,7 @@ def rife_model(torch, dev):
 
 
 def main():
+    TX.set_language(os.environ.get("EDITBRAIN_LANGUAGE"))  # the engine's, which started this (docs/text.md)
     job = json.loads(sys.stdin.readline())
     import numpy as np
     import torch
@@ -151,7 +153,7 @@ def main():
     half = dev.type == "cuda"
     at = [float(x) for x in job["at"]]
     if any(b < a for a, b in zip(at, at[1:])):
-        say(error="the places go backwards: read forwards and written the other way round by the caller")
+        say(error="the places go backwards: read forwards and written the other way round by the caller")  # not text: the caller's fault, not a person's
         return
     method = job.get("method", "rife")
     probe = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", job["path"]],
@@ -200,7 +202,7 @@ def main():
         t = x - f
         a = frame(f)
         if a is None:
-            say(error=f"the clip has no frame {f}")
+            say(error=TX.tr("the clip has no frame {frame}", frame=f))
             return
         if t < 1e-4:
             out = a
@@ -222,7 +224,7 @@ def main():
     wr.wait()
     rd.kill()
     if wr.returncode != 0:
-        say(error="writing the picture file failed")
+        say(error=TX.tr("writing the picture file failed"))
         return
     os.replace(job["out"] + ".part.mov", job["out"])
     say(finished=job["out"])

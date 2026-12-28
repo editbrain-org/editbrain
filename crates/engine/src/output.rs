@@ -11,6 +11,7 @@
 //! speed and is never held. Holding follows the setting at once; the priority is set as
 //! each job starts.
 
+use text::{tx, tx_later};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -73,7 +74,7 @@ impl AudioSpec {
     pub fn mix_layout(&self) -> Result<audio::graph::Layout> {
         match self.layout.as_str() {
             "" | "stereo" => Ok(audio::graph::Layout::Stereo),
-            name => audio::graph::Layout::parse(name).filter(|l| l.channels() > 2).ok_or_else(|| anyhow::anyhow!("a preset's sound is stereo, 5.1 or 7.1, not {name:?}")),
+            name => audio::graph::Layout::parse(name).filter(|l| l.channels() > 2).ok_or_else(|| anyhow::anyhow!(tx!("a preset's sound is stereo, 5.1 or 7.1, not {name:?}"))),
         }
     }
 }
@@ -128,7 +129,7 @@ pub fn builtin() -> Vec<Preset> {
         audio,
         size,
         limits,
-        note: note.into(),
+        note: text::tr(note),
     };
     // Uploads: H.264 High, two B-frames, a closed key frame each half second, the index
     // at the front so it plays while it downloads.
@@ -136,25 +137,25 @@ pub fn builtin() -> Vec<Preset> {
     let web = |rate: &str, high: Option<&str>| video("libx264", "yuv420p", Some(rate), high, WEB);
     let none = Limits::default;
     vec![
-        preset("H.264", "mp4", "mp4", video("libx264", "yuv420p", None, None, &["-crf", "18", "-preset", "medium", "-movflags", "+faststart"]), aac("320k"), None, none(), "A good-quality H.264 file of any size"),
-        preset("H.265", "mp4", "mp4", video("libx265", "yuv420p", None, None, &["-crf", "20", "-preset", "medium", "-tag:v", "hvc1", "-movflags", "+faststart"]), aac("320k"), None, none(), "Smaller than H.264 at the same quality"),
-        preset("H.265 10-bit", "mp4", "mp4", video("libx265", "yuv422p10le", None, None, &["-pix_fmt", "yuv420p10le", "-crf", "18", "-preset", "medium", "-tag:v", "hvc1", "-movflags", "+faststart", "-x265-params", "{x265_color}"]), aac("320k"), None, none(), "10-bit H.265; HDR from an HDR sequence"),
-        preset("ProRes 422", "mov", "mov", video("prores_ks", "yuv422p10le", None, None, &["-profile:v", "2", "-vendor", "apl0"]), pcm.clone(), None, none(), "A master for finishing"),
-        preset("ProRes 422 HQ", "mov", "mov", video("prores_ks", "yuv422p10le", None, None, &["-profile:v", "3", "-vendor", "apl0"]), pcm.clone(), None, none(), "A master for finishing, higher bitrate"),
-        preset("DNxHR SQ", "mov", "mov", video("dnxhd", "yuv422p", None, None, &["-profile:v", "dnxhr_sq"]), pcm.clone(), None, none(), "A master for Avid"),
-        preset("DNxHR HQ", "mov", "mov", video("dnxhd", "yuv422p", None, None, &["-profile:v", "dnxhr_hq"]), pcm.clone(), None, none(), "A master for Avid, higher quality"),
-        preset("DNxHR HQX", "mov", "mov", video("dnxhd", "yuv422p10le", None, None, &["-profile:v", "dnxhr_hqx"]), pcm.clone(), None, none(), "A 10-bit master for Avid; HDR from an HDR sequence"),
+        preset("H.264", "mp4", "mp4", video("libx264", "yuv420p", None, None, &["-crf", "18", "-preset", "medium", "-movflags", "+faststart"]), aac("320k"), None, none(), tx_later!("A good-quality H.264 file of any size")),
+        preset("H.265", "mp4", "mp4", video("libx265", "yuv420p", None, None, &["-crf", "20", "-preset", "medium", "-tag:v", "hvc1", "-movflags", "+faststart"]), aac("320k"), None, none(), tx_later!("Smaller than H.264 at the same quality")),
+        preset("H.265 10-bit", "mp4", "mp4", video("libx265", "yuv422p10le", None, None, &["-pix_fmt", "yuv420p10le", "-crf", "18", "-preset", "medium", "-tag:v", "hvc1", "-movflags", "+faststart", "-x265-params", "{x265_color}"]), aac("320k"), None, none(), tx_later!("10-bit H.265; HDR from an HDR sequence")),
+        preset("ProRes 422", "mov", "mov", video("prores_ks", "yuv422p10le", None, None, &["-profile:v", "2", "-vendor", "apl0"]), pcm.clone(), None, none(), tx_later!("A master for finishing")),
+        preset("ProRes 422 HQ", "mov", "mov", video("prores_ks", "yuv422p10le", None, None, &["-profile:v", "3", "-vendor", "apl0"]), pcm.clone(), None, none(), tx_later!("A master for finishing, higher bitrate")),
+        preset("DNxHR SQ", "mov", "mov", video("dnxhd", "yuv422p", None, None, &["-profile:v", "dnxhr_sq"]), pcm.clone(), None, none(), tx_later!("A master for Avid")),
+        preset("DNxHR HQ", "mov", "mov", video("dnxhd", "yuv422p", None, None, &["-profile:v", "dnxhr_hq"]), pcm.clone(), None, none(), tx_later!("A master for Avid, higher quality")),
+        preset("DNxHR HQX", "mov", "mov", video("dnxhd", "yuv422p10le", None, None, &["-profile:v", "dnxhr_hqx"]), pcm.clone(), None, none(), tx_later!("A 10-bit master for Avid; HDR from an HDR sequence")),
         preset(WORKING_PRESET, "mov", "mov", video("dnxhd", "gbrp10le", None, None, &["-profile:v", "dnxhr_444"]).map(|v| VideoSpec { color: WORKING.into(), ..v }), pcm.clone(), None, none(), "An ACES project's picture as it is worked on, no output transform: plates for effects and color"),
-        preset("WAV stereo", "wav", "wav", None, pcm.clone(), None, none(), "The stereo mix alone, 24-bit 48 kHz"),
-        preset("WAV 5.1", "wav", "wav", None, pcm51.clone(), None, none(), "The 5.1 mix alone, 24-bit 48 kHz, six channels in the order L R C LFE Ls Rs"),
-        preset("ProRes 422 HQ 5.1", "mov", "mov", video("prores_ks", "yuv422p10le", None, None, &["-profile:v", "3", "-vendor", "apl0"]), pcm51.clone(), None, none(), "A master for finishing with the 5.1 mix"),
+        preset("WAV stereo", "wav", "wav", None, pcm.clone(), None, none(), tx_later!("The stereo mix alone, 24-bit 48 kHz")),
+        preset("WAV 5.1", "wav", "wav", None, pcm51.clone(), None, none(), tx_later!("The 5.1 mix alone, 24-bit 48 kHz, six channels in the order L R C LFE Ls Rs")),
+        preset("ProRes 422 HQ 5.1", "mov", "mov", video("prores_ks", "yuv422p10le", None, None, &["-profile:v", "3", "-vendor", "apl0"]), pcm51.clone(), None, none(), tx_later!("A master for finishing with the 5.1 mix")),
         // YouTube's published recommendations (support.google.com/youtube/answer/1722171).
-        preset("YouTube 1080p", "mp4", "mp4", web("8M", Some("12M")), aac("384k"), Some((1920, 1080)), none(), "YouTube's recommended settings for 1080p"),
-        preset("YouTube 4K", "mp4", "mp4", web("45M", Some("68M")), aac("384k"), Some((3840, 2160)), none(), "YouTube's recommended settings for 4K"),
-        preset("Reels, Stories, TikTok", "mp4", "mp4", web("10M", None), aac("256k"), Some((1080, 1920)), Limits { seconds: Some(15.0 * 60.0), bytes: Some(4 << 30) }, "Vertical 9:16"),
-        preset("Feed 4:5", "mp4", "mp4", web("10M", None), aac("256k"), Some((1080, 1350)), Limits { seconds: Some(15.0 * 60.0), bytes: Some(4 << 30) }, "Instagram and Facebook feeds"),
-        preset("Square", "mp4", "mp4", web("10M", None), aac("256k"), Some((1080, 1080)), none(), "1:1, for Instagram and LinkedIn"),
-        preset("X, LinkedIn, Vimeo 1080p", "mp4", "mp4", web("10M", None), aac("256k"), Some((1920, 1080)), Limits { seconds: Some(140.0), bytes: Some(512 << 20) }, "16:9; X's limits for an account without Premium"),
+        preset("YouTube 1080p", "mp4", "mp4", web("8M", Some("12M")), aac("384k"), Some((1920, 1080)), none(), tx_later!("YouTube's recommended settings for 1080p")),
+        preset("YouTube 4K", "mp4", "mp4", web("45M", Some("68M")), aac("384k"), Some((3840, 2160)), none(), tx_later!("YouTube's recommended settings for 4K")),
+        preset("Reels, Stories, TikTok", "mp4", "mp4", web("10M", None), aac("256k"), Some((1080, 1920)), Limits { seconds: Some(15.0 * 60.0), bytes: Some(4 << 30) }, tx_later!("Vertical 9:16")),
+        preset("Feed 4:5", "mp4", "mp4", web("10M", None), aac("256k"), Some((1080, 1350)), Limits { seconds: Some(15.0 * 60.0), bytes: Some(4 << 30) }, tx_later!("Instagram and Facebook feeds")),
+        preset("Square", "mp4", "mp4", web("10M", None), aac("256k"), Some((1080, 1080)), none(), tx_later!("1:1, for Instagram and LinkedIn")),
+        preset("X, LinkedIn, Vimeo 1080p", "mp4", "mp4", web("10M", None), aac("256k"), Some((1920, 1080)), Limits { seconds: Some(140.0), bytes: Some(512 << 20) }, tx_later!("16:9; X's limits for an account without Premium")),
     ]
 }
 
@@ -186,23 +187,23 @@ pub fn presets() -> Vec<Preset> {
 
 /// Keep, change or (with `remove`) take away a preset of one's own.
 pub fn set_preset(name: &str, json: &str, remove: bool) -> Result<()> {
-    ensure!(!name.trim().is_empty(), "a preset needs a name");
-    ensure!(!builtin().iter().any(|p| p.name == name), "{name:?} is built in: save a copy under another name");
+    ensure!(!name.trim().is_empty(), tx!("a preset needs a name"));
+    ensure!(!builtin().iter().any(|p| p.name == name), tx!("{name:?} is built in: save a copy under another name"));
     let mut mine = own();
     mine.retain(|p| p.name != name);
     if !remove {
-        let mut p: Preset = serde_json::from_str(json).context("a preset is json as GetRenderPresets lists one")?;
+        let mut p: Preset = serde_json::from_str(json).context(tx!("a preset is json as GetRenderPresets lists one"))?;
         p.name = name.into();
         p.builtin = false;
-        ensure!(!p.ext.is_empty() && !p.format.is_empty() && !p.audio.codec.is_empty(), "a preset needs ext, format and audio.codec");
+        ensure!(!p.ext.is_empty() && !p.format.is_empty() && !p.audio.codec.is_empty(), tx!("a preset needs ext, format and audio.codec"));
         mine.push(p);
     }
-    shared::write_whole(&own_file(), serde_json::to_string_pretty(&mine)?.as_bytes()).context("saving the render presets")?;
+    shared::write_whole(&own_file(), serde_json::to_string_pretty(&mine)?.as_bytes()).context(tx!("saving the render presets"))?;
     Ok(())
 }
 
 pub fn preset(name: &str) -> Result<Preset> {
-    presets().into_iter().find(|p| p.name == name).ok_or_else(|| anyhow!("no render preset {name:?}"))
+    presets().into_iter().find(|p| p.name == name).ok_or_else(|| anyhow!(tx!("no render preset {name:?}")))
 }
 
 /// What a job renders: the sequence's sound as it was when queued, samples [from, to),
@@ -338,8 +339,8 @@ impl Renderer {
 
     pub fn cancel(&self, id: u64) -> Result<()> {
         let mut st = self.shared.state.lock().unwrap();
-        let job = st.jobs.iter_mut().find(|j| j.view.id == id).ok_or_else(|| anyhow!("no render {id}"))?;
-        ensure!(!job.view.finished(), "render {id} is {} already", job.view.state);
+        let job = st.jobs.iter_mut().find(|j| j.view.id == id).ok_or_else(|| anyhow!(tx!("no render {id}")))?;
+        ensure!(!job.view.finished(), tx!("render {id} is {state} already", state = job.view.state));
         job.cancel.store(true, Ordering::SeqCst);
         if job.view.state == "queued" {
             job.work = None;
@@ -418,8 +419,8 @@ fn queue(sh: &Arc<Shared>) {
             render(&s, id, &work, &c)
         });
         let result = match ran {
-            Ok(t) => t.join().unwrap_or_else(|_| Err(anyhow!("the render stopped unexpectedly"))),
-            Err(e) => Err(anyhow!("no thread to render in: {e}")),
+            Ok(t) => t.join().unwrap_or_else(|_| Err(anyhow!(tx!("the render stopped unexpectedly")))),
+            Err(e) => Err(anyhow!("no thread to render in: {e}")),  // not text
         };
         sh.gate.finished();
         let mut st = sh.state.lock().unwrap();
@@ -455,7 +456,7 @@ fn held(sh: &Shared) -> bool {
 /// One job: FFmpeg started, the mix fed to it block by block, the file put in place
 /// once whole. An unfinished file is removed.
 fn render(sh: &Shared, id: u64, work: &Work, cancel: &AtomicBool) -> Result<()> {
-    ensure!(work.preset.video.is_none() || work.picture.is_some(), "{} has picture: the render needs the sequence's", work.preset.name);
+    ensure!(work.preset.video.is_none() || work.picture.is_some(), tx!("{name} has picture: the render needs the sequence's", name = work.preset.name));
     if !work.stills.is_empty() {
         return stills(sh, id, work, cancel);
     }
@@ -466,20 +467,20 @@ fn render(sh: &Shared, id: u64, work: &Work, cancel: &AtomicBool) -> Result<()> 
         let _ = std::fs::remove_file(part_path(&alpha_path(&work.path)));
         return result;
     }
-    std::fs::rename(&part, &work.path).with_context(|| format!("putting {} in place", work.path.display()))?;
+    std::fs::rename(&part, &work.path).with_context(|| tx!("putting {path} in place", path = work.path.display()))?;
     Ok(())
 }
 
 /// ExportFrames: each frame composited on its own and written by FFmpeg as a picture,
 /// each file put in place once whole. Those made before a failure or a cancel stay.
 fn stills(sh: &Shared, id: u64, work: &Work, cancel: &AtomicBool) -> Result<()> {
-    let (Some(pic), Some(v)) = (&work.picture, &work.preset.video) else { bail!("frames need the picture") };
+    let (Some(pic), Some(v)) = (&work.picture, &work.preset.video) else { bail!(tx!("frames need the picture")) };
     let gpu = crate::output_picture::gpu(&sh.gpu)?;
     let total = work.stills.len() as f64;
     let t0 = Instant::now();
     let paused = std::cell::Cell::new(Duration::ZERO);
     let step = || {
-        ensure!(!cancel.load(Ordering::SeqCst), "canceled");
+        ensure!(!cancel.load(Ordering::SeqCst), tx!("canceled"));
         let h = Instant::now();
         hold(sh, id, cancel, false);
         paused.set(paused.get() + h.elapsed());
@@ -504,16 +505,16 @@ fn stills(sh: &Shared, id: u64, work: &Work, cancel: &AtomicBool) -> Result<()> 
         args.extend(v.args.iter().cloned());
         args.extend(strings(&["-update", "1", "-f", "image2"]));
         args.push(part.display().to_string());
-        let mut child = start_ffmpeg(&args).context("starting ffmpeg")?;
+        let mut child = start_ffmpeg(&args).context(tx!("starting ffmpeg"))?;
         let mut stdin = child.stdin.take().expect("stdin");
         let wrote = stdin.write_all(planes);
         drop(stdin);
         let out = child.wait_with_output()?;
         if wrote.is_err() || !out.status.success() {
             let _ = std::fs::remove_file(&part);
-            bail!("ffmpeg couldn't write {}: {}", path.display(), String::from_utf8_lossy(&out.stderr).trim());
+            bail!(tx!("ffmpeg couldn't write {path}: {stderr}", path = path.display(), stderr = String::from_utf8_lossy(&out.stderr).trim()));
         }
-        std::fs::rename(&part, path).with_context(|| format!("putting {} in place", path.display()))?;
+        std::fs::rename(&part, path).with_context(|| tx!("putting {path} in place", path = path.display()))?;
         progress(sh, id, (k + 1) as f64 / total, t0.elapsed() - paused.get());
         Ok(())
     })
@@ -631,10 +632,10 @@ fn encode(sh: &Shared, id: u64, work: &Work, cancel: &AtomicBool, part: &Path) -
     if let Some((pic, v)) = picture
         && work.preset.audio.codec == "none"
     {
-        let mut child = start_ffmpeg(&ffmpeg_args(work, part, SOUND_FD3)).context("starting ffmpeg")?;
+        let mut child = start_ffmpeg(&ffmpeg_args(work, part, SOUND_FD3)).context(tx!("starting ffmpeg"))?;
         sh.gate.started(child.id() as i32);
         let mut alpha_child = if pic.alpha {
-            let a = start_ffmpeg(&alpha_args(pic, &part_path(&alpha_path(&work.path)))).context("starting ffmpeg for the alpha")?;
+            let a = start_ffmpeg(&alpha_args(pic, &part_path(&alpha_path(&work.path)))).context(tx!("starting ffmpeg for the alpha"))?;
             sh.gate.started(a.id() as i32);
             Some(a)
         } else {
@@ -651,30 +652,30 @@ fn encode(sh: &Shared, id: u64, work: &Work, cancel: &AtomicBool, part: &Path) -
         if fed.is_err() {
             sh.gate.cancel();
         }
-        let status = child.wait().context("waiting for ffmpeg")?;
+        let status = child.wait().context(tx!("waiting for ffmpeg"))?;
         let alpha_ok = match alpha_child {
             Some(mut a) => {
-                let st = a.wait().context("waiting for ffmpeg's alpha")?;
+                let st = a.wait().context(tx!("waiting for ffmpeg's alpha"))?;
                 let mut e = String::new();
                 if let Some(mut er) = a.stderr.take() {
                     let _ = er.read_to_string(&mut e);
                 }
-                if st.success() { Ok(()) } else { Err(anyhow!("ffmpeg (alpha): {}", e.lines().last().unwrap_or("it stopped with an error"))) }
+                if st.success() { Ok(()) } else { Err(anyhow!(match e.lines().last() { Some(said) => tx!("ffmpeg (alpha): {said}"), None => tx!("ffmpeg (alpha): it stopped with an error") })) }
             }
             None => Ok(()),
         };
         let said = said.join().unwrap_or_default();
         if !status.success() && !cancel.load(Ordering::SeqCst) && fed.is_err() && !said.trim().is_empty() {
-            bail!("ffmpeg: {}", said.lines().last().unwrap_or_default());
+            bail!(tx!("ffmpeg: {said}", said = said.lines().last().unwrap_or_default()));
         }
         fed?;
         if !status.success() {
-            bail!("ffmpeg: {}", said.lines().last().unwrap_or("it stopped with an error"));
+            bail!(match said.lines().last() { Some(last) => tx!("ffmpeg: {last}"), None => tx!("ffmpeg: it stopped with an error") });
         }
         alpha_ok?;
         if pic.alpha {
             let a = alpha_path(&work.path);
-            std::fs::rename(part_path(&a), &a).with_context(|| format!("putting {} in place", a.display()))?;
+            std::fs::rename(part_path(&a), &a).with_context(|| tx!("putting {file} in place", file = a.display()))?;
         }
         return Ok(());
     }
@@ -693,7 +694,7 @@ fn encode(sh: &Shared, id: u64, work: &Work, cancel: &AtomicBool, part: &Path) -
     let spawned = platform::process::spawn(&mut cmd, h);
     // The sound's writing end, the parent's; its reading end is FFmpeg's alone now.
     let sound_to = sound_way.map(SoundWay::spawned);
-    let mut child = spawned.context("starting ffmpeg")?;
+    let mut child = spawned.context(tx!("starting ffmpeg"))?;
     sh.gate.started(child.id() as i32);
     let mut stderr = child.stderr.take().expect("stderr");
     let said = std::thread::spawn(move || {
@@ -713,7 +714,7 @@ fn encode(sh: &Shared, id: u64, work: &Work, cancel: &AtomicBool, part: &Path) -
                 sh.gate.cancel();
                 stop();
             }
-            let sound = sound.join().unwrap_or_else(|_| Err(anyhow!("the sound's thread stopped unexpectedly")));
+            let sound = sound.join().unwrap_or_else(|_| Err(anyhow!("the sound's thread stopped unexpectedly")));  // not text
             fed.and(sound)
         }),
         _ => feed(sh, id, work, cancel, stdin, true),
@@ -721,15 +722,15 @@ fn encode(sh: &Shared, id: u64, work: &Work, cancel: &AtomicBool, part: &Path) -
     if fed.is_err() {
         sh.gate.cancel();
     }
-    let status = child.wait().context("waiting for ffmpeg")?;
+    let status = child.wait().context(tx!("waiting for ffmpeg"))?;
     let said = said.join().unwrap_or_default();
     // FFmpeg's own error says more than the pipe it closed on us.
     if !status.success() && !cancel.load(Ordering::SeqCst) && fed.is_err() && !said.trim().is_empty() {
-        bail!("ffmpeg: {}", said.lines().last().unwrap_or_default());
+        bail!(tx!("ffmpeg: {said}", said = said.lines().last().unwrap_or_default()));
     }
     fed?;
     if !status.success() {
-        bail!("ffmpeg: {}", said.lines().last().unwrap_or("it stopped with an error"));
+        bail!(match said.lines().last() { Some(last) => tx!("ffmpeg: {last}"), None => tx!("ffmpeg: it stopped with an error") });
     }
     Ok(())
 }
@@ -783,7 +784,7 @@ fn feed_picture_alpha(sh: &Shared, id: u64, pic: &Picture, pix_fmt: &str, cancel
     let t0 = Instant::now();
     let paused = std::cell::Cell::new(Duration::ZERO);
     let step = || {
-        ensure!(!cancel.load(Ordering::SeqCst), "canceled");
+        ensure!(!cancel.load(Ordering::SeqCst), tx!("canceled"));
         let h = Instant::now();
         hold(sh, id, cancel, true);
         paused.set(paused.get() + h.elapsed());
@@ -799,7 +800,7 @@ fn feed_picture(sh: &Shared, id: u64, pic: &Picture, pix_fmt: &str, cancel: &Ato
     // Time held still is not time spent rendering.
     let paused = std::cell::Cell::new(Duration::ZERO);
     let step = || {
-        ensure!(!cancel.load(Ordering::SeqCst), "canceled");
+        ensure!(!cancel.load(Ordering::SeqCst), tx!("canceled"));
         let h = Instant::now();
         hold(sh, id, cancel, true);
         paused.set(paused.get() + h.elapsed());
@@ -837,18 +838,18 @@ impl SoundWay {
     fn new() -> Result<SoundWay> {
         #[cfg(unix)]
         {
-            let (r, w) = std::io::pipe().context("a pipe for the sound")?;
+            let (r, w) = std::io::pipe().context("a pipe for the sound")?;  // not text
             Ok(SoundWay::Fd3(r, w))
         }
         #[cfg(windows)]
         {
             static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
             let at = std::env::temp_dir().join(format!("editbrain-sound-{}-{}", std::process::id(), N.fetch_add(1, Ordering::SeqCst)));
-            let l = platform::duplex::Listener::bind(&at).context("a pipe for the sound")?;
+            let l = platform::duplex::Listener::bind(&at).context("a pipe for the sound")?;  // not text
             Ok(SoundWay::Named(l, platform::ipc::pipe_name(&at)))
         }
         #[cfg(not(any(unix, windows)))]
-        bail!("exporting picture with sound isn't available on this system yet")
+        bail!(tx!("exporting picture with sound isn't available on this system yet"))
     }
 
     /// FFmpeg's sound input.
@@ -913,7 +914,7 @@ impl SoundTo {
             SoundTo::Fd3(w) => Ok(Box::new(w)),
             #[cfg(windows)]
             SoundTo::Named(l) => {
-                let pipe = l.accept().ok_or_else(|| anyhow!("ffmpeg stopped before it took the sound"))?.context("ffmpeg taking the sound")?;
+                let pipe = l.accept().ok_or_else(|| anyhow!(tx!("ffmpeg stopped before it took the sound")))?.context(tx!("ffmpeg taking the sound"))?;
                 Ok(Box::new(PipeWrite(pipe)))
             }
         }
@@ -946,7 +947,7 @@ fn feed(sh: &Shared, id: u64, work: &Work, cancel: &AtomicBool, mut to: impl Wri
     let mut at = work.from;
     while at < work.to {
         if cancel.load(Ordering::SeqCst) {
-            bail!("canceled");
+            bail!(tx!("canceled"));
         }
         if held(sh) {
             hold(sh, id, cancel, report);
@@ -963,7 +964,7 @@ fn feed(sh: &Shared, id: u64, work: &Work, cancel: &AtomicBool, mut to: impl Wri
         for s in &buf[..ch * n] {
             bytes.extend_from_slice(&s.to_le_bytes());
         }
-        to.write_all(&bytes).context("ffmpeg stopped taking the sound")?;
+        to.write_all(&bytes).context(tx!("ffmpeg stopped taking the sound"))?;
         at += n as i64;
         spent += t0.elapsed();
         if report {

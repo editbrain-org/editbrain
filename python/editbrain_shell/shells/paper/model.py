@@ -11,6 +11,7 @@ engine answers (GetScriptSaid).
 What a Take out did to the picture: the timeline before it and with its preview
 compared at the join (a jump cut, a picture cut that moved)."""
 
+from editbrain import text as TX
 from ... import transcripts as TS
 
 from ... import words as W
@@ -192,16 +193,18 @@ def join_report(before, after, at, removed, names, frame):
         lc, rc = clip_of(left), clip_of(right)
         label = t.get("label") or ""
         if lc is not None and lc == rc:
-            out.append(f"A jump cut on {label} in {names.get(lc) or 'the same shot'}: it runs on both sides of the join.")
+            out.append(TX.tr("A jump cut on {track} in {shot}: it runs on both sides of the join.", track=label, shot=names.get(lc) or TX.tr("the same shot")))
             continue
         old = was.get(t["id"]) or {}
         lo = next((it for it in old.get("items") or [] if it["id"] == left["id"]), None)
         ro = next((it for it in old.get("items") or [] if it["id"] == right["id"]), None)
         moves = []
         if lo is not None and lo["start"] + lo["dur"] > at:
-            moves.append(f"{names.get(lc) or 'the shot before'} ends {(lo['start'] + lo['dur'] - at) // frame} frames sooner")
+            moves.append(TX.tr("{shot} ends {frames} frames sooner", shot=names.get(lc) or TX.tr("the shot before"), frames=(lo['start'] + lo['dur'] - at) // frame))
         if ro is not None and ro["start"] < at + removed:
-            moves.append(f"{names.get(rc) or 'the shot after'} starts {(at + removed - ro['start']) // frame} frames later in its take")
-        if moves:
-            out.append(f"The picture cut on {label} moved: " + " and ".join(moves) + ".")
+            moves.append(TX.tr("{shot} starts {frames} frames later in its take", shot=names.get(rc) or TX.tr("the shot after"), frames=(at + removed - ro['start']) // frame))
+        if len(moves) == 2:
+            out.append(TX.tr("The picture cut on {track} moved: {first} and {second}.", track=label, first=moves[0], second=moves[1]))
+        elif moves:
+            out.append(TX.tr("The picture cut on {track} moved: {move}.", track=label, move=moves[0]))
     return out

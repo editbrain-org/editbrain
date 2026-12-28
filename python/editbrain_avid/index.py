@@ -21,12 +21,14 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from fractions import Fraction
 
+import editbrain_avid as TX
+
 from .mxf import MediaFile, head_error, read_mxf
 from .types import ClipId, EditRate, FileId, Kind, Units
 
 # Not media: the NAS's snapshots and recycle bins (a snapshot holds a copy of every file
 # under the same IDs), Windows' folders, Avid's own databases' folder bits.
-SKIP_DIRS = {"@Recently-Snapshot", "@Recycle", "$RECYCLE.BIN", "System Volume Information",
+SKIP_DIRS = {"@Recently-Snapshot", "@Recycle", "$RECYCLE.BIN", "System Volume Information",  # not text
              ".snapshot", "#recycle", ".Trashes", ".Spotlight-V100", ".fseventsd"}
 
 VERSION = 2  # 2: damaged files told by their first bytes
@@ -85,7 +87,7 @@ class MediaIndex:
                     found += m.error is not None
                 self.unchecked.discard(p)
                 if progress is not None and (i % 2000 == 0 or i == len(todo)):
-                    progress(f"looked at the start of {i} of {len(todo)} media files")
+                    progress(TX.tr("looked at the start of {n} of {total} media files", n=i, total=len(todo)))
                 if time.monotonic() - last > SAVE_EVERY_S:
                     self.save()
                     last = time.monotonic()
@@ -131,7 +133,7 @@ class MediaIndex:
                 self.unchecked.discard(m.path)
                 done += 1
                 if progress is not None and (done % 200 == 0 or done == len(todo)):
-                    progress(f"read {done} of {len(todo)} media files")
+                    progress(TX.tr("read {n} of {total} media files", n=done, total=len(todo)))
                 if time.monotonic() - last > SAVE_EVERY_S:
                     self.save()
                     last = time.monotonic()

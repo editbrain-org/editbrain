@@ -9,6 +9,7 @@ import subprocess
 import time
 
 from editbrain import runtime
+from editbrain import text as TX
 from editbrain_gen.comfy import Comfy
 
 STATE = os.path.join(runtime.state_home(), "editbrain")
@@ -104,7 +105,7 @@ def start(folder, port=8188, wait_s=180):
         return c
     py = python_of(folder)
     if not py:
-        raise RuntimeError(f"{folder} has no Python of its own (venv): not a ComfyUI install editbrain can start")
+        raise RuntimeError(TX.tr("{folder} has no Python of its own (venv): not a ComfyUI install editbrain can start", folder=folder))
     os.makedirs(STATE, exist_ok=True)
     log = open(LOG, "ab")
     p = subprocess.Popen([py, "main.py", "--listen", "127.0.0.1", "--port", str(port), *flags(card())], cwd=folder,
@@ -114,12 +115,12 @@ def start(folder, port=8188, wait_s=180):
     t0 = time.monotonic()
     while time.monotonic() - t0 < wait_s:
         if p.poll() is not None:
-            raise RuntimeError(f"ComfyUI stopped as it started (exit {p.returncode}): see {LOG}")
+            raise RuntimeError(TX.tr("ComfyUI stopped as it started (exit {code}): see {log}", code=p.returncode, log=LOG))
         if c.alive(timeout=1) is not None:
             return c
         time.sleep(0.5)
     stop()  # not left running unanswering
-    raise RuntimeError(f"ComfyUI didn't answer in {wait_s} s: see {LOG}")
+    raise RuntimeError(TX.tr("ComfyUI didn't answer in {seconds} s: see {log}", seconds=wait_s, log=LOG))
 
 
 def stop():

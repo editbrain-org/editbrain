@@ -13,6 +13,7 @@ import time
 
 from PySide6 import QtCore, QtWidgets
 
+from editbrain import text as TX
 from .actions import action
 
 
@@ -27,17 +28,18 @@ def summary(ctx):
     try:
         a = ctx.engine.analytics()
     except Exception:  # noqa: BLE001
-        return "Not measured"
+        return TX.tr("Not measured")
     if a.get("measuring"):
-        return f"Measuring: {a['measuring']}"
+        return TX.tr("Measuring: {what}", what=a["measuring"])
     r = a.get("results")
     if a.get("other_machine"):
-        return f"Measured on another machine ({a['other_machine']}): measure this one"
+        return TX.tr("Measured on another machine ({other_machine}): measure this one", other_machine=a['other_machine'])
     if not r:
-        return "Not measured yet: the render bar uses rough figures" + (f" (the last try: {a['failed']})" if a.get("failed") else "")
+        return (TX.tr("Not measured yet: the render bar uses rough figures (the last try: {problem})", problem=a["failed"]) if a.get("failed")
+                else TX.tr("Not measured yet: the render bar uses rough figures"))
     when = _day(time.localtime(r.get("at", 0)))
     first = (a.get("lines") or [""])[0]
-    return f"Measured {when}" + (f" · {first}" if first else "")
+    return TX.tr("Measured {when}", when=when) + (f" · {first}" if first else "")
 
 
 class AnalyticsWindow(QtWidgets.QDialog):
@@ -46,13 +48,13 @@ class AnalyticsWindow(QtWidgets.QDialog):
     def __init__(self, shell):
         super().__init__(shell.window if hasattr(shell, "window") else None)
         self.shell = shell
-        self.setWindowTitle("System analytics")
+        self.setWindowTitle(TX.tr("System analytics"))
         self.resize(720, 400)
         v = QtWidgets.QVBoxLayout(self)
         from . import controls as C
         # Results (or the engine's own speeds) from another machine or card: said so, until
         # this one is measured (a new machine otherwise runs on the old one's).
-        self.elsewhere = C.Banner(C.ShellCtx(shell), "Measured on another machine", "", tone="warn")
+        self.elsewhere = C.Banner(C.ShellCtx(shell), TX.tr("Measured on another machine"), "", tone="warn")
         self.elsewhere.hide()
         v.addWidget(self.elsewhere)
         self.head = QtWidgets.QLabel()
@@ -63,19 +65,19 @@ class AnalyticsWindow(QtWidgets.QDialog):
         self.body.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
         self.body.setAlignment(QtCore.Qt.AlignmentFlag.AlignTop)
         v.addWidget(self.body, 1)
-        self.foot = QtWidgets.QLabel("Measured on the open project's footage, with every decode thread busy. "
-                                     "The render bar's yellow and red follow these, refined whenever playback drops frames.")
+        self.foot = QtWidgets.QLabel(TX.tr("Measured on the open project's footage, with every decode thread busy. "
+                                     "The render bar's yellow and red follow these, refined whenever playback drops frames."))
         self.foot.setWordWrap(True)
         v.addWidget(self.foot)
         row = QtWidgets.QHBoxLayout()
-        self.measure = QtWidgets.QPushButton("Measure this machine")
+        self.measure = QtWidgets.QPushButton(TX.tr("Measure this machine"))
         self.measure.clicked.connect(self.start)
-        self.stop = QtWidgets.QPushButton("Stop")
+        self.stop = QtWidgets.QPushButton(TX.tr("Stop"))
         self.stop.clicked.connect(self.halt)
         row.addWidget(self.measure)
         row.addWidget(self.stop)
         row.addStretch(1)
-        close = QtWidgets.QPushButton("Close")
+        close = QtWidgets.QPushButton(TX.tr("Close"))
         close.clicked.connect(self.close)
         row.addWidget(close)
         v.addLayout(row)
@@ -87,7 +89,7 @@ class AnalyticsWindow(QtWidgets.QDialog):
     def start(self):
         try:
             got = self.shell.engine.measure_machine()
-            self.shell.say(f"Measuring this machine on {got.get('kinds', 0)} kinds of picture")
+            self.shell.say(TX.trn("Measuring this machine on {n} kind of picture", "Measuring this machine on {n} kinds of picture", got.get("kinds", 0)))
         except Exception as ex:  # noqa: BLE001
             self.head.setText(f"<b>Can't measure:</b> {ex}")
             return
@@ -103,7 +105,7 @@ class AnalyticsWindow(QtWidgets.QDialog):
         try:
             a = self.shell.engine.analytics()
         except Exception as ex:  # noqa: BLE001
-            self.head.setText(f"System analytics: {ex}")
+            self.head.setText(TX.tr("System analytics: {problem}", problem=ex))
             return
         measuring = a.get("measuring") or ""
         self.measure.setEnabled(not measuring)
@@ -116,15 +118,15 @@ class AnalyticsWindow(QtWidgets.QDialog):
         other = a.get("other_machine") or ""
         self.elsewhere.setVisible(bool(other) and not measuring)
         if other:
-            self.elsewhere.set_text("Measured on another machine",
-                                    f"{other}. This one is {a.get('this_machine', 'different')}: Measure this machine to measure it.")
+            self.elsewhere.set_text(TX.tr("Measured on another machine"),
+                                    TX.tr("{other}. This one is {this}: Measure this machine to measure it.", other=other, this=a.get("this_machine", TX.tr("different"))))
         if measuring:
-            self.head.setText(f"<b>Measuring this machine:</b> {measuring}…")
+            self.head.setText(TX.tr("<b>Measuring this machine:</b> {what}…", what=measuring))
         elif r:
             when = _day(time.localtime(r.get("at", 0))) + time.strftime(" at %H:%M", time.localtime(r.get("at", 0)))
             mem = r.get("gpu_memory") or 0
-            gpu = r.get("gpu_name", "") + (f" ({mem / 2 ** 30:.0f} GB of video memory)" if mem else "")
-            self.head.setText(f"<b>Measured {when}</b> · {r.get('threads', 0)} decode threads · {gpu}")
+            gpu = TX.tr("{name} ({gb} GB of video memory)", name=r.get("gpu_name", ""), gb=f"{mem / 2 ** 30:.0f}") if mem else r.get("gpu_name", "")
+            self.head.setText(TX.tr("<b>Measured {when}</b>", when=when) + " · " + TX.trn("{n} decode thread", "{n} decode threads", r.get("threads", 0)) + f" · {gpu}")
         else:
             self.head.setText("<b>Not measured yet.</b> The render bar uses rough figures until it is."
                               + (f"<br>The last try: {a['failed']}" if a.get("failed") else ""))
@@ -158,9 +160,9 @@ def follow(shell, st):
             except Exception:  # noqa: BLE001
                 return
             if a.get("failed"):
-                shell.say(f"System analytics: {a['failed']}")
+                shell.say(TX.tr("System analytics: {failed}", failed=a['failed']))
             else:
-                shell.say("System analytics: measured (Settings ▸ System analytics)")
+                shell.say(TX.tr("System analytics: measured (Settings ▸ System analytics)"))
             w = getattr(shell, "analytics_window", None)
             if w is not None:
                 w.fill()

@@ -22,6 +22,8 @@ from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 
+import editbrain_avid as TX
+
 from .bins import read_bin
 from .model import Bin, Clip, Cut, Effect, Event, Group, Nested, Sequence
 from .project import find_bins
@@ -141,7 +143,7 @@ class BinIndex:
             for i, e in enumerate(pool.map(_read_entry, todo, chunksize=4), 1):
                 self.bins[e.path] = e
                 if progress is not None and (i % 100 == 0 or i == len(todo)):
-                    progress(f"indexed {i} of {len(todo)} bins")
+                    progress(TX.tr("indexed {n} of {total} bins", n=i, total=len(todo)))
                 if i % 500 == 0:
                     self.save()
         self.save()
@@ -169,7 +171,7 @@ class Selection:
 
 
 # Never brought in whole, in any project: what the editors threw away.
-NEVER_WHOLE = ("Trash",)
+NEVER_WHOLE = ("Trash",)  # not text
 
 
 def held_back(path: str, not_whole: tuple[str, ...]) -> bool:

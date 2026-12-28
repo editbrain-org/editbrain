@@ -265,7 +265,7 @@ def _event(c: Any, depth: int) -> Event:
     length = _units(c)
     rate = _rate(c)
     if depth > MAX_DEPTH:
-        return Effect(length, "(too deep)", (), rate=rate)
+        return Effect(length, "(too deep)", (), rate=rate)  # not text
     if n == "SourceClip":
         return Cut(length, _clip_ref(c), int(c.track_id or 0), Units(int(c.start_time or 0)), rate)
     if n == "Filler":

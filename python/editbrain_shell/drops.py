@@ -22,6 +22,7 @@ from urllib.parse import unquote, urlparse
 from PySide6 import QtCore, QtGui
 
 from editbrain import runtime
+from editbrain import text as TX
 
 LISTS = ("text/uri-list", "x-special/gnome-copied-files", "application/x-kde4-urilist", "text/plain")
 
@@ -54,9 +55,9 @@ def paths(mime):
     found = [p for p in dict.fromkeys(native(p) for p in found) if p]
     if found:
         return found, ""
-    what = ", ".join(mime.formats()) or "nothing"
+    what = ", ".join(mime.formats()) or TX.tr("nothing")
     urls = " ".join(u.toString() for u in mime.urls())[:200]
-    return [], f"no file on this machine in what was dropped ({what}{': ' + urls if urls else ''})"
+    return [], (TX.tr("no file on this machine in what was dropped ({what}: {links})", what=what, links=urls) if urls else TX.tr("no file on this machine in what was dropped ({what})", what=what))
 
 
 def native(p):
@@ -136,7 +137,7 @@ def settle(obj, ev, t):
         _giving = False
     ev.setDropAction(again.dropAction())
     ev.setAccepted(again.isAccepted())
-    _log(f"{QtCore.QDateTime.currentDateTime().toString('hh:mm:ss')} the drop read other files than the drag carried: "
+    _log(f"{QtCore.QDateTime.currentDateTime().toString('hh:mm:ss')} the drop read other files than the drag carried: "  # not text
          f"given the drag's ({bytes(held.get('text/uri-list', b''))[:200]!r}), {'taken' if again.isAccepted() else 'not taken'}\n")
     return True
 

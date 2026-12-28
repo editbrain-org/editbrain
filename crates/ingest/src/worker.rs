@@ -1,5 +1,6 @@
 //! Job processing: probe, plan, transcode at low priority, validate, catalog.
 
+use text::tx;
 use std::fs::File;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -266,7 +267,7 @@ fn run_ffmpeg_fed<T: Send>(
     if feed.is_some() {
         cmd.stdin(std::process::Stdio::piped());
     }
-    let mut child = platform::process::spawn(&mut cmd, h).context("starting ffmpeg")?;
+    let mut child = platform::process::spawn(&mut cmd, h).context(tx!("starting ffmpeg"))?;
     let stdin = child.stdin.take();
     std::thread::scope(|scope| {
     let fed = feed.zip(stdin).map(|(f, stdin)| scope.spawn(move || f(stdin)));
@@ -290,9 +291,9 @@ fn run_ffmpeg_fed<T: Send>(
             }
         }
     }
-    let status = child.wait().context("waiting for ffmpeg")?;
+    let status = child.wait().context(tx!("waiting for ffmpeg"))?;
     let err = errors.join().unwrap_or_default();
-    let fed = fed.map(|f| f.join().unwrap_or_else(|_| Err(anyhow::anyhow!("the feed stopped"))));
+    let fed = fed.map(|f| f.join().unwrap_or_else(|_| Err(anyhow::anyhow!("the feed stopped"))));  // not text
     if stopped || (!status.success() && stop()) {
         anyhow::bail!(STOPPED);
     }
@@ -300,7 +301,7 @@ fn run_ffmpeg_fed<T: Send>(
     if !status.success() {
         let err = String::from_utf8_lossy(&err);
         let tail: Vec<&str> = err.lines().rev().take(4).collect();
-        anyhow::bail!("ffmpeg failed ({}): {}", status, tail.into_iter().rev().collect::<Vec<_>>().join(" | "));
+        anyhow::bail!(tx!("ffmpeg failed ({status}): {said}", said = tail.into_iter().rev().collect::<Vec<_>>().join(" | ")));
     }
     Ok(fed)
     })
@@ -413,7 +414,7 @@ fn develop_raw(cat: &Catalog, library: &Path, job: &Job, kind: crate::raw::Kind,
     let mut cropped = None;
     let made = (|| -> Result<std::result::Result<Developed, Outcome>> {
         let info = crate::raw::info(kind, &tools, src, &work)?;
-        anyhow::ensure!(info.frames > 0, "{} finds no frames in it", kind.tool());
+        anyhow::ensure!(info.frames > 0, tx!("{tool} finds no frames in it", tool = kind.tool()));
         // About a byte a pixel as CineForm.
         let need = info.size.0 as u64 * info.size.1 as u64 * info.frames as u64;
         if let Some(full) = no_room(library, need) {
@@ -736,9 +737,9 @@ fn serve_first(cat: &Catalog, library: &Path, job: &Job, helper: &lgproto::Helpe
     let v = p.video.as_ref().unwrap();
     let f = helper.open(src, None, Some(&t.pix_fmt))?;
     let checked = (|| -> Result<()> {
-        anyhow::ensure!(f.frames == t.frames, "the helper counts {} frames, and its copy will have {}", f.frames, t.frames);
-        anyhow::ensure!((f.width, f.height) == (v.width, v.height), "the helper's frames are {}x{}, and its copy's {}x{}", f.width, f.height, v.width, v.height);
-        anyhow::ensure!(f.format == t.pix_fmt, "the helper's frames are {}, and its copy's {}", f.format, t.pix_fmt);
+        anyhow::ensure!(f.frames == t.frames, "the helper counts {frames} frames, and its copy will have {frames2}", frames = f.frames, frames2 = t.frames);  // not text
+        anyhow::ensure!((f.width, f.height) == (v.width, v.height), "the helper's frames are {width}x{height}, and its copy's {width2}x{height2}", width = f.width, height = f.height, width2 = v.width, height2 = v.height);  // not text
+        anyhow::ensure!(f.format == t.pix_fmt, "the helper's frames are {format}, and its copy's {pix_fmt}", format = f.format, pix_fmt = t.pix_fmt);  // not text
         let mut buf = Vec::new();
         helper.frame(f.file, 0, &mut buf)?;
         helper.frame(f.file, f.frames - 1, &mut buf)?;
@@ -764,7 +765,7 @@ fn serve_first(cat: &Catalog, library: &Path, job: &Job, helper: &lgproto::Helpe
                 if stop() {
                     return Ok(Outcome::Cancelled);
                 }
-                return Err(e.context("making its sound"));
+                return Err(e.context(tx!("making its sound")));
             }
         };
         std::fs::rename(&part, &out)?;
@@ -818,7 +819,7 @@ fn serve_first(cat: &Catalog, library: &Path, job: &Job, helper: &lgproto::Helpe
 fn finish(cat: &Catalog, library: &Path, media: i64, mut notes: Vec<String>) -> Result<Outcome> {
     let p = cat.indexed(media)?.path;
     let t0 = Instant::now();
-    if crate::peaks::ensure(library, media, &p).with_context(|| format!("waveform peaks of {}", p.display()))?.1 {
+    if crate::peaks::ensure(library, media, &p).with_context(|| tx!("waveform peaks of {path}", path = p.display()))?.1 {
         notes.push(format!("waveform peaks in {:.1}s", t0.elapsed().as_secs_f64()));
     }
     let note = (!notes.is_empty()).then(|| notes.join("; "));

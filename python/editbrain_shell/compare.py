@@ -10,6 +10,7 @@ first chosen. Three chosen of one family, one the parent of both others: that on
 base, and the comparison three-way. More than two, in pairs of one family each: reels,
 A's in name order."""
 
+from editbrain import text as TX
 from . import layout as L
 from .actions import action
 
@@ -42,11 +43,11 @@ def postroll(engine):
 def compare_layout(args):
     """A and B in the source monitor, the result in the record monitor, the Compare panel
     under them."""
-    top = L.split("h", [L.tabs(L.panel("source", "monitor", "Source", monitor="source")),
-                        L.tabs(L.panel("record", "monitor", "Record", monitor="record"))], [1000, 1000])
-    root = L.split("v", [top, L.tabs(L.panel(PANEL, PANEL, "Compare", **args))], [1000, 900])
+    top = L.split("h", [L.tabs(L.panel("source", "monitor", TX.tr_later("Source"), monitor="source")),
+                        L.tabs(L.panel("record", "monitor", TX.tr_later("Record"), monitor="record"))], [1000, 1000])
+    root = L.split("v", [top, L.tabs(L.panel(PANEL, PANEL, TX.tr_later("Compare"), **args))], [1000, 900])
     return {"windows": [{"screen": "", "geometry": [0, 0, 1600, 900], "state": "maximized", "page": 0,
-                         "pages": [{"title": "Compare", "root": root}]}]}
+                         "pages": [{"title": TX.tr_later("Compare"), "root": root}]}]}
 
 
 def family(seq):
@@ -61,14 +62,14 @@ def sides(sequences):
     """{"a", "b", "base"} for the chosen sequences (as GetProject has them, in the order
     chosen), or a reason they can't be compared."""
     if len(sequences) < 2:
-        return "choose two sequences"
+        return TX.tr("choose two sequences")
     by_family = {}
     for s in sequences:
         by_family.setdefault(family(s), []).append(s)
     if len(sequences) == 3 and len(by_family) == 1:
         base = next((s for s in sequences if all(parent(o) == s["id"] for o in sequences if o is not s)), None)
         if base is None:
-            return "three chosen: one must be the version both others were made from"
+            return TX.tr("three chosen: one must be the version both others were made from")
         a, b = [s for s in sequences if s is not base]
         return {"a": [a["id"]], "b": [b["id"]], "base": [base["id"]]}
     if len(sequences) == 2 and len(by_family) == 2:
@@ -79,7 +80,7 @@ def sides(sequences):
         a, b = sorted(sequences, key=lambda s: natural(name_of(s)))
         return {"a": [a["id"]], "b": [b["id"]], "base": [], "unrelated": True}
     if any(len(v) != 2 for v in by_family.values()):
-        return "choose two sequences, or two versions of each reel (versions made from one another, by Duplicate)"
+        return TX.tr("choose two sequences, or two versions of each reel (versions made from one another, by Duplicate)")
     pairs = []
     for a, b in by_family.values():
         if parent(a) == b["id"]:

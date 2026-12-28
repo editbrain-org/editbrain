@@ -61,6 +61,7 @@ In alpha: the features are built and checked, and it has not yet been through a 
 - [Keys and the mouse](docs/keys-and-mouse.md)
 - [Dependencies and licenses](docs/dependencies.md)
 - [The design guide](docs/design-guide.md): every panel, control and word the shell shows
+- [Text and languages](docs/text.md): how text is reworded and translated, and how to edit a help page
 - [Large projects](docs/large-projects.md): a bin is read only when it is opened
 - [Converting an Avid project](docs/avid-conversion.md)
 - [editbrain on Windows](docs/windows.md): setting up, running, and what works so far
