@@ -462,7 +462,29 @@ impl Transport {
                 }
             }
         }
-        // Play up to the start or the end of the timeline and hold there.
+        self.go(at, num, den)
+    }
+
+    /// Playing, carry on from timeline sample `at` at the same speed: a ganged monitor
+    /// brought level with the other (the engine's level_gang). None when it is not
+    /// playing, or plays a loop.
+    pub fn carry_on_from(&mut self, at: i64) -> Result<Option<u64>> {
+        match self.motion {
+            Motion::Playing { num, den } if num != 0 && self.looping.is_none() => self.go(at, num, den).map(Some),
+            _ => Ok(None),
+        }
+    }
+
+    /// Whether what is at the DAC now is segment `id` or one after it, and moving: a
+    /// play sent is heard, so `position` says where it has reached.
+    pub fn heard_moving(&self, id: u64) -> bool {
+        let s = self.clock.segment_at(self.clock.now_out());
+        s.id >= id && s.num != 0
+    }
+
+    /// Play from timeline sample `at` at `num/den`, up to the start or the end of the
+    /// timeline, and hold there.
+    fn go(&mut self, mut at: i64, num: i32, den: u32) -> Result<u64> {
         let mut limit = Limit::None;
         if let Some(e) = self.end {
             at = at.clamp(0, self.rate.frame_to_sample((e - 1).max(0)));

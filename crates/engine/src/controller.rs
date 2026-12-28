@@ -3269,20 +3269,64 @@ impl Controller {
     fn follow_gang(&mut self) -> Result<()> {
         let Some(to) = self.gang_target() else { return Ok(()) };
         let motion = self.session()?.transport.motion();
-        self.on_monitor(self.other(), |c| {
+        let started = self.on_monitor(self.other(), |c| {
             let t = &mut c.session()?.transport;
             match motion {
                 Motion::Playing { num, den } if num != 0 => {
                     t.seek(to)?;
-                    t.play_speed(num, den)?;
+                    t.play_speed(num, den).map(Some)
                 }
                 _ => {
                     t.pause()?;
                     t.step_to(to)?;
+                    Ok(None)
                 }
             }
-            Ok(())
-        })
+        })?;
+        if let Some(id) = started {
+            self.level_gang(id)?;
+        }
+        Ok(())
+    }
+
+    /// Ganged and playing, the parked monitor brought level with the active one. It was
+    /// started after the active one, by however long its start took (its first frame
+    /// decoded, this thread kept off a CPU), and would play on that far behind: more than
+    /// a frame on a busy machine. Once both are heard, it carries on from where the
+    /// active one's place puts it; the time that takes to be heard is measured by the
+    /// first try and allowed for by the next. `id` is the parked monitor's play.
+    fn level_gang(&mut self, mut id: u64) -> Result<()> {
+        // As near as it is brought (2 ms), and as long as either is waited for.
+        const NEAR: i64 = media::time::SAMPLE_RATE as i64 / 500;
+        const HEARD: Duration = Duration::from_millis(400);
+        let Some(g) = self.gang else { return Ok(()) };
+        let (a0, p0) = if self.active == v1::MonitorRole::Source { (g.source, g.record) } else { (g.record, g.source) };
+        let (Some(a), Some(p)) = (self.session.as_ref(), self.parked.session.as_mut()) else { return Ok(()) };
+        let (a, p) = (&a.transport, &mut p.transport);
+        let (a0, p0) = (a.rate().frame_to_sample(a0), p.rate().frame_to_sample(p0));
+        let mut lead: Option<i64> = None;
+        for _ in 0..4 {
+            let until = Instant::now() + HEARD;
+            while !(a.heard_moving(0) && p.heard_moving(id)) {
+                // One of them stopped (the end of what it plays), or never started.
+                if Instant::now() > until {
+                    return Ok(());
+                }
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            let at = p.position();
+            let behind = p0 + (a.position() - a0) - at;
+            if behind.abs() <= NEAR {
+                break;
+            }
+            let ahead = lead.map_or(0, |l| l + behind);
+            lead = Some(ahead);
+            match p.carry_on_from(at + behind + ahead)? {
+                Some(next) => id = next,
+                None => break,
+            }
+        }
+        Ok(())
     }
 
     /// Gang the monitors (SetGang) or let them go; let go too when either loads
