@@ -445,7 +445,7 @@ fn upload_loop(i: usize, stager: &Stager, feed: &StageFeed, stop: &AtomicBool, p
     }
     while !stop.load(Ordering::Relaxed) {
         pass.store(epoch.elapsed().as_micros() as u64, Ordering::Relaxed);
-        stager.poll();
+        stager.poll_for(i);
         let keep: Vec<(i64, i64)> = feed.upcoming.lock().unwrap().get(i).map(|v| v.iter().take(STAGE_SLOTS).copied().collect()).unwrap_or_default();
         {
             let mut l = list.lock().unwrap();
@@ -1253,6 +1253,7 @@ pub fn run(gpu: Arc<Gpu>, space: WorkingSpace, rx: Receiver<RenderMsg>, status: 
                                 comp.upload(i, (f.clip, f.n), &f.descriptor, &f.data)?
                             }
                         };
+                        marks.push(("layer", Instant::now()));
                     }
                     None => {
                         if comp.shown()[i].is_some() {
