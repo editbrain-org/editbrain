@@ -24,6 +24,15 @@ KEPT = 6  # the releases Help ▸ What's changed… goes back
 # Newest first: (version, [(what, in a sentence or two)]). Plain words, what a person
 # using it would notice; the release's page has the rest.
 CHANGES = [
+    ("0.1.5", [
+        (TX.tr_later("Ganged monitors play exactly in step"),
+         TX.tr_later("With the monitors ganged, the second started a frame or two after the first and stayed that far behind. It is brought level with the first as they play.")),
+        (TX.tr_later("Many layers play without the odd missed frame"),
+         TX.tr_later("A sequence of many picture layers could miss a screen refresh now and then as it played, more often in reverse.")),
+        (TX.tr_later("Ready for other languages"),
+         TX.tr_later("Everything editbrain says, the engine's messages and the names it gives things included, is in one catalog a translator can work from (text/editbrain.pot). "
+         "No translation comes with this release; Settings ▸ General ▸ Language will list each one that does.")),
+    ]),
     ("0.1.4", [
         (TX.tr_later("Slates are the project's setting: US, UK or your own pattern"),
          TX.tr_later("Settings ▸ Project ▸ Slates says how take names are read: 36A-2, 2A_4_1 (scene, slate, take, each slate a column on the Page), or a pattern of your own such as S{scene} T{take}. "

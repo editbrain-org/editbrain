@@ -46958,6 +46958,10 @@ msgid "A note now holds the computer's model, processor, memory, graphics card a
 msgstr ""
 
 #: python/editbrain_shell/whats_new.py
+msgid "A sequence of many picture layers could miss a screen refresh now and then as it played, more often in reverse."
+msgstr ""
+
+#: python/editbrain_shell/whats_new.py
 msgid "A status line holding a character Windows' own character set lacks ended whatever said it, a dropped file's ingest among them."
 msgstr ""
 
@@ -46986,6 +46990,14 @@ msgid "editbrain asks editbrain.org whether a newer version is out as it starts,
 msgstr ""
 
 #: python/editbrain_shell/whats_new.py
+msgid "Everything editbrain says, the engine's messages and the names it gives things included, is in one catalog a translator can work from (text/editbrain.pot). No translation comes with this release; Settings ▸ General ▸ Language will list each one that does."
+msgstr ""
+
+#: python/editbrain_shell/whats_new.py
+msgid "Ganged monitors play exactly in step"
+msgstr ""
+
+#: python/editbrain_shell/whats_new.py
 msgid "Its first opening took over a second. Save and send on a bug note no longer holds editbrain while the picture is written."
 msgstr ""
 
@@ -46995,6 +47007,10 @@ msgstr ""
 
 #: python/editbrain_shell/whats_new.py
 msgid "macOS: transcription sets up"
+msgstr ""
+
+#: python/editbrain_shell/whats_new.py
+msgid "Many layers play without the odd missed frame"
 msgstr ""
 
 #: python/editbrain_shell/whats_new.py
@@ -47011,6 +47027,10 @@ msgstr ""
 
 #: python/editbrain_shell/whats_new.py
 msgid "Projects not dated today were missing, and project media showed no rows."
+msgstr ""
+
+#: python/editbrain_shell/whats_new.py
+msgid "Ready for other languages"
 msgstr ""
 
 #: python/editbrain_shell/whats_new.py
@@ -47082,6 +47102,10 @@ msgstr ""
 
 #: python/editbrain_shell/whats_new.py
 msgid "Windows: the Projects and libraries window fills"
+msgstr ""
+
+#: python/editbrain_shell/whats_new.py
+msgid "With the monitors ganged, the second started a frame or two after the first and stayed that far behind. It is brought level with the first as they play."
 msgstr ""
 
 #: python/editbrain_shell/whats_new.py
